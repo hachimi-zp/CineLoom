@@ -1,0 +1,243 @@
+"""舞台 HTML 组装器：将 web/stage/ 独立前端模块与内联 SVG/PNG 剪影资产打包为自包含舞台页。"""
+
+from __future__ import annotations
+
+import base64
+import html
+import json
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Sequence
+
+from ..config import ASSETS_DIR, BASE_DIR, SILHOUETTES_DIR, STAGE_DIR
+from .timeline import TimedScene, TimedSubtitle
+
+
+def format_highlighted_subtitle_html(raw_text: str) -> str:
+    """将含【关键词】的字幕转为白字 + 橙金高亮 HTML。"""
+    parts = re.split(r"(【[^】]+】)", raw_text)
+    out = []
+    for p in parts:
+        if not p:
+            continue
+        if p.startswith("【") and p.endswith("】"):
+            out.append(f'<span class="kw">{html.escape(p[1:-1])}</span>')
+        else:
+            out.append(html.escape(p))
+    return "".join(out)
+
+
+def resolve_asset_path(src: str) -> Path | None:
+    """解析剧本中引用的剪影/贴图路径（支持 silhouettes/xxx.svg、assets/... 或绝对路径）。"""
+    if not src:
+        return None
+    raw = str(src).strip()
+    if raw.startswith(("data:", "http://", "https://")):
+        return None
+
+    candidates = [
+        Path(raw),
+        SILHOUETTES_DIR / raw,
+        ASSETS_DIR / raw,
+        BASE_DIR / raw,
+    ]
+    for cand in candidates:
+        try:
+            if cand.exists() and cand.is_file():
+                return cand.resolve()
+        except OSError:
+            continue
+    return None
+
+
+def file_to_data_uri(path: Path) -> str:
+    ext = path.suffix.lower()
+    mime_map = {
+        ".svg": "image/svg+xml",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    }
+    mime = mime_map.get(ext, "application/octet-stream")
+    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> Dict[str, str]:
+    inline_map: Dict[str, str] = {}
+    for sc in timed_scenes:
+        comp = sc.composition or (sc.params or {}).get("composition")
+        if not isinstance(comp, dict):
+            continue
+        for asset in comp.get("assets") or []:
+            src = str(asset.get("src", "")).strip()
+            if not src or src in inline_map:
+                continue
+            if src.startswith("data:"):
+                inline_map[src] = src
+                continue
+            resolved = resolve_asset_path(src)
+            if resolved:
+                inline_map[src] = file_to_data_uri(resolved)
+    return inline_map
+
+
+def list_available_silhouettes() -> List[Dict[str, str]]:
+    """列出 assets/silhouettes/ 下的所有可用剪影资产（含相对路径与文件名）。"""
+    items: List[Dict[str, str]] = []
+    if not SILHOUETTES_DIR.exists():
+        return items
+    for ext in ("*.svg", "*.png", "*.webp"):
+        for f in sorted(SILHOUETTES_DIR.glob(ext)):
+            items.append(
+                {
+                    "id": f"silhouettes/{f.name}",
+                    "name": f.stem,
+                    "filename": f.name,
+                    "ext": f.suffix.lower(),
+                }
+            )
+    return items
+
+
+def _read_stage_file(name: str) -> str:
+    p = STAGE_DIR / name
+    if not p.exists():
+        raise FileNotFoundError(f"缺少前端舞台引擎模块: {p}")
+    return p.read_text(encoding="utf-8")
+
+
+def build_master_stage_html(
+    project: Dict[str, Any],
+    timed_scenes: Sequence[TimedScene],
+    subtitles: Sequence[TimedSubtitle],
+    total_dur: float,
+    fps: int = 30,
+) -> str:
+    """
+    组装 100% 自包含的 16:9 (1920x1080) 舞台页面：
+    直接读取 web/stage/ 下的独立 CSS/JS 模块，并内联所有本地剪影资产 Data URI，
+    同时兼容 Headless CDP 离线渲染与 Web 导演台 iframe 实时预览。
+    """
+    brand_en = str(project.get("brand_en", "CINELOOM"))
+    brand_zh = str(project.get("brand_zh", "影织"))
+    ep_meta = str(project.get("ep_meta", project.get("title", "")))
+    geo_tag = str(project.get("geo_tag", ""))
+    hud_opts = project.get("hud") or {}
+
+    scenes_payload = [
+        {
+            "index": s.index,
+            "scene_id": s.scene_id,
+            "chapter": s.chapter,
+            "start": round(s.start_sec, 4),
+            "end": round(s.end_sec, 4),
+            "year": s.year,
+            "year_sub": s.year_sub,
+            "composition": s.composition,
+            "params": s.params,
+        }
+        for s in timed_scenes
+    ]
+    subs_payload = [
+        {
+            "start": round(sb.start_sec, 4),
+            "end": round(sb.end_sec, 4),
+            "html": format_highlighted_subtitle_html(sb.raw_text),
+        }
+        for sb in subtitles
+    ]
+    inline_assets = _collect_inline_assets(timed_scenes)
+
+    stage_config = {
+        "scenes": scenes_payload,
+        "subtitles": subs_payload,
+        "total_dur": round(total_dur, 4),
+        "fps": fps,
+        "hud": hud_opts,
+        "inline_assets": inline_assets,
+    }
+    # 防止 JSON 内意外出现 </script> 截断 HTML
+    config_json = json.dumps(stage_config, ensure_ascii=False).replace("</", "<\\/")
+
+    css_text = _read_stage_file("stage.css")
+    js_core = _read_stage_file("core.js")
+    js_classic = _read_stage_file("presets_classic.js")
+    js_hybrid = _read_stage_file("hybrid_engine.js")
+    js_runtime = _read_stage_file("runtime.js")
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+{css_text}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+
+  <div class="bracket b-tl"></div>
+  <div class="bracket b-tr"></div>
+  <div class="bracket b-bl"></div>
+  <div class="bracket b-br"></div>
+
+  <div class="hud-tl">
+    <div class="hud-brand">{html.escape(brand_en)}<span>·</span>{html.escape(brand_zh)}</div>
+    <div class="hud-sub">{html.escape(ep_meta)}</div>
+  </div>
+  <div class="hud-tr">
+    <div class="hud-ch-idx" id="hudChIdx">CHAPTER 01 / {len(timed_scenes):02d}</div>
+    <div class="hud-ch-name" id="hudChName"></div>
+    <div class="ch-bars" id="chBars"></div>
+  </div>
+
+  <div id="flipClock">
+    <div class="fc-digits" id="fcDigits"></div>
+    <div class="fc-year-lbl" id="fcYearLbl"></div>
+    <div class="fc-sub-lbl" id="fcSubLbl"></div>
+  </div>
+
+  <div id="skyHook">
+    <div class="sh-l1" id="shL1"></div>
+    <div class="sh-l2" id="shL2"></div>
+    <div class="sh-l3" id="shL3"></div>
+  </div>
+
+  <div id="vCalli">
+    <div class="vc-col" id="vcMain"></div>
+    <div class="vc-col sub" id="vcSub"></div>
+  </div>
+
+  <div id="outroCard">
+    <div class="oc-eye" id="ocEye"></div>
+    <div class="oc-title" id="ocTitle"></div>
+    <div class="oc-en" id="ocEn"></div>
+    <div class="oc-cta" id="ocCta"></div>
+  </div>
+
+  <div class="hud-bl">{html.escape(geo_tag)}</div>
+  <div class="hud-br" id="hudFrame">FRAME 000001</div>
+  <div id="subWrap"><span id="subLine"></span></div>
+</div>
+
+<script>
+window.__CINELOOM_CONFIG = {config_json};
+</script>
+<script>
+{js_core}
+</script>
+<script>
+{js_classic}
+</script>
+<script>
+{js_hybrid}
+</script>
+<script>
+{js_runtime}
+</script>
+</body>
+</html>"""

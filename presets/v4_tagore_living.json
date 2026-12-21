@@ -1,0 +1,104 @@
+{
+  "title": "名言背后01：泰戈尔失去太阳与群星",
+  "brand_en": "QUOTES BEHIND",
+  "brand_zh": "名言背后",
+  "ep_meta": "1902–1916 · 拉宾德拉纳特·泰戈尔",
+  "geo_tag": "LAT 22°34'N · LON 88°21'E · CALCUTTA",
+  "cover": {
+    "eyebrow": "名言背后 · 第 01 期 · 泰戈尔",
+    "title": "写下「失去太阳与群星」前\n他熬过了怎样的五年",
+    "sub": "1902–1907 五年送别四位至亲 · 1916《飞鸟集》真实来历",
+    "calligraphy": "失去太阳还有群星"
+  },
+  "scenes": [
+    {
+      "scene_id": "courtyard_hook",
+      "chapter": "暗夜拷问",
+      "year": "",
+      "year_sub": "",
+      "params": {
+        "sky_hook": [
+          "换你：",
+          "五年接连送走四个最爱的人——",
+          "你，还写得出安慰别人的诗吗？"
+        ]
+      },
+      "lines": [
+        "换你，【五年】里接连送走四个最爱的人，",
+        "你，还写得出【安慰别人】的诗吗？"
+      ]
+    },
+    {
+      "scene_id": "rainy_river_boat",
+      "chapter": "雨夜别离",
+      "year": "1902",
+      "year_sub": "妻子病逝 · 终身未再娶",
+      "params": {},
+      "lines": [
+        "一九〇二年冬，【二十八岁】的妻子因病离世。",
+        "那天夜里他在阳台从【天黑走到天亮】，此后终身未再娶。"
+      ]
+    },
+    {
+      "scene_id": "four_lanterns_loss",
+      "chapter": "至暗五年",
+      "year": "1903",
+      "year_sub": "小女儿因肺结核夭折",
+      "params": {
+        "milestones": [
+          {"at": 0.0, "year": "1903", "sub": "小女儿雷妮卡夭折"},
+          {"at": 0.36, "year": "1905", "sub": "精神支柱父亲逝世"},
+          {"at": 0.56, "year": "1907", "sub": "小儿子染霍乱夭折"}
+        ]
+      },
+      "lines": [
+        "仅隔一年，小女儿因【肺结核】离开；",
+        "一九〇五年，【父亲】逝世；",
+        "一九〇七年，最疼爱的【小儿子】染霍乱夭折。"
+      ]
+    },
+    {
+      "scene_id": "study_rain_lamp",
+      "chapter": "孤灯长夜",
+      "year": "1907",
+      "year_sub": "五年送别四位至亲",
+      "params": {
+        "calligraphy": ["至暗五年", ""]
+      },
+      "lines": [
+        "短短五年，【四位至亲】接连熄灭。",
+        "那不是挫折，是整片天真的【塌了下来】。"
+      ]
+    },
+    {
+      "scene_id": "sunset_to_stars_epic",
+      "chapter": "失去太阳与群星",
+      "year": "1916",
+      "year_sub": "《飞鸟集》第 6 首问世",
+      "params": {
+        "calligraphy": ["失去太阳", "还有群星"]
+      },
+      "lines": [
+        "熬过九年长夜，一九一六年泰戈尔在【《飞鸟集》】写下：",
+        "如果你因失去了【太阳】而流泪，",
+        "那么你也将失去【群星】了。"
+      ]
+    },
+    {
+      "scene_id": "starlight_outro",
+      "chapter": "星光致后来者",
+      "year": "",
+      "year_sub": "",
+      "params": {
+        "eye": "SERIES · 名言背后 · NO. 01",
+        "title": "名言背后 · 第 01 期",
+        "en": "If you shed tears when you miss the sun, you also miss the stars.",
+        "cta": "黑夜总会过去，光会落在抬头的人身上"
+      },
+      "lines": [
+        "这从不是鸡汤，而是走过黑夜的人，指给后来者的【星光】。",
+        "【黑夜】总会过去，光会落在抬头的人身上。"
+      ]
+    }
+  ]
+}

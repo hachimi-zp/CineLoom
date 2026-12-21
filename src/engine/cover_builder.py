@@ -1,0 +1,172 @@
+"""通用 3:4 竖版电影感封面构建器（支持主题切换 + 任意可插拔 SVG/PNG 主体剪影）。"""
+
+from __future__ import annotations
+
+import html
+import math
+import random
+from typing import Any, Dict
+
+from .stage_builder import file_to_data_uri, resolve_asset_path
+
+COVER_THEMES: Dict[str, Dict[str, str]] = {
+    "sunset_stars": {
+        "bg": "linear-gradient(180deg,#080D1B 0%,#18223C 42%,#6E3824 72%,#D8843B 100%)",
+        "sun_core": "#FFF3C8",
+        "sun_mid": "#F29E4B",
+        "hill": "#171620",
+        "accent": "#F2BC61",
+    },
+    "bamboo_rain": {
+        "bg": "linear-gradient(180deg,#0C181C 0%,#1D3438 46%,#3A5B5B 78%,#7A8F7E 100%)",
+        "sun_core": "#F8F3D8",
+        "sun_mid": "#B4C9B2",
+        "hill": "#0E1A1D",
+        "accent": "#E8C677",
+    },
+    "moon_night": {
+        "bg": "linear-gradient(180deg,#060B16 0%,#112038 50%,#1F324D 84%,#2A3E54 100%)",
+        "sun_core": "#FFF7DE",
+        "sun_mid": "#9DB6E0",
+        "hill": "#0B111C",
+        "accent": "#F3C368",
+    },
+    "golden_dawn": {
+        "bg": "linear-gradient(180deg,#111D30 0%,#353D52 40%,#9B6244 72%,#EAA558 100%)",
+        "sun_core": "#FFF6D4",
+        "sun_mid": "#F5B35C",
+        "hill": "#12151E",
+        "accent": "#F8CC74",
+    },
+}
+
+
+def build_vertical_cover_html(project: Dict[str, Any]) -> str:
+    """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
+    cov = project.get("cover") or {}
+    theme_key = str(cov.get("theme", "sunset_stars"))
+    theme = COVER_THEMES.get(theme_key, COVER_THEMES["sunset_stars"])
+
+    eyebrow = html.escape(str(cov.get("eyebrow", project.get("brand_zh", "CineLoom · 影织"))))
+    raw_title = str(cov.get("title", project.get("title", "电影感矢量短片")))
+    title = html.escape(raw_title).replace("\n", "<br>")
+    sub = html.escape(str(cov.get("sub", project.get("ep_meta", ""))))
+    calli = html.escape(str(cov.get("calligraphy", "")))
+    show_rays = cov.get("god_rays", True) is not False
+    show_stars = cov.get("stars", True) is not False
+    show_rain = bool(cov.get("rain", False))
+
+    rng = random.Random(abs(hash(raw_title)) % 100000)
+    stars = ""
+    if show_stars:
+        stars = "".join(
+            f'<circle cx="{rng.randint(36, 1044)}" cy="{rng.randint(60, 820)}" r="{round(rng.uniform(1.1, 3.2), 1)}" '
+            f'fill="{"#FFE8B3" if i % 4 == 0 else "#F5F3EE"}" opacity="{round(rng.uniform(0.35, 0.92), 2)}"/>'
+            for i in range(110)
+        )
+
+    rays_svg = ""
+    if show_rays:
+        rays = []
+        for ri in range(12):
+            ang = ri * (360 / 12)
+            rays.append(
+                f'<polygon points="540,940 {540 + 1100 * math.cos(math.radians(ang - 6)):.1f},{940 + 1100 * math.sin(math.radians(ang - 6)):.1f} '
+                f'{540 + 1100 * math.cos(math.radians(ang + 6)):.1f},{940 + 1100 * math.sin(math.radians(ang + 6)):.1f}" '
+                f'fill="url(#rayG)" opacity="0.22"/>'
+            )
+        rays_svg = "".join(rays)
+
+    rain_svg = ""
+    if show_rain:
+        drops = []
+        for _ in range(72):
+            rx = rng.randint(20, 1060)
+            ry = rng.randint(40, 1380)
+            rl = rng.randint(28, 56)
+            op = round(rng.uniform(0.14, 0.34), 2)
+            drops.append(
+                f'<line x1="{rx}" y1="{ry}" x2="{rx - int(rl * 0.22)}" y2="{ry + rl}" '
+                f'stroke="#DCEAF2" stroke-width="1.8" opacity="{op}"/>'
+            )
+        rain_svg = "".join(drops)
+
+    # 可插拔前景主体剪影（支持 cover.hero_asset 传任意 silhouettes/*.svg 或外部 PNG）
+    hero_src = str(cov.get("hero_asset", "silhouettes/poet_standing.svg")).strip()
+    hero_path = resolve_asset_path(hero_src) if hero_src else None
+    hero_x = int(cov.get("hero_x", 64))
+    hero_y = int(cov.get("hero_y", 745))
+    hero_w = int(cov.get("hero_width", 460))
+    hero_h = int(cov.get("hero_height", 620))
+
+    # 可选背景配景剪影（如竹林/古亭/灯塔）
+    bg_asset_html = ""
+    bg_src = str(cov.get("bg_asset", "")).strip()
+    if bg_src:
+        bg_path = resolve_asset_path(bg_src)
+        if bg_path:
+            bg_uri = file_to_data_uri(bg_path)
+            bg_asset_html = (
+                f'<img src="{bg_uri}" style="position:absolute;right:-30px;bottom:140px;width:520px;'
+                f'opacity:0.42;filter:brightness(0) saturate(100%);pointer-events:none;z-index:4;"/>'
+            )
+
+    if hero_path:
+        hero_uri = file_to_data_uri(hero_path)
+        hero_html = (
+            f'<img src="{hero_uri}" style="position:absolute;left:{hero_x}px;top:{hero_y}px;'
+            f'width:{hero_w}px;height:{hero_h}px;object-fit:contain;z-index:8;pointer-events:none;'
+            f'filter:brightness(0) drop-shadow(3px -2px 5px rgba(246,195,108,0.34));"/>'
+        )
+    else:
+        hero_html = ""
+
+    calli_html = f'<div class="vcal">{calli}</div>' if calli else ""
+
+    return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+    *{{box-sizing:border-box;margin:0;padding:0}}
+    html,body{{width:1080px;height:1440px;overflow:hidden;background:#0A0E1A;color:#F8F3E8;
+      font-family:'Noto Serif SC','Songti SC','STSong',serif;}}
+    .wrap{{position:relative;width:1080px;height:1440px;background:{theme['bg']};overflow:hidden;}}
+    .top{{position:absolute;top:76px;left:76px;right:76px;z-index:12;}}
+    .eye{{font-size:24px;letter-spacing:5px;color:{theme['accent']};font-weight:700;margin-bottom:22px;}}
+    .tit{{font-size:66px;font-weight:900;line-height:1.34;color:#FAF6EC;text-shadow:0 8px 30px rgba(0,0,0,0.65);}}
+    .sub{{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;font-size:26px;color:rgba(246,238,224,0.84);margin-top:22px;letter-spacing:1.5px;}}
+    .vcal{{position:absolute;right:74px;top:520px;z-index:12;writing-mode:vertical-rl;text-orientation:upright;
+      font-family:'Kaiti SC','STKaiti','KaiTi','Noto Serif SC',serif;
+      font-size:74px;font-weight:900;letter-spacing:12px;
+      background:linear-gradient(180deg,#FFF3C4 0%,#F1C15E 52%,#C98A2E 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+      filter:drop-shadow(0 6px 20px rgba(0,0,0,0.85));}}
+    </style></head><body><div class="wrap">
+    <svg viewBox="0 0 1080 1440" style="position:absolute;inset:0;width:1080px;height:1440px;z-index:2;">
+      <defs>
+        <radialGradient id="rayG" cx="50%" cy="65%" r="65%">
+          <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="{theme['sun_mid']}" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="sunG" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="{theme['sun_core']}" stop-opacity="1"/>
+          <stop offset="50%" stop-color="{theme['sun_mid']}" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="{theme['sun_mid']}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      {rays_svg}
+      {stars}
+      <circle cx="540" cy="960" r="240" fill="url(#sunG)"/>
+      <circle cx="540" cy="960" r="102" fill="{theme['sun_core']}"/>
+      <path d="M 0 1020 Q 260 950 540 1005 Q 820 1050 1080 980 L 1080 1440 L 0 1440 Z" fill="{theme['hill']}"/>
+      <path d="M 620 690 Q 635 674 650 688 Q 665 674 680 690" fill="none" stroke="#F8E9C8" stroke-width="3.5" opacity="0.72"/>
+      <path d="M 700 640 Q 712 628 724 639 Q 736 628 748 640" fill="none" stroke="#F8E9C8" stroke-width="2.8" opacity="0.65"/>
+      <path d="M 0 1440 L 0 1200 Q 210 1150 420 1235 Q 540 1285 620 1440 Z" fill="#06070B"/>
+      {rain_svg}
+    </svg>
+    {bg_asset_html}
+    {hero_html}
+    <div class="top">
+      <div class="eye">{eyebrow}</div>
+      <div class="tit">{title}</div>
+      <div class="sub">{sub}</div>
+    </div>
+    {calli_html}
+    </div></body></html>"""

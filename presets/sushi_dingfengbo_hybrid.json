@@ -1,0 +1,390 @@
+{
+  "title": "名言背后02：苏轼《定风波》一蓑烟雨任平生",
+  "brand_en": "QUOTES BEHIND",
+  "brand_zh": "名言背后",
+  "ep_meta": "1079–1082 · 苏轼 · 黄州沙湖道中",
+  "geo_tag": "LAT 30°27'N · LON 114°52'E · HUANGZHOU",
+  "cover": {
+    "theme": "bamboo_rain",
+    "eyebrow": "名言背后 · 第 02 期 · 苏轼",
+    "title": "写下「一蓑烟雨任平生」前\n他在黄州淋过怎样的雨",
+    "sub": "1079 乌台诗案百日死牢 · 1082 沙湖道中骤雨成词",
+    "calligraphy": "一蓑烟雨任平生",
+    "hero_asset": "silhouettes/poet_walking_rain.svg",
+    "bg_asset": "silhouettes/bamboo_grove.svg",
+    "hero_x": 76,
+    "hero_y": 760,
+    "hero_width": 440,
+    "hero_height": 580,
+    "god_rays": true,
+    "stars": true,
+    "rain": true
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "荒野骤雨",
+      "mood": "dark",
+      "ambience": ["wind"],
+      "year": "",
+      "year_sub": "",
+      "params": {
+        "sky_hook": [
+          "换你：",
+          "一夜之间从文坛领袖沦为戴罪贱民——",
+          "赶路遇上暴雨，你还能笑得出来吗？"
+        ]
+      },
+      "composition": {
+        "sky": { "preset": "moonlit_night", "horizon": 700 },
+        "celestial": {
+          "type": "moon",
+          "x": 1580,
+          "y": 164,
+          "radius": 62,
+          "stars": { "count": 90, "mode": "always", "alpha": 0.62 }
+        },
+        "backdrop": {
+          "clouds": { "count": 3, "color": "#1C2A40", "speed": 14, "alpha": 0.40 },
+          "hills": [
+            { "base_y": 695, "amp": 66, "freq": 0.0023, "phase": 0.5, "color": "#152030" },
+            { "base_y": 748, "amp": 40, "freq": 0.0036, "phase": 2.1, "color": "#1C2634" }
+          ],
+          "ground": { "y": 745, "color_top": "#161E2A", "color_bot": "#0A0E16", "slope": true, "slope_h": 32 }
+        },
+        "lights": [
+          { "type": "radial_glow", "x": 1345, "y": 670, "radius": 240, "color": "#FFCF78", "alpha": 0.52, "flicker": true },
+          { "type": "beam_cone", "x": 1345, "y": 650, "w_top": 86, "w_bot": 380, "h": 420, "skew": 60, "color": "#F8C66C", "alpha": 0.34, "flicker": true }
+        ],
+        "assets": [
+          {
+            "src": "silhouettes/pavilion_eaves.svg",
+            "x": 1345,
+            "y": 790,
+            "width": 520,
+            "height": 420,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#141A24",
+            "rim_light": { "color": "#FFD88E", "dx": -3, "dy": -3, "blur": 10, "alpha": 0.42 }
+          },
+          {
+            "src": "silhouettes/bamboo_grove.svg",
+            "x": 220,
+            "y": 1040,
+            "width": 440,
+            "height": 620,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#090D14",
+            "motion": { "type": "sway", "amp": 7, "speed": 1.3 }
+          }
+        ],
+        "particles": [
+          { "type": "bamboo_leaves", "count": 28, "color": "#182834", "intensity": 0.85 }
+        ]
+      },
+      "lines": [
+        "换你，一夜之间从【文坛领袖】沦为戴罪贱民，",
+        "荒野赶路又撞上【暴雨】，你还能笑得出来吗？"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "乌台死牢",
+      "mood": "tense",
+      "ambience": ["wind"],
+      "year": "1079",
+      "year_sub": "乌台诗案 · 下狱百余日",
+      "params": {
+        "milestones": [
+          { "at": 0.0, "year": "1079", "sub": "乌台诗案 · 押解汴京" },
+          { "at": 0.48, "year": "1080", "sub": "流放黄州 · 不得签书公事" }
+        ]
+      },
+      "composition": {
+        "sky": { "preset": "crimson_gloom", "horizon": 635 },
+        "backdrop": {
+          "clouds": { "count": 3, "color": "#1B1115", "speed": -18, "alpha": 0.48 },
+          "hills": [
+            { "base_y": 640, "amp": 72, "freq": 0.0026, "phase": 2.4, "color": "#1E1418" }
+          ],
+          "water": { "y": 630, "style": "still", "color_top": "#15161F", "color_bot": "#07090F" }
+        },
+        "assets": [
+          {
+            "src": "silhouettes/lantern_warm.svg",
+            "x": 760,
+            "y": 790,
+            "width": 115,
+            "height": 160,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#1B171A",
+            "motion": { "type": "float", "amp": 6, "speed": 1.8 },
+            "sequence_extinguish": { "at": 0.28, "glow_radius": 150, "smoke": true }
+          },
+          {
+            "src": "silhouettes/lantern_warm.svg",
+            "x": 1100,
+            "y": 815,
+            "width": 115,
+            "height": 160,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#1B171A",
+            "motion": { "type": "float", "amp": 6, "speed": 1.6, "phase": 1.2 },
+            "sequence_extinguish": { "at": 0.62, "glow_radius": 150, "smoke": true }
+          },
+          {
+            "src": "silhouettes/lantern_warm.svg",
+            "x": 1440,
+            "y": 785,
+            "width": 115,
+            "height": 160,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#1B171A",
+            "motion": { "type": "float", "amp": 6, "speed": 2.0, "phase": 2.3 },
+            "sequence_extinguish": { "at": 0.88, "glow_radius": 150, "smoke": true }
+          },
+          {
+            "src": "silhouettes/poet_standing.svg",
+            "x": 270,
+            "y": 1090,
+            "width": 440,
+            "height": 580,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#07070B",
+            "rim_light": { "color": "#E67A45", "dx": 5, "dy": -2, "blur": 12, "alpha": 0.50 }
+          }
+        ],
+        "particles": [
+          { "type": "embers", "count": 48, "color": "#F29D4B", "intensity": 0.9 }
+        ]
+      },
+      "lines": [
+        "一〇七九年，【乌台诗案】爆发，四十三岁的苏轼身陷死牢百余日。",
+        "昔日同僚纷纷避嫌，次年他被贬【黄州】，连一家人的口粮都要自己开荒种地。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "江上孤舟",
+      "mood": "melancholy",
+      "ambience": ["rain"],
+      "year": "1080",
+      "year_sub": "初贬黄州 · 东坡躬耕",
+      "params": {},
+      "composition": {
+        "sky": { "preset": "rainy_dusk", "horizon": 515 },
+        "backdrop": {
+          "clouds": { "count": 4, "color": "#2A333B", "speed": 22, "alpha": 0.44 },
+          "hills": [
+            { "base_y": 528, "amp": 70, "freq": 0.0028, "phase": 1.2, "color": "#233640" }
+          ],
+          "water": { "y": 515, "style": "waves", "color_top": "#213844", "color_bot": "#14242E" }
+        },
+        "lights": [
+          { "type": "radial_glow", "x": 1150, "y": 650, "radius": 180, "color": "#FFD47A", "alpha": 0.45, "flicker": true }
+        ],
+        "assets": [
+          {
+            "src": "silhouettes/wooden_boat.svg",
+            "x": 860,
+            "y": 720,
+            "width": 520,
+            "height": 250,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#121A22",
+            "rim_light": { "color": "#E5C17B", "dx": 4, "dy": -3, "blur": 10, "alpha": 0.40 },
+            "motion": { "type": "bob", "amp": 10, "speed": 2.2, "dx": 290 }
+          },
+          {
+            "src": "silhouettes/mountain_pine.svg",
+            "x": 180,
+            "y": 1085,
+            "width": 540,
+            "height": 480,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#090E14",
+            "motion": { "type": "sway", "amp": 4, "speed": 1.1 }
+          }
+        ],
+        "particles": [
+          { "type": "rain", "count": 130, "slant": 0.25, "intensity": 1.0 }
+        ]
+      },
+      "lines": [
+        "那是他人生最落魄的谷底，仕途【归零】，亲友音讯渐稀。",
+        "可他没有困在怨恨里，反倒给自己起号叫【东坡居士】。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "沙湖骤雨",
+      "mood": "melancholy",
+      "ambience": ["rain", "wind"],
+      "year": "1082",
+      "year_sub": "三月七日 · 沙湖道中遇雨",
+      "params": {
+        "calligraphy": ["穿林打叶", ""]
+      },
+      "composition": {
+        "sky": { "preset": "bamboo_mist", "horizon": 650 },
+        "backdrop": {
+          "clouds": { "count": 3, "color": "#1A2C30", "speed": 26, "alpha": 0.42 },
+          "hills": [
+            { "base_y": 665, "amp": 62, "freq": 0.0025, "phase": 0.9, "color": "#17292C" },
+            { "base_y": 730, "amp": 38, "freq": 0.0038, "phase": 2.3, "color": "#111F22" }
+          ],
+          "ground": { "y": 755, "color_top": "#0F1A1D", "color_bot": "#060B0D", "slope": true, "slope_h": 36 }
+        },
+        "assets": [
+          {
+            "src": "silhouettes/bamboo_grove.svg",
+            "x": 1220,
+            "y": 820,
+            "width": 480,
+            "height": 640,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#132225",
+            "motion": { "type": "sway", "amp": 12, "speed": 2.2 }
+          },
+          {
+            "src": "silhouettes/poet_walking_rain.svg",
+            "x": 620,
+            "y": 865,
+            "width": 330,
+            "height": 440,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#080E11",
+            "rim_light": { "color": "#B8DFD8", "dx": 3, "dy": -2, "blur": 4, "alpha": 0.34 },
+            "motion": { "type": "walk_bob", "amp": 9, "speed": 1.6, "dx": 280 }
+          },
+          {
+            "src": "silhouettes/bamboo_grove.svg",
+            "x": 1680,
+            "y": 1090,
+            "width": 520,
+            "height": 720,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#060C0E",
+            "motion": { "type": "sway", "amp": 14, "speed": 2.4, "phase": 0.8 }
+          }
+        ],
+        "particles": [
+          { "type": "rain", "count": 145, "slant": 0.30, "intensity": 1.05 },
+          { "type": "bamboo_leaves", "count": 38, "color": "#102020", "intensity": 0.95 }
+        ]
+      },
+      "lines": [
+        "一〇八二年春，他在沙湖道中撞上【倾盆骤雨】，同行人个个狼狈奔逃。",
+        "唯有苏轼拄着竹杖【慢慢走着】，边淋雨边唱起了《定风波》："
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "也无风雨也无晴",
+      "mood": "climax",
+      "ambience": ["wind"],
+      "year": "1082",
+      "year_sub": "《定风波》名句问世",
+      "params": {
+        "calligraphy": ["一蓑烟雨", "任平生"]
+      },
+      "composition": {
+        "sky": { "preset": "golden_dawn", "horizon": 690 },
+        "celestial": {
+          "type": "sun",
+          "x": 1030,
+          "y": 650,
+          "end_y": 510,
+          "radius": 94,
+          "god_rays": { "count": 16, "speed": 0.04, "alpha": 0.28, "color": "#FFE49C" },
+          "stars": { "count": 80, "mode": "always", "alpha": 0.22 }
+        },
+        "backdrop": {
+          "clouds": { "count": 3, "color": "#5E3F34", "transition_to": "#7A5B47", "speed": 14, "alpha": 0.32 },
+          "hills": [
+            { "base_y": 698, "amp": 54, "freq": 0.0022, "phase": 0.7, "color": "#281D20" }
+          ],
+          "water": { "y": 690, "style": "shimmer", "color_top": "#3B2825", "transition_top": "#2E3548", "color_bot": "#090D16", "reflection_x": 1030 }
+        },
+        "assets": [
+          {
+            "src": "silhouettes/mountain_pine.svg",
+            "x": 210,
+            "y": 1085,
+            "width": 520,
+            "height": 460,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#121016"
+          },
+          {
+            "src": "silhouettes/poet_standing.svg",
+            "x": 380,
+            "y": 1098,
+            "width": 440,
+            "height": 580,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#06070B",
+            "rim_light": { "color": "#FFCA74", "dx": 5, "dy": -2, "blur": 6, "alpha": 0.50 },
+            "motion": { "type": "sway", "amp": 3, "speed": 1.1 }
+          }
+        ],
+        "particles": [
+          { "type": "birds", "count": 7, "y": 270, "color": "#2A1B16", "intensity": 0.82 },
+          { "type": "dust", "count": 32, "color": "#FFE7AA", "intensity": 0.7 }
+        ]
+      },
+      "lines": [
+        "【竹杖芒鞋】轻胜马，谁怕？一蓑烟雨任平生。",
+        "回首向来萧瑟处，归去，【也无风雨也无晴】。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "余韵致后来者",
+      "mood": "calm",
+      "ambience": [],
+      "year": "",
+      "year_sub": "",
+      "params": {
+        "outro": {
+          "eye": "SERIES · 名言背后 · NO. 02",
+          "title": "名言背后 · 第 02 期",
+          "en": "With bamboo staff and straw sandals, I walk lighter than a horse — through mist and rain, serenely.",
+          "cta": "风雨不会停在原地，但你可以决定自己走路的节奏"
+        }
+      },
+      "composition": {
+        "sky": { "preset": "starlight_deep", "horizon": 850 },
+        "celestial": {
+          "type": "none",
+          "stars": { "count": 190, "mode": "always", "milky_way": true, "drift": true, "alpha": 0.88 }
+        },
+        "backdrop": {
+          "hills": [
+            { "base_y": 870, "amp": 34, "freq": 0.0022, "phase": 1.4, "color": "#070A12" }
+          ]
+        },
+        "lights": [
+          { "type": "radial_glow", "x": 960, "y": 845, "radius": 620, "color": "#E8B156", "alpha": 0.18 }
+        ]
+      },
+      "lines": [
+        "真正的豁达从不是没淋过雨，而是淋透之后，依然走得【从容不迫】。",
+        "风雨不会停在原地，但你可以决定自己【走路的节奏】。"
+      ]
+    }
+  ]
+}

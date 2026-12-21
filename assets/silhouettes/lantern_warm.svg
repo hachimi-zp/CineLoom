@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280">
+  <!-- 古典长明灯 / 河灯剪影（适合搭配 radial_glow 或 sequence_extinguish） -->
+  <!-- 提环 -->
+  <circle cx="100" cy="28" r="14" stroke="#000" stroke-width="6" fill="none"/>
+  <!-- 翘角灯顶 -->
+  <path d="M100 40 L44 82 L56 94 L144 94 L156 82 Z" fill="#000"/>
+  <!-- 灯笼骨架 -->
+  <rect x="60" y="92" width="10" height="106" fill="#000"/>
+  <rect x="130" y="92" width="10" height="106" fill="#000"/>
+  <rect x="96" y="92" width="8" height="106" fill="#000"/>
+  <!-- 灯座 -->
+  <path d="M48 198 L152 198 L138 220 L62 220 Z" fill="#000"/>
+  <!-- 垂穗 -->
+  <rect x="96" y="220" width="8" height="36" fill="#000"/>
+  <path d="M90 252 L110 252 L114 274 L86 274 Z" fill="#000"/>
+</svg>

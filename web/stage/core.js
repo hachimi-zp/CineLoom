@@ -1,0 +1,369 @@
+/**
+ * CineLoom Core Primitives: 确定性随机、数学缓动、共享粒子池、通用程序化画笔与 3D 翻页时钟。
+ */
+(function (global) {
+  'use strict';
+
+  const W = 1920;
+  const H = 1080;
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
+  function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function easeOutBack(t) {
+    t = clamp(t, 0, 1);
+    const c1 = 1.65, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function hexToRgb(hex) {
+    if (Array.isArray(hex)) return hex;
+    const clean = String(hex || '#000000').replace('#', '').trim();
+    if (clean.length === 3) {
+      return [
+        parseInt(clean[0] + clean[0], 16),
+        parseInt(clean[1] + clean[1], 16),
+        parseInt(clean[2] + clean[2], 16),
+      ];
+    }
+    const n = parseInt(clean.slice(0, 6), 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function mixRGB(c1, c2, t) {
+    const a = hexToRgb(c1);
+    const b = hexToRgb(c2);
+    t = clamp(t, 0, 1);
+    return `rgb(${Math.round(lerp(a[0], b[0], t))},${Math.round(lerp(a[1], b[1], t))},${Math.round(lerp(a[2], b[2], t))})`;
+  }
+
+  function rgbaFromHex(hex, alpha) {
+    const [r, g, b] = hexToRgb(hex);
+    return `rgba(${r},${g},${b},${clamp(alpha, 0, 1).toFixed(3)})`;
+  }
+
+  function mkRng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // 确定性粒子池（确保任意帧跳转 100% 稳定，零闪烁）
+  const rng = mkRng(19160507);
+  const POOLS = {
+    STARS: Array.from({ length: 220 }, (_, i) => ({
+      x: rng() * W,
+      y: rng() * (H * 0.72),
+      r: 0.9 + rng() * 2.5,
+      ph: rng() * Math.PI * 2,
+      appear: rng() * 0.58,
+      col: i % 5 === 0 ? '#FFE7B3' : (i % 9 === 0 ? '#A5E3FF' : '#F8F6F0'),
+    })),
+    RAIN: Array.from({ length: 160 }, () => ({
+      x: rng() * (W + 360),
+      y: rng() * H,
+      len: 26 + rng() * 38,
+      spd: 580 + rng() * 340,
+      op: 0.16 + rng() * 0.25,
+    })),
+    SNOW: Array.from({ length: 110 }, () => ({
+      x: rng() * W,
+      y: rng() * H,
+      r: 2.0 + rng() * 4.2,
+      vy: 42 + rng() * 68,
+      vx: -18 + rng() * 36,
+      ph: rng() * Math.PI * 2,
+      op: 0.35 + rng() * 0.5,
+    })),
+    PETALS: Array.from({ length: 56 }, () => ({
+      x: rng() * W,
+      y: rng() * H,
+      r: 3.5 + rng() * 5.2,
+      vx: 24 + rng() * 34,
+      vy: 18 + rng() * 26,
+      ph: rng() * Math.PI * 2,
+      col: rng() > 0.35 ? 'rgba(232,146,154,0.68)' : 'rgba(252,226,214,0.62)',
+    })),
+    BAMBOO_LEAVES: Array.from({ length: 48 }, () => ({
+      x: rng() * (W + 240),
+      y: rng() * H,
+      len: 15 + rng() * 14,
+      vx: -95 - rng() * 85,
+      vy: 38 + rng() * 44,
+      ph: rng() * Math.PI * 2,
+      op: 0.42 + rng() * 0.42,
+    })),
+    EMBERS: Array.from({ length: 90 }, () => ({
+      x: rng() * W,
+      y: rng() * H,
+      r: 1.5 + rng() * 3.2,
+      vy: 28 + rng() * 52,
+      ph: rng() * Math.PI * 2,
+      op: 0.35 + rng() * 0.55,
+    })),
+  };
+
+  function drawCloud(ctx, x, y, scale, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    const puffs = [[-64, 8, 36], [-26, -8, 46], [22, -4, 42], [62, 10, 34], [0, 14, 38]];
+    puffs.forEach(([px, py, pr]) => {
+      ctx.beginPath();
+      ctx.ellipse(px, py, pr * 1.45, pr * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawHills(ctx, baseY, amp, freq, phase, color) {
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 24) {
+      const y = baseY - Math.sin(x * freq + phase) * amp - Math.sin(x * freq * 2.1 + phase * 1.7) * (amp * 0.38);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawSmoke(ctx, x, y, t, count, driftX, riseH, baseR, col) {
+    for (let i = 0; i < count; i++) {
+      const life = ((t * 0.42 + i / count) % 1);
+      const sx = x + driftX * life + Math.sin(life * 5 + i) * 14 * life;
+      const sy = y - riseH * life;
+      const sr = baseR * (0.45 + life * 1.65);
+      const op = Math.sin(life * Math.PI) * 0.36;
+      ctx.save();
+      ctx.fillStyle = col;
+      ctx.globalAlpha = op;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBirds(ctx, t, p, opts) {
+    const count = (opts && opts.count) || 7;
+    const startX = (opts && opts.start_x !== undefined) ? opts.start_x : 540;
+    const travelX = (opts && opts.travel_x !== undefined) ? opts.travel_x : 860;
+    const baseY = (opts && opts.y !== undefined) ? opts.y : 290;
+    const color = (opts && opts.color) || '#DCE4F4';
+    const alpha = (opts && opts.alpha !== undefined) ? opts.alpha : 0.85;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    for (let bi = 0; bi < count; bi++) {
+      const bx = startX + p * travelX + bi * 74 - (bi % 2) * 32;
+      const by = baseY + Math.sin(bi * 1.3) * 68 - p * 62 + Math.sin(t * 3.5 + bi) * 8;
+      const flap = Math.sin(t * 7.8 + bi * 1.1) * 10;
+      const bs = 0.72 + (bi % 3) * 0.22;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(bs, bs);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-22, flap);
+      ctx.quadraticCurveTo(-10, -10 - flap * 0.4, 0, 0);
+      ctx.quadraticCurveTo(10, -10 - flap * 0.4, 22, flap);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 动态位宽 3D 机械翻页时钟（支持 2~6 位字符，不只局限于 4 位年份）
+  function createFlipClockController(scenes) {
+    const fcDigitsEl = document.getElementById('fcDigits');
+    const fcYearLbl = document.getElementById('fcYearLbl');
+    const fcSubLbl = document.getElementById('fcSubLbl');
+    const fcPanel = document.getElementById('flipClock');
+
+    const YEAR_EVENTS = [];
+    let lastTracked = '';
+    scenes.forEach((sc) => {
+      const span = Math.max(0.1, sc.end - sc.start);
+      const ms = (sc.params && sc.params.milestones) || [];
+      const unit = (sc.params && sc.params.clock_unit !== undefined) ? String(sc.params.clock_unit) : ' 年';
+      if (ms.length) {
+        ms.forEach((m) => {
+          const y = String(m.year || '');
+          if (y) {
+            YEAR_EVENTS.push({
+              t: sc.start + span * (m.at || 0),
+              year: y,
+              prev: lastTracked,
+              sub: m.sub || '',
+              unit: m.unit !== undefined ? String(m.unit) : unit,
+              label: m.label || '',
+              sceneIdx: sc.index,
+            });
+            lastTracked = y;
+          }
+        });
+      } else if (sc.year) {
+        const y = String(sc.year);
+        YEAR_EVENTS.push({
+          t: sc.start,
+          year: y,
+          prev: lastTracked,
+          sub: sc.year_sub || '',
+          unit,
+          label: (sc.params && sc.params.clock_label) || '',
+          sceneIdx: sc.index,
+        });
+        lastTracked = y;
+      } else {
+        lastTracked = '';
+      }
+    });
+
+    let tiles = [];
+    let currentTileCount = 0;
+
+    function ensureTiles(count) {
+      if (count === currentTileCount) return;
+      currentTileCount = count;
+      fcDigitsEl.innerHTML = '';
+      tiles = Array.from({ length: count }, (_, i) => {
+        const tile = document.createElement('div');
+        tile.className = 'fc-tile';
+        tile.innerHTML = `
+          <div class="fc-half fc-top"><span id="fcTop${i}">0</span></div>
+          <div class="fc-half fc-bot"><span id="fcBot${i}">0</span></div>
+          <div class="fc-flap fc-flap-top" id="fcFT${i}"><span id="fcFTs${i}">0</span></div>
+          <div class="fc-flap fc-flap-bot" id="fcFB${i}"><span id="fcFBs${i}">0</span></div>
+        `;
+        fcDigitsEl.appendChild(tile);
+        return {
+          tile,
+          topS: tile.querySelector('#fcTop' + i),
+          botS: tile.querySelector('#fcBot' + i),
+          ft: tile.querySelector('#fcFT' + i),
+          ftS: tile.querySelector('#fcFTs' + i),
+          fb: tile.querySelector('#fcFB' + i),
+          fbS: tile.querySelector('#fcFBs' + i),
+        };
+      });
+    }
+
+    ensureTiles(4);
+
+    return function updateFlipClock(t, cur) {
+      let activeEv = null;
+      for (let i = 0; i < YEAR_EVENTS.length; i++) {
+        if (YEAR_EVENTS[i].sceneIdx === cur.index && YEAR_EVENTS[i].t <= t + 0.0001) {
+          activeEv = YEAR_EVENTS[i];
+        }
+      }
+      if (!activeEv) {
+        fcPanel.style.opacity = '0';
+        return;
+      }
+
+      const len = clamp(activeEv.year.length, 2, 6);
+      ensureTiles(len);
+
+      const dt = Math.max(0, t - activeEv.t);
+      const isFresh = !activeEv.prev || activeEv.prev.length !== activeEv.year.length;
+      const popU = isFresh ? easeOutBack(dt / 0.34) : 1.0;
+      const op = isFresh ? clamp(easeOut(dt / 0.20), 0, 1) : 1.0;
+      fcPanel.style.opacity = op.toFixed(3);
+      fcPanel.style.transform = `translateY(${((1 - popU) * 18).toFixed(1)}px) scale(${(0.92 + 0.08 * popU).toFixed(4)})`;
+
+      const newD = activeEv.year.padEnd(len, ' ').slice(0, len);
+      const oldD = (activeEv.prev || '0'.repeat(len)).padEnd(len, ' ').slice(0, len);
+      const flipDur = 0.38;
+
+      let changedRank = 0;
+      for (let i = 0; i < len; i++) {
+        const ch = tiles[i];
+        const nd = newD[i];
+        const parsed = parseInt(nd, 10);
+        const od = isFresh ? (Number.isNaN(parsed) ? '-' : String((parsed + 7) % 10)) : oldD[i];
+        const changed = isFresh || nd !== oldD[i];
+        if (!changed) {
+          ch.topS.textContent = nd;
+          ch.botS.textContent = nd;
+          ch.ft.style.display = 'none';
+          ch.fb.style.display = 'none';
+          ch.tile.style.transform = 'none';
+          continue;
+        }
+        const delay = changedRank * 0.065;
+        changedRank++;
+        const u = clamp((dt - delay) / flipDur, 0, 1);
+
+        if (u <= 0) {
+          ch.topS.textContent = od;
+          ch.botS.textContent = od;
+          ch.ft.style.display = 'none';
+          ch.fb.style.display = 'none';
+          ch.tile.style.transform = 'none';
+        } else if (u < 0.5) {
+          const ang = -90 * easeInOut(u / 0.5);
+          ch.topS.textContent = nd;
+          ch.botS.textContent = od;
+          ch.ftS.textContent = od;
+          ch.ft.style.display = 'block';
+          ch.ft.style.transform = `rotateX(${ang.toFixed(1)}deg)`;
+          ch.ft.style.filter = `brightness(${(1 - (u / 0.5) * 0.42).toFixed(2)})`;
+          ch.fb.style.display = 'none';
+          ch.tile.style.transform = 'none';
+        } else if (u < 1.0) {
+          const u2 = (u - 0.5) / 0.5;
+          const ang = 90 * (1 - easeOut(u2));
+          ch.topS.textContent = nd;
+          ch.botS.textContent = od;
+          ch.ft.style.display = 'none';
+          ch.fbS.textContent = nd;
+          ch.fb.style.display = 'block';
+          ch.fb.style.transform = `rotateX(${ang.toFixed(1)}deg)`;
+          ch.fb.style.filter = `brightness(${(0.72 + u2 * 0.34).toFixed(2)})`;
+          const bump = Math.sin(u2 * Math.PI) * 2.5;
+          ch.tile.style.transform = `translateY(${bump.toFixed(1)}px)`;
+        } else {
+          ch.topS.textContent = nd;
+          ch.botS.textContent = nd;
+          ch.ft.style.display = 'none';
+          ch.fb.style.display = 'none';
+          ch.tile.style.transform = 'none';
+        }
+      }
+
+      fcYearLbl.textContent = activeEv.label || (activeEv.year + activeEv.unit);
+      fcSubLbl.textContent = activeEv.sub || '';
+      fcSubLbl.style.opacity = clamp(easeOut(dt / 0.28), 0, 1).toFixed(3);
+    };
+  }
+
+  global.CineCore = {
+    W,
+    H,
+    clamp,
+    lerp,
+    easeOut,
+    easeInOut,
+    easeOutBack,
+    hexToRgb,
+    mixRGB,
+    rgbaFromHex,
+    mkRng,
+    POOLS,
+    drawCloud,
+    drawHills,
+    drawSmoke,
+    drawBirds,
+    createFlipClockController,
+  };
+})(window);

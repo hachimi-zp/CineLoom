@@ -1,0 +1,5 @@
+# Optional: local offline word-level forced alignment for Seed-Audio / external narration
+# Note: faster-whisper requires Python 3.9 - 3.13 on most platforms.
+# On Python 3.14+ or lightweight machines, you can instead use built-in NumPy VAD
+# alignment (zero extra dependencies) or configure WHISPER_API_KEY in .env.
+faster-whisper>=1.1.0

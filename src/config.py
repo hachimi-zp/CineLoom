@@ -1,0 +1,92 @@
+"""CineLoom · 影织 — 全局路径、配音预设与引擎配置。"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+PRESETS_DIR = BASE_DIR / "presets"
+ASSETS_DIR = BASE_DIR / "assets"
+SILHOUETTES_DIR = ASSETS_DIR / "silhouettes"
+BGM_DIR = ASSETS_DIR / "bgm"
+VOICE_UPLOAD_DIR = ASSETS_DIR / "voices"
+OUTPUT_DIR = BASE_DIR / "output"
+WEB_DIR = BASE_DIR / "web"
+STAGE_DIR = WEB_DIR / "stage"
+
+for _d in (PRESETS_DIR, SILHOUETTES_DIR, BGM_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
+    _d.mkdir(parents=True, exist_ok=True)
+
+APP_VERSION = "V4.5 Hybrid · 半程序化电影引擎"
+
+EDGE_VOICES = [
+    {"id": "zh-CN-XiaoxiaoNeural", "name": "晓晓（知性叙事女声 · 推荐）", "gender": "女"},
+    {"id": "zh-CN-YunxiNeural", "name": "云希（沉稳纪录片男声）", "gender": "男"},
+    {"id": "zh-CN-XiaoyiNeural", "name": "晓伊（细腻诗意女声）", "gender": "女"},
+    {"id": "zh-CN-YunjianNeural", "name": "云健（磁性历史解说男声）", "gender": "男"},
+]
+
+SEED_AUDIO_STYLES = {
+    "susu_female": "干净安静的专业录音棚内，一位声音清澈温柔、知性优雅、节奏利落且极具故事感染力的中文女历史科普解说员（语速略快、咬字自然有呼吸感、克制沉稳、绝不要背景音乐、纯人声旁白）说道：",
+    "docu_male": "干净安静的专业录音棚内，一位声音低沉磁性、克制温和、富有纪录片叙事感的中文男解说员（语速略快、自然停顿、绝不要背景音乐、纯人声旁白）说道：",
+    "poetic_female": "安静温暖的深夜录音棚内，一位声音轻柔细腻、带着文学余韵和克制情绪起伏的中文女朗读者（自然流畅、有真实呼吸感、绝不要背景音乐、纯人声旁白）说道：",
+}
+
+DOUBAO_RECOMMENDED_SPEAKERS = {
+    "vivi_2": ("seed-tts-2.0", "zh_female_vv_uranus_bigtts", "Vivi 2.0（自然流畅知性女声）"),
+    "xiaohe_2": ("seed-tts-2.0", "zh_female_xiaohe_uranus_bigtts", "小何 2.0（温柔娓娓道来女声）"),
+    "cancan_2": ("seed-tts-2.0", "zh_female_cancan_uranus_bigtts", "灿灿 2.0（清亮故事解说女声）"),
+    "qingxin_2": ("seed-tts-2.0", "zh_female_qingxinnvsheng_uranus_bigtts", "清新女声 2.0（历史科普感）"),
+    "yunzhou_2": ("seed-tts-2.0", "zh_male_m191_uranus_bigtts", "云舟 2.0（沉稳纪录片男声）"),
+    "cancan_1": ("seed-tts-1.0", "zh_female_cancan_mars_bigtts", "灿灿 1.0（经典情感女声）"),
+}
+
+ALIGN_MODES = [
+    {"id": "auto", "name": "智能自适应（原生词边界 → Whisper → NumPy VAD 气口吸附）"},
+    {"id": "whisper_api", "name": "远程 Whisper API 强制对齐（需配置 WHISPER_API_KEY）"},
+    {"id": "whisper_local", "name": "本地 faster-whisper 离线强制对齐"},
+    {"id": "vad", "name": "零依赖 NumPy VAD 静音气口吸附对齐"},
+    {"id": "proportional", "name": "纯字数权重估算（最速回退）"},
+]
+
+SKY_PRESETS_META = [
+    {"id": "moonlit_night", "name": "月夜深蓝（冷调静谧）"},
+    {"id": "rainy_dusk", "name": "阴雨灰蓝（莫兰迪纪实）"},
+    {"id": "bamboo_mist", "name": "烟雨竹青（水墨江南）"},
+    {"id": "crimson_gloom", "name": "暗红压迫（至暗转折）"},
+    {"id": "sunset_to_stars", "name": "落日沉海转星海（史诗高潮）"},
+    {"id": "golden_dawn", "name": "破晓暖金（豁达余韵）"},
+    {"id": "starlight_deep", "name": "静谧深空（追更落版）"},
+    {"id": "indoor_dark", "name": "孤灯暗室（室内书房）"},
+]
+
+MOOD_OPTIONS = [
+    {"id": "dark", "name": "沉郁克制（D 小调弦乐）"},
+    {"id": "melancholy", "name": "阴雨孤寂（低音大提琴）"},
+    {"id": "tense", "name": "压迫递进（低频脉冲）"},
+    {"id": "climax", "name": "辽阔绽放（大七和弦 + 星海钢琴）"},
+    {"id": "calm", "name": "豁达通透（温暖余韵）"},
+]
+
+CLASSIC_SCENE_IDS = [
+    "courtyard_hook",
+    "rainy_river_boat",
+    "four_lanterns_loss",
+    "study_rain_lamp",
+    "sunset_to_stars_epic",
+    "starlight_outro",
+]
+
+
+def reload_env() -> None:
+    env_p = BASE_DIR / ".env"
+    if env_p.exists():
+        load_dotenv(env_p, override=True)
+
+
+def get_port() -> int:
+    return int(os.getenv("PORT", "5188"))
