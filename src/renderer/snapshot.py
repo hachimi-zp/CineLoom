@@ -1,0 +1,188 @@
+"""极速分幕关键帧自检快拍器（供 Agent Skill --snapshot 视觉自检与人类快速审片使用）。
+
+无需等待整段 TTS 和上千帧 MP4 压制：
+只需单个无头浏览器进程、约 3~5 秒即可拍出全片每一幕的关键帧（支持 16:9 / 9:16 / both）与 3:4 封面，
+让 Agent 通过多模态看图工具自行审查构图、字幕遮挡、剪影位置与竖屏安全区后再决定是否全片压制。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import shutil
+import socket
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+import aiohttp
+from PIL import Image
+
+from ..config import ASPECT_DIMENSIONS, OUTPUT_DIR
+from ..engine.cover_builder import build_vertical_cover_html
+from ..engine.stage_builder import build_master_stage_html
+from ..engine.timeline import build_preview_timeline
+from .browser import find_browser_executable, render_html_to_png
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+async def _capture_shots_async(
+    stage_html: str,
+    width: int,
+    height: int,
+    shots: List[Tuple[float, Path]],
+    max_edge: int = 1280,
+) -> List[Path]:
+    exe = find_browser_executable()
+    port = _free_port()
+    tmp_profile = Path(tempfile.mkdtemp(prefix="cineloom_snap_"))
+
+    browser = subprocess.Popen(
+        [
+            exe,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--hide-scrollbars",
+            f"--remote-debugging-port={port}",
+            f"--user-data-dir={tmp_profile}",
+            f"--window-size={width},{height}",
+            "about:blank",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    saved: List[Path] = []
+    try:
+        async with aiohttp.ClientSession() as session:
+            ws_url = None
+            for _ in range(70):
+                try:
+                    async with session.get(f"http://127.0.0.1:{port}/json", timeout=aiohttp.ClientTimeout(total=1.5)) as r:
+                        for tab in await r.json():
+                            if tab.get("type") == "page" and tab.get("webSocketDebuggerUrl"):
+                                ws_url = tab["webSocketDebuggerUrl"]
+                                break
+                    if ws_url:
+                        break
+                except Exception:
+                    await asyncio.sleep(0.15)
+            if not ws_url:
+                raise RuntimeError("无头浏览器 CDP 快拍端口连接超时")
+
+            async with session.ws_connect(ws_url, max_msg_size=64 * 1024 * 1024) as ws:
+                mid = 0
+
+                async def cdp(method: str, params: dict | None = None) -> dict:
+                    nonlocal mid
+                    mid += 1
+                    cur = mid
+                    await ws.send_json({"id": cur, "method": method, "params": params or {}})
+                    while True:
+                        msg = await ws.receive_json()
+                        if msg.get("id") == cur:
+                            if "error" in msg:
+                                raise RuntimeError(f"CDP {method} 失败: {msg['error']}")
+                            return msg.get("result", {})
+
+                await cdp(
+                    "Emulation.setDeviceMetricsOverride",
+                    {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
+                )
+                fid = (await cdp("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+                await cdp("Page.setDocumentContent", {"frameId": fid, "html": stage_html})
+                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
+                await cdp(
+                    "Runtime.evaluate",
+                    {"expression": "window.__assetsReady || Promise.resolve()", "awaitPromise": True},
+                )
+
+                for t_sec, out_jpg in shots:
+                    fi = int(round(t_sec * 30))
+                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec:.4f}, {fi})"})
+                    res = await cdp("Page.captureScreenshot", {"format": "jpeg", "quality": 90})
+                    raw = base64.b64decode(res["data"])
+                    out_jpg.parent.mkdir(parents=True, exist_ok=True)
+                    tmp_raw = out_jpg.with_suffix(".raw.jpg")
+                    tmp_raw.write_bytes(raw)
+                    with Image.open(tmp_raw) as im:
+                        im = im.convert("RGB")
+                        scale = min(1.0, max_edge / max(im.width, im.height))
+                        if scale < 1.0:
+                            im = im.resize((int(im.width * scale), int(im.height * scale)), Image.Resampling.LANCZOS)
+                        im.save(out_jpg, "JPEG", quality=88, optimize=True)
+                    tmp_raw.unlink(missing_ok=True)
+                    saved.append(out_jpg.resolve())
+        return saved
+    finally:
+        browser.terminate()
+        try:
+            browser.wait(timeout=4)
+        except Exception:
+            browser.kill()
+        shutil.rmtree(tmp_profile, ignore_errors=True)
+
+
+def render_project_snapshots(
+    project: Dict[str, Any],
+    aspect: str = "16:9",
+    out_dir: Path | None = None,
+    sample_progress: float = 0.56,
+    include_cover: bool = True,
+) -> Dict[str, Any]:
+    """
+    秒级导出全片各幕关键帧 + 3:4 封面，供视觉审查与构图微调。
+    aspect 支持 "16:9" | "9:16" | "both"。
+    """
+    target_dir = out_dir or (OUTPUT_DIR / "_snapshots")
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    total_dur, scenes, subs = build_preview_timeline(project)
+    aspects = ["16:9", "9:16"] if aspect == "both" else (["9:16"] if aspect == "9:16" else ["16:9"])
+
+    frames_out: Dict[str, List[Dict[str, Any]]] = {}
+    for asp in aspects:
+        w, h = ASPECT_DIMENSIONS[asp]
+        tag = "16x9" if asp == "16:9" else "9x16"
+        stage_html = build_master_stage_html(project, scenes, subs, total_dur, fps=30, aspect=asp)
+        shot_specs: List[Tuple[float, Path]] = []
+        meta_rows: List[Dict[str, Any]] = []
+
+        for sc in scenes:
+            t_pick = sc.start_sec + (sc.end_sec - sc.start_sec) * max(0.1, min(0.9, sample_progress))
+            jpg_p = target_dir / f"scene_{sc.index + 1:02d}_{tag}.jpg"
+            shot_specs.append((t_pick, jpg_p))
+            meta_rows.append(
+                {
+                    "scene_index": sc.index,
+                    "chapter": sc.chapter,
+                    "time_sec": round(t_pick, 2),
+                    "path": str(jpg_p.resolve()),
+                }
+            )
+
+        asyncio.run(_capture_shots_async(stage_html, w, h, shot_specs))
+        frames_out[asp] = meta_rows
+
+    cover_path = ""
+    if include_cover:
+        cov_png = target_dir / "cover_3x4.png"
+        render_html_to_png(build_vertical_cover_html(project), cov_png, 1080, 1440)
+        cover_path = str(cov_png.resolve())
+
+    return {
+        "snapshot_dir": str(target_dir.resolve()),
+        "est_duration_sec": round(total_dur, 2),
+        "scene_count": len(scenes),
+        "cover_path": cover_path,
+        "frames": frames_out,
+    }

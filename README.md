@@ -2,14 +2,14 @@
 
 # CineLoom · 影织
 
-**半程序化 2.5D 多画幅电影剪影动画引擎（V5.0）**  
-*Semi-Procedural 2.5D Silhouette & Light Cinema Engine — 16:9 + 9:16 + 3:4 Cover, Multi-Worker Parallel Render, Zero After Effects, Zero Image APIs.*
+**半程序化 2.5D 多画幅电影剪影动画引擎 · 双形态（本地生视频工具 + Agent Skill）**  
+*Dual-Mode Cinema Engine (Web Director Studio + Agent Skill) — 16:9 + 9:16 + 3:4 Cover, Multi-Worker Parallel Render, Zero Image APIs.*
 
 <p>
+  <img src="https://img.shields.io/badge/Mode-Web%20Studio%20%2B%20Agent%20Skill-8B5CF6?style=flat-square" alt="Dual Mode"/>
   <img src="https://img.shields.io/badge/Python-3.10%2B-E4A853?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"/>
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-6366F1?style=flat-square" alt="Cross Platform"/>
   <img src="https://img.shields.io/badge/Output-16:9%20%2B%209:16%20%2B%203:4-2D3748?style=flat-square" alt="Multi Aspect"/>
-  <img src="https://img.shields.io/badge/Engine-2.5D%20Parallax%20%2B%20SVG-3B82F6?style=flat-square" alt="2.5D Hybrid"/>
   <img src="https://img.shields.io/badge/Alignment-Native%20%7C%20Whisper%20%7C%20VAD-10B981?style=flat-square" alt="Forced Alignment"/>
   <img src="https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square" alt="MIT License"/>
 </p>
@@ -107,6 +107,27 @@
 
 ---
 
+## 双形态定位（同一内核，双外壳）
+
+CineLoom 采用**「同一套底层渲染引擎 + 两套交互外壳」**设计，同时服务普通创作者与 AI Agent 工作流：
+
+| 形态 | 适用人群 | 使用方式 |
+| :--- | :--- | :--- |
+| **形态 1：独立生视频工具** | 自媒体创作者 / 编导 | 启动本地 **Web 导演台**（`./start_studio.sh` 或 `启动工作台.bat`），在 16:9 / 9:16 / 3:4 监视器中直接鼠标拖拽剪影、调运镜与一键导出 |
+| **形态 2：标准 Agent Skill** | Antigravity / Claude Code / Codex / Cursor 用户 | 内置 [`.agents/skills/cineloom-director/SKILL.md`](.agents/skills/cineloom-director/SKILL.md)，一句自然语言对话即可让 AI 自动查史实 → 写剧本 → 手绘专属 SVG 剪影 → `--validate` 静态校验 → `--snapshot` 拍帧看图自检 → 并行出片 |
+
+### 作为 Agent Skill 使用
+
+- **仓库内即开即用**：在 Antigravity 等支持 `.agents/skills/` 自动发现的客户端中打开本仓库，直接说 *「用 CineLoom 做一期讲梵高《星空》的 50 秒横竖屏视频」* 即可自动触发 `cineloom-director` Skill。
+- **全局挂载（在任意工作目录呼唤 CineLoom）**：
+  ```bash
+  # macOS / Linux（挂载到全局 Agent Skills 目录）
+  mkdir -p ~/.agents/skills
+  ln -s "$(pwd)/.agents/skills/cineloom-director" ~/.agents/skills/cineloom-director
+  ```
+
+---
+
 ## 快速开始（Windows / macOS / Linux）
 
 ### 1. 环境准备
@@ -144,7 +165,12 @@ python cineloom.py --dump-prompt "梵高在圣雷米疗养院画下《星空》"
 # 4) 导入外部真人/剪映干声 + 自动强制对齐 + 指定 4 路并行
 python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --audio my_voice.mp3 --align auto --workers 4
 
-# 5) 向下兼容渲染第 01 期经典全程序化示例（泰戈尔）
+# 5) Agent / 人类通用自检原语：盘点资产 → 静态校验 → 几秒拍出全片关键帧看图审片
+python cineloom.py --list-assets --json
+python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --validate --json
+python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --snapshot --aspect both --json
+
+# 6) 向下兼容渲染第 01 期经典全程序化示例（泰戈尔）
 python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
 ```
 
@@ -153,6 +179,10 @@ python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
 | 参数 | 说明 | 默认值 |
 | :--- | :--- | :--- |
 | `--script` | 剧本 JSON 路径 | `presets/sushi_dingfengbo_hybrid.json` |
+| `--list-assets` | 列出全部剪影、Foley 音效、天光、运镜与踩点枚举 | `false` |
+| `--validate` | 静态校验剧本结构、时长、缺失剪影与 `on_keyword` 命中 | `false` |
+| `--snapshot` | 几秒拍出全片各幕关键帧 + 3:4 封面（供看图自检构图） | `false` |
+| `--json` | 以机器可读 JSON 输出结果（Agent Skill 友好） | `false` |
 | `--aspect` | 画幅：`16:9` / `9:16` / `both`（横屏+竖屏+封面一鱼三吃） | `16:9` |
 | `--workers` | 并行无头浏览器渲染路数（`0`=自动按核数与帧数决定，`1`=单路） | `0` |
 | `--generate` | AI 导演一键生成新剧本与专属 SVG 剪影 | 空 |
@@ -171,8 +201,9 @@ python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
 
 ```text
 CineLoom/
-├── cineloom.py                    # V5.0 统一命令行主入口（v4_cli.py 保留兼容）
-├── app.py                         # V5.0 多画幅 Web 导演台后端（Flask, 5188）
+├── .agents/skills/cineloom-director/  # 标准 Agent Skill（SKILL.md + DSL/SVG 速查手册）
+├── cineloom.py                    # V5.1 统一命令行主入口（含 --validate / --snapshot / --list-assets）
+├── app.py                         # V5 本地 Web 导演台后端（Flask, 5188）
 ├── start_studio.sh / 启动工作台.bat # macOS/Linux 与 Windows 一键启动脚本
 ├── assets/
 │   ├── silhouettes/               # 内置 8 款电影感矢量剪影资产库（支持 AI 自动生成扩充）
@@ -192,17 +223,19 @@ CineLoom/
 │   │   └── soundscape.py          # 情绪驱动音景 + 真实 Foley 采样混音 + 雷闪/星铃/翻页声
 │   ├── engine/
 │   │   ├── timeline.py            # 时间轴建模、关键词踩点解析与金句混响区间提取
+│   │   ├── validator.py           # 剧本静态校验（字数时长/缺失剪影/关键词命中）
 │   │   ├── stage_builder.py       # 16:9 / 9:16 双画幅舞台组装与资产内联
 │   │   ├── cover_builder.py       # 通用 3:4 电影封面构建器
 │   │   ├── generator.py           # AI 导演剧本 + SVG 剪影安全生成引擎
 │   │   └── pipeline.py            # 多画幅并行渲染端到端流水线
 │   └── renderer/
 │       ├── browser.py             # 跨平台 Chrome/Edge/Chromium 探测与静态 PNG 渲染
+│       ├── snapshot.py            # 几秒极速多幕关键帧自检快拍器
 │       └── video.py               # 多进程并行 CDP 渲染 + FFmpeg 金句混响混音
 ├── web/
 │   ├── index.html                 # V5 导演台（三画幅预览 / 画布拖拽缩放 / AI 生成弹窗）
 │   └── stage/                     # 独立前端渲染模块（CSS / Core / Classic / Hybrid 2.5D / Runtime）
-└── tests/                         # 自动化单元测试
+└── tests/                         # 自动化单元测试（20 项）
 ```
 
 ---

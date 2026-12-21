@@ -329,7 +329,7 @@ def build_voice_and_timeline(
 
 def build_preview_timeline(
     project: Dict[str, Any],
-    chars_per_sec: float = 4.5,
+    chars_per_sec: float = 4.8,
     tail_pad_sec: float = 1.15,
 ) -> Tuple[float, List[TimedScene], List[TimedSubtitle]]:
     """无配音极速估算时间轴（同样完整解析关键词 cue），供 Web 导演台毫秒级实时预览使用。"""
