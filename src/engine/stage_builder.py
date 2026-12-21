@@ -1,4 +1,4 @@
-"""舞台 HTML 组装器：将 web/stage/ 独立前端模块与内联 SVG/PNG 剪影资产打包为自包含舞台页。"""
+"""舞台 HTML 组装器（支持 16:9 / 9:16 双画幅、内联剪影资产与精确关键词 cue 注入）。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from ..config import ASSETS_DIR, BASE_DIR, SILHOUETTES_DIR, STAGE_DIR
+from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, SILHOUETTES_DIR, STAGE_DIR
 from .timeline import TimedScene, TimedSubtitle
 
 
@@ -84,7 +84,7 @@ def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> Dict[str, str]
 
 
 def list_available_silhouettes() -> List[Dict[str, str]]:
-    """列出 assets/silhouettes/ 下的所有可用剪影资产（含相对路径与文件名）。"""
+    """列出 assets/silhouettes/ 下的所有可用剪影资产。"""
     items: List[Dict[str, str]] = []
     if not SILHOUETTES_DIR.exists():
         return items
@@ -114,12 +114,12 @@ def build_master_stage_html(
     subtitles: Sequence[TimedSubtitle],
     total_dur: float,
     fps: int = 30,
+    aspect: str = "16:9",
 ) -> str:
-    """
-    组装 100% 自包含的 16:9 (1920x1080) 舞台页面：
-    直接读取 web/stage/ 下的独立 CSS/JS 模块，并内联所有本地剪影资产 Data URI，
-    同时兼容 Headless CDP 离线渲染与 Web 导演台 iframe 实时预览。
-    """
+    """组装自包含的 16:9 (1920x1080) 或 9:16 (1080x1920) 舞台页面。"""
+    norm_aspect = "9:16" if aspect == "9:16" else "16:9"
+    width, height = ASPECT_DIMENSIONS[norm_aspect]
+
     brand_en = str(project.get("brand_en", "CINELOOM"))
     brand_zh = str(project.get("brand_zh", "影织"))
     ep_meta = str(project.get("ep_meta", project.get("title", "")))
@@ -137,6 +137,15 @@ def build_master_stage_html(
             "year_sub": s.year_sub,
             "composition": s.composition,
             "params": s.params,
+            "cues": [
+                {
+                    "t": c.t,
+                    "action": c.action,
+                    "duration": c.duration,
+                    "intensity": c.intensity,
+                }
+                for c in (s.resolved_cues or [])
+            ],
         }
         for s in timed_scenes
     ]
@@ -145,12 +154,16 @@ def build_master_stage_html(
             "start": round(sb.start_sec, 4),
             "end": round(sb.end_sec, 4),
             "html": format_highlighted_subtitle_html(sb.raw_text),
+            "is_quote": bool(sb.is_quote),
         }
         for sb in subtitles
     ]
     inline_assets = _collect_inline_assets(timed_scenes)
 
     stage_config = {
+        "aspect": norm_aspect,
+        "width": width,
+        "height": height,
         "scenes": scenes_payload,
         "subtitles": subs_payload,
         "total_dur": round(total_dur, 4),
@@ -158,7 +171,6 @@ def build_master_stage_html(
         "hud": hud_opts,
         "inline_assets": inline_assets,
     }
-    # 防止 JSON 内意外出现 </script> 截断 HTML
     config_json = json.dumps(stage_config, ensure_ascii=False).replace("</", "<\\/")
 
     css_text = _read_stage_file("stage.css")
@@ -166,18 +178,20 @@ def build_master_stage_html(
     js_classic = _read_stage_file("presets_classic.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
+    aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <style>
+:root {{ --stage-w: {width}px; --stage-h: {height}px; }}
 {css_text}
 </style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+<div id="stage" class="{aspect_cls}">
+  <canvas id="bgCanvas" width="{width}" height="{height}"></canvas>
   <div class="vignette"></div>
 
   <div class="bracket b-tl"></div>

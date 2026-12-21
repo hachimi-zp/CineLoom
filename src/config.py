@@ -1,4 +1,4 @@
-"""CineLoom · 影织 — 全局路径、配音预设与引擎配置。"""
+"""CineLoom · 影织 — 全局路径、配音预设、LLM 配置与引擎选项。"""
 
 from __future__ import annotations
 
@@ -13,15 +13,21 @@ PRESETS_DIR = BASE_DIR / "presets"
 ASSETS_DIR = BASE_DIR / "assets"
 SILHOUETTES_DIR = ASSETS_DIR / "silhouettes"
 BGM_DIR = ASSETS_DIR / "bgm"
+SFX_DIR = ASSETS_DIR / "sfx"
 VOICE_UPLOAD_DIR = ASSETS_DIR / "voices"
 OUTPUT_DIR = BASE_DIR / "output"
 WEB_DIR = BASE_DIR / "web"
 STAGE_DIR = WEB_DIR / "stage"
 
-for _d in (PRESETS_DIR, SILHOUETTES_DIR, BGM_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
+for _d in (PRESETS_DIR, SILHOUETTES_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "V4.5 Hybrid · 半程序化电影引擎"
+APP_VERSION = "V5.0 Pro · 半程序化 2.5D 多画幅电影引擎"
+
+ASPECT_DIMENSIONS = {
+    "16:9": (1920, 1080),
+    "9:16": (1080, 1920),
+}
 
 EDGE_VOICES = [
     {"id": "zh-CN-XiaoxiaoNeural", "name": "晓晓（知性叙事女声 · 推荐）", "gender": "女"},
@@ -64,6 +70,16 @@ SKY_PRESETS_META = [
     {"id": "indoor_dark", "name": "孤灯暗室（室内书房）"},
 ]
 
+CAMERA_PRESETS_META = [
+    {"id": "dolly_in", "name": "缓推入画（Dolly In · 推荐）"},
+    {"id": "dolly_out", "name": "缓拉展开（Dolly Out）"},
+    {"id": "pan_right", "name": "向右横摇（Pan Right）"},
+    {"id": "pan_left", "name": "向左横摇（Pan Left）"},
+    {"id": "crane_up", "name": "升镜仰望（Crane Up）"},
+    {"id": "drift_handheld", "name": "纪实呼吸感（Handheld Drift）"},
+    {"id": "static", "name": "固定机位（Static）"},
+]
+
 MOOD_OPTIONS = [
     {"id": "dark", "name": "沉郁克制（D 小调弦乐）"},
     {"id": "melancholy", "name": "阴雨孤寂（低音大提琴）"},
@@ -90,3 +106,12 @@ def reload_env() -> None:
 
 def get_port() -> int:
     return int(os.getenv("PORT", "5188"))
+
+
+def get_llm_config() -> dict[str, str]:
+    reload_env()
+    return {
+        "api_key": os.getenv("LLM_API_KEY", "").strip(),
+        "base_url": os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1").strip().rstrip("/"),
+        "model": os.getenv("LLM_MODEL", "deepseek-chat").strip() or "deepseek-chat",
+    }

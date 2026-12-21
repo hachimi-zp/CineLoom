@@ -1,11 +1,4 @@
-"""CineLoom · 影织 — V4 半程序化电影动画 Web 导演台后端（Flask）。
-
-专精 CineLoom V4 活场景与半程序化混合引擎：
-- 16:9 舞台 60fps 实时预览、时间轴拖动与 3:4 竖版电影封面实时预览（所见即所得）
-- 剧本分幕编辑、剪影资产库管理与上传（.svg / .png / .webp）
-- 多引擎连贯配音（auto / Edge / Seed-Audio-1.5 / Doubao / 外置干声）+ 三层强制对齐
-- BGM 曲库管理（情绪音景 / 纯人声 / 自定义音频或视频提音）+ 1080p 异步压制与历史画廊
-"""
+"""CineLoom · 影织 V5.0 — 半程序化 2.5D 多画幅电影动画 Web 导演台后端（Flask）。"""
 
 from __future__ import annotations
 
@@ -20,25 +13,34 @@ from typing import Any, Dict, List
 
 from flask import Flask, jsonify, request, send_file, send_from_directory
 
-from src.audio.soundscape import extract_audio_from_video, list_available_bgms
+from src.audio.soundscape import extract_audio_from_video, list_available_bgms, list_available_sfx
 from src.config import (
     ALIGN_MODES,
     APP_VERSION,
     ASSETS_DIR,
     BGM_DIR,
+    CAMERA_PRESETS_META,
     CLASSIC_SCENE_IDS,
     EDGE_VOICES,
     MOOD_OPTIONS,
     OUTPUT_DIR,
     PRESETS_DIR,
     SEED_AUDIO_STYLES,
+    SFX_DIR,
     SILHOUETTES_DIR,
     SKY_PRESETS_META,
     VOICE_UPLOAD_DIR,
     WEB_DIR,
+    get_llm_config,
     get_port,
 )
 from src.engine.cover_builder import build_vertical_cover_html
+from src.engine.generator import (
+    build_director_prompt,
+    extract_json_object,
+    generate_project_with_llm,
+    sanitize_and_save_generated_svgs,
+)
 from src.engine.pipeline import run_cineloom_pipeline
 from src.engine.stage_builder import build_master_stage_html, list_available_silhouettes
 from src.engine.timeline import build_preview_timeline
@@ -48,27 +50,11 @@ app = Flask(__name__, static_folder=str(WEB_DIR))
 JOBS: Dict[str, Dict[str, Any]] = {}
 
 
-def _extract_json_block(raw: str) -> Dict[str, Any]:
-    text = raw.strip()
-    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.S)
-    if m:
-        text = m.group(1)
-    else:
-        first = text.find("{")
-        last = text.rfind("}")
-        if first != -1 and last > first:
-            text = text[first : last + 1]
-    data = json.loads(text)
-    if not isinstance(data, dict):
-        raise ValueError("根节点必须是 JSON 对象")
-    return data
-
-
 def _load_presets() -> List[Dict[str, Any]]:
     items: List[Dict[str, Any]] = []
     files = sorted(
         PRESETS_DIR.glob("*.json"),
-        key=lambda p: (0 if "hybrid" in p.name else 1, p.name),
+        key=lambda p: (0 if "hybrid" in p.name else (1 if p.name.startswith("gen_") else 2), p.name),
     )
     for p in files:
         try:
@@ -111,11 +97,16 @@ def _serialize_result(res: Dict[str, Any]) -> Dict[str, Any]:
         "title": res.get("title", res.get("run_id", "")),
         "output_dir": res.get("output_dir", ""),
         "duration_sec": res.get("duration_sec", 0),
+        "render_sec": res.get("render_sec", 0),
+        "workers_used": res.get("workers_used", 1),
+        "aspect": res.get("aspect", "16:9"),
         "scene_count": res.get("scene_count", 0),
         "provider_used": res.get("provider_used", ""),
         "align_method": res.get("align_method", ""),
         "align_detail": res.get("align_detail", ""),
         "video_url": to_url(res.get("video_path", "")),
+        "video_16x9_url": to_url(res.get("video_16x9_path", "")),
+        "video_9x16_url": to_url(res.get("video_9x16_path", "")),
         "cover_url": to_url(res.get("cover_path", "")),
         "timeline": res.get("timeline", []),
     }
@@ -128,6 +119,7 @@ def index():
 
 @app.route("/api/meta")
 def api_meta():
+    llm_cfg = get_llm_config()
     return jsonify(
         {
             "version": APP_VERSION,
@@ -137,10 +129,14 @@ def api_meta():
             "seed_styles": [{"id": k, "name": k} for k in SEED_AUDIO_STYLES],
             "align_modes": ALIGN_MODES,
             "sky_presets": SKY_PRESETS_META,
+            "camera_presets": CAMERA_PRESETS_META,
             "moods": MOOD_OPTIONS,
             "classic_scenes": CLASSIC_SCENE_IDS,
             "bgms": list_available_bgms(),
+            "sfx_files": list_available_sfx(),
             "uploaded_voices": _list_uploaded_voices(),
+            "llm_configured": bool(llm_cfg["api_key"]),
+            "llm_model": llm_cfg["model"],
         }
     )
 
@@ -149,13 +145,15 @@ def api_meta():
 def api_preview_stage():
     body = request.get_json(force=True, silent=True) or {}
     project = body.get("project") or {}
+    aspect = str(body.get("aspect", "16:9"))
     if not project.get("scenes"):
         return jsonify({"error": "剧本中缺少 scenes"}), 400
     total_dur, timed_scenes, subtitles = build_preview_timeline(project)
-    stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=30)
+    stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=30, aspect=aspect)
     return jsonify(
         {
             "html": stage_html,
+            "aspect": "9:16" if aspect == "9:16" else "16:9",
             "total_dur": round(total_dur, 2),
             "scenes": [
                 {
@@ -184,12 +182,60 @@ def api_import_json():
     if not raw:
         return jsonify({"error": "请粘贴 CineLoom 剧本 JSON"}), 400
     try:
-        proj = _extract_json_block(raw)
+        proj = extract_json_object(raw)
         if not isinstance(proj.get("scenes"), list) or not proj["scenes"]:
             raise ValueError("JSON 中缺少非空的 scenes 数组")
-        return jsonify({"project": proj})
+        saved_svgs = sanitize_and_save_generated_svgs(proj)
+        proj.pop("generated_svgs", None)
+        return jsonify(
+            {
+                "project": proj,
+                "saved_svgs": saved_svgs,
+                "silhouettes": list_available_silhouettes(),
+            }
+        )
     except Exception as exc:
         return jsonify({"error": f"JSON 解析失败: {exc}"}), 400
+
+
+@app.route("/api/director-prompt", methods=["POST"])
+def api_director_prompt():
+    body = request.get_json(force=True, silent=True) or {}
+    topic = str(body.get("topic", "")).strip()
+    if not topic:
+        return jsonify({"error": "请输入主题、人物或名言"}), 400
+    style_note = str(body.get("style_note", "")).strip()
+    sys_p, usr_p = build_director_prompt(topic=topic, style_note=style_note)
+    return jsonify({"prompt": f"{sys_p}\n\n---\n\n{usr_p}"})
+
+
+@app.route("/api/generate-script", methods=["POST"])
+def api_generate_script():
+    body = request.get_json(force=True, silent=True) or {}
+    topic = str(body.get("topic", "")).strip()
+    if not topic:
+        return jsonify({"error": "请输入要创作的主题或人物"}), 400
+    try:
+        res = generate_project_with_llm(
+            topic=topic,
+            style_note=str(body.get("style_note", "")).strip(),
+            api_key=str(body.get("api_key", "")).strip(),
+            base_url=str(body.get("base_url", "")).strip(),
+            model=str(body.get("model", "")).strip(),
+            save_preset=True,
+        )
+        return jsonify(
+            {
+                "ok": True,
+                "project": res["project"],
+                "saved_svgs": res["saved_svgs"],
+                "model_used": res["model_used"],
+                "silhouettes": list_available_silhouettes(),
+                "presets": _load_presets(),
+            }
+        )
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
 
 
 @app.route("/api/upload-silhouette", methods=["POST"])
@@ -204,6 +250,21 @@ def api_upload_silhouette():
     dest = SILHOUETTES_DIR / f"{stem}{ext}"
     f.save(str(dest))
     return jsonify({"ok": True, "asset_id": f"silhouettes/{dest.name}", "silhouettes": list_available_silhouettes()})
+
+
+@app.route("/api/upload-sfx", methods=["POST"])
+def api_upload_sfx():
+    if "file" not in request.files:
+        return jsonify({"error": "未收到音效文件"}), 400
+    f = request.files["file"]
+    ext = Path(f.filename or "").suffix.lower()
+    if ext not in (".wav", ".mp3", ".flac", ".m4a", ".ogg"):
+        return jsonify({"error": "Foley 环境采样支持 .wav / .mp3 / .flac / .m4a / .ogg"}), 400
+    slot = str(request.form.get("slot", "")).strip()
+    stem = _safe_stem(slot or (f.filename or ""), "custom_sfx")
+    dest = SFX_DIR / f"{stem}{ext}"
+    f.save(str(dest))
+    return jsonify({"ok": True, "sfx_id": stem, "sfx_files": list_available_sfx()})
 
 
 @app.route("/api/upload-voice", methods=["POST"])
@@ -259,7 +320,7 @@ def api_render():
     JOBS[job_id] = {
         "status": "running",
         "progress": 2,
-        "message": "启动 CineLoom V4 渲染流水线…",
+        "message": "启动 CineLoom V5.0 多画幅并行渲染流水线…",
         "result": None,
         "error": None,
     }
@@ -287,6 +348,8 @@ def api_render():
                 bgm_start_sec=float(body.get("bgm_start", 0.0)),
                 bgm_volume=float(body.get("bgm_volume", 0.24)),
                 fps=int(body.get("fps", 30)),
+                aspect=str(body.get("aspect", "16:9")),
+                workers=int(body.get("workers", 0)),
                 render_video=not bool(body.get("cover_only", False)),
                 render_cover=True,
                 progress_cb=_cb,
@@ -354,7 +417,7 @@ def serve_asset_file(rel_path: str):
 def main():
     port = get_port()
     url = f"http://127.0.0.1:{port}"
-    print(f"\n  ✦ CineLoom · 影织 V4 导演台已启动: {url}\n  ✦ 按 Ctrl+C 停止服务\n")
+    print(f"\n  ✦ CineLoom · 影织 V5.0 多画幅导演台已启动: {url}\n  ✦ 按 Ctrl+C 停止服务\n")
     if os.getenv("NO_BROWSER", "0") != "1":
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     app.run(host="127.0.0.1", port=port, debug=False)

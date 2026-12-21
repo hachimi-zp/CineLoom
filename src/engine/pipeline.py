@@ -1,18 +1,19 @@
-"""CineLoom 端到端 V4 半程序化电影动画生产流水线。"""
+"""CineLoom V5.0 端到端多画幅并行生产流水线（16:9 横屏 + 9:16 竖屏 + 3:4 封面 一鱼三吃）。"""
 
 from __future__ import annotations
 
 import json
 import re
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from ..audio.soundscape import synth_cinematic_soundscape
-from ..config import BGM_DIR, OUTPUT_DIR
+from ..config import ASPECT_DIMENSIONS, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
-from ..renderer.video import render_stage_to_mp4
+from ..renderer.video import render_stage_to_mp4, resolve_worker_count
 from .cover_builder import build_vertical_cover_html
 from .stage_builder import build_master_stage_html
 from .timeline import build_voice_and_timeline
@@ -49,11 +50,15 @@ def run_cineloom_pipeline(
     bgm_start_sec: float = 0.0,
     bgm_volume: float = 0.22,
     fps: int = 30,
+    aspect: str = "16:9",  # 16:9 | 9:16 | both
+    workers: int = 0,      # 0 = 自动并行度
     output_name: str = "",
     render_video: bool = True,
     render_cover: bool = True,
     progress_cb: Optional[Callable[[int, str], None]] = None,
 ) -> Dict[str, Any]:
+    t0 = time.monotonic()
+
     def notify(pct: int, msg: str):
         if progress_cb:
             progress_cb(pct, msg)
@@ -66,7 +71,7 @@ def run_cineloom_pipeline(
     tmp_dir = run_dir / "_tmp"
     tmp_dir.mkdir(exist_ok=True)
 
-    notify(8, f"正在合成/加载连贯配音（provider={tts_provider}, align={align_mode}）…")
+    notify(6, f"正在合成/加载连贯配音（provider={tts_provider}, align={align_mode}）…")
     bundle = build_voice_and_timeline(
         project=project,
         work_dir=tmp_dir,
@@ -78,9 +83,11 @@ def run_cineloom_pipeline(
         custom_audio=custom_audio,
         align_mode=align_mode,
     )
+    cue_count = sum(len(s.resolved_cues) for s in bundle.timed_scenes)
     notify(
-        22,
-        f"配音与强制对轨完成：{bundle.total_dur:.1f}s · {bundle.provider_used} · {bundle.align_detail}",
+        20,
+        f"配音与强制对轨完成：{bundle.total_dur:.1f}s · {bundle.provider_used} · {bundle.align_detail}"
+        + (f" · {cue_count} 个踩点事件" if cue_count else ""),
     )
 
     soundscape_wav: Path | None = None
@@ -88,78 +95,116 @@ def run_cineloom_pipeline(
     bgm_mode = (custom_bgm or "").strip()
 
     if bgm_mode.lower() == "none":
-        notify(28, "纯人声模式（无 BGM，便于发布页挂载平台官方热歌）…")
+        notify(26, "纯人声模式（无 BGM，便于发布页挂载平台官方热歌）…")
         soundscape_wav = None
     elif bgm_mode and bgm_mode.lower() != "soundscape":
         bp = _resolve_custom_bgm_path(bgm_mode)
         assert bp is not None
         if bp.suffix.lower() in (".ncm", ".qmc0", ".qmc3", ".mgg", ".kgm"):
             raise ValueError(f"不支持加密音频格式 {bp.suffix}，请使用 .mp3/.wav/.flac/.m4a/.mp4，或用 none 导出纯人声")
-        notify(28, f"加载自定义 BGM：{bp.name}（起点 {bgm_start_sec:.1f}s）…")
+        notify(26, f"加载自定义 BGM：{bp.name}（起点 {bgm_start_sec:.1f}s）…")
         soundscape_wav = bp
         eff_bgm_start = bgm_start_sec
     else:
-        notify(28, "合成情绪驱动电影音景（弦乐 + 环境雨/风声 + 机械翻页声）…")
+        notify(26, "合成情绪驱动电影音景（弦乐 + Foley/环境音 + 雷闪/翻页同步音效）…")
         soundscape_wav = synth_cinematic_soundscape(bundle.timed_scenes, bundle.total_dur, tmp_dir / "soundscape.wav")
 
     cover_path_str = ""
     if render_cover:
-        notify(36, "渲染 3:4 竖版电影感封面…")
+        notify(33, "渲染 3:4 竖版电影感封面…")
         cover_png = run_dir / f"{_slugify(title)}_cover_3x4.png"
         render_html_to_png(build_vertical_cover_html(project), cover_png, 1080, 1440, find_browser_executable())
         cover_path_str = str(cover_png.resolve())
 
-    video_path_str = ""
+    # 规划输出画幅列表（16:9 / 9:16 / both）
+    aspect_norm = (aspect or "16:9").strip().lower()
+    if aspect_norm == "both":
+        target_aspects: List[str] = ["16:9", "9:16"]
+    elif aspect_norm == "9:16":
+        target_aspects = ["9:16"]
+    else:
+        target_aspects = ["16:9"]
+
+    video_16x9_str = ""
+    video_9x16_str = ""
+    total_frames = max(int(fps), int(round(bundle.total_dur * fps)))
+    eff_workers = resolve_worker_count(workers if workers > 0 else None, total_frames)
+
     if render_video:
-        notify(42, f"启动 CineLoom 1080p {fps}fps 活场景压制…")
-        stage_html = build_master_stage_html(project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=fps)
-        out_mp4 = run_dir / f"{_slugify(title)}_16x9_1080p.mp4"
-
-        def _vid_cb(done: int, total: int, msg: str):
-            notify(42 + int(55 * done / max(1, total)), f"[CineLoom] {msg}")
-
         assert bundle.voice_audio is not None
-        render_stage_to_mp4(
-            stage_html=stage_html,
-            total_dur=bundle.total_dur,
-            voice_audio=bundle.voice_audio,
-            soundscape_wav=soundscape_wav,
-            out_mp4=out_mp4,
-            fps=fps,
-            bgm_volume=bgm_volume,
-            bgm_start_sec=eff_bgm_start,
-            progress_cb=_vid_cb,
-        )
-        video_path_str = str(out_mp4.resolve())
+        n_targets = len(target_aspects)
+        for ti, asp in enumerate(target_aspects):
+            w, h = ASPECT_DIMENSIONS[asp]
+            tag = "16x9_1080p" if asp == "16:9" else "9x16_1080p"
+            out_mp4 = run_dir / f"{_slugify(title)}_{tag}.mp4"
+            base_pct = 38 + int(60 * ti / n_targets)
+            span_pct = int(60 / n_targets)
+
+            notify(base_pct, f"启动 {asp} ({w}x{h}) {fps}fps 渲染（{eff_workers} 路并行）…")
+            stage_html = build_master_stage_html(
+                project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=fps, aspect=asp
+            )
+
+            def _vid_cb(done: int, total: int, msg: str, _b=base_pct, _s=span_pct, _a=asp):
+                notify(_b + int(_s * done / max(1, total)), f"[{_a}] {msg}")
+
+            render_stage_to_mp4(
+                stage_html=stage_html,
+                total_dur=bundle.total_dur,
+                voice_audio=bundle.voice_audio,
+                soundscape_wav=soundscape_wav,
+                out_mp4=out_mp4,
+                fps=fps,
+                bgm_volume=bgm_volume,
+                bgm_start_sec=eff_bgm_start,
+                width=w,
+                height=h,
+                workers=eff_workers,
+                quote_ranges=bundle.quote_ranges,
+                progress_cb=_vid_cb,
+            )
+            if asp == "16:9":
+                video_16x9_str = str(out_mp4.resolve())
+            else:
+                video_9x16_str = str(out_mp4.resolve())
 
     shutil.rmtree(tmp_dir, ignore_errors=True)
+    elapsed = round(time.monotonic() - t0, 2)
+    primary_video = video_16x9_str or video_9x16_str
+
     result = {
         "run_id": folder,
         "title": title,
         "output_dir": str(run_dir.resolve()),
-        "video_path": video_path_str,
+        "video_path": primary_video,
+        "video_16x9_path": video_16x9_str,
+        "video_9x16_path": video_9x16_str,
         "cover_path": cover_path_str,
+        "aspect": aspect_norm,
+        "workers_used": eff_workers,
+        "render_sec": elapsed,
         "duration_sec": round(bundle.total_dur, 2),
         "scene_count": len(bundle.timed_scenes),
         "provider_used": bundle.provider_used,
         "voice_note": bundle.voice_note,
         "align_method": bundle.align_method,
         "align_detail": bundle.align_detail,
+        "quote_ranges": bundle.quote_ranges,
         "timeline": [
             {
                 "chapter": s.chapter,
                 "scene_id": s.scene_id,
                 "start": round(s.start_sec, 2),
                 "end": round(s.end_sec, 2),
+                "cues": [c.action for c in s.resolved_cues],
             }
             for s in bundle.timed_scenes
         ],
     }
     (run_dir / "script.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
     (run_dir / "manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    notify(100, f"成片渲染完成！总长 {bundle.total_dur:.1f}s（{bundle.align_method}）")
+    notify(100, f"全部渲染完成！耗时 {elapsed}s · {eff_workers} 路并行 · {bundle.align_method}")
     return result
 
 
-# 向下兼容旧函数名
 run_v4_living_pipeline = run_cineloom_pipeline

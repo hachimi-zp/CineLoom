@@ -1,11 +1,23 @@
 /**
- * CineLoom Core Primitives: 确定性随机、数学缓动、共享粒子池、通用程序化画笔与 3D 翻页时钟。
+ * CineLoom Core Primitives (V5.0):
+ * - 动态画幅支持（16:9 1920x1080 与 9:16 1080x1920 原生自适应）
+ * - 归一化确定性粒子池（任意画幅满屏铺满、零闪烁）
+ * - 通用程序化画笔与精确时间戳驱动 3D 机械翻页时钟
  */
 (function (global) {
   'use strict';
 
-  const W = 1920;
-  const H = 1080;
+  const core = {
+    W: 1920,
+    H: 1080,
+    aspect: '16:9',
+  };
+
+  function setViewport(w, h, aspect) {
+    core.W = w || 1920;
+    core.H = h || 1080;
+    core.aspect = aspect || (core.H > core.W ? '9:16' : '16:9');
+  }
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
@@ -51,59 +63,83 @@
     };
   }
 
-  // 确定性粒子池（确保任意帧跳转 100% 稳定，零闪烁）
+  // 归一化确定性粒子池（u, v ∈ [0, 1] 同时兼容 16:9 与 9:16 满屏渲染）
   const rng = mkRng(19160507);
   const POOLS = {
-    STARS: Array.from({ length: 220 }, (_, i) => ({
-      x: rng() * W,
-      y: rng() * (H * 0.72),
-      r: 0.9 + rng() * 2.5,
-      ph: rng() * Math.PI * 2,
-      appear: rng() * 0.58,
-      col: i % 5 === 0 ? '#FFE7B3' : (i % 9 === 0 ? '#A5E3FF' : '#F8F6F0'),
-    })),
-    RAIN: Array.from({ length: 160 }, () => ({
-      x: rng() * (W + 360),
-      y: rng() * H,
-      len: 26 + rng() * 38,
-      spd: 580 + rng() * 340,
-      op: 0.16 + rng() * 0.25,
-    })),
-    SNOW: Array.from({ length: 110 }, () => ({
-      x: rng() * W,
-      y: rng() * H,
-      r: 2.0 + rng() * 4.2,
-      vy: 42 + rng() * 68,
-      vx: -18 + rng() * 36,
-      ph: rng() * Math.PI * 2,
-      op: 0.35 + rng() * 0.5,
-    })),
-    PETALS: Array.from({ length: 56 }, () => ({
-      x: rng() * W,
-      y: rng() * H,
-      r: 3.5 + rng() * 5.2,
-      vx: 24 + rng() * 34,
-      vy: 18 + rng() * 26,
-      ph: rng() * Math.PI * 2,
-      col: rng() > 0.35 ? 'rgba(232,146,154,0.68)' : 'rgba(252,226,214,0.62)',
-    })),
-    BAMBOO_LEAVES: Array.from({ length: 48 }, () => ({
-      x: rng() * (W + 240),
-      y: rng() * H,
-      len: 15 + rng() * 14,
-      vx: -95 - rng() * 85,
-      vy: 38 + rng() * 44,
-      ph: rng() * Math.PI * 2,
-      op: 0.42 + rng() * 0.42,
-    })),
-    EMBERS: Array.from({ length: 90 }, () => ({
-      x: rng() * W,
-      y: rng() * H,
-      r: 1.5 + rng() * 3.2,
-      vy: 28 + rng() * 52,
-      ph: rng() * Math.PI * 2,
-      op: 0.35 + rng() * 0.55,
-    })),
+    STARS: Array.from({ length: 240 }, (_, i) => {
+      const u = rng(), v = rng();
+      return {
+        u, v,
+        x: u * 1920,
+        y: v * (1080 * 0.72),
+        r: 0.9 + rng() * 2.5,
+        ph: rng() * Math.PI * 2,
+        appear: rng() * 0.58,
+        col: i % 5 === 0 ? '#FFE7B3' : (i % 9 === 0 ? '#A5E3FF' : '#F8F6F0'),
+      };
+    }),
+    RAIN: Array.from({ length: 240 }, () => {
+      const u = rng(), v = rng();
+      return {
+        u, v,
+        x: u * (1920 + 360),
+        y: v * 1080,
+        len: 26 + rng() * 38,
+        spd: 580 + rng() * 340,
+        op: 0.16 + rng() * 0.25,
+      };
+    }),
+    SNOW: Array.from({ length: 120 }, () => {
+      const u = rng(), v = rng();
+      return {
+        u, v,
+        x: u * 1920,
+        y: v * 1080,
+        r: 2.0 + rng() * 4.2,
+        vy: 42 + rng() * 68,
+        vx: -18 + rng() * 36,
+        ph: rng() * Math.PI * 2,
+        op: 0.35 + rng() * 0.5,
+      };
+    }),
+    PETALS: Array.from({ length: 64 }, () => {
+      const u = rng(), v = rng();
+      return {
+        u, v,
+        x: u * 1920,
+        y: v * 1080,
+        r: 3.5 + rng() * 5.2,
+        vx: 24 + rng() * 34,
+        vy: 18 + rng() * 26,
+        ph: rng() * Math.PI * 2,
+        col: rng() > 0.35 ? 'rgba(232,146,154,0.68)' : 'rgba(252,226,214,0.62)',
+      };
+    }),
+    BAMBOO_LEAVES: Array.from({ length: 60 }, () => {
+      const u = rng(), v = rng();
+      return {
+        u, v,
+        x: u * (1920 + 240),
+        y: v * 1080,
+        len: 15 + rng() * 14,
+        vx: -95 - rng() * 85,
+        vy: 38 + rng() * 44,
+        ph: rng() * Math.PI * 2,
+        op: 0.42 + rng() * 0.42,
+      };
+    }),
+    EMBERS: Array.from({ length: 100 }, () => {
+      const u = rng(), v = rng();
+      return {
+        u, v,
+        x: u * 1920,
+        y: v * 1080,
+        r: 1.5 + rng() * 3.2,
+        vy: 28 + rng() * 52,
+        ph: rng() * Math.PI * 2,
+        op: 0.35 + rng() * 0.55,
+      };
+    }),
   };
 
   function drawCloud(ctx, x, y, scale, color, alpha) {
@@ -121,14 +157,16 @@
     ctx.restore();
   }
 
-  function drawHills(ctx, baseY, amp, freq, phase, color) {
+  function drawHills(ctx, baseY, amp, freq, phase, color, spanW, spanH) {
+    const ww = spanW || core.W;
+    const hh = spanH || core.H;
     ctx.beginPath();
-    ctx.moveTo(0, H);
-    for (let x = 0; x <= W; x += 24) {
+    ctx.moveTo(-140, hh + 120);
+    for (let x = -140; x <= ww + 140; x += 24) {
       const y = baseY - Math.sin(x * freq + phase) * amp - Math.sin(x * freq * 2.1 + phase * 1.7) * (amp * 0.38);
       ctx.lineTo(x, y);
     }
-    ctx.lineTo(W, H);
+    ctx.lineTo(ww + 140, hh + 120);
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
@@ -152,18 +190,19 @@
   }
 
   function drawBirds(ctx, t, p, opts) {
+    const isVert = core.aspect === '9:16';
     const count = (opts && opts.count) || 7;
-    const startX = (opts && opts.start_x !== undefined) ? opts.start_x : 540;
-    const travelX = (opts && opts.travel_x !== undefined) ? opts.travel_x : 860;
-    const baseY = (opts && opts.y !== undefined) ? opts.y : 290;
+    const startX = (opts && opts.start_x !== undefined) ? opts.start_x : (isVert ? 120 : 540);
+    const travelX = (opts && opts.travel_x !== undefined) ? opts.travel_x : (isVert ? 680 : 860);
+    const baseY = (opts && opts.y !== undefined) ? opts.y : (isVert ? 620 : 290);
     const color = (opts && opts.color) || '#DCE4F4';
     const alpha = (opts && opts.alpha !== undefined) ? opts.alpha : 0.85;
 
     ctx.save();
     ctx.globalAlpha = alpha;
     for (let bi = 0; bi < count; bi++) {
-      const bx = startX + p * travelX + bi * 74 - (bi % 2) * 32;
-      const by = baseY + Math.sin(bi * 1.3) * 68 - p * 62 + Math.sin(t * 3.5 + bi) * 8;
+      const bx = startX + p * travelX + bi * (isVert ? 58 : 74) - (bi % 2) * 28;
+      const by = baseY + Math.sin(bi * 1.3) * 62 - p * 58 + Math.sin(t * 3.5 + bi) * 8;
       const flap = Math.sin(t * 7.8 + bi * 1.1) * 10;
       const bs = 0.72 + (bi % 3) * 0.22;
       ctx.save();
@@ -182,7 +221,7 @@
     ctx.restore();
   }
 
-  // 动态位宽 3D 机械翻页时钟（支持 2~6 位字符，不只局限于 4 位年份）
+  // 动态位宽 3D 机械翻页时钟（支持精确解析后的 milestone.t 与 2~6 位翻牌）
   function createFlipClockController(scenes) {
     const fcDigitsEl = document.getElementById('fcDigits');
     const fcYearLbl = document.getElementById('fcYearLbl');
@@ -199,8 +238,9 @@
         ms.forEach((m) => {
           const y = String(m.year || '');
           if (y) {
+            const evT = m.t !== undefined ? Number(m.t) : (sc.start + span * (m.at || 0));
             YEAR_EVENTS.push({
-              t: sc.start + span * (m.at || 0),
+              t: evT,
               year: y,
               prev: lastTracked,
               sub: m.sub || '',
@@ -347,9 +387,8 @@
     };
   }
 
-  global.CineCore = {
-    W,
-    H,
+  Object.assign(core, {
+    setViewport,
     clamp,
     lerp,
     easeOut,
@@ -365,5 +404,7 @@
     drawSmoke,
     drawBirds,
     createFlipClockController,
-  };
+  });
+
+  global.CineCore = core;
 })(window);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CineLoom · 影织 V4 导演台</title>
+<title>CineLoom · 影织 V5.0 导演台</title>
 <style>
   :root {
     --bg: #0A0D13;
@@ -29,7 +29,7 @@
     position: sticky; top: 0; z-index: 40;
     background: rgba(10, 13, 19, 0.92); backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border); padding: 12px 24px;
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   }
   .brand { display: flex; align-items: center; gap: 12px; }
   .logo {
@@ -44,7 +44,7 @@
   .btn {
     border: 1px solid var(--border); background: var(--surface-2); color: var(--ink);
     padding: 7px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
-    cursor: pointer; transition: all 0.14s; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: all 0.14s; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
   }
   .btn:hover { border-color: var(--gold); }
   .btn-gold { background: var(--gold); color: #0A0D13; border-color: var(--gold); }
@@ -55,8 +55,8 @@
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   .layout {
-    max-width: 1600px; margin: 0 auto; padding: 18px 20px 44px;
-    display: grid; grid-template-columns: 310px minmax(0, 1fr) 360px; gap: 16px; align-items: start;
+    max-width: 1640px; margin: 0 auto; padding: 18px 20px 44px;
+    display: grid; grid-template-columns: 310px minmax(0, 1fr) 365px; gap: 16px; align-items: start;
   }
   @media (max-width: 1240px) { .layout { grid-template-columns: 1fr; } }
 
@@ -66,7 +66,7 @@
   }
   .panel-h {
     font-size: 13.5px; font-weight: 800; margin-bottom: 10px;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   }
   .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--gold-soft); color: var(--gold); font-weight: 700; }
   .badge-cyan { background: var(--cyan-soft); color: var(--cyan); }
@@ -84,7 +84,6 @@
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
-  /* 左侧分幕时间线 */
   .scene-list { max-height: 56vh; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 3px; }
   .scene-item {
     background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 10px;
@@ -97,43 +96,58 @@
   .scene-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
   .mini-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,0.06); color: var(--muted); }
 
-  /* 中央监视器 */
-  .monitor-tabs { display: flex; gap: 6px; }
+  /* 中央三画幅监视器 + 画布直接拖拽层 */
+  .monitor-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .stage-shell {
     position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05070B;
-    border-radius: 11px; overflow: hidden; border: 1px solid var(--border);
+    border-radius: 11px; overflow: hidden; border: 1px solid var(--border); user-select: none;
   }
-  .stage-shell.cover-mode {
-    aspect-ratio: 3 / 4; max-width: 420px; margin: 0 auto;
-  }
+  .stage-shell.mode-9x16 { aspect-ratio: 9 / 16; max-width: 340px; margin: 0 auto; }
+  .stage-shell.mode-cover { aspect-ratio: 3 / 4; max-width: 410px; margin: 0 auto; }
   .stage-iframe {
-    position: absolute; top: 0; left: 0; border: 0; transform-origin: top left;
-    pointer-events: none;
+    position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; pointer-events: none;
   }
+  #dragOverlay {
+    position: absolute; inset: 0; z-index: 12; pointer-events: none;
+  }
+  #dragOverlay.active { pointer-events: auto; }
+  .drag-box {
+    position: absolute; border: 1.5px dashed rgba(230, 170, 78, 0.78);
+    background: rgba(230, 170, 78, 0.06); cursor: move;
+  }
+  .drag-box:hover, .drag-box.dragging {
+    border-style: solid; border-color: #59C9FF; background: rgba(89, 201, 255, 0.12);
+  }
+  .drag-lbl {
+    position: absolute; top: -20px; left: 0; font-size: 10.5px; font-weight: 800;
+    background: rgba(10, 13, 19, 0.88); color: #F5C36A; padding: 1px 6px; border-radius: 4px;
+    white-space: nowrap; pointer-events: none;
+  }
+  .drag-handle {
+    position: absolute; right: -6px; bottom: -6px; width: 13px; height: 13px;
+    border-radius: 3px; background: #59C9FF; border: 1.5px solid #0A0D13; cursor: nwse-resize;
+  }
+
   .scrubber-bar {
     display: flex; align-items: center; gap: 10px; margin-top: 10px;
     background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px;
   }
   .scrubber-bar input[type="range"] { flex: 1; accent-color: var(--gold); cursor: pointer; }
-  .timecode { font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; color: var(--gold); min-width: 110px; text-align: right; }
+  .timecode { font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; color: var(--gold); min-width: 108px; text-align: right; }
 
-  /* 剪影资产网格 */
-  .asset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 220px; overflow-y: auto; }
+  .asset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 210px; overflow-y: auto; }
   .asset-card {
     background: #1C2332; border: 1px solid var(--border); border-radius: 8px; padding: 6px;
     text-align: center; cursor: pointer; transition: all 0.14s;
   }
   .asset-card:hover { border-color: var(--gold); transform: translateY(-1px); }
-  .asset-thumb {
-    width: 100%; height: 48px; object-fit: contain;
-    filter: invert(0.92) sepia(0.2) saturate(0.6);
-  }
+  .asset-thumb { width: 100%; height: 46px; object-fit: contain; filter: invert(0.92) sepia(0.2) saturate(0.6); }
   .asset-name { font-size: 10.5px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .layer-chip {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
     background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 9px; margin-bottom: 6px; font-size: 12px;
+    padding: 6px 8px; margin-bottom: 6px; font-size: 11.5px; flex-wrap: wrap;
   }
   .progress-wrap { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 8px 0; }
   .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--cyan)); transition: width 0.25s; }
@@ -144,14 +158,15 @@
     border-radius: 9px; margin-bottom: 7px; font-size: 12px;
   }
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 90;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); z-index: 90;
     display: none; align-items: center; justify-content: center; padding: 20px;
   }
   .modal-bg.open { display: flex; }
   .modal-box {
-    width: 100%; max-width: 760px; background: var(--surface); border: 1px solid var(--border);
-    border-radius: 14px; padding: 18px;
+    width: 100%; max-width: 780px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px; max-height: 90vh; overflow-y: auto;
   }
+  .inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); cursor: pointer; margin: 0; }
 </style>
 </head>
 <body>
@@ -160,12 +175,13 @@
   <div class="brand">
     <div class="logo">影</div>
     <div>
-      <h1>CineLoom · 影织 V4 导演台</h1>
-      <p id="verLabel">半程序化 2D 剪影光影电影引擎 · 1080p 30fps</p>
+      <h1>CineLoom · 影织 V5.0 导演台</h1>
+      <p id="verLabel">半程序化 2.5D 多画幅电影引擎 · 16:9 / 9:16 / 3:4</p>
     </div>
   </div>
   <div class="actions">
-    <select id="presetSelect" style="width: 260px;"></select>
+    <select id="presetSelect" style="width: 250px;"></select>
+    <button class="btn btn-gold" onclick="openAiModal()">✦ AI 导演一键生成</button>
     <button class="btn" onclick="openJsonModal()">导入 / 查看 JSON</button>
     <button class="btn" onclick="openFolder('')">打开输出目录</button>
   </div>
@@ -204,19 +220,26 @@
     </div>
   </div>
 
-  <!-- 中央：实时监视器 + 分幕可视化编辑 -->
+  <!-- 中央：三画幅实时监视器（含鼠标直接拖拽）+ 分幕编辑 -->
   <div>
     <div class="panel">
       <div class="panel-h">
         <div class="monitor-tabs">
-          <button id="tab16x9" class="btn btn-sm btn-gold" onclick="setPreviewMode('stage')">16:9 活场景监视器</button>
-          <button id="tab3x4" class="btn btn-sm" onclick="setPreviewMode('cover')">3:4 电影封面</button>
+          <button id="tab16x9" class="btn btn-sm btn-gold" onclick="setPreviewMode('16:9')">16:9 横屏</button>
+          <button id="tab9x16" class="btn btn-sm" onclick="setPreviewMode('9:16')">9:16 竖屏</button>
+          <button id="tabCover" class="btn btn-sm" onclick="setPreviewMode('cover')">3:4 封面</button>
         </div>
-        <button class="btn btn-sm" onclick="refreshPreview(true)">刷新画面</button>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <label class="inline-check" title="开启后可直接在画布上拖动、缩放剪影素材">
+            <input type="checkbox" id="dragToggle" checked onchange="syncDragOverlay()"> 画布拖拽
+          </label>
+          <button class="btn btn-sm" onclick="refreshPreview()">刷新画面</button>
+        </div>
       </div>
 
       <div id="stageShell" class="stage-shell">
         <iframe id="previewFrame" class="stage-iframe"></iframe>
+        <div id="dragOverlay"></div>
       </div>
 
       <div id="scrubberBar" class="scrubber-bar">
@@ -226,10 +249,15 @@
       </div>
     </div>
 
-    <div class="panel" id="sceneEditorPanel">
+    <div class="panel">
       <div class="panel-h">
         <span id="editorTitle">当前分幕编辑</span>
-        <button class="btn btn-sm" style="color: var(--danger);" onclick="deleteCurrentScene()">删除此幕</button>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <label class="inline-check" title="勾选后该幕名言原句自动叠加演播室大厅混响与宋体字幕">
+            <input type="checkbox" id="edQuoteClimax" onchange="applySceneBasic()"> 名言金句混响
+          </label>
+          <button class="btn btn-sm" style="color: var(--danger);" onclick="deleteCurrentScene()">删除此幕</button>
+        </div>
       </div>
 
       <div class="row-3">
@@ -251,8 +279,8 @@
         <div>
           <label>渲染模式</label>
           <select id="edMode" onchange="onChangeSceneMode()">
-            <option value="hybrid">半程序化混合引擎 (Hybrid)</option>
-            <option value="classic">经典内置场景 (Classic)</option>
+            <option value="hybrid">半程序化 2.5D 混合</option>
+            <option value="classic">经典内置场景</option>
           </select>
         </div>
         <div>
@@ -260,35 +288,41 @@
           <select id="edVisualSelect" onchange="onChangeSceneVisual()"></select>
         </div>
         <div>
+          <label>2.5D 摄像机运镜</label>
+          <select id="edCamera" onchange="onChangeCamera()"></select>
+        </div>
+      </div>
+
+      <div class="row-3">
+        <div>
           <label>音景情绪 (Mood)</label>
           <select id="edMood" onchange="applySceneBasic()"></select>
         </div>
-      </div>
-
-      <div class="row-2">
         <div>
-          <label>竖排烫金书法（两列用 / 分隔）</label>
+          <label>竖排烫金书法（两列用 / 隔）</label>
           <input type="text" id="edCalli" placeholder="如：一蓑烟雨 / 任平生" oninput="applySceneBasic()">
         </div>
         <div>
-          <label>粒子氛围（多选逗号分隔）</label>
-          <input type="text" id="edParticles" placeholder="rain, bamboo_leaves, birds, embers, snow, petals" oninput="applyHybridParticles()">
+          <label>粒子氛围（逗号分隔）</label>
+          <input type="text" id="edParticles" placeholder="rain, bamboo_leaves, birds" oninput="applyHybridParticles()">
         </div>
       </div>
 
-      <label>口播与字幕台词（每行一句，用【关键词】标橙金高亮）</label>
+      <label>口播与字幕台词（每行一句；【关键词】橙金高亮；行首加 &gt; 单独触发金句混响）</label>
       <textarea id="edLines" oninput="applySceneBasic()"></textarea>
 
       <div id="hybridLayersBox" style="margin-top: 10px;">
         <div class="panel-h" style="margin-bottom: 6px;">
-          <span style="font-size: 12px; color: var(--muted);">本幕剪影资产图层（点击右侧剪影库即可一键添加）</span>
+          <span style="font-size: 12px; color: var(--muted);">本幕剪影资产（可直接在上方画布拖拽移动 / 缩放）</span>
+          <button class="btn btn-sm btn-cyan" onclick="addKeywordCueQuick()">+ 添加关键词踩点特效</button>
         </div>
+        <div id="cueTagsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div id="assetLayersList"></div>
       </div>
     </div>
   </div>
 
-  <!-- 右侧：剪影资产库 + 配音/对齐/导出控制 -->
+  <!-- 右侧：剪影资产库 + 多画幅并行渲染与音频控制 -->
   <div>
     <div class="panel">
       <div class="panel-h">
@@ -303,15 +337,35 @@
 
     <div class="panel">
       <div class="panel-h">
-        <span>配音 · 强制对齐 · BGM 混音</span>
-        <span class="badge badge-cyan">1080p</span>
+        <span>多画幅并行导出 · 配音 · 对齐</span>
+        <span class="badge badge-cyan">V5.0</span>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>输出画幅（一鱼三吃）</label>
+          <select id="aspectSelect">
+            <option value="16:9">16:9 横屏 + 3:4 封面</option>
+            <option value="9:16">9:16 竖屏 + 3:4 封面</option>
+            <option value="both" selected>横屏 + 竖屏 + 封面（一鱼三吃）</option>
+          </select>
+        </div>
+        <div>
+          <label>多进程并行加速</label>
+          <select id="workersSelect">
+            <option value="0" selected>自动多路并行（推荐）</option>
+            <option value="4">4 路并行（极速）</option>
+            <option value="2">2 路并行（均衡）</option>
+            <option value="1">单进程（低内存）</option>
+          </select>
+        </div>
       </div>
 
       <div class="row-2">
         <div>
           <label>配音引擎</label>
           <select id="ttsProvider">
-            <option value="auto">智能自动（有密钥用豆包，无密钥自动 Edge）</option>
+            <option value="auto">智能自动（缺密钥降级免费 Edge）</option>
             <option value="edge">免费 Edge-TTS（零密钥）</option>
             <option value="seed_audio">火山方舟 Seed-Audio-1.5</option>
             <option value="doubao">豆包语音合成大模型</option>
@@ -321,12 +375,12 @@
           <label>Edge 主播 / 语速</label>
           <div style="display:flex; gap:5px;">
             <select id="edgeVoice" style="flex:1;"></select>
-            <input type="text" id="voiceRate" value="+14%" style="width:68px;">
+            <input type="text" id="voiceRate" value="+14%" style="width:66px;">
           </div>
         </div>
       </div>
 
-      <label>外置干声（可选，上传后跳过 TTS 直接自动对轨）</label>
+      <label>外置干声（可选，上传后跳过 TTS 直接强制对轨）</label>
       <div style="display:flex; gap:6px;">
         <select id="customAudioSelect" style="flex:1;"></select>
         <label class="btn btn-sm" style="margin:0; cursor:pointer;">
@@ -338,14 +392,27 @@
       <label>时间轴强制对齐策略</label>
       <select id="alignMode"></select>
 
-      <label>背景音乐 / 情绪音景</label>
+      <label>背景音乐 / 情绪音景 &amp; 真实 Foley 采样</label>
       <div style="display:flex; gap:6px;">
         <select id="bgmSelect" style="flex:1;"></select>
         <label class="btn btn-sm" style="margin:0; cursor:pointer;">
-          传音频/提音
+          传 BGM
           <input type="file" accept=".mp3,.wav,.flac,.m4a,.mp4,.mov,.mkv" style="display:none" onchange="uploadBgm(this)">
         </label>
       </div>
+      <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
+        <select id="sfxSlotSelect" style="flex:1;">
+          <option value="rain">替换 Foley 槽：雨声 (rain)</option>
+          <option value="wind">替换 Foley 槽：风声 (wind)</option>
+          <option value="thunder">替换 Foley 槽：远雷 (thunder)</option>
+          <option value="clock_click">替换 Foley 槽：翻页声 (clock_click)</option>
+        </select>
+        <label class="btn btn-sm" style="margin:0; cursor:pointer;">
+          传 Foley
+          <input type="file" accept=".wav,.mp3,.flac,.m4a,.ogg" style="display:none" onchange="uploadSfx(this)">
+        </label>
+      </div>
+      <div id="sfxStatus" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
 
       <div class="row-3">
         <div>
@@ -366,7 +433,7 @@
       </div>
 
       <div style="display:flex; gap:8px; margin-top: 12px;">
-        <button id="renderBtn" class="btn btn-gold btn-lg" onclick="startRender(false)">一键渲染 1080p 成片 + 封面</button>
+        <button id="renderBtn" class="btn btn-gold btn-lg" onclick="startRender(false)">一键并行渲染成片</button>
         <button class="btn btn-sm" style="white-space:nowrap;" onclick="startRender(true)">仅出封面</button>
       </div>
 
@@ -376,8 +443,9 @@
       </div>
 
       <div id="resultBox" style="display:none; margin-top: 12px;">
-        <video id="resultVideo" controls style="width:100%; border-radius:9px; background:#000; display:none;"></video>
-        <img id="resultCover" style="width:100%; max-height:220px; object-fit:contain; border-radius:9px; margin-top:8px; display:none;">
+        <video id="resultVideo16" controls style="width:100%; border-radius:9px; background:#000; display:none;"></video>
+        <video id="resultVideo9" controls style="width:100%; max-height:300px; border-radius:9px; background:#000; margin-top:8px; display:none;"></video>
+        <img id="resultCover" style="width:100%; max-height:200px; object-fit:contain; border-radius:9px; margin-top:8px; display:none;">
         <div id="resultMeta" style="font-size:11.5px; color:var(--mint); margin-top:6px;"></div>
       </div>
     </div>
@@ -392,11 +460,32 @@
   </div>
 </div>
 
+<!-- AI 导演一键生成弹窗 -->
+<div id="aiModal" class="modal-bg">
+  <div class="modal-box">
+    <div class="panel-h">
+      <span>✦ AI 导演一键生成（剧本 JSON + 专属 SVG 剪影）</span>
+      <button class="btn btn-sm" onclick="closeAiModal()">关闭</button>
+    </div>
+    <p id="aiHint" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></p>
+    <label>主题 / 人物 / 名言（例如：爱因斯坦 1905 奇迹年；梵高在圣雷米画下《星空》）</label>
+    <input type="text" id="aiTopic" placeholder="输入一期新选题…">
+    <label>补充视觉或情绪要求（可选）</label>
+    <input type="text" id="aiStyle" placeholder="例如：突出雨夜孤独与破晓转折，偏史诗纪录片感">
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+      <button id="aiGenBtn" class="btn btn-gold" onclick="runAiGenerate()">直连 LLM 生成剧本 + SVG 剪影</button>
+      <button class="btn btn-cyan" onclick="copyDirectorPrompt()">零 API：复制完整 V5 导演 Prompt</button>
+    </div>
+    <div id="aiStatus" style="font-size:12px; color:var(--gold); margin-top:10px;"></div>
+    <textarea id="aiPromptPreview" style="display:none; min-height:220px; margin-top:10px; font-family:'SF Mono','Consolas',monospace; font-size:11.5px;"></textarea>
+  </div>
+</div>
+
 <!-- JSON 编辑/导入弹窗 -->
 <div id="jsonModal" class="modal-bg">
   <div class="modal-box">
     <div class="panel-h">
-      <span>剧本 JSON（支持粘贴完整半程序化或经典 V4 剧本）</span>
+      <span>剧本 JSON（支持粘贴含 generated_svgs 的 AI 产出，导入时自动保存剪影）</span>
       <button class="btn btn-sm" onclick="closeJsonModal()">关闭</button>
     </div>
     <textarea id="jsonTextarea" style="min-height: 420px; font-family: 'SF Mono','Consolas',monospace; font-size: 12px;"></textarea>
@@ -411,7 +500,7 @@
 let META = null;
 let PROJECT = null;
 let CURRENT_IDX = 0;
-let PREVIEW_MODE = 'stage'; // stage | cover
+let PREVIEW_MODE = '16:9'; // 16:9 | 9:16 | cover
 let STAGE_META = { total_dur: 50, scenes: [] };
 let PLAY_TIMER = null;
 let CURRENT_T = 0.5;
@@ -420,30 +509,39 @@ let REFRESH_DEBOUNCE = null;
 async function init() {
   const res = await fetch('/api/meta');
   META = await res.json();
-  document.getElementById('verLabel').textContent = META.version + ' · 1080p 30fps · 强制对齐';
+  document.getElementById('verLabel').textContent = META.version;
+  document.getElementById('aiHint').textContent = META.llm_configured
+    ? `已检测到 .env 中的 LLM_API_KEY（模型: ${META.llm_model}），可直接一键生成新剧本与专属 SVG 剪影。`
+    : '当前未配置 LLM_API_KEY：你可以点「零 API：复制完整 V5 导演 Prompt」发给任意网页版 AI，把返回的 JSON 粘进「导入 JSON」同样自动提取保存 SVG 剪影！';
 
+  refreshPresetSelect(META.presets || []);
+  fillSelect('edgeVoice', META.voices);
+  fillSelect('alignMode', META.align_modes);
+  fillSelect('edMood', META.moods);
+  fillSelect('edCamera', META.camera_presets);
+  fillSelect('bgmSelect', META.bgms);
+  refreshVoiceDropdown(META.uploaded_voices || []);
+  renderAssetGrid(META.silhouettes || []);
+  renderSfxStatus(META.sfx_files || []);
+
+  if (META.presets && META.presets.length) {
+    loadPreset(0);
+  }
+  loadHistory();
+  window.addEventListener('resize', () => { scaleIframe(); syncDragOverlay(); });
+}
+
+function refreshPresetSelect(presets) {
+  META.presets = presets;
   const ps = document.getElementById('presetSelect');
   ps.innerHTML = '';
-  (META.presets || []).forEach((p, idx) => {
+  presets.forEach((p, idx) => {
     const opt = document.createElement('option');
     opt.value = idx;
     opt.textContent = p.title || p._filename;
     ps.appendChild(opt);
   });
   ps.onchange = () => loadPreset(parseInt(ps.value, 10));
-
-  fillSelect('edgeVoice', META.voices);
-  fillSelect('alignMode', META.align_modes);
-  fillSelect('edMood', META.moods);
-  fillSelect('bgmSelect', META.bgms);
-  refreshVoiceDropdown(META.uploaded_voices || []);
-  renderAssetGrid(META.silhouettes || []);
-
-  if (META.presets && META.presets.length) {
-    loadPreset(0);
-  }
-  loadHistory();
-  window.addEventListener('resize', scaleIframe);
 }
 
 function fillSelect(id, items) {
@@ -451,10 +549,18 @@ function fillSelect(id, items) {
   el.innerHTML = '';
   (items || []).forEach(it => {
     const opt = document.createElement('option');
-    opt.value = it.id;
-    opt.textContent = it.name;
+    opt.value = it.id; opt.textContent = it.name;
     el.appendChild(opt);
   });
+}
+
+function renderSfxStatus(list) {
+  const el = document.getElementById('sfxStatus');
+  if (!list.length) {
+    el.textContent = '当前使用零版权内置 NumPy 合成环境音（可上传真实雨/风/雷采样覆盖）';
+  } else {
+    el.textContent = '已启用真实 Foley 采样: ' + list.map(x => x.filename).join(', ');
+  }
 }
 
 function refreshVoiceDropdown(list) {
@@ -462,8 +568,7 @@ function refreshVoiceDropdown(list) {
   el.innerHTML = '<option value="">不使用外置干声（走上方 TTS）</option>';
   list.forEach(it => {
     const opt = document.createElement('option');
-    opt.value = it.id;
-    opt.textContent = it.name;
+    opt.value = it.id; opt.textContent = it.name;
     el.appendChild(opt);
   });
 }
@@ -474,7 +579,7 @@ function loadPreset(idx) {
   delete PROJECT._filename;
   CURRENT_IDX = 0;
   hydrateProjectUI();
-  refreshPreview(true);
+  refreshPreview();
 }
 
 function hydrateProjectUI() {
@@ -497,7 +602,7 @@ function syncProjectMeta() {
 
 function updatePaceBadge() {
   const chars = (PROJECT.scenes || []).reduce((acc, sc) => {
-    const t = (sc.lines || []).join('').replace(/[【】\s]/g, '');
+    const t = (sc.lines || []).join('').replace(/[【】>\s]/g, '');
     return acc + t.length;
   }, 0);
   const est = Math.round(chars / 4.4 + 2);
@@ -514,6 +619,7 @@ function renderSceneList() {
     card.className = 'scene-item' + (idx === CURRENT_IDX ? ' active' : '');
     const isHybrid = !!sc.composition;
     const modeTag = isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id;
+    const camTag = isHybrid && sc.composition.camera && sc.composition.camera.preset ? sc.composition.camera.preset : '';
     card.innerHTML = `
       <div class="scene-top">
         <span>#${String(idx + 1).padStart(2, '0')} ${sc.chapter || '未命名'}</span>
@@ -522,8 +628,8 @@ function renderSceneList() {
       <div class="scene-lines">${(sc.lines || []).join(' ')}</div>
       <div class="scene-tags">
         <span class="mini-tag">${modeTag}</span>
-        ${sc.mood ? `<span class="mini-tag">${sc.mood}</span>` : ''}
-        ${isHybrid && sc.composition.assets ? `<span class="mini-tag">${sc.composition.assets.length} 素材</span>` : ''}
+        ${camTag ? `<span class="mini-tag">🎥 ${camTag}</span>` : ''}
+        ${sc.is_quote_climax ? '<span class="mini-tag" style="color:var(--gold)">✦ 金句混响</span>' : ''}
       </div>
     `;
     card.onclick = () => {
@@ -548,12 +654,15 @@ function hydrateSceneEditor() {
   document.getElementById('edYear').value = sc.year || '';
   document.getElementById('edYearSub').value = sc.year_sub || '';
   document.getElementById('edMood').value = sc.mood || 'dark';
+  document.getElementById('edQuoteClimax').checked = !!sc.is_quote_climax;
   document.getElementById('edLines').value = (sc.lines || []).join('\n');
   const calli = (sc.params && sc.params.calligraphy) || [];
   document.getElementById('edCalli').value = calli.filter(Boolean).join(' / ');
 
   document.getElementById('edMode').value = isHybrid ? 'hybrid' : 'classic';
   populateVisualSelect(isHybrid, sc);
+  document.getElementById('edCamera').disabled = !isHybrid;
+  document.getElementById('edCamera').value = (isHybrid && sc.composition.camera && sc.composition.camera.preset) || 'dolly_in';
 
   const pts = isHybrid && Array.isArray(sc.composition.particles)
     ? sc.composition.particles.map(p => p.type).join(', ')
@@ -561,7 +670,10 @@ function hydrateSceneEditor() {
   document.getElementById('edParticles').value = pts;
   document.getElementById('edParticles').disabled = !isHybrid;
   document.getElementById('hybridLayersBox').style.display = isHybrid ? 'block' : 'none';
-  if (isHybrid) renderAssetLayersList(sc);
+  if (isHybrid) {
+    renderCueTags(sc);
+    renderAssetLayersList(sc);
+  }
 }
 
 function populateVisualSelect(isHybrid, sc) {
@@ -594,6 +706,7 @@ function onChangeSceneMode() {
     sc.scene_id = 'hybrid';
     if (!sc.composition) {
       sc.composition = {
+        camera: { preset: 'dolly_in' },
         sky: { preset: 'moonlit_night', horizon: 680 },
         celestial: { type: 'moon', x: 1560, y: 170, radius: 60, stars: { count: 90, mode: 'always' } },
         backdrop: {
@@ -627,12 +740,21 @@ function onChangeSceneVisual() {
   schedulePreview();
 }
 
+function onChangeCamera() {
+  const sc = PROJECT.scenes[CURRENT_IDX];
+  if (!sc.composition) return;
+  sc.composition.camera = Object.assign({}, sc.composition.camera || {}, { preset: document.getElementById('edCamera').value });
+  renderSceneList();
+  schedulePreview();
+}
+
 function applySceneBasic() {
   const sc = PROJECT.scenes[CURRENT_IDX];
   sc.chapter = document.getElementById('edChapter').value;
   sc.year = document.getElementById('edYear').value.trim();
   sc.year_sub = document.getElementById('edYearSub').value.trim();
   sc.mood = document.getElementById('edMood').value;
+  sc.is_quote_climax = document.getElementById('edQuoteClimax').checked;
   sc.lines = document.getElementById('edLines').value.split('\n').map(s => s.trim()).filter(Boolean);
   sc.params = sc.params || {};
   const calliRaw = document.getElementById('edCalli').value.trim();
@@ -656,6 +778,38 @@ function applyHybridParticles() {
   schedulePreview();
 }
 
+function renderCueTags(sc) {
+  const box = document.getElementById('cueTagsBox');
+  const cues = (sc.composition && sc.composition.cues) || [];
+  box.innerHTML = '';
+  cues.forEach((c, idx) => {
+    const span = document.createElement('span');
+    span.className = 'badge badge-cyan';
+    span.style.cursor = 'pointer';
+    span.title = '点击移除此踩点事件';
+    span.textContent = `⚡ ${c.on_keyword ? ('词:' + c.on_keyword) : ('行:' + (c.on_line ?? c.at))} → ${c.action} ×`;
+    span.onclick = () => {
+      sc.composition.cues.splice(idx, 1);
+      renderCueTags(sc);
+      schedulePreview();
+    };
+    box.appendChild(span);
+  });
+}
+
+function addKeywordCueQuick() {
+  const sc = PROJECT.scenes[CURRENT_IDX];
+  if (!sc.composition) return;
+  const kw = prompt('输入要踩点的本幕台词关键词（如：倾盆骤雨 / 群星 / 死牢）：');
+  if (!kw || !kw.trim()) return;
+  const action = prompt('选择脉冲动作：lightning_flash / rain_surge / star_burst / camera_shake / glow_pulse', 'lightning_flash');
+  if (!action) return;
+  sc.composition.cues = sc.composition.cues || [];
+  sc.composition.cues.push({ on_keyword: kw.trim(), action: action.trim(), duration: 1.3, intensity: 1.1 });
+  renderCueTags(sc);
+  schedulePreview();
+}
+
 function renderAssetGrid(items) {
   const grid = document.getElementById('assetGrid');
   grid.innerHTML = '';
@@ -663,10 +817,7 @@ function renderAssetGrid(items) {
     const card = document.createElement('div');
     card.className = 'asset-card';
     card.title = '点击添加到当前半程序化分幕: ' + it.id;
-    card.innerHTML = `
-      <img class="asset-thumb" src="/assets/${it.id}" alt="${it.name}">
-      <div class="asset-name">${it.name}</div>
-    `;
+    card.innerHTML = `<img class="asset-thumb" src="/assets/${it.id}" alt="${it.name}"><div class="asset-name">${it.name}</div>`;
     card.onclick = () => addAssetToCurrentScene(it.id);
     grid.appendChild(card);
   });
@@ -674,21 +825,12 @@ function renderAssetGrid(items) {
 
 function addAssetToCurrentScene(assetId) {
   const sc = PROJECT.scenes[CURRENT_IDX];
-  if (!sc.composition) {
-    alert('当前幕为“经典内置场景”，请先将渲染模式切换为「半程序化混合引擎 (Hybrid)」再添加剪影资产。');
-    return;
-  }
+  if (!sc.composition) return alert('请先将当前幕切换为「半程序化 2.5D 混合」模式');
   sc.composition.assets = sc.composition.assets || [];
   sc.composition.assets.push({
-    src: assetId,
-    x: 960,
-    y: 880,
-    width: 360,
-    height: 440,
-    anchor: 'bottom-center',
-    layer: 'mid',
-    tint: '#090D14',
-    rim_light: { color: '#F5C36A', dx: 4, dy: -2, blur: 10, alpha: 0.45 },
+    src: assetId, x: 960, y: 880, width: 360, height: 440,
+    anchor: 'bottom-center', layer: 'mid', tint: '#090D14',
+    rim_light: { color: '#F5C36A', dx: 4, dy: -2, blur: 5, alpha: 0.42 },
     motion: { type: 'sway', amp: 6, speed: 1.5 },
   });
   renderAssetLayersList(sc);
@@ -708,12 +850,12 @@ function renderAssetLayersList(sc) {
     const row = document.createElement('div');
     row.className = 'layer-chip';
     row.innerHTML = `
-      <span style="min-width:120px;font-weight:700;">${(a.src || '').split('/').pop()}</span>
-      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-        <span style="color:var(--muted)">X</span><input type="number" value="${a.x || 960}" style="width:62px;padding:3px 5px;" onchange="updateLayer(${i},'x',+this.value)">
-        <span style="color:var(--muted)">Y</span><input type="number" value="${a.y || 860}" style="width:62px;padding:3px 5px;" onchange="updateLayer(${i},'y',+this.value)">
-        <span style="color:var(--muted)">宽</span><input type="number" value="${a.width || 360}" style="width:60px;padding:3px 5px;" onchange="updateLayer(${i},'width',+this.value)">
-        <select style="width:88px;padding:3px 5px;" onchange="updateLayerMotion(${i},this.value)">
+      <span style="min-width:110px;font-weight:700;">${(a.src || '').split('/').pop()}</span>
+      <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+        <span style="color:var(--muted)">X</span><input type="number" value="${Math.round(a.x || 960)}" style="width:58px;padding:3px 4px;" onchange="updateLayer(${i},'x',+this.value)">
+        <span style="color:var(--muted)">Y</span><input type="number" value="${Math.round(a.y || 860)}" style="width:58px;padding:3px 4px;" onchange="updateLayer(${i},'y',+this.value)">
+        <span style="color:var(--muted)">宽</span><input type="number" value="${Math.round(a.width || 360)}" style="width:56px;padding:3px 4px;" onchange="updateLayer(${i},'width',+this.value)">
+        <select style="width:84px;padding:3px 4px;" onchange="updateLayerMotion(${i},this.value)">
           ${['static','sway','bob','drift','walk_bob','float','pan_zoom'].map(m =>
             `<option value="${m}" ${(a.motion && a.motion.type) === m ? 'selected' : ''}>${m}</option>`
           ).join('')}
@@ -745,27 +887,22 @@ function removeLayer(i) {
 
 function addHybridScene() {
   PROJECT.scenes.push({
-    scene_id: 'hybrid',
-    chapter: '新分幕',
-    mood: 'dark',
-    year: '',
-    year_sub: '',
-    params: {},
+    scene_id: 'hybrid', chapter: '新分幕', mood: 'dark', year: '', year_sub: '', params: {},
     composition: {
+      camera: { preset: 'dolly_in' },
       sky: { preset: 'bamboo_mist', horizon: 660 },
       backdrop: {
         clouds: { count: 3, color: '#1B2D31', speed: 16, alpha: 0.40 },
         hills: [{ base_y: 675, amp: 58, freq: 0.0025, phase: 1.0, color: '#152528' }],
         ground: { y: 760, color_top: '#0E181B', color_bot: '#060A0C', slope: true },
       },
-      assets: [],
-      particles: [{ type: 'rain' }],
+      assets: [], particles: [{ type: 'rain' }], cues: [],
     },
     lines: ['在这里写下你的【核心解说句】。'],
   });
   CURRENT_IDX = PROJECT.scenes.length - 1;
   hydrateProjectUI();
-  refreshPreview(true);
+  refreshPreview();
 }
 
 function deleteCurrentScene() {
@@ -773,27 +910,30 @@ function deleteCurrentScene() {
   PROJECT.scenes.splice(CURRENT_IDX, 1);
   CURRENT_IDX = Math.max(0, CURRENT_IDX - 1);
   hydrateProjectUI();
-  refreshPreview(true);
+  refreshPreview();
 }
 
 function setPreviewMode(mode) {
   PREVIEW_MODE = mode;
   stopPlay();
-  document.getElementById('tab16x9').className = 'btn btn-sm ' + (mode === 'stage' ? 'btn-gold' : '');
-  document.getElementById('tab3x4').className = 'btn btn-sm ' + (mode === 'cover' ? 'btn-gold' : '');
-  document.getElementById('stageShell').className = 'stage-shell' + (mode === 'cover' ? ' cover-mode' : '');
-  document.getElementById('scrubberBar').style.display = mode === 'stage' ? 'flex' : 'none';
-  refreshPreview(true);
+  document.getElementById('tab16x9').className = 'btn btn-sm ' + (mode === '16:9' ? 'btn-gold' : '');
+  document.getElementById('tab9x16').className = 'btn btn-sm ' + (mode === '9:16' ? 'btn-gold' : '');
+  document.getElementById('tabCover').className = 'btn btn-sm ' + (mode === 'cover' ? 'btn-gold' : '');
+  const shell = document.getElementById('stageShell');
+  shell.className = 'stage-shell' + (mode === '9:16' ? ' mode-9x16' : (mode === 'cover' ? ' mode-cover' : ''));
+  document.getElementById('scrubberBar').style.display = mode === 'cover' ? 'none' : 'flex';
+  refreshPreview();
 }
 
 function schedulePreview() {
   clearTimeout(REFRESH_DEBOUNCE);
-  REFRESH_DEBOUNCE = setTimeout(() => refreshPreview(false), 320);
+  REFRESH_DEBOUNCE = setTimeout(() => refreshPreview(), 320);
 }
 
-async function refreshPreview(keepSceneTime) {
+async function refreshPreview() {
   const frame = document.getElementById('previewFrame');
   if (PREVIEW_MODE === 'cover') {
+    document.getElementById('dragOverlay').innerHTML = '';
     const res = await fetch('/api/preview-cover', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ project: PROJECT }),
@@ -806,7 +946,7 @@ async function refreshPreview(keepSceneTime) {
 
   const res = await fetch('/api/preview-stage', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ project: PROJECT }),
+    body: JSON.stringify({ project: PROJECT, aspect: PREVIEW_MODE }),
   });
   const data = await res.json();
   if (data.error) return;
@@ -820,6 +960,7 @@ async function refreshPreview(keepSceneTime) {
   frame.onload = () => {
     scaleIframe();
     seekStage(CURRENT_T);
+    setTimeout(syncDragOverlay, 120);
   };
   frame.srcdoc = data.html;
   scaleIframe();
@@ -828,12 +969,119 @@ async function refreshPreview(keepSceneTime) {
 function scaleIframe() {
   const shell = document.getElementById('stageShell');
   const frame = document.getElementById('previewFrame');
-  const baseW = PREVIEW_MODE === 'cover' ? 1080 : 1920;
-  const baseH = PREVIEW_MODE === 'cover' ? 1440 : 1080;
+  const baseW = PREVIEW_MODE === '16:9' ? 1920 : 1080;
+  const baseH = PREVIEW_MODE === '16:9' ? 1080 : (PREVIEW_MODE === '9:16' ? 1920 : 1440);
   const scale = shell.clientWidth / baseW;
   frame.style.width = baseW + 'px';
   frame.style.height = baseH + 'px';
   frame.style.transform = `scale(${scale})`;
+}
+
+// =====================================================================
+// 所见即所得：画布直接鼠标拖拽移动 + 角点缩放剪影资产（60fps 实时重绘）
+// =====================================================================
+function syncDragOverlay() {
+  const overlay = document.getElementById('dragOverlay');
+  overlay.innerHTML = '';
+  const enabled = document.getElementById('dragToggle').checked && PREVIEW_MODE !== 'cover' && !PLAY_TIMER;
+  overlay.classList.toggle('active', enabled);
+  if (!enabled) return;
+
+  const win = document.getElementById('previewFrame').contentWindow;
+  if (!win || typeof win.__getSceneAssetBoxes !== 'function') return;
+  const info = win.__getSceneAssetBoxes();
+  if (!info || !info.boxes || !info.boxes.length) return;
+
+  const shell = document.getElementById('stageShell');
+  const scale = shell.clientWidth / info.width;
+
+  info.boxes.forEach((box) => {
+    const div = document.createElement('div');
+    div.className = 'drag-box';
+    div.style.left = (box.x * scale) + 'px';
+    div.style.top = (box.y * scale) + 'px';
+    div.style.width = (box.w * scale) + 'px';
+    div.style.height = (box.h * scale) + 'px';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'drag-lbl';
+    lbl.textContent = (box.src || '').split('/').pop();
+    div.appendChild(lbl);
+
+    const handle = document.createElement('div');
+    handle.className = 'drag-handle';
+    div.appendChild(handle);
+
+    const sc = PROJECT.scenes[info.sceneIndex];
+    const assetObj = sc && sc.composition && sc.composition.assets && sc.composition.assets[box.idx];
+    if (!assetObj) return;
+
+    // 拖动位移
+    div.onmousedown = (ev) => {
+      if (ev.target === handle) return;
+      ev.preventDefault();
+      div.classList.add('dragging');
+      const startMouseX = ev.clientX, startMouseY = ev.clientY;
+      const targetObj = PREVIEW_MODE === '9:16'
+        ? (assetObj.vertical = Object.assign({ x: Math.round(box.x + box.w * 0.5), y: Math.round(box.y + box.h), width: Math.round(box.w), height: Math.round(box.h) }, assetObj.vertical || {}))
+        : assetObj;
+      const origX = targetObj.x || 960, origY = targetObj.y || 860;
+      const origLeft = parseFloat(div.style.left), origTop = parseFloat(div.style.top);
+
+      const onMove = (me) => {
+        const dxScreen = me.clientX - startMouseX;
+        const dyScreen = me.clientY - startMouseY;
+        const nx = Math.round(origX + dxScreen / scale);
+        const ny = Math.round(origY + dyScreen / scale);
+        targetObj.x = nx; targetObj.y = ny;
+        div.style.left = (origLeft + dxScreen) + 'px';
+        div.style.top = (origTop + dyScreen) + 'px';
+        win.__updateAssetTransform(info.sceneIndex, box.idx, { x: nx, y: ny });
+      };
+      const onUp = () => {
+        div.classList.remove('dragging');
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        if (info.sceneIndex === CURRENT_IDX) renderAssetLayersList(sc);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+
+    // 右下角柄等比缩放
+    handle.onmousedown = (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      div.classList.add('dragging');
+      const startX = ev.clientX;
+      const targetObj = PREVIEW_MODE === '9:16'
+        ? (assetObj.vertical = Object.assign({ x: Math.round(box.x + box.w * 0.5), y: Math.round(box.y + box.h), width: Math.round(box.w), height: Math.round(box.h) }, assetObj.vertical || {}))
+        : assetObj;
+      const origW = targetObj.width || box.w || 360;
+      const origH = targetObj.height || box.h || 440;
+      const ratio = origH / Math.max(1, origW);
+
+      const onMove = (me) => {
+        const dw = (me.clientX - startX) / scale;
+        const nw = Math.max(80, Math.round(origW + dw));
+        const nh = Math.max(80, Math.round(nw * ratio));
+        targetObj.width = nw; targetObj.height = nh;
+        win.__updateAssetTransform(info.sceneIndex, box.idx, { width: nw, height: nh });
+        div.style.width = (nw * scale) + 'px';
+        div.style.height = (nh * scale) + 'px';
+      };
+      const onUp = () => {
+        div.classList.remove('dragging');
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        syncDragOverlay();
+        if (info.sceneIndex === CURRENT_IDX) renderAssetLayersList(sc);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+
+    overlay.appendChild(div);
+  });
 }
 
 function seekStage(tSec) {
@@ -843,30 +1091,29 @@ function seekStage(tSec) {
   const win = document.getElementById('previewFrame').contentWindow;
   if (win && typeof win.__renderAt === 'function') {
     win.__renderAt(CURRENT_T, Math.round(CURRENT_T * 30));
+    if (!PLAY_TIMER) syncDragOverlay();
   }
 }
 
 function jumpToScene(idx) {
-  if (PREVIEW_MODE !== 'stage') return;
+  if (PREVIEW_MODE === 'cover') return;
   const sc = (STAGE_META.scenes || [])[idx];
   if (sc) seekStage(sc.start + Math.min(1.2, (sc.end - sc.start) * 0.42));
 }
 
-function onScrub(val) {
-  stopPlay();
-  seekStage(parseFloat(val));
-}
-
+function onScrub(val) { stopPlay(); seekStage(parseFloat(val)); }
 function updateTimeLabel() {
-  document.getElementById('timeLabel').textContent =
-    `${CURRENT_T.toFixed(1).padStart(4, '0')}s / ${STAGE_META.total_dur.toFixed(1)}s`;
+  document.getElementById('timeLabel').textContent = `${CURRENT_T.toFixed(1).padStart(4, '0')}s / ${STAGE_META.total_dur.toFixed(1)}s`;
 }
 
 function togglePlay() {
   if (PLAY_TIMER) {
     stopPlay();
+    syncDragOverlay();
   } else {
     document.getElementById('playBtn').textContent = '⏸ 暂停';
+    document.getElementById('dragOverlay').innerHTML = '';
+    document.getElementById('dragOverlay').classList.remove('active');
     let lastTs = performance.now();
     const tick = (now) => {
       const dt = (now - lastTs) / 1000;
@@ -879,48 +1126,98 @@ function togglePlay() {
     PLAY_TIMER = requestAnimationFrame(tick);
   }
 }
-
 function stopPlay() {
-  if (PLAY_TIMER) {
-    cancelAnimationFrame(PLAY_TIMER);
-    PLAY_TIMER = null;
-  }
+  if (PLAY_TIMER) { cancelAnimationFrame(PLAY_TIMER); PLAY_TIMER = null; }
   document.getElementById('playBtn').textContent = '▶ 播放';
 }
 
+// =====================================================================
+// 上传 & AI 导演生成 & 并行渲染
+// =====================================================================
 async function uploadSilhouette(input) {
   if (!input.files.length) return;
-  const fd = new FormData();
-  fd.append('file', input.files[0]);
+  const fd = new FormData(); fd.append('file', input.files[0]);
   const res = await fetch('/api/upload-silhouette', { method: 'POST', body: fd });
   const data = await res.json();
   if (data.error) return alert(data.error);
-  renderAssetGrid(data.silhouettes);
-  input.value = '';
+  renderAssetGrid(data.silhouettes); input.value = '';
 }
-
-async function uploadVoice(input) {
+async function uploadSfx(input) {
   if (!input.files.length) return;
   const fd = new FormData();
   fd.append('file', input.files[0]);
+  fd.append('slot', document.getElementById('sfxSlotSelect').value);
+  const res = await fetch('/api/upload-sfx', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.error) return alert(data.error);
+  renderSfxStatus(data.sfx_files); input.value = '';
+}
+async function uploadVoice(input) {
+  if (!input.files.length) return;
+  const fd = new FormData(); fd.append('file', input.files[0]);
   const res = await fetch('/api/upload-voice', { method: 'POST', body: fd });
   const data = await res.json();
   if (data.error) return alert(data.error);
   refreshVoiceDropdown(data.uploaded_voices);
-  document.getElementById('customAudioSelect').value = data.voice_file;
-  input.value = '';
+  document.getElementById('customAudioSelect').value = data.voice_file; input.value = '';
 }
-
 async function uploadBgm(input) {
   if (!input.files.length) return;
-  const fd = new FormData();
-  fd.append('file', input.files[0]);
+  const fd = new FormData(); fd.append('file', input.files[0]);
   const res = await fetch('/api/upload-bgm', { method: 'POST', body: fd });
   const data = await res.json();
   if (data.error) return alert(data.error);
   fillSelect('bgmSelect', data.bgms);
-  document.getElementById('bgmSelect').value = data.bgm_id;
-  input.value = '';
+  document.getElementById('bgmSelect').value = data.bgm_id; input.value = '';
+}
+
+function openAiModal() { document.getElementById('aiModal').classList.add('open'); }
+function closeAiModal() { document.getElementById('aiModal').classList.remove('open'); }
+
+async function copyDirectorPrompt() {
+  const topic = document.getElementById('aiTopic').value.trim();
+  if (!topic) return alert('请先输入主题');
+  const res = await fetch('/api/director-prompt', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value }),
+  });
+  const data = await res.json();
+  if (data.error) return alert(data.error);
+  const box = document.getElementById('aiPromptPreview');
+  box.style.display = 'block';
+  box.value = data.prompt;
+  try { await navigator.clipboard.writeText(data.prompt); } catch (e) {}
+  document.getElementById('aiStatus').textContent = '已生成并复制完整 V5 导演 Prompt！粘贴给任意网页 AI 后，把返回的 JSON 粘入「导入 JSON」即可自动提取剪影并预览。';
+}
+
+async function runAiGenerate() {
+  const topic = document.getElementById('aiTopic').value.trim();
+  if (!topic) return alert('请先输入主题');
+  const btn = document.getElementById('aiGenBtn');
+  btn.disabled = true;
+  document.getElementById('aiStatus').textContent = '正在调用大模型创作 6 幕半程序化剧本与专属 SVG 剪影（约 15~30 秒）…';
+  try {
+    const res = await fetch('/api/generate-script', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value }),
+    });
+    const data = await res.json();
+    if (data.error) {
+      document.getElementById('aiStatus').textContent = '错误: ' + data.error;
+      return;
+    }
+    PROJECT = data.project;
+    CURRENT_IDX = 0;
+    renderAssetGrid(data.silhouettes || []);
+    refreshPresetSelect(data.presets || META.presets);
+    hydrateProjectUI();
+    refreshPreview();
+    document.getElementById('aiStatus').textContent =
+      `✦ 生成成功（${data.model_used}）！新增专属 SVG 剪影 ${(data.saved_svgs || []).length} 个，已载入导演台。`;
+    setTimeout(closeAiModal, 1200);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function startRender(coverOnly) {
@@ -932,6 +1229,8 @@ async function startRender(coverOnly) {
 
   const payload = {
     project: PROJECT,
+    aspect: document.getElementById('aspectSelect').value,
+    workers: parseInt(document.getElementById('workersSelect').value || '0', 10),
     tts_provider: document.getElementById('ttsProvider').value,
     voice: document.getElementById('edgeVoice').value,
     rate: document.getElementById('voiceRate').value,
@@ -949,10 +1248,7 @@ async function startRender(coverOnly) {
     body: JSON.stringify(payload),
   });
   const data = await res.json();
-  if (data.error) {
-    btn.disabled = false;
-    return alert(data.error);
-  }
+  if (data.error) { btn.disabled = false; return alert(data.error); }
   pollJob(data.job_id);
 }
 
@@ -961,34 +1257,24 @@ async function pollJob(jobId) {
   const job = await res.json();
   document.getElementById('jobBar').style.width = (job.progress || 0) + '%';
   document.getElementById('jobMsg').textContent = job.error ? ('错误: ' + job.error) : (job.message || '');
-
-  if (job.status === 'running') {
-    setTimeout(() => pollJob(jobId), 800);
-    return;
-  }
+  if (job.status === 'running') { setTimeout(() => pollJob(jobId), 800); return; }
   document.getElementById('renderBtn').disabled = false;
-  if (job.status === 'done' && job.result) {
-    showResult(job.result);
-    loadHistory();
-  }
+  if (job.status === 'done' && job.result) { showResult(job.result); loadHistory(); }
 }
 
 function showResult(r) {
   document.getElementById('resultBox').style.display = 'block';
-  const vid = document.getElementById('resultVideo');
+  const v16 = document.getElementById('resultVideo16');
+  const v9 = document.getElementById('resultVideo9');
   const cov = document.getElementById('resultCover');
-  if (r.video_url) {
-    vid.src = r.video_url;
-    vid.style.display = 'block';
-  } else {
-    vid.style.display = 'none';
-  }
-  if (r.cover_url) {
-    cov.src = r.cover_url;
-    cov.style.display = 'block';
-  }
+  v16.style.display = r.video_16x9_url ? 'block' : 'none';
+  if (r.video_16x9_url) v16.src = r.video_16x9_url;
+  v9.style.display = r.video_9x16_url ? 'block' : 'none';
+  if (r.video_9x16_url) v9.src = r.video_9x16_url;
+  cov.style.display = r.cover_url ? 'block' : 'none';
+  if (r.cover_url) cov.src = r.cover_url;
   document.getElementById('resultMeta').textContent =
-    `完成 · ${r.duration_sec}s · 配音 ${r.provider_used} · 对齐 ${r.align_method}`;
+    `完成 · 成片 ${r.duration_sec}s · 耗时 ${r.render_sec || '-'}s（${r.workers_used || 1} 路并行）· ${r.align_method}`;
 }
 
 async function loadHistory() {
@@ -1007,7 +1293,7 @@ async function loadHistory() {
     row.innerHTML = `
       <div style="min-width:0;">
         <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${it.title || it.run_id}</div>
-        <div style="font-size:11px;color:var(--muted);">${it.duration_sec}s · ${it.align_method || ''}</div>
+        <div style="font-size:11px;color:var(--muted);">${it.duration_sec}s · ${it.aspect || '16:9'} · ${it.align_method || ''}</div>
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0;">
         ${it.video_url ? `<a class="btn btn-sm" href="${it.video_url}" target="_blank">播放</a>` : ''}
@@ -1030,22 +1316,23 @@ function openJsonModal() {
   document.getElementById('jsonModal').classList.add('open');
 }
 function closeJsonModal() { document.getElementById('jsonModal').classList.remove('open'); }
-function copyJson() {
-  navigator.clipboard.writeText(document.getElementById('jsonTextarea').value);
-}
+function copyJson() { navigator.clipboard.writeText(document.getElementById('jsonTextarea').value); }
 async function applyRawJson() {
-  const raw = document.getElementById('jsonTextarea').value;
   const res = await fetch('/api/import-json', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ raw_json: raw }),
+    body: JSON.stringify({ raw_json: document.getElementById('jsonTextarea').value }),
   });
   const data = await res.json();
   if (data.error) return alert(data.error);
   PROJECT = data.project;
   CURRENT_IDX = 0;
-  closeJsonModal();
+  if (data.silhouettes) renderAssetGrid(data.silhouettes);
   hydrateProjectUI();
-  refreshPreview(true);
+  closeJsonModal();
+  refreshPreview();
+  if (data.saved_svgs && data.saved_svgs.length) {
+    alert(`已自动提取并保存 ${data.saved_svgs.length} 个新 SVG 剪影：${data.saved_svgs.join(', ')}`);
+  }
 }
 
 init();

@@ -1,5 +1,8 @@
 /**
- * CineLoom Stage Runtime: 统一驱动经典场景 + 半程序化混合引擎 + HUD + 3D 翻页时钟 + 字幕。
+ * CineLoom Stage Runtime V5.0:
+ * - 动态 16:9 / 9:16 视口初始化
+ * - 统一驱动经典场景 + 半程序化 2.5D 混合引擎 + 关键词脉冲 + HUD + 3D 翻页时钟 + 字幕
+ * - 暴露导演台实时拖拽交互接口：window.__getSceneAssetBoxes / window.__updateAssetTransform
  */
 (function (global) {
   'use strict';
@@ -13,11 +16,23 @@
     const SUBS = config.subtitles || [];
     const INLINE_ASSETS = config.inline_assets || {};
     const HUD_OPTS = config.hud || {};
+    const WIDTH = config.width || 1920;
+    const HEIGHT = config.height || 1080;
+    const ASPECT = config.aspect || (HEIGHT > WIDTH ? '9:16' : '16:9');
+
+    C.setViewport(WIDTH, HEIGHT, ASPECT);
+    document.documentElement.style.setProperty('--stage-w', WIDTH + 'px');
+    document.documentElement.style.setProperty('--stage-h', HEIGHT + 'px');
+
+    const stageEl = document.getElementById('stage');
+    stageEl.classList.toggle('aspect-9x16', ASPECT === '9:16');
+    stageEl.classList.toggle('aspect-16x9', ASPECT !== '9:16');
 
     const cvs = document.getElementById('bgCanvas');
+    cvs.width = WIDTH;
+    cvs.height = HEIGHT;
     const ctx = cvs.getContext('2d');
 
-    // 可选关闭取景框或底部经纬/帧号
     if (HUD_OPTS.show_brackets === false) {
       document.querySelectorAll('.bracket').forEach((el) => { el.style.display = 'none'; });
     }
@@ -26,7 +41,6 @@
       if (fEl) fEl.style.display = 'none';
     }
 
-    // 初始化顶部章节进度小胶囊
     const chBarsEl = document.getElementById('chBars');
     chBarsEl.innerHTML = '';
     SCENES.forEach(() => {
@@ -35,13 +49,15 @@
       chBarsEl.appendChild(d);
     });
     const pills = Array.from(chBarsEl.children);
-
     const updateFlipClock = C.createFlipClockController(SCENES);
 
-    function drawSingleScene(sc, t, p) {
+    let lastAssetBoxes = [];
+    let lastSceneIndex = 0;
+
+    function drawSingleScene(sc, t, p, collectBoxes) {
       const comp = sc.composition || (sc.params && sc.params.composition);
       if (comp && HYBRID) {
-        HYBRID.renderHybridScene(ctx, comp, t, p);
+        HYBRID.renderHybridScene(ctx, comp, t, p, sc.cues || [], collectBoxes);
         return;
       }
       const fn = CLASSIC[sc.scene_id] || CLASSIC.starlight_outro;
@@ -61,22 +77,24 @@
           break;
         }
       }
+      lastSceneIndex = cur.index;
       const dur = Math.max(0.1, cur.end - cur.start);
       const p = C.clamp((t - cur.start) / dur, 0, 1);
 
-      // 1) 主画面绘制 + 0.42s 跨幕平滑溶叠
-      drawSingleScene(cur, t, p);
+      const boxes = [];
+      drawSingleScene(cur, t, p, boxes);
+      lastAssetBoxes = boxes;
+
       const fadeInDur = 0.42;
       if (cur.index > 0 && (t - cur.start) < fadeInDur) {
         const prev = SCENES[cur.index - 1];
         const alphaPrev = 1 - C.easeOut((t - cur.start) / fadeInDur);
         ctx.save();
         ctx.globalAlpha = alphaPrev;
-        drawSingleScene(prev, t, 1.0);
+        drawSingleScene(prev, t, 1.0, null);
         ctx.restore();
       }
 
-      // 2) 顶部章节 HUD & 进度胶囊 & 实时帧号
       document.getElementById('hudChIdx').textContent =
         `CHAPTER ${String(cur.index + 1).padStart(2, '0')} / ${String(SCENES.length).padStart(2, '0')}`;
       document.getElementById('hudChName').textContent = cur.chapter || '';
@@ -85,10 +103,8 @@
       });
       document.getElementById('hudFrame').textContent = 'FRAME ' + String((frameIdx || 0) + 1).padStart(6, '0');
 
-      // 3) 3D 机械翻页时钟
       updateFlipClock(t, cur);
 
-      // 4) 夜空大字钩子
       const shEl = document.getElementById('skyHook');
       const hook = cur.params && cur.params.sky_hook;
       if (hook && hook.length >= 2) {
@@ -103,7 +119,6 @@
         shEl.style.opacity = '0';
       }
 
-      // 5) 右侧竖排烫金书法
       const vcEl = document.getElementById('vCalli');
       const calli = cur.params && cur.params.calligraphy;
       if (calli && calli.length) {
@@ -116,7 +131,6 @@
         vcEl.style.opacity = '0';
       }
 
-      // 6) 结尾落版卡（支持任意场景通过 params.outro 或 scene_id === 'starlight_outro' 激活）
       const ocEl = document.getElementById('outroCard');
       const outroCfg = (cur.params && cur.params.outro) || (cur.scene_id === 'starlight_outro' ? cur.params : null);
       if (outroCfg && (outroCfg.title || outroCfg.cta || cur.scene_id === 'starlight_outro')) {
@@ -133,20 +147,40 @@
         ocEl.style.opacity = '0';
       }
 
-      // 7) 底部厚黑描边关键词高亮字幕
       const subEl = document.getElementById('subLine');
       let hit = '';
+      let isQuote = false;
       for (let si = 0; si < SUBS.length; si++) {
         if (t >= SUBS[si].start && t <= SUBS[si].end) {
           hit = SUBS[si].html;
+          isQuote = !!SUBS[si].is_quote;
           break;
         }
       }
       subEl.innerHTML = hit;
+      subEl.classList.toggle('is-quote', isQuote);
       subEl.style.opacity = hit ? '1' : '0';
     };
 
-    // 预加载所有外部 SVG / PNG 剪影素材后重绘首帧
+    // 导演台画布直接拖拽交互 API（免刷新 iframe 60fps 实时重绘）
+    global.__getSceneAssetBoxes = function () {
+      return { sceneIndex: lastSceneIndex, width: WIDTH, height: HEIGHT, aspect: ASPECT, boxes: lastAssetBoxes };
+    };
+
+    global.__updateAssetTransform = function (sceneIdx, assetIdx, patch) {
+      const sc = SCENES[sceneIdx];
+      if (!sc || !sc.composition || !Array.isArray(sc.composition.assets)) return false;
+      const a = sc.composition.assets[assetIdx];
+      if (!a) return false;
+      if (ASPECT === '9:16') {
+        a.vertical = Object.assign({}, a.vertical || {}, patch);
+      } else {
+        Object.assign(a, patch);
+      }
+      global.__renderAt(lastRenderArgs[0], lastRenderArgs[1]);
+      return true;
+    };
+
     global.__assetsReady = HYBRID
       ? HYBRID.preloadAssets(SCENES, INLINE_ASSETS).then(() => {
           global.__renderAt(lastRenderArgs[0], lastRenderArgs[1]);
@@ -157,7 +191,6 @@
   }
 
   global.CineStageRuntime = { bootStage };
-
   if (global.__CINELOOM_CONFIG) {
     bootStage(global.__CINELOOM_CONFIG);
   }

@@ -1,17 +1,17 @@
-"""CineLoom · 影织 — 半程序化电影动画引擎统一命令行入口。
+"""CineLoom · 影织 V5.0 — 半程序化 2.5D 多画幅电影动画引擎统一命令行入口。
 
 示例：
-  # 1) 零密钥一键渲染第 02 期半程序化混合示例（苏轼《定风波》）
-  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json
+  # 1) 零密钥一键渲染：一鱼三吃（同时输出 16:9 横屏 + 9:16 竖屏 + 3:4 封面，自动多核并行提速）
+  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --aspect both
 
-  # 2) 向下兼容渲染第 01 期经典全程序化示例（泰戈尔）
-  python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
+  # 2) 一句话让 AI 导演自动生成新剧本 + 专属 SVG 剪影并直接渲染成片（需 .env 中配置 LLM_API_KEY）
+  python cineloom.py --generate "爱因斯坦 1905 奇迹年：专利局三等小职员写下相对论" --aspect both
 
-  # 3) 导入外部配音 + 强制对齐（auto 会自动选择 Whisper API / faster-whisper / NumPy VAD）
-  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --audio my_voice.mp3 --align auto
+  # 3) 零 API Key 导出完整导演 Prompt（直接发给任意网页版 AI 生成剧本和 SVG）
+  python cineloom.py --dump-prompt "梵高在圣雷米疗养院画下《星空》"
 
-  # 4) 仅渲染 3:4 电影封面（秒出图调试构图）
-  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --cover-only
+  # 4) 导入外部配音 + 强制对齐 + 4 路并行压制
+  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --audio my_voice.mp3 --align auto --workers 4
 """
 
 from __future__ import annotations
@@ -21,18 +21,41 @@ import json
 import sys
 from pathlib import Path
 
+from src.engine.generator import build_director_prompt, generate_project_with_llm
 from src.engine.pipeline import run_cineloom_pipeline
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="CineLoom · 影织 — 半程序化 2D 剪影光影电影动画引擎（1080p 30fps）"
+        description="CineLoom · 影织 V5.0 — 半程序化 2.5D 多画幅电影动画引擎（1080p 30fps）"
     )
     parser.add_argument(
         "--script",
         type=str,
         default="presets/sushi_dingfengbo_hybrid.json",
         help="剧本 JSON 路径（支持全新半程序化 composition 与经典 V4 剧本）",
+    )
+    parser.add_argument(
+        "--generate",
+        type=str,
+        default="",
+        help="AI 导演一键生成主题（需在 .env 配置 LLM_API_KEY，自动产出剧本 + 专属 SVG 剪影）",
+    )
+    parser.add_argument("--style-note", type=str, default="", help="配合 --generate / --dump-prompt 的额外风格说明")
+    parser.add_argument("--generate-only", action="store_true", help="配合 --generate：仅生成剧本与 SVG 剪影，暂不渲染视频")
+    parser.add_argument("--dump-prompt", type=str, default="", help="零密钥导出某主题的完整 V5 导演 Prompt 并退出")
+    parser.add_argument(
+        "--aspect",
+        type=str,
+        default="16:9",
+        choices=["16:9", "9:16", "both"],
+        help="输出画幅：16:9（横屏）/ 9:16（竖屏手机安全区）/ both（同时导出横屏+竖屏+3:4封面，一鱼三吃）",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=0,
+        help="并行渲染无头浏览器进程数（0=自动按 CPU 核数 1~4 路并行；填 1 关闭并行）",
     )
     parser.add_argument(
         "--tts",
@@ -56,7 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default="auto",
         choices=["auto", "native", "whisper_api", "whisper_local", "vad", "proportional"],
-        help="字幕/分幕时间轴对齐模式（默认 auto：原生词边界 → Whisper 强制对齐 → NumPy VAD 气口吸附）",
+        help="时间轴对齐模式（默认 auto：原生词边界 → Whisper 强制对齐 → NumPy VAD 气口吸附）",
     )
     parser.add_argument(
         "--bgm-file",
@@ -76,18 +99,36 @@ def main(argv: list[str] | None = None):
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    sp = Path(args.script)
-    if not sp.exists():
-        print(f"找不到剧本文件: {sp}", file=sys.stderr)
-        sys.exit(1)
+    if args.dump_prompt:
+        sys_p, usr_p = build_director_prompt(args.dump_prompt, args.style_note)
+        print("========== SYSTEM PROMPT ==========\n")
+        print(sys_p)
+        print("\n========== USER PROMPT ==========\n")
+        print(usr_p)
+        return
 
-    project = json.loads(sp.read_text(encoding="utf-8"))
+    if args.generate:
+        print(f"[CineLoom AI 导演] 正在生成 V5 剧本与专属 SVG 剪影：{args.generate} …")
+        gen = generate_project_with_llm(topic=args.generate, style_note=args.style_note)
+        project = gen["project"]
+        print(f"  ✦ 剧本已保存: {gen['preset_path']}（模型: {gen['model_used']}）")
+        if gen["saved_svgs"]:
+            print(f"  ✦ 新增专属 SVG 剪影: {', '.join(gen['saved_svgs'])}")
+        if args.generate_only:
+            return
+    else:
+        sp = Path(args.script)
+        if not sp.exists():
+            print(f"找不到剧本文件: {sp}", file=sys.stderr)
+            sys.exit(1)
+        project = json.loads(sp.read_text(encoding="utf-8"))
+
     custom_audio = Path(args.audio) if args.audio else None
     if custom_audio and not custom_audio.exists():
         print(f"找不到外置配音文件: {custom_audio}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"[CineLoom] 加载剧本：{project.get('title')}（{len(project.get('scenes', []))} 幕）")
+    print(f"[CineLoom V5.0] 加载剧本：{project.get('title')}（{len(project.get('scenes', []))} 幕 · 画幅 {args.aspect}）")
 
     def _cb(pct: int, msg: str):
         print(f"  [{pct:3d}%] {msg}", flush=True)
@@ -105,22 +146,26 @@ def main(argv: list[str] | None = None):
         bgm_start_sec=args.bgm_start,
         bgm_volume=args.bgm_volume,
         fps=args.fps,
+        aspect=args.aspect,
+        workers=args.workers,
         output_name=args.out_name,
         render_video=not args.cover_only,
         render_cover=True,
         progress_cb=_cb,
     )
 
-    print("\n================ CineLoom 成品清单 ================")
-    print(f"输出目录  : {res['output_dir']}")
-    print(f"总时长    : {res['duration_sec']}s | 场景幕数: {res['scene_count']} 幕")
-    print(f"配音引擎  : {res['provider_used']} ({res['voice_note']})")
-    print(f"时间对齐  : {res['align_method']} ({res['align_detail']})")
-    if res["video_path"]:
-        print(f"16:9 成片 : {res['video_path']}")
-    if res["cover_path"]:
-        print(f"3:4 封面  : {res['cover_path']}")
-    print("===================================================")
+    print("\n================ CineLoom V5.0 成品清单 ================")
+    print(f"输出目录   : {res['output_dir']}")
+    print(f"总时长     : {res['duration_sec']}s | 渲染耗时: {res['render_sec']}s ({res['workers_used']} 路并行)")
+    print(f"配音引擎   : {res['provider_used']} ({res['voice_note']})")
+    print(f"时间对齐   : {res['align_method']} ({res['align_detail']})")
+    if res.get("video_16x9_path"):
+        print(f"16:9 横屏  : {res['video_16x9_path']}")
+    if res.get("video_9x16_path"):
+        print(f"9:16 竖屏  : {res['video_9x16_path']}")
+    if res.get("cover_path"):
+        print(f"3:4 封面   : {res['cover_path']}")
+    print("========================================================")
 
 
 if __name__ == "__main__":

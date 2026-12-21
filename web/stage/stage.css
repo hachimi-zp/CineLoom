@@ -1,11 +1,24 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
-  width: 1920px; height: 1080px; overflow: hidden;
-  background: #080C14; color: #F5F1E8;
+  width: var(--stage-w, 1920px);
+  height: var(--stage-h, 1080px);
+  overflow: hidden;
+  background: #080C14;
+  color: #F5F1E8;
   font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
-#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
-#bgCanvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+#stage {
+  position: relative;
+  width: var(--stage-w, 1920px);
+  height: var(--stage-h, 1080px);
+  overflow: hidden;
+}
+#bgCanvas {
+  position: absolute; inset: 0;
+  width: var(--stage-w, 1920px);
+  height: var(--stage-h, 1080px);
+  display: block;
+}
 
 /* 四角纪录片取景框线 */
 .bracket {
@@ -31,7 +44,7 @@ html, body {
 .ch-pill.done { background: rgba(245, 182, 76, 0.52); }
 .ch-pill.active { background: #5BD1FF; box-shadow: 0 0 10px rgba(91, 209, 255, 0.85); }
 
-/* 左上角 3D 机械翻页时钟 */
+/* 3D 机械翻页时钟 */
 #flipClock {
   position: absolute; top: 158px; left: 104px; z-index: 34;
   background: linear-gradient(180deg, rgba(22, 30, 42, 0.93) 0%, rgba(13, 18, 26, 0.96) 100%);
@@ -104,7 +117,7 @@ html, body {
 #outroCard {
   position: absolute; inset: 0; z-index: 27;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; padding-bottom: 120px; pointer-events: none; opacity: 0;
+  text-align: center; padding: 0 80px 120px 80px; pointer-events: none; opacity: 0;
 }
 .oc-eye { font-family: Georgia, serif; font-size: 20px; letter-spacing: 8px; color: #E8B156; margin-bottom: 24px; }
 .oc-title { font-family: 'Noto Serif SC', 'Songti SC', serif; font-size: 78px; font-weight: 900; letter-spacing: 8px; color: #FAF6EE; text-shadow: 0 10px 40px rgba(0, 0, 0, 0.8); }
@@ -134,9 +147,61 @@ html, body {
   text-shadow: 0 5px 18px rgba(0, 0, 0, 0.88);
 }
 #subLine .kw { color: #FF9933; }
+#subLine.is-quote { color: #FFF5D9; font-family: 'Noto Serif SC', 'Songti SC', serif; letter-spacing: 3.5px; }
 
-/* 极细腻电影暗角 */
+/* 电影暗角 */
 .vignette {
   position: absolute; inset: 0; pointer-events: none; z-index: 28;
   background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 54%, rgba(5, 8, 14, 0.52) 100%);
 }
+
+/* =====================================================================
+   9:16 竖屏手机安全区专属排版（1080×1920，全面避让抖音/视频号/小红书底栏与右侧点赞区）
+   ===================================================================== */
+#stage.aspect-9x16 .b-tl { top: 88px; left: 42px; }
+#stage.aspect-9x16 .b-tr { top: 88px; right: 42px; }
+#stage.aspect-9x16 .b-bl { bottom: 260px; left: 42px; }
+#stage.aspect-9x16 .b-br { bottom: 260px; right: 42px; }
+
+#stage.aspect-9x16 .hud-tl { top: 102px; left: 66px; max-width: 560px; }
+#stage.aspect-9x16 .hud-brand { font-size: 22px; }
+#stage.aspect-9x16 .hud-sub { font-size: 15px; }
+#stage.aspect-9x16 .hud-tr { top: 100px; right: 66px; }
+#stage.aspect-9x16 .hud-ch-name { font-size: 28px; }
+#stage.aspect-9x16 .ch-pill { width: 22px; }
+
+#stage.aspect-9x16 #flipClock {
+  top: 232px; left: 68px; padding: 16px 20px 14px 20px;
+}
+#stage.aspect-9x16 .fc-tile { width: 44px; height: 60px; }
+#stage.aspect-9x16 .fc-half, #stage.aspect-9x16 .fc-flap { font-size: 38px; line-height: 60px; }
+#stage.aspect-9x16 .fc-bot span, #stage.aspect-9x16 .fc-flap-bot span { transform: translateY(-30px); }
+
+#stage.aspect-9x16 #skyHook {
+  left: 72px; right: 72px; top: 320px;
+}
+#stage.aspect-9x16 .sh-l1 { font-size: 46px; }
+#stage.aspect-9x16 .sh-l2 { font-size: 48px; }
+#stage.aspect-9x16 .sh-l3 { font-size: 56px; }
+
+#stage.aspect-9x16 #vCalli {
+  right: 76px; top: 270px; gap: 18px;
+}
+#stage.aspect-9x16 .vc-col { font-size: 78px; letter-spacing: 12px; }
+#stage.aspect-9x16 .vc-col.sub { font-size: 58px; margin-top: 72px; }
+
+#stage.aspect-9x16 #outroCard { padding: 0 72px 260px 72px; }
+#stage.aspect-9x16 .oc-title { font-size: 62px; }
+#stage.aspect-9x16 .oc-en { font-size: 22px; max-width: 860px; }
+#stage.aspect-9x16 .oc-cta { font-size: 24px; padding: 14px 30px; }
+
+/* 底部字幕安全抬升，完全避开手机端底部标题文案与右侧交互按钮 */
+#stage.aspect-9x16 #subWrap {
+  left: 64px; right: 92px; bottom: 356px;
+}
+#stage.aspect-9x16 #subLine {
+  font-size: 42px;
+  -webkit-text-stroke: 8px #0C1017;
+}
+#stage.aspect-9x16 .hud-bl { bottom: 274px; left: 66px; }
+#stage.aspect-9x16 .hud-br { bottom: 274px; right: 66px; }
