@@ -149,6 +149,61 @@ html, body {
 #subLine .kw { color: #FF9933; }
 #subLine.is-quote { color: #FFF5D9; font-family: 'Noto Serif SC', 'Songti SC', serif; letter-spacing: 3.5px; }
 
+/* P1-2 扩展字幕排版：逐词高亮 Karaoke / 古风竖排印章 / 大字金句卡 */
+#subLine .kword {
+  color: rgba(255, 255, 255, 0.56);
+  transition: none;
+}
+#subLine .kword.spoken {
+  color: #FFFFFF;
+}
+#subLine .kword.active {
+  color: #FFAD42;
+  text-shadow: 0 0 18px rgba(255, 173, 66, 0.58), 0 5px 18px rgba(0, 0, 0, 0.9);
+}
+
+#subWrap.style-vertical_seal {
+  left: auto; right: 92px; top: 210px; bottom: auto;
+  width: auto; text-align: right;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+#subWrap.style-vertical_seal #subLine {
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-family: 'Noto Serif SC', 'Songti SC', 'Kaiti SC', serif;
+  font-size: 40px; letter-spacing: 8px; line-height: 1.5;
+  -webkit-text-stroke: 6px #0C1017;
+  max-height: 700px;
+}
+.seal-stamp {
+  display: none;
+  width: 38px; height: 38px; border-radius: 5px;
+  border: 2.5px solid #D94632; background: rgba(180, 42, 28, 0.85);
+  color: #FFF4E6; font-family: 'Noto Serif SC', 'Songti SC', serif;
+  font-size: 20px; font-weight: 900; line-height: 33px; text-align: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+#subWrap.style-vertical_seal .seal-stamp { display: inline-block; }
+
+#subWrap.style-kinetic_card {
+  left: 140px; right: 140px; bottom: 112px;
+}
+#subWrap.style-kinetic_card #subLine {
+  background: linear-gradient(135deg, rgba(11, 16, 26, 0.84), rgba(18, 26, 40, 0.78));
+  border: 1.5px solid rgba(245, 195, 106, 0.45);
+  border-radius: 16px; padding: 18px 34px;
+  font-size: 48px; letter-spacing: 3px;
+  -webkit-text-stroke: 0px transparent;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62);
+}
+
+/* Series Kit 系列母版统一角标水印 */
+#seriesWatermark {
+  position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
+  z-index: 33; pointer-events: none;
+  font-size: 14px; font-weight: 700; letter-spacing: 3px;
+  color: rgba(245, 241, 232, 0.36); display: none;
+}
+
 /* 电影暗角 */
 .vignette {
   position: absolute; inset: 0; pointer-events: none; z-index: 28;
@@ -199,6 +254,16 @@ html, body {
 #stage.aspect-9x16 #subWrap {
   left: 64px; right: 92px; bottom: 356px;
 }
+#stage.aspect-9x16 #subWrap.style-vertical_seal {
+  left: auto; right: 78px; top: 280px; bottom: auto;
+}
+#stage.aspect-9x16 #subWrap.style-kinetic_card {
+  left: 56px; right: 86px; bottom: 372px;
+}
+#stage.aspect-9x16 #subWrap.style-kinetic_card #subLine {
+  font-size: 40px; padding: 14px 24px;
+}
+#stage.aspect-9x16 #seriesWatermark { bottom: 274px; }
 #stage.aspect-9x16 #subLine {
   font-size: 42px;
   -webkit-text-stroke: 8px #0C1017;

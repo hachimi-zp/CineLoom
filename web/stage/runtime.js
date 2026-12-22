@@ -15,7 +15,11 @@
     const SCENES = config.scenes || [];
     const SUBS = config.subtitles || [];
     const INLINE_ASSETS = config.inline_assets || {};
+    const INLINE_RIGS = config.inline_rigs || {};
     const HUD_OPTS = config.hud || {};
+    const GLOBAL_POST_FX = config.post_fx !== undefined ? config.post_fx : {};
+    const DEFAULT_TRANSITION = config.default_transition || 'crossfade';
+    const GLOBAL_SUB_STYLE = config.subtitle_style || 'cinema';
     const WIDTH = config.width || 1920;
     const HEIGHT = config.height || 1080;
     const ASPECT = config.aspect || (HEIGHT > WIDTH ? '9:16' : '16:9');
@@ -40,6 +44,15 @@
       const fEl = document.getElementById('hudFrame');
       if (fEl) fEl.style.display = 'none';
     }
+    const wmEl = document.getElementById('seriesWatermark');
+    if (wmEl && HUD_OPTS.watermark) {
+      wmEl.textContent = String(HUD_OPTS.watermark);
+      wmEl.style.display = 'block';
+    }
+    const sealEl = document.getElementById('sealStamp');
+    if (sealEl && HUD_OPTS.seal_text) {
+      sealEl.textContent = String(HUD_OPTS.seal_text).slice(0, 1);
+    }
 
     const chBarsEl = document.getElementById('chBars');
     chBarsEl.innerHTML = '';
@@ -54,14 +67,29 @@
     let lastAssetBoxes = [];
     let lastSceneIndex = 0;
 
-    function drawSingleScene(sc, t, p, collectBoxes) {
+    function drawSingleScene(sc, t, p, collectBoxes, frameIdx) {
       const comp = sc.composition || (sc.params && sc.params.composition);
       if (comp && HYBRID) {
-        HYBRID.renderHybridScene(ctx, comp, t, p, sc.cues || [], collectBoxes);
+        HYBRID.renderHybridScene(ctx, comp, t, p, sc.cues || [], collectBoxes, frameIdx, GLOBAL_POST_FX);
         return;
       }
       const fn = CLASSIC[sc.scene_id] || CLASSIC.starlight_outro;
       if (fn) fn(ctx, t, p);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderKaraokeHtml(sb, t) {
+      const words = Array.isArray(sb.words) && sb.words.length ? sb.words : null;
+      if (!words) return sb.html;
+      return words.map((w) => {
+        const cls = t >= w.end ? 'kword spoken' : (t >= w.start ? 'kword active' : 'kword');
+        const txt = escapeHtml(w.text);
+        return w.kw ? `<span class="${cls} kw">${txt}</span>` : `<span class="${cls}">${txt}</span>`;
+      }).join('');
     }
 
     let lastRenderArgs = [0.5, 15];
@@ -82,17 +110,55 @@
       const p = C.clamp((t - cur.start) / dur, 0, 1);
 
       const boxes = [];
-      drawSingleScene(cur, t, p, boxes);
+      drawSingleScene(cur, t, p, boxes, frameIdx);
       lastAssetBoxes = boxes;
 
-      const fadeInDur = 0.42;
-      if (cur.index > 0 && (t - cur.start) < fadeInDur) {
+      const transType = cur.transition || (cur.params && cur.params.transition) || DEFAULT_TRANSITION;
+      const fadeInDur = transType === 'dip_black' ? 0.54 : (transType === 'light_leak' ? 0.58 : 0.42);
+      if (cur.index > 0 && transType !== 'none' && (t - cur.start) < fadeInDur) {
         const prev = SCENES[cur.index - 1];
-        const alphaPrev = 1 - C.easeOut((t - cur.start) / fadeInDur);
-        ctx.save();
-        ctx.globalAlpha = alphaPrev;
-        drawSingleScene(prev, t, 1.0, null);
-        ctx.restore();
+        const u = C.clamp((t - cur.start) / fadeInDur, 0, 1);
+        if (transType === 'dip_black') {
+          if (u < 0.5) {
+            drawSingleScene(prev, t, 1.0, null, frameIdx);
+            ctx.save();
+            ctx.fillStyle = `rgba(5, 8, 14, ${(C.easeOut(u / 0.5)).toFixed(3)})`;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            ctx.restore();
+          } else {
+            ctx.save();
+            ctx.fillStyle = `rgba(5, 8, 14, ${(1 - C.easeOut((u - 0.5) / 0.5)).toFixed(3)})`;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            ctx.restore();
+          }
+        } else if (transType === 'horizontal_wipe') {
+          const splitX = WIDTH * C.easeInOut(u);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(splitX, 0, WIDTH - splitX, HEIGHT);
+          ctx.clip();
+          drawSingleScene(prev, t, 1.0, null, frameIdx);
+          ctx.restore();
+        } else {
+          const alphaPrev = 1 - C.easeOut(u);
+          ctx.save();
+          ctx.globalAlpha = alphaPrev;
+          drawSingleScene(prev, t, 1.0, null, frameIdx);
+          ctx.restore();
+          if (transType === 'light_leak') {
+            const leakA = Math.sin(u * Math.PI) * 0.52;
+            const lx = WIDTH * (0.2 + 0.6 * u);
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            const lg = ctx.createRadialGradient(lx, HEIGHT * 0.42, 20, lx, HEIGHT * 0.42, Math.max(WIDTH, HEIGHT) * 0.65);
+            lg.addColorStop(0, `rgba(255, 226, 158, ${leakA.toFixed(3)})`);
+            lg.addColorStop(0.45, `rgba(244, 152, 68, ${(leakA * 0.55).toFixed(3)})`);
+            lg.addColorStop(1, 'rgba(244, 152, 68, 0)');
+            ctx.fillStyle = lg;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            ctx.restore();
+          }
+        }
       }
 
       document.getElementById('hudChIdx').textContent =
@@ -147,19 +213,38 @@
         ocEl.style.opacity = '0';
       }
 
+      const subWrap = document.getElementById('subWrap');
       const subEl = document.getElementById('subLine');
-      let hit = '';
-      let isQuote = false;
+      const activeSubStyle = cur.subtitle_style || (cur.params && cur.params.subtitle_style) || GLOBAL_SUB_STYLE || 'cinema';
+      if (subWrap) {
+        subWrap.className = activeSubStyle && activeSubStyle !== 'cinema' ? ('style-' + activeSubStyle) : '';
+      }
+      let hitSub = null;
       for (let si = 0; si < SUBS.length; si++) {
         if (t >= SUBS[si].start && t <= SUBS[si].end) {
-          hit = SUBS[si].html;
-          isQuote = !!SUBS[si].is_quote;
+          hitSub = SUBS[si];
           break;
         }
       }
-      subEl.innerHTML = hit;
-      subEl.classList.toggle('is-quote', isQuote);
-      subEl.style.opacity = hit ? '1' : '0';
+      if (hitSub) {
+        subEl.innerHTML = activeSubStyle === 'karaoke' ? renderKaraokeHtml(hitSub, t) : hitSub.html;
+        subEl.classList.toggle('is-quote', !!hitSub.is_quote);
+        if (activeSubStyle === 'kinetic_card') {
+          const dtSub = Math.max(0, t - hitSub.start);
+          const pop = C.easeOutBack(dtSub / 0.24);
+          subEl.style.transform = `scale(${(0.92 + 0.08 * pop).toFixed(4)})`;
+          subEl.style.opacity = C.clamp(C.easeOut(dtSub / 0.16), 0, 1).toFixed(3);
+        } else {
+          subEl.style.transform = '';
+          subEl.style.opacity = '1';
+        }
+        if (subWrap) subWrap.style.opacity = '1';
+      } else {
+        subEl.innerHTML = '';
+        subEl.style.opacity = '0';
+        subEl.style.transform = '';
+        if (subWrap) subWrap.style.opacity = '0';
+      }
     };
 
     // 导演台画布直接拖拽交互 API（免刷新 iframe 60fps 实时重绘）
@@ -182,7 +267,7 @@
     };
 
     global.__assetsReady = HYBRID
-      ? HYBRID.preloadAssets(SCENES, INLINE_ASSETS).then(() => {
+      ? HYBRID.preloadAssets(SCENES, INLINE_ASSETS, INLINE_RIGS).then(() => {
           global.__renderAt(lastRenderArgs[0], lastRenderArgs[1]);
         })
       : Promise.resolve();

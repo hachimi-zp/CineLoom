@@ -22,7 +22,7 @@ STAGE_DIR = WEB_DIR / "stage"
 for _d in (PRESETS_DIR, SILHOUETTES_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "V5.0 Pro · 半程序化 2.5D 多画幅电影引擎"
+APP_VERSION = "V6.0 · 半程序化 2.5D 多画幅电影引擎 + Agent Skill"
 
 ASPECT_DIMENSIONS = {
     "16:9": (1920, 1080),
@@ -68,6 +68,23 @@ SKY_PRESETS_META = [
     {"id": "golden_dawn", "name": "破晓暖金（豁达余韵）"},
     {"id": "starlight_deep", "name": "静谧深空（追更落版）"},
     {"id": "indoor_dark", "name": "孤灯暗室（室内书房）"},
+    {"id": "cyber_twilight", "name": "深蓝星穹（科幻/探索）"},
+    {"id": "warm_study", "name": "琥珀书房（复古传记）"},
+]
+
+TRANSITION_OPTIONS = [
+    {"id": "crossfade", "name": "电影叠化（Crossfade · 默认）"},
+    {"id": "light_leak", "name": "暖金光晕转场（Light Leak）"},
+    {"id": "dip_black", "name": "黑场呼吸（Dip to Black）"},
+    {"id": "horizontal_wipe", "name": "横向擦除（Wipe）"},
+    {"id": "none", "name": "硬切（Hard Cut）"},
+]
+
+SUBTITLE_STYLE_OPTIONS = [
+    {"id": "cinema", "name": "经典电影描边（白字 + 橙金关键词）"},
+    {"id": "karaoke", "name": "逐词高亮（同步语速流光）"},
+    {"id": "vertical_seal", "name": "古风竖排印章（适配诗词/竖屏）"},
+    {"id": "kinetic_card", "name": "大字金句卡（高潮弹入卡片）"},
 ]
 
 CAMERA_PRESETS_META = [

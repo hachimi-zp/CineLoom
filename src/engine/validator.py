@@ -13,8 +13,9 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
 from ..audio.aligner import clean_for_count, strip_markers
-from ..config import CLASSIC_SCENE_IDS, SKY_PRESETS_META
+from ..config import CLASSIC_SCENE_IDS, SKY_PRESETS_META, SUBTITLE_STYLE_OPTIONS, TRANSITION_OPTIONS
 from .stage_builder import resolve_asset_path
+from .svg_audit import audit_svg_file
 from .timeline import _collect_flat_lines
 
 BANNED_PHRASES = [
@@ -28,6 +29,8 @@ BANNED_PHRASES = [
 ]
 
 VALID_SKY_PRESETS = {it["id"] for it in SKY_PRESETS_META}
+VALID_TRANSITIONS = {it["id"] for it in TRANSITION_OPTIONS}
+VALID_SUBTITLE_STYLES = {it["id"] for it in SUBTITLE_STYLE_OPTIONS}
 VALID_CUE_ACTIONS = {"lightning_flash", "rain_surge", "star_burst", "camera_shake", "glow_pulse"}
 
 
@@ -117,20 +120,34 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             if sky_preset and sky_preset not in VALID_SKY_PRESETS:
                 warnings.append(f"{tag} 未知天光预设 sky.preset='{sky_preset}'，将回退到 moonlit_night")
 
-            # 检查资产是否存在
+            # 检查资产是否存在 & 对本地 SVG 进行安全与质量体检
             for a_idx, asset in enumerate(comp.get("assets") or []):
                 src = str(asset.get("src", "")).strip()
                 if not src:
                     errors.append(f"{tag} assets[{a_idx}] 缺少 src")
-                elif not src.startswith(("data:", "http://", "https://")) and resolve_asset_path(src) is None:
-                    missing_assets.append(src)
-                    errors.append(f"{tag} 引用的剪影文件不存在: {src}")
+                elif not src.startswith(("data:", "http://", "https://")):
+                    resolved = resolve_asset_path(src)
+                    if resolved is None:
+                        missing_assets.append(src)
+                        errors.append(f"{tag} 引用的剪影文件不存在: {src}")
+                    elif resolved.suffix.lower() == ".svg":
+                        audit = audit_svg_file(resolved)
+                        if not audit.ok:
+                            errors.append(f"{tag} SVG 体检未通过 ({src}): {'; '.join(audit.errors)}")
 
                 seq = asset.get("sequence_extinguish")
                 if isinstance(seq, dict) and seq.get("on_keyword"):
                     kw = str(seq["on_keyword"])
                     if kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
                         warnings.append(f"{tag} sequence_extinguish.on_keyword=「{kw}」未在当前幕台词中命中")
+
+            # 校验转场与字幕样式枚举
+            tr = str(sc.get("transition") or (sc.get("params") or {}).get("transition", "")).strip()
+            if tr and tr not in VALID_TRANSITIONS:
+                warnings.append(f"{tag} 未知转场类型 transition='{tr}'")
+            sub_st = str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")).strip()
+            if sub_st and sub_st not in VALID_SUBTITLE_STYLES:
+                warnings.append(f"{tag} 未知字幕样式 subtitle_style='{sub_st}'")
 
             # 检查关键词踩点 cues
             for c_idx, cue in enumerate(comp.get("cues") or []):

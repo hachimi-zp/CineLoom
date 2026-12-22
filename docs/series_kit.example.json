@@ -1,0 +1,23 @@
+{
+  "series_name": "影织人文科学系列",
+  "brand_en": "CINELOOM SERIES",
+  "brand_zh": "影织纪事",
+  "episode_prefix": "第 {:02d} 期",
+  "start_episode": 1,
+  "auto_episode_tag": true,
+  "watermark": "@CineLoom影织",
+  "seal_text": "影",
+  "subtitle_style": "cinema",
+  "default_transition": "light_leak",
+  "post_fx": {
+    "grain": 0.03,
+    "dof": { "bg_blur": 1.2, "fore_blur": 1.6 }
+  },
+  "aspect": "both",
+  "fps": 30,
+  "tts_provider": "auto",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "rate": "+14%",
+  "bgm_file": "soundscape",
+  "bgm_volume": 0.22
+}

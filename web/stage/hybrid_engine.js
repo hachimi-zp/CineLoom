@@ -32,6 +32,8 @@
     },
     starlight_deep: { colors: ['#060A14', '#101A30', '#070B14'], horizon: 840 },
     indoor_dark: { colors: ['#0B0F17', '#0D121B', '#080B12'], horizon: 1080 },
+    cyber_twilight: { colors: ['#060A1C', '#122246', '#1D4A62'], horizon: 660 },
+    warm_study: { colors: ['#18120F', '#2F2018', '#4E3424'], horizon: 720 },
   };
 
   // -------------------------------------------------------------------
@@ -167,9 +169,10 @@
   }
 
   // -------------------------------------------------------------------
-  // 资产预加载与离屏剪影着色缓存
+  // 资产预加载与离屏剪影着色缓存（支持 P2-1 局部部件分层 SVG Rig）
   // -------------------------------------------------------------------
   const rawImageMap = new Map();
+  const rawRigMap = new Map();
   const tintedCache = new Map();
 
   function loadImageFromUri(uri) {
@@ -182,7 +185,7 @@
     });
   }
 
-  async function preloadAssets(scenes, inlineAssetMap) {
+  async function preloadAssets(scenes, inlineAssetMap, inlineRigMap) {
     const needed = new Set();
     (scenes || []).forEach((sc) => {
       const comp = sc.composition || (sc.params && sc.params.composition);
@@ -193,23 +196,38 @@
       }
     });
     const jobs = Array.from(needed).map(async (src) => {
-      if (rawImageMap.has(src)) return;
-      const uri = (inlineAssetMap && inlineAssetMap[src]) || src;
-      const img = await loadImageFromUri(uri);
-      if (img) rawImageMap.set(src, img);
+      if (!rawImageMap.has(src)) {
+        const uri = (inlineAssetMap && inlineAssetMap[src]) || src;
+        const img = await loadImageFromUri(uri);
+        if (img) rawImageMap.set(src, img);
+      }
+      if (inlineRigMap && inlineRigMap[src] && !rawRigMap.has(src)) {
+        const rigSpec = inlineRigMap[src];
+        const baseImg = rigSpec.base ? await loadImageFromUri(rigSpec.base) : null;
+        const partEntries = [];
+        for (const pt of (rigSpec.parts || [])) {
+          const pImg = pt.uri ? await loadImageFromUri(pt.uri) : null;
+          if (pImg) {
+            partEntries.push({
+              id: pt.id,
+              role: pt.role || pt.id,
+              img: pImg,
+              pivot_x: pt.pivot_x !== undefined ? pt.pivot_x : 0.5,
+              pivot_y: pt.pivot_y !== undefined ? pt.pivot_y : 0.5,
+            });
+          }
+        }
+        if (baseImg && partEntries.length) {
+          rawRigMap.set(src, { baseImg, parts: partEntries });
+        }
+      }
     });
     await Promise.all(jobs);
   }
 
-  function getTintedAssetCanvas(src, tint, rimLight) {
-    const img = rawImageMap.get(src);
+  function renderImageToTintedCanvas(img, cacheKey, tint, rimLight) {
     if (!img) return null;
-
-    const rimKey = rimLight
-      ? `${rimLight.color || '#F5BE68'}_${rimLight.dx || 4}_${rimLight.dy || -2}_${rimLight.blur || 5}_${rimLight.alpha || 0.42}`
-      : 'none';
-    const key = `${src}|${tint || 'original'}|${rimKey}`;
-    if (tintedCache.has(key)) return tintedCache.get(key);
+    if (tintedCache.has(cacheKey)) return tintedCache.get(cacheKey);
 
     const pad = rimLight
       ? Math.ceil((rimLight.blur || 6) * 2 + Math.max(Math.abs(rimLight.dx || 4), Math.abs(rimLight.dy || -2)) + 6)
@@ -262,8 +280,49 @@
 
     octx.drawImage(bodyCanvas, pad, pad, dw, dh);
     out._pad = pad; out._dw = dw; out._dh = dh;
-    tintedCache.set(key, out);
+    tintedCache.set(cacheKey, out);
     return out;
+  }
+
+  function getTintedAssetCanvas(src, tint, rimLight) {
+    const img = rawImageMap.get(src);
+    if (!img) return null;
+
+    const rimKey = rimLight
+      ? `${rimLight.color || '#F5BE68'}_${rimLight.dx || 4}_${rimLight.dy || -2}_${rimLight.blur || 5}_${rimLight.alpha || 0.42}`
+      : 'none';
+    const key = `${src}|${tint || 'original'}|${rimKey}`;
+    return renderImageToTintedCanvas(img, key, tint, rimLight);
+  }
+
+  function getTintedRigCanvases(src, tint, rimLight) {
+    const rig = rawRigMap.get(src);
+    if (!rig) return null;
+    const rimKey = rimLight
+      ? `${rimLight.color || '#F5BE68'}_${rimLight.dx || 4}_${rimLight.dy || -2}_${rimLight.blur || 5}_${rimLight.alpha || 0.42}`
+      : 'none';
+    const baseCanvas = renderImageToTintedCanvas(rig.baseImg, `${src}::base|${tint || 'original'}|${rimKey}`, tint, rimLight);
+    if (!baseCanvas) return null;
+    const parts = rig.parts.map((pt) => {
+      const partTint = (pt.role === 'flame' || pt.role === 'exhaust') ? (tint === 'original' ? 'original' : '#FFB85C') : tint;
+      const partRim = (pt.role === 'flame' || pt.role === 'exhaust')
+        ? { color: '#FFE49E', dx: 0, dy: 0, blur: 6, alpha: 0.7 }
+        : rimLight;
+      const pCanvas = renderImageToTintedCanvas(
+        pt.img,
+        `${src}::part:${pt.id}|${partTint || 'original'}|${rimKey}`,
+        partTint,
+        partRim
+      );
+      return {
+        id: pt.id,
+        role: pt.role,
+        pivot_x: pt.pivot_x,
+        pivot_y: pt.pivot_y,
+        canvas: pCanvas,
+      };
+    }).filter((p) => !!p.canvas);
+    return { baseCanvas, parts };
   }
 
   // -------------------------------------------------------------------
@@ -587,24 +646,165 @@
     });
   }
 
+  // -------------------------------------------------------------------
+  // P0-1 轨迹关键帧插值器（支持 asset.path 与 asset.keyframes 多点路径）
+  // -------------------------------------------------------------------
+  function evaluateAssetPath(asset, p, baseBox) {
+    const res = {
+      x: baseBox.x,
+      y: baseBox.y,
+      scale: 1.0,
+      rotDeg: asset.rotate || 0,
+      opacityMul: 1.0,
+    };
+
+    const vertSpec = (isVertical() && asset.vertical && typeof asset.vertical === 'object') ? asset.vertical : null;
+    const rawKfs = (vertSpec && Array.isArray(vertSpec.keyframes)) ? vertSpec.keyframes : asset.keyframes;
+    const rawPath = (vertSpec && vertSpec.path) ? vertSpec.path : asset.path;
+    const mapCoordX = (v) => (vertSpec ? v : mapX(v));
+    const mapCoordY = (v) => (vertSpec ? v : mapY(v));
+
+    if (Array.isArray(rawKfs) && rawKfs.length >= 2) {
+      const sorted = rawKfs.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+      let k0 = sorted[0], k1 = sorted[sorted.length - 1];
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const aAt = sorted[i].at !== undefined ? Number(sorted[i].at) : (i / (sorted.length - 1));
+        const bAt = sorted[i + 1].at !== undefined ? Number(sorted[i + 1].at) : ((i + 1) / (sorted.length - 1));
+        if (p <= aAt && i === 0) { k0 = k1 = sorted[0]; break; }
+        if (p >= aAt && p <= bAt) { k0 = sorted[i]; k1 = sorted[i + 1]; break; }
+        if (i === sorted.length - 2 && p >= bAt) { k0 = k1 = sorted[sorted.length - 1]; }
+      }
+      const t0 = k0.at !== undefined ? Number(k0.at) : 0;
+      const t1 = k1.at !== undefined ? Number(k1.at) : 1;
+      const rawU = t1 > t0 ? C.clamp((p - t0) / (t1 - t0), 0, 1) : 1;
+      const u = C.applyEase(rawU, k1.ease || asset.path_ease || 'ease_in_out');
+
+      if (k0.x !== undefined || k1.x !== undefined) {
+        const x0 = k0.x !== undefined ? mapCoordX(k0.x) : baseBox.x;
+        const x1 = k1.x !== undefined ? mapCoordX(k1.x) : x0;
+        res.x = C.lerp(x0, x1, u);
+      }
+      if (k0.y !== undefined || k1.y !== undefined) {
+        const y0 = k0.y !== undefined ? mapCoordY(k0.y) : baseBox.y;
+        const y1 = k1.y !== undefined ? mapCoordY(k1.y) : y0;
+        res.y = C.lerp(y0, y1, u);
+      }
+      if (k0.scale !== undefined || k1.scale !== undefined) {
+        res.scale = C.lerp(k0.scale !== undefined ? Number(k0.scale) : 1, k1.scale !== undefined ? Number(k1.scale) : 1, u);
+      }
+      if (k0.rotate !== undefined || k1.rotate !== undefined) {
+        res.rotDeg = C.lerp(k0.rotate !== undefined ? Number(k0.rotate) : res.rotDeg, k1.rotate !== undefined ? Number(k1.rotate) : res.rotDeg, u);
+      }
+      if (k0.opacity !== undefined || k1.opacity !== undefined) {
+        res.opacityMul *= C.lerp(k0.opacity !== undefined ? Number(k0.opacity) : 1, k1.opacity !== undefined ? Number(k1.opacity) : 1, u);
+      }
+    } else if (rawPath && typeof rawPath === 'object') {
+      const from = rawPath.from || {};
+      const to = rawPath.to || {};
+      const st = rawPath.start !== undefined ? Number(rawPath.start) : 0;
+      const ed = rawPath.end !== undefined ? Number(rawPath.end) : 1;
+      const rawU = ed > st ? C.clamp((p - st) / (ed - st), 0, 1) : 1;
+      const u = C.applyEase(rawU, rawPath.ease || 'ease_in_out');
+
+      if (from.x !== undefined || to.x !== undefined) {
+        const x0 = from.x !== undefined ? mapCoordX(from.x) : baseBox.x;
+        const x1 = to.x !== undefined ? mapCoordX(to.x) : baseBox.x;
+        res.x = C.lerp(x0, x1, u);
+      }
+      if (from.y !== undefined || to.y !== undefined) {
+        const y0 = from.y !== undefined ? mapCoordY(from.y) : baseBox.y;
+        const y1 = to.y !== undefined ? mapCoordY(to.y) : baseBox.y;
+        res.y = C.lerp(y0, y1, u);
+      }
+      if (from.scale !== undefined || to.scale !== undefined) {
+        res.scale = C.lerp(from.scale !== undefined ? Number(from.scale) : 1, to.scale !== undefined ? Number(to.scale) : 1, u);
+      }
+      if (from.rotate !== undefined || to.rotate !== undefined) {
+        res.rotDeg = C.lerp(from.rotate !== undefined ? Number(from.rotate) : res.rotDeg, to.rotate !== undefined ? Number(to.rotate) : res.rotDeg, u);
+      }
+      if (from.opacity !== undefined || to.opacity !== undefined) {
+        res.opacityMul *= C.lerp(from.opacity !== undefined ? Number(from.opacity) : 1, to.opacity !== undefined ? Number(to.opacity) : 1, u);
+      }
+    }
+
+    // 快捷入场/退场淡入淡出控制
+    if (asset.enter_at !== undefined) {
+      const fd = Math.max(0.02, Number(asset.fade_in !== undefined ? asset.fade_in : 0.12));
+      res.opacityMul *= C.easeOut((p - Number(asset.enter_at)) / fd);
+    }
+    if (asset.exit_at !== undefined) {
+      const fd = Math.max(0.02, Number(asset.fade_out !== undefined ? asset.fade_out : 0.12));
+      res.opacityMul *= (1 - C.easeOut((p - Number(asset.exit_at)) / fd));
+    }
+    return res;
+  }
+
+  function drawRigPart(ctx, part, t, idx, rigCfg, offX, offY, padRatioX, padRatioY, w, h, drawW, drawH) {
+    const role = part.role || part.id;
+    const amp = (rigCfg && rigCfg.amp !== undefined) ? Number(rigCfg.amp) : 1.0;
+    const spd = (rigCfg && rigCfg.speed !== undefined) ? Number(rigCfg.speed) : 1.0;
+    const ph = idx * 1.37;
+
+    const px = offX + padRatioX + part.pivot_x * w;
+    const py = offY + padRatioY + part.pivot_y * h;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    if (role === 'cloak' || role === 'flag' || role === 'sail') {
+      const wave = Math.sin(t * 2.8 * spd + ph) * 0.065 * amp + Math.sin(t * 5.1 * spd + ph) * 0.022 * amp;
+      ctx.transform(1, 0, wave * 1.4, 1, 0, 0);
+      ctx.rotate(wave * 0.65);
+    } else if (role === 'foliage') {
+      const sway = Math.sin(t * 1.9 * spd + ph) * 0.05 * amp;
+      ctx.rotate(sway);
+    } else if (role === 'flame' || role === 'exhaust') {
+      const flickY = 0.90 + 0.16 * Math.sin(t * 11.5 * spd + ph) + 0.08 * Math.cos(t * 19.3 * spd);
+      const flickX = 0.94 + 0.08 * Math.cos(t * 13.7 * spd + ph);
+      ctx.scale(flickX, flickY);
+      const glowR = Math.max(24, Math.min(w, h) * 0.22) * flickY;
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, glowR);
+      g.addColorStop(0, 'rgba(255, 224, 146, 0.52)');
+      g.addColorStop(0.45, 'rgba(242, 148, 62, 0.22)');
+      g.addColorStop(1, 'rgba(242, 148, 62, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, glowR, 0, Math.PI * 2); ctx.fill();
+    } else if (role === 'wheel') {
+      ctx.rotate((t * 1.25 * spd) % (Math.PI * 2));
+    } else if (role === 'wing') {
+      const flap = 0.84 + 0.22 * Math.sin(t * 5.6 * spd + ph);
+      ctx.scale(1, flap);
+      ctx.rotate(Math.sin(t * 5.6 * spd + ph) * 0.07 * amp);
+    } else if (role === 'pendulum') {
+      ctx.rotate(Math.sin(t * 2.2 * spd + ph) * 0.14 * amp);
+    }
+
+    ctx.drawImage(part.canvas, offX - px, offY - py, drawW, drawH);
+    ctx.restore();
+  }
+
   function renderAssetsByLayer(ctx, comp, t, p, targetLayer, outBoxes) {
     if (!Array.isArray(comp.assets)) return;
     comp.assets.forEach((asset, idx) => {
       const layer = asset.layer || 'mid';
       if (layer !== targetLayer) return;
 
-      const canvasImg = getTintedAssetCanvas(asset.src, asset.tint || '#070A10', asset.rim_light);
+      const useRig = asset.rig !== false && rawRigMap.has(asset.src);
+      const rigBundle = useRig ? getTintedRigCanvases(asset.src, asset.tint || '#070A10', asset.rim_light) : null;
+      const canvasImg = rigBundle ? rigBundle.baseCanvas : getTintedAssetCanvas(asset.src, asset.tint || '#070A10', asset.rim_light);
       if (!canvasImg) return;
 
       const box = mapAssetBox(asset);
+      const pathTf = evaluateAssetPath(asset, p, box);
       const w = box.w;
       const h = box.h || Math.round(w * (canvasImg._dh / Math.max(1, canvasImg._dw)));
-      let x = box.x;
-      let y = box.y;
-      let rot = (asset.rotate || 0) * (Math.PI / 180);
-      let scaleX = asset.flip_x ? -1 : 1;
-      let scaleY = 1;
-      let opacity = asset.opacity !== undefined ? asset.opacity : 1.0;
+      let x = pathTf.x;
+      let y = pathTf.y;
+      let rot = pathTf.rotDeg * (Math.PI / 180);
+      let scaleX = (asset.flip_x ? -1 : 1) * pathTf.scale;
+      let scaleY = pathTf.scale;
+      let opacity = (asset.opacity !== undefined ? asset.opacity : 1.0) * pathTf.opacityMul;
+      if (opacity <= 0.005) return;
 
       const mot = asset.motion || {};
       const mType = mot.type || 'static';
@@ -676,7 +876,7 @@
       }
 
       if (outBoxes) {
-        outBoxes.push({ idx, src: asset.src, x: boxLeft, y: boxTop, w, h, anchor });
+        outBoxes.push({ idx, src: asset.src, x: boxLeft, y: boxTop, w: w * Math.abs(scaleX), h: h * Math.abs(scaleY), anchor });
       }
 
       ctx.save();
@@ -685,6 +885,12 @@
       ctx.scale(scaleX, scaleY);
       ctx.globalAlpha = C.clamp(opacity, 0, 1);
       ctx.drawImage(canvasImg, offX, offY, drawW, drawH);
+      if (rigBundle && rigBundle.parts.length) {
+        const rigCfg = typeof asset.rig === 'object' ? asset.rig : {};
+        rigBundle.parts.forEach((part, pi) => {
+          drawRigPart(ctx, part, t, idx * 7 + pi, rigCfg, offX, offY, padRatioX, padRatioY, w, h, drawW, drawH);
+        });
+      }
       ctx.restore();
     });
   }
@@ -781,19 +987,32 @@
     });
   }
 
-  function renderHybridScene(ctx, comp, t, p, cues, outBoxes) {
+  function renderHybridScene(ctx, comp, t, p, cues, outBoxes, frameIdx, globalPostFx) {
     const cueState = computeCueState(cues, t);
     const cam = computeCamera(comp, t, p, cueState);
     let skyState = { horizon: mapHorizon(680), transMix: 0 };
 
-    // 2.5D 视差层级由远及近绘制
+    const postFx = Object.assign(
+      { bg_blur: 0, fore_blur: 0, grain: 0.028, warm_haze: 0 },
+      (globalPostFx && typeof globalPostFx === 'object') ? globalPostFx : {},
+      (comp.post_fx && typeof comp.post_fx === 'object') ? comp.post_fx : {}
+    );
+    const dofCfg = postFx.dof || comp.dof || {};
+    const bgBlur = Math.max(0, Number(dofCfg.bg_blur !== undefined ? dofCfg.bg_blur : postFx.bg_blur) || 0);
+    const foreBlur = Math.max(0, Number(dofCfg.fore_blur !== undefined ? dofCfg.fore_blur : postFx.fore_blur) || 0);
+
+    // 2.5D 视差层级由远及近绘制（含分层镜头景深 DOF）
     withParallax(ctx, cam, 0.22, () => {
+      if (bgBlur > 0.15) ctx.filter = `blur(${Math.min(6, bgBlur).toFixed(2)}px)`;
       skyState = renderSky(ctx, comp, p, cueState);
       renderCelestial(ctx, comp, t, p, skyState, cueState);
+      if (bgBlur > 0.15) ctx.filter = 'none';
     });
 
     withParallax(ctx, cam, 0.55, () => {
+      if (bgBlur > 0.15) ctx.filter = `blur(${Math.min(4, bgBlur * 0.7).toFixed(2)}px)`;
       renderCloudsAndHills(ctx, comp, t, skyState);
+      if (bgBlur > 0.15) ctx.filter = 'none';
     });
 
     withParallax(ctx, cam, 1.0, () => {
@@ -803,12 +1022,25 @@
     });
 
     withParallax(ctx, cam, 1.36, () => {
+      if (foreBlur > 0.15) ctx.filter = `blur(${Math.min(6, foreBlur).toFixed(2)}px)`;
       renderAssetsByLayer(ctx, comp, t, p, 'fore', outBoxes);
+      if (foreBlur > 0.15) ctx.filter = 'none';
     });
 
     withParallax(ctx, cam, 1.12, () => {
       renderParticles(ctx, comp, t, p, skyState, cueState);
     });
+
+    // 可选电影暖色大气辉光
+    if (postFx.warm_haze > 0.01) {
+      ctx.save();
+      const hg = ctx.createRadialGradient(C.W * 0.5, C.H * 0.42, 40, C.W * 0.5, C.H * 0.42, Math.max(C.W, C.H) * 0.72);
+      hg.addColorStop(0, `rgba(255, 212, 138, ${(C.clamp(postFx.warm_haze, 0, 0.35)).toFixed(3)})`);
+      hg.addColorStop(1, 'rgba(255, 190, 110, 0)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, C.W, C.H);
+      ctx.restore();
+    }
 
     // 闪电全局瞬时高光覆盖（克制自然）
     if (cueState.flash > 0.02) {
@@ -816,6 +1048,11 @@
       ctx.fillStyle = `rgba(220, 236, 255, ${(cueState.flash * 0.24).toFixed(3)})`;
       ctx.fillRect(0, 0, C.W, C.H);
       ctx.restore();
+    }
+
+    // 35mm 电影胶片颗粒后处理
+    if (comp.post_fx !== false && globalPostFx !== false && postFx.grain > 0.002 && C.drawFilmGrain) {
+      C.drawFilmGrain(ctx, frameIdx !== undefined ? frameIdx : Math.round(t * 30), postFx.grain);
     }
   }
 

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cineloom"
+version = "6.0.0"
+description = "Dual-mode semi-procedural 2.5D silhouette cinema engine (Web Director Studio + Agent Skill)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "hachimi-zp" }]
+keywords = ["video-generation", "procedural-animation", "agent-skill", "svg-animation", "ffmpeg", "parallax"]
+dependencies = [
+    "flask>=3.0.0",
+    "edge-tts>=6.1.12",
+    "aiohttp>=3.9.0",
+    "imageio-ffmpeg>=0.5.1",
+    "Pillow>=10.0.0",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+align = ["faster-whisper>=1.0.0"]
+cutout = ["rembg>=2.0.50"]
+
+[project.scripts]
+cineloom = "cineloom:main"
+cineloom-studio = "app:main"
+
+[tool.setuptools]
+py-modules = ["cineloom", "app"]
+packages = ["src", "src.audio", "src.engine", "src.renderer"]

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+  <!-- 天体浑仪 / 原子轨道仪剪影（含匀速旋转轨道轮分组） -->
+  <!-- 底座 -->
+  <path d="M118 442 L302 442 L276 410 L144 410 Z" fill="#000"/>
+  <rect x="196" y="346" width="28" height="68" fill="#000"/>
+  <!-- 外半圆支架 -->
+  <path d="M110 210 A100 100 0 0 0 310 210 L328 210 A118 118 0 0 1 92 210 Z" fill="#000"/>
+  <!-- 核心原子核/太阳 -->
+  <circle cx="210" cy="196" r="24" fill="#000"/>
+  <!-- 旋转轨道环分组 -->
+  <g id="wheel" data-pivot="0.5,0.426">
+    <ellipse cx="210" cy="196" rx="144" ry="48" fill="none" stroke="#000" stroke-width="11" transform="rotate(-28 210 196)"/>
+    <ellipse cx="210" cy="196" rx="144" ry="48" fill="none" stroke="#000" stroke-width="11" transform="rotate(32 210 196)"/>
+    <ellipse cx="210" cy="196" rx="144" ry="48" fill="none" stroke="#000" stroke-width="9" transform="rotate(90 210 196)"/>
+    <circle cx="332" cy="132" r="11" fill="#000"/>
+    <circle cx="94" cy="264" r="10" fill="#000"/>
+    <circle cx="210" cy="54" r="9" fill="#000"/>
+  </g>
+</svg>

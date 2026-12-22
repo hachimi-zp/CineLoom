@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
 from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, SILHOUETTES_DIR, STAGE_DIR
+from .svg_rig import extract_svg_rig_spec
 from .timeline import TimedScene, TimedSubtitle
 
 
@@ -64,23 +65,29 @@ def file_to_data_uri(path: Path) -> str:
     return f"data:{mime};base64,{b64}"
 
 
-def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> Dict[str, str]:
+def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str, str], Dict[str, Any]]:
     inline_map: Dict[str, str] = {}
+    inline_rigs: Dict[str, Any] = {}
     for sc in timed_scenes:
         comp = sc.composition or (sc.params or {}).get("composition")
         if not isinstance(comp, dict):
             continue
         for asset in comp.get("assets") or []:
             src = str(asset.get("src", "")).strip()
-            if not src or src in inline_map:
+            if not src:
                 continue
-            if src.startswith("data:"):
-                inline_map[src] = src
-                continue
-            resolved = resolve_asset_path(src)
-            if resolved:
-                inline_map[src] = file_to_data_uri(resolved)
-    return inline_map
+            if src not in inline_map:
+                if src.startswith("data:"):
+                    inline_map[src] = src
+                else:
+                    resolved = resolve_asset_path(src)
+                    if resolved:
+                        inline_map[src] = file_to_data_uri(resolved)
+                        if asset.get("rig") is not False and src not in inline_rigs:
+                            rig_spec = extract_svg_rig_spec(resolved)
+                            if rig_spec:
+                                inline_rigs[src] = rig_spec
+    return inline_map, inline_rigs
 
 
 def list_available_silhouettes() -> List[Dict[str, str]]:
@@ -135,6 +142,8 @@ def build_master_stage_html(
             "end": round(s.end_sec, 4),
             "year": s.year,
             "year_sub": s.year_sub,
+            "transition": s.transition,
+            "subtitle_style": s.subtitle_style,
             "composition": s.composition,
             "params": s.params,
             "cues": [
@@ -155,10 +164,11 @@ def build_master_stage_html(
             "end": round(sb.end_sec, 4),
             "html": format_highlighted_subtitle_html(sb.raw_text),
             "is_quote": bool(sb.is_quote),
+            "words": sb.word_spans,
         }
         for sb in subtitles
     ]
-    inline_assets = _collect_inline_assets(timed_scenes)
+    inline_assets, inline_rigs = _collect_inline_assets(timed_scenes)
 
     stage_config = {
         "aspect": norm_aspect,
@@ -169,7 +179,11 @@ def build_master_stage_html(
         "total_dur": round(total_dur, 4),
         "fps": fps,
         "hud": hud_opts,
+        "post_fx": project.get("post_fx", {}),
+        "default_transition": str(project.get("default_transition", "crossfade")),
+        "subtitle_style": str(project.get("subtitle_style", "cinema")),
         "inline_assets": inline_assets,
+        "inline_rigs": inline_rigs,
     }
     config_json = json.dumps(stage_config, ensure_ascii=False).replace("</", "<\\/")
 
@@ -234,8 +248,9 @@ def build_master_stage_html(
   </div>
 
   <div class="hud-bl">{html.escape(geo_tag)}</div>
+  <div id="seriesWatermark"></div>
   <div class="hud-br" id="hudFrame">FRAME 000001</div>
-  <div id="subWrap"><span id="subLine"></span></div>
+  <div id="subWrap"><span id="subLine"></span><span id="sealStamp" class="seal-stamp">印</span></div>
 </div>
 
 <script>

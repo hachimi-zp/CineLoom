@@ -29,11 +29,14 @@ from src.config import (
     SFX_DIR,
     SILHOUETTES_DIR,
     SKY_PRESETS_META,
+    SUBTITLE_STYLE_OPTIONS,
+    TRANSITION_OPTIONS,
     VOICE_UPLOAD_DIR,
     WEB_DIR,
     get_llm_config,
     get_port,
 )
+from src.engine.batch import run_batch_queue
 from src.engine.cover_builder import build_vertical_cover_html
 from src.engine.generator import (
     build_director_prompt,
@@ -41,10 +44,14 @@ from src.engine.generator import (
     generate_project_with_llm,
     sanitize_and_save_generated_svgs,
 )
+from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
 from src.engine.stage_builder import build_master_stage_html, list_available_silhouettes
-from src.engine.timeline import build_preview_timeline
+from src.engine.svg_audit import audit_silhouettes_dir
+from src.engine.timeline import build_preview_timeline, build_voice_and_timeline
+from src.engine.validator import validate_project
 from src.renderer.browser import open_path_in_file_manager
+from src.renderer.scene_cache import clear_scene_cache
 
 app = Flask(__name__, static_folder=str(WEB_DIR))
 JOBS: Dict[str, Dict[str, Any]] = {}
@@ -108,6 +115,10 @@ def _serialize_result(res: Dict[str, Any]) -> Dict[str, Any]:
         "video_16x9_url": to_url(res.get("video_16x9_path", "")),
         "video_9x16_url": to_url(res.get("video_9x16_path", "")),
         "cover_url": to_url(res.get("cover_path", "")),
+        "srt_url": to_url(res.get("srt_path", "")),
+        "publish_copy_md_url": to_url(res.get("publish_copy_md_path", "")),
+        "publish_copy_json_url": to_url(res.get("publish_copy_json_path", "")),
+        "cache_stats": res.get("cache_stats", {}),
         "timeline": res.get("timeline", []),
     }
 
@@ -130,6 +141,8 @@ def api_meta():
             "align_modes": ALIGN_MODES,
             "sky_presets": SKY_PRESETS_META,
             "camera_presets": CAMERA_PRESETS_META,
+            "transitions": TRANSITION_OPTIONS,
+            "subtitle_styles": SUBTITLE_STYLE_OPTIONS,
             "moods": MOOD_OPTIONS,
             "classic_scenes": CLASSIC_SCENE_IDS,
             "bgms": list_available_bgms(),
@@ -161,11 +174,99 @@ def api_preview_stage():
                     "chapter": s.chapter,
                     "start": round(s.start_sec, 3),
                     "end": round(s.end_sec, 3),
+                    "cues": [
+                        {"t": c.t, "action": c.action, "duration": c.duration}
+                        for c in (s.resolved_cues or [])
+                    ],
                 }
                 for s in timed_scenes
             ],
         }
     )
+
+
+@app.route("/api/preview-audio", methods=["POST"])
+def api_preview_audio():
+    """合成或加载配音并返回真实对齐后的音轨与同步舞台 HTML，供导演台音画同步试听。"""
+    body = request.get_json(force=True, silent=True) or {}
+    project = body.get("project") or {}
+    aspect = str(body.get("aspect", "16:9"))
+    if not project.get("scenes"):
+        return jsonify({"error": "剧本中缺少 scenes"}), 400
+
+    custom_voice_name = str(body.get("custom_audio", "")).strip()
+    custom_audio_path = (VOICE_UPLOAD_DIR / custom_voice_name) if custom_voice_name else None
+    if custom_audio_path and not custom_audio_path.exists():
+        custom_audio_path = None
+
+    preview_dir = OUTPUT_DIR / "_preview_audio"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    run_tag = uuid.uuid4().hex[:8]
+    work_sub = preview_dir / run_tag
+    work_sub.mkdir(parents=True, exist_ok=True)
+
+    try:
+        bundle = build_voice_and_timeline(
+            project=project,
+            work_dir=work_sub,
+            voice=str(body.get("voice", "zh-CN-XiaoxiaoNeural")),
+            rate=str(body.get("rate", "+14%")),
+            tts_provider=str(body.get("tts_provider", "auto")),
+            doubao_speaker=str(body.get("speaker", "susu_female")),
+            custom_audio=custom_audio_path,
+            align_mode=str(body.get("align_mode", "auto")),
+        )
+        assert bundle.voice_audio is not None
+        stage_html = build_master_stage_html(
+            project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=30, aspect=aspect
+        )
+        rel = bundle.voice_audio.resolve().relative_to(OUTPUT_DIR.resolve())
+        audio_url = "/files/" + str(rel).replace("\\", "/")
+        return jsonify(
+            {
+                "ok": True,
+                "audio_url": audio_url,
+                "html": stage_html,
+                "aspect": "9:16" if aspect == "9:16" else "16:9",
+                "total_dur": round(bundle.total_dur, 2),
+                "provider_used": bundle.provider_used,
+                "align_method": bundle.align_method,
+                "align_detail": bundle.align_detail,
+                "scenes": [
+                    {
+                        "index": s.index,
+                        "chapter": s.chapter,
+                        "start": round(s.start_sec, 3),
+                        "end": round(s.end_sec, 3),
+                        "cues": [
+                            {"t": c.t, "action": c.action, "duration": c.duration}
+                            for c in (s.resolved_cues or [])
+                        ],
+                    }
+                    for s in bundle.timed_scenes
+                ],
+            }
+        )
+    except Exception as exc:
+        return jsonify({"error": f"配音预览失败: {exc}"}), 400
+
+
+@app.route("/api/validate", methods=["POST"])
+def api_validate():
+    body = request.get_json(force=True, silent=True) or {}
+    project = body.get("project") or {}
+    return jsonify(validate_project(project).to_dict())
+
+
+@app.route("/api/audit-svgs")
+def api_audit_svgs():
+    return jsonify(audit_silhouettes_dir())
+
+
+@app.route("/api/clear-cache", methods=["POST"])
+def api_clear_cache():
+    removed = clear_scene_cache()
+    return jsonify({"ok": True, "removed": removed})
 
 
 @app.route("/api/preview-cover", methods=["POST"])
@@ -244,9 +345,32 @@ def api_upload_silhouette():
         return jsonify({"error": "未收到文件"}), 400
     f = request.files["file"]
     ext = Path(f.filename or "").suffix.lower()
-    if ext not in (".svg", ".png", ".webp"):
-        return jsonify({"error": "剪影素材仅支持 .svg / .png / .webp（推荐透明底或矢量 SVG）"}), 400
+    if ext not in (".svg", ".png", ".webp", ".jpg", ".jpeg"):
+        return jsonify({"error": "剪影素材支持 .svg / .png / .webp / .jpg / .jpeg"}), 400
     stem = _safe_stem(f.filename or "", "silhouette")
+    want_silhouettize = str(request.form.get("silhouettize", "0")).strip() in ("1", "true", "yes")
+    cutout_mode = str(request.form.get("mode", "silhouette")).strip().lower()
+
+    if ext in (".jpg", ".jpeg") or (ext in (".png", ".webp") and want_silhouettize):
+        tmp = SILHOUETTES_DIR / f"_tmp_{uuid.uuid4().hex[:6]}_{stem}{ext}"
+        f.save(str(tmp))
+        try:
+            dest = SILHOUETTES_DIR / f"{stem}.png"
+            conv = convert_image_to_asset(tmp, out_path=dest, mode=cutout_mode)
+            return jsonify(
+                {
+                    "ok": True,
+                    "asset_id": conv["asset_id"],
+                    "cutout_method": conv["method"],
+                    "silhouettes": list_available_silhouettes(),
+                }
+            )
+        finally:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
     dest = SILHOUETTES_DIR / f"{stem}{ext}"
     f.save(str(dest))
     return jsonify({"ok": True, "asset_id": f"silhouettes/{dest.name}", "silhouettes": list_available_silhouettes()})
@@ -352,6 +476,11 @@ def api_render():
                 workers=int(body.get("workers", 0)),
                 render_video=not bool(body.get("cover_only", False)),
                 render_cover=True,
+                use_cache=bool(body.get("use_cache", True)),
+                only_scenes=str(body.get("only_scenes", "")).strip() or None,
+                duck_bgm=bool(body.get("duck_bgm", True)),
+                normalize_loudness=bool(body.get("normalize_loudness", True)),
+                export_pack=bool(body.get("export_pack", True)),
                 progress_cb=_cb,
             )
             JOBS[job_id]["status"] = "done"
@@ -362,6 +491,60 @@ def api_render():
             JOBS[job_id]["error"] = str(exc)
 
     threading.Thread(target=_worker, daemon=True).start()
+    return jsonify({"job_id": job_id})
+
+
+@app.route("/api/batch-render", methods=["POST"])
+def api_batch_render():
+    """P2-3 批量队列 + Series Kit 系列母版后台任务入口。"""
+    body = request.get_json(force=True, silent=True) or {}
+    preset_names = body.get("presets") or []
+    script_paths: List[Path] = []
+    for name in preset_names:
+        cand = (PRESETS_DIR / Path(str(name)).name).resolve()
+        if str(cand).startswith(str(PRESETS_DIR.resolve())) and cand.exists():
+            script_paths.append(cand)
+    if not script_paths:
+        return jsonify({"error": "未找到有效的批量剧本文件"}), 400
+
+    job_id = uuid.uuid4().hex[:10]
+    JOBS[job_id] = {
+        "status": "running",
+        "progress": 2,
+        "message": f"启动 {len(script_paths)} 期系列批量队列…",
+        "result": None,
+        "error": None,
+    }
+    kit = body.get("series_kit") or {}
+
+    def _batch_worker():
+        def _cb(pct: int, msg: str):
+            JOBS[job_id]["progress"] = pct
+            JOBS[job_id]["message"] = msg
+
+        try:
+            rep = run_batch_queue(
+                script_paths=script_paths,
+                series_kit=kit,
+                aspect=str(kit.get("aspect") or body.get("aspect", "both")),
+                tts_provider=str(body.get("tts_provider", "auto")),
+                voice=str(body.get("voice", "zh-CN-XiaoxiaoNeural")),
+                rate=str(body.get("rate", "+14%")),
+                align_mode=str(body.get("align_mode", "auto")),
+                custom_bgm=str(body.get("bgm_id", "soundscape")),
+                bgm_volume=float(body.get("bgm_volume", 0.24)),
+                fps=int(body.get("fps", 30)),
+                use_cache=True,
+                progress_cb=_cb,
+            )
+            JOBS[job_id]["status"] = "done"
+            JOBS[job_id]["progress"] = 100
+            JOBS[job_id]["result"] = rep
+        except Exception as exc:
+            JOBS[job_id]["status"] = "error"
+            JOBS[job_id]["error"] = str(exc)
+
+    threading.Thread(target=_batch_worker, daemon=True).start()
     return jsonify({"job_id": job_id})
 
 
@@ -417,7 +600,7 @@ def serve_asset_file(rel_path: str):
 def main():
     port = get_port()
     url = f"http://127.0.0.1:{port}"
-    print(f"\n  ✦ CineLoom · 影织 V5.0 多画幅导演台已启动: {url}\n  ✦ 按 Ctrl+C 停止服务\n")
+    print(f"\n  ✦ CineLoom · 影织 {APP_VERSION} 导演台已启动: {url}\n  ✦ 按 Ctrl+C 停止服务\n")
     if os.getenv("NO_BROWSER", "0") != "1":
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     app.run(host="127.0.0.1", port=port, debug=False)

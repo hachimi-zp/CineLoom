@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CineLoom · 影织 V5.0 导演台</title>
+<title>CineLoom · 影织 V6.0 导演台</title>
 <style>
   :root {
     --bg: #0A0D13;
@@ -129,11 +129,32 @@
   }
 
   .scrubber-bar {
-    display: flex; align-items: center; gap: 10px; margin-top: 10px;
+    display: flex; align-items: center; gap: 8px; margin-top: 10px;
     background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px;
+    flex-wrap: wrap;
   }
-  .scrubber-bar input[type="range"] { flex: 1; accent-color: var(--gold); cursor: pointer; }
-  .timecode { font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; color: var(--gold); min-width: 108px; text-align: right; }
+  .scrubber-track { position: relative; flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+  .scrubber-track input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  .cue-track {
+    position: relative; height: 10px; background: rgba(255,255,255,0.04); border-radius: 4px; overflow: hidden;
+  }
+  .cue-pin {
+    position: absolute; top: 1px; width: 6px; height: 8px; border-radius: 2px;
+    background: var(--cyan); cursor: pointer; transform: translateX(-3px);
+  }
+  .cue-pin.scene-sep { width: 1.5px; height: 10px; top: 0; background: rgba(255,255,255,0.22); pointer-events: none; transform: none; }
+  .cue-pin.lightning_flash { background: #9CE0FF; }
+  .cue-pin.star_burst { background: #FFD66E; }
+  .cue-pin.camera_shake { background: #F07B7B; }
+  .cue-pin.rain_surge { background: #64B8FF; }
+  .cue-pin.glow_pulse { background: #F7B955; }
+  .timecode { font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; color: var(--gold); min-width: 104px; text-align: right; }
+  .cue-builder {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    background: rgba(89, 201, 255, 0.06); border: 1px dashed rgba(89, 201, 255, 0.28);
+    border-radius: 8px; padding: 6px 8px; margin-bottom: 8px;
+  }
+  .cue-builder input, .cue-builder select { width: auto; padding: 4px 7px; font-size: 11.5px; }
 
   .asset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: 210px; overflow-y: auto; }
   .asset-card {
@@ -175,13 +196,15 @@
   <div class="brand">
     <div class="logo">影</div>
     <div>
-      <h1>CineLoom · 影织 V5.0 导演台</h1>
-      <p id="verLabel">半程序化 2.5D 多画幅电影引擎 · 16:9 / 9:16 / 3:4</p>
+      <h1>CineLoom · 影织 V6.0 导演台</h1>
+      <p id="verLabel">半程序化 2.5D 多画幅电影引擎 · Web 导演台 + Agent Skill 双形态</p>
     </div>
   </div>
   <div class="actions">
-    <select id="presetSelect" style="width: 250px;"></select>
+    <select id="presetSelect" style="width: 240px;"></select>
     <button class="btn btn-gold" onclick="openAiModal()">✦ AI 导演一键生成</button>
+    <button class="btn btn-cyan" onclick="runValidateQuick()">✓ 剧本校验</button>
+    <button class="btn" onclick="openBatchModal()">批量队列</button>
     <button class="btn" onclick="openJsonModal()">导入 / 查看 JSON</button>
     <button class="btn" onclick="openFolder('')">打开输出目录</button>
   </div>
@@ -209,6 +232,21 @@
       </div>
       <label>副标题 / 人物年份</label>
       <input type="text" id="projMeta" oninput="syncProjectMeta()">
+      <div class="row-2">
+        <div>
+          <label>全局字幕排版</label>
+          <select id="projSubStyle" onchange="syncProjectMeta()"></select>
+        </div>
+        <div>
+          <label>默认转场特效</label>
+          <select id="projTransition" onchange="syncProjectMeta()"></select>
+        </div>
+      </div>
+      <div class="row-2" style="margin-top:6px;">
+        <label class="inline-check"><input type="checkbox" id="projGrain" checked onchange="syncProjectMeta()"> 35mm 电影颗粒</label>
+        <label class="inline-check"><input type="checkbox" id="projDof" onchange="syncProjectMeta()"> 分层镜头景深 DOF</label>
+      </div>
+      <div id="validateBanner" style="display:none; margin-top:8px; font-size:11.5px; padding:7px 9px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);"></div>
     </div>
 
     <div class="panel">
@@ -244,9 +282,15 @@
 
       <div id="scrubberBar" class="scrubber-bar">
         <button id="playBtn" class="btn btn-sm btn-gold" onclick="togglePlay()">▶ 播放</button>
-        <input id="timeSlider" type="range" min="0" max="50" step="0.05" value="0.5" oninput="onScrub(this.value)">
+        <button id="audioPreviewBtn" class="btn btn-sm btn-cyan" onclick="syncAudioPreview()" title="合成/载入当前配音并与舞台画面 1:1 音画同步试听">🔊 同步配音试听</button>
+        <div class="scrubber-track">
+          <input id="timeSlider" type="range" min="0" max="50" step="0.05" value="0.5" oninput="onScrub(this.value)">
+          <div id="cueTrack" class="cue-track" title="青/金/红竖标为本片关键词踩点事件，点击即可跳转"></div>
+        </div>
         <span id="timeLabel" class="timecode">00.5s / 50.0s</span>
+        <audio id="previewAudio" style="display:none;"></audio>
       </div>
+      <div id="audioSyncNote" style="display:none; font-size:11px; color:var(--mint); margin-top:5px;"></div>
     </div>
 
     <div class="panel">
@@ -299,12 +343,23 @@
           <select id="edMood" onchange="applySceneBasic()"></select>
         </div>
         <div>
-          <label>竖排烫金书法（两列用 / 隔）</label>
-          <input type="text" id="edCalli" placeholder="如：一蓑烟雨 / 任平生" oninput="applySceneBasic()">
+          <label>本幕转场 (Transition)</label>
+          <select id="edTransition" onchange="applySceneBasic()"></select>
         </div>
         <div>
           <label>粒子氛围（逗号分隔）</label>
           <input type="text" id="edParticles" placeholder="rain, bamboo_leaves, birds" oninput="applyHybridParticles()">
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>竖排烫金书法（两列用 / 隔）</label>
+          <input type="text" id="edCalli" placeholder="如：一蓑烟雨 / 任平生" oninput="applySceneBasic()">
+        </div>
+        <div>
+          <label>本幕字幕风格（留空跟随全局）</label>
+          <select id="edSubStyle" onchange="applySceneBasic()"></select>
         </div>
       </div>
 
@@ -314,8 +369,20 @@
       <div id="hybridLayersBox" style="margin-top: 10px;">
         <div class="panel-h" style="margin-bottom: 6px;">
           <span style="font-size: 12px; color: var(--muted);">本幕剪影资产（可直接在上方画布拖拽移动 / 缩放）</span>
-          <button class="btn btn-sm btn-cyan" onclick="addKeywordCueQuick()">+ 添加关键词踩点特效</button>
         </div>
+        <div class="cue-builder">
+          <span style="font-size:11px;color:var(--cyan);font-weight:700;">⚡ 可视化踩点:</span>
+          <input type="text" id="cueKwInput" placeholder="输入或点选台词关键词" style="flex:1; min-width:110px;">
+          <select id="cueActionSelect">
+            <option value="lightning_flash">闪电雷鸣</option>
+            <option value="rain_surge">骤雨增强</option>
+            <option value="star_burst">星光绽放</option>
+            <option value="camera_shake">镜头震动+冲击</option>
+            <option value="glow_pulse">暖光脉动</option>
+          </select>
+          <button class="btn btn-sm btn-cyan" onclick="addKeywordCueInline()">+ 添加</button>
+        </div>
+        <div id="cueKwSuggest" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div id="cueTagsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div id="assetLayersList"></div>
       </div>
@@ -327,10 +394,15 @@
     <div class="panel">
       <div class="panel-h">
         <span>剪影资产库（点选插入当前幕）</span>
-        <label class="btn btn-sm btn-cyan" style="margin: 0; cursor: pointer;">
-          + 上传 SVG/PNG
-          <input type="file" accept=".svg,.png,.webp" style="display:none" onchange="uploadSilhouette(this)">
-        </label>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <label class="inline-check" style="font-size:11px;" title="上传 JPG/PNG 普通照片时自动去底转为电影剪影">
+            <input type="checkbox" id="autoCutoutToggle" checked> 照片自动剪影化
+          </label>
+          <label class="btn btn-sm btn-cyan" style="margin: 0; cursor: pointer;">
+            + 上传素材
+            <input type="file" accept=".svg,.png,.webp,.jpg,.jpeg" style="display:none" onchange="uploadSilhouette(this)">
+          </label>
+        </div>
       </div>
       <div id="assetGrid" class="asset-grid"></div>
     </div>
@@ -338,7 +410,7 @@
     <div class="panel">
       <div class="panel-h">
         <span>多画幅并行导出 · 配音 · 对齐</span>
-        <span class="badge badge-cyan">V5.0</span>
+        <span class="badge badge-cyan">V6.0</span>
       </div>
 
       <div class="row-2">
@@ -432,8 +504,21 @@
         </div>
       </div>
 
+      <div class="row-2" style="margin-top:8px;">
+        <label class="inline-check" title="开启后未改动的分幕 0ms 命中磁盘缓存，局部微调提速 4~6 倍">
+          <input type="checkbox" id="useCacheToggle" checked> 单幕增量缓存
+        </label>
+        <label class="inline-check" title="BGM 随人声自动侧链闪避 + -14 LUFS 平台响度标准化">
+          <input type="checkbox" id="cinemaAudioToggle" checked> 闪避 + -14 LUFS
+        </label>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
+        <input type="text" id="onlyScenesInput" placeholder="局部重渲指定幕（可选，如 3 或 2-4）" style="flex:1;">
+        <button class="btn btn-sm" onclick="clearSceneCacheUI()" title="清空本地单幕缓存">清缓存</button>
+      </div>
+
       <div style="display:flex; gap:8px; margin-top: 12px;">
-        <button id="renderBtn" class="btn btn-gold btn-lg" onclick="startRender(false)">一键并行渲染成片</button>
+        <button id="renderBtn" class="btn btn-gold btn-lg" onclick="startRender(false)">一键并行渲染 + 发布包</button>
         <button class="btn btn-sm" style="white-space:nowrap;" onclick="startRender(true)">仅出封面</button>
       </div>
 
@@ -447,6 +532,7 @@
         <video id="resultVideo9" controls style="width:100%; max-height:300px; border-radius:9px; background:#000; margin-top:8px; display:none;"></video>
         <img id="resultCover" style="width:100%; max-height:200px; object-fit:contain; border-radius:9px; margin-top:8px; display:none;">
         <div id="resultMeta" style="font-size:11.5px; color:var(--mint); margin-top:6px;"></div>
+        <div id="resultPackLinks" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;"></div>
       </div>
     </div>
 
@@ -478,6 +564,35 @@
     </div>
     <div id="aiStatus" style="font-size:12px; color:var(--gold); margin-top:10px;"></div>
     <textarea id="aiPromptPreview" style="display:none; min-height:220px; margin-top:10px; font-family:'SF Mono','Consolas',monospace; font-size:11.5px;"></textarea>
+  </div>
+</div>
+
+<!-- 批量队列 + Series Kit 系列母版弹窗（P2-3） -->
+<div id="batchModal" class="modal-bg">
+  <div class="modal-box">
+    <div class="panel-h">
+      <span>批量队列 &amp; 系列母版（Series Kit）</span>
+      <button class="btn btn-sm" onclick="closeBatchModal()">关闭</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">勾选多个内置剧本，统一套用系列品牌/水印/字幕样式与期号，一次排队渲染并生成全套发布包。</p>
+    <div id="batchPresetList" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto; margin-bottom:10px;"></div>
+    <div class="row-3">
+      <div><label>统一英文标</label><input type="text" id="kitBrandEn" placeholder="留空不覆盖"></div>
+      <div><label>统一中文标</label><input type="text" id="kitBrandZh" placeholder="留空不覆盖"></div>
+      <div><label>统一水印角标</label><input type="text" id="kitWatermark" placeholder="如 @影织实验室"></div>
+    </div>
+    <div class="row-3">
+      <div><label>起始期号</label><input type="number" id="kitStartEp" value="1" min="1"></div>
+      <div><label>统一字幕样式</label><select id="kitSubStyle"><option value="">保持各剧本默认</option></select></div>
+      <div><label>批量输出画幅</label><select id="kitAspect"><option value="16:9">16:9 横屏</option><option value="9:16">9:16 竖屏</option><option value="both" selected>16:9 + 9:16 + 封面</option></select></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button id="batchRunBtn" class="btn btn-gold" onclick="startBatchRender()">启动批量队列渲染</button>
+    </div>
+    <div id="batchStatusBox" style="display:none; margin-top:10px;">
+      <div class="progress-wrap"><div id="batchBar" class="progress-fill"></div></div>
+      <div id="batchMsg" style="font-size:12px; color:var(--mint);"></div>
+    </div>
   </div>
 </div>
 
@@ -519,6 +634,11 @@ async function init() {
   fillSelect('alignMode', META.align_modes);
   fillSelect('edMood', META.moods);
   fillSelect('edCamera', META.camera_presets);
+  fillSelect('projSubStyle', META.subtitle_styles);
+  fillSelect('projTransition', META.transitions);
+  fillSelect('edTransition', [{ id: '', name: '跟随全局默认' }].concat(META.transitions || []));
+  fillSelect('edSubStyle', [{ id: '', name: '跟随全局默认' }].concat(META.subtitle_styles || []));
+  fillSelect('kitSubStyle', [{ id: '', name: '保持各剧本默认' }].concat(META.subtitle_styles || []));
   fillSelect('bgmSelect', META.bgms);
   refreshVoiceDropdown(META.uploaded_voices || []);
   renderAssetGrid(META.silhouettes || []);
@@ -587,6 +707,14 @@ function hydrateProjectUI() {
   document.getElementById('projBrandEn').value = PROJECT.brand_en || 'CINELOOM';
   document.getElementById('projBrandZh').value = PROJECT.brand_zh || '影织';
   document.getElementById('projMeta').value = PROJECT.ep_meta || '';
+  document.getElementById('projSubStyle').value = PROJECT.subtitle_style || 'cinema';
+  document.getElementById('projTransition').value = PROJECT.default_transition || 'crossfade';
+  const pfx = PROJECT.post_fx || {};
+  document.getElementById('projGrain').checked = pfx !== false && (pfx.grain === undefined ? true : pfx.grain > 0);
+  const dof = pfx.dof || {};
+  document.getElementById('projDof').checked = !!(dof.bg_blur > 0 || dof.fore_blur > 0 || pfx.bg_blur > 0 || pfx.fore_blur > 0);
+  document.getElementById('validateBanner').style.display = 'none';
+  resetAudioPreview();
   renderSceneList();
   hydrateSceneEditor();
   updatePaceBadge();
@@ -597,7 +725,31 @@ function syncProjectMeta() {
   PROJECT.brand_en = document.getElementById('projBrandEn').value;
   PROJECT.brand_zh = document.getElementById('projBrandZh').value;
   PROJECT.ep_meta = document.getElementById('projMeta').value;
+  PROJECT.subtitle_style = document.getElementById('projSubStyle').value;
+  PROJECT.default_transition = document.getElementById('projTransition').value;
+  const grainOn = document.getElementById('projGrain').checked;
+  const dofOn = document.getElementById('projDof').checked;
+  PROJECT.post_fx = Object.assign({}, typeof PROJECT.post_fx === 'object' ? PROJECT.post_fx : {}, {
+    grain: grainOn ? 0.03 : 0,
+    dof: dofOn ? { bg_blur: 1.3, fore_blur: 1.8 } : { bg_blur: 0, fore_blur: 0 },
+  });
   schedulePreview();
+}
+
+async function runValidateQuick() {
+  const banner = document.getElementById('validateBanner');
+  banner.style.display = 'block';
+  banner.textContent = '正在执行静态与 SVG 体检…';
+  const res = await fetch('/api/validate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ project: PROJECT }),
+  });
+  const r = await res.json();
+  const lines = [];
+  lines.push(`<strong style="color:${r.ok ? 'var(--mint)' : 'var(--danger)'}">${r.ok ? '✓ 校验通过' : '✕ 发现错误'}</strong> · ${r.scene_count} 幕 · ${r.char_count} 字 · 预计 ${r.est_duration_sec}s`);
+  (r.errors || []).forEach(e => lines.push(`<div style="color:var(--danger);margin-top:3px;">[ERR] ${e}</div>`));
+  (r.warnings || []).forEach(w => lines.push(`<div style="color:var(--gold);margin-top:3px;">[WARN] ${w}</div>`));
+  banner.innerHTML = lines.join('');
 }
 
 function updatePaceBadge() {
@@ -654,6 +806,8 @@ function hydrateSceneEditor() {
   document.getElementById('edYear').value = sc.year || '';
   document.getElementById('edYearSub').value = sc.year_sub || '';
   document.getElementById('edMood').value = sc.mood || 'dark';
+  document.getElementById('edTransition').value = sc.transition || '';
+  document.getElementById('edSubStyle').value = sc.subtitle_style || '';
   document.getElementById('edQuoteClimax').checked = !!sc.is_quote_climax;
   document.getElementById('edLines').value = (sc.lines || []).join('\n');
   const calli = (sc.params && sc.params.calligraphy) || [];
@@ -754,6 +908,8 @@ function applySceneBasic() {
   sc.year = document.getElementById('edYear').value.trim();
   sc.year_sub = document.getElementById('edYearSub').value.trim();
   sc.mood = document.getElementById('edMood').value;
+  sc.transition = document.getElementById('edTransition').value;
+  sc.subtitle_style = document.getElementById('edSubStyle').value;
   sc.is_quote_climax = document.getElementById('edQuoteClimax').checked;
   sc.lines = document.getElementById('edLines').value.split('\n').map(s => s.trim()).filter(Boolean);
   sc.params = sc.params || {};
@@ -795,17 +951,36 @@ function renderCueTags(sc) {
     };
     box.appendChild(span);
   });
+
+  // 自动提取当前幕【关键词】提供一键点选填充
+  const sugBox = document.getElementById('cueKwSuggest');
+  if (sugBox) {
+    sugBox.innerHTML = '';
+    const raw = (sc.lines || []).map(x => typeof x === 'object' ? (x.text || '') : String(x)).join(' ');
+    const kws = Array.from(new Set((raw.match(/【([^】]+)】/g) || []).map(s => s.slice(1, -1))));
+    kws.forEach(kw => {
+      const chip = document.createElement('span');
+      chip.className = 'mini-tag';
+      chip.style.cursor = 'pointer';
+      chip.style.color = 'var(--gold)';
+      chip.textContent = '+ ' + kw;
+      chip.title = '点选填入踩点关键词';
+      chip.onclick = () => { document.getElementById('cueKwInput').value = kw; };
+      sugBox.appendChild(chip);
+    });
+  }
 }
 
-function addKeywordCueQuick() {
+function addKeywordCueInline() {
   const sc = PROJECT.scenes[CURRENT_IDX];
   if (!sc.composition) return;
-  const kw = prompt('输入要踩点的本幕台词关键词（如：倾盆骤雨 / 群星 / 死牢）：');
-  if (!kw || !kw.trim()) return;
-  const action = prompt('选择脉冲动作：lightning_flash / rain_surge / star_burst / camera_shake / glow_pulse', 'lightning_flash');
-  if (!action) return;
+  const kwEl = document.getElementById('cueKwInput');
+  const kw = (kwEl.value || '').trim();
+  if (!kw) return alert('请先输入或点选一个本幕台词关键词');
+  const action = document.getElementById('cueActionSelect').value || 'lightning_flash';
   sc.composition.cues = sc.composition.cues || [];
-  sc.composition.cues.push({ on_keyword: kw.trim(), action: action.trim(), duration: 1.3, intensity: 1.1 });
+  sc.composition.cues.push({ on_keyword: kw, action, duration: 1.3, intensity: 1.1 });
+  kwEl.value = '';
   renderCueTags(sc);
   schedulePreview();
 }
@@ -849,13 +1024,15 @@ function renderAssetLayersList(sc) {
   assets.forEach((a, i) => {
     const row = document.createElement('div');
     row.className = 'layer-chip';
+    const pathToX = (a.path && a.path.to && a.path.to.x !== undefined) ? Math.round(a.path.to.x) : '';
     row.innerHTML = `
       <span style="min-width:110px;font-weight:700;">${(a.src || '').split('/').pop()}</span>
       <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
-        <span style="color:var(--muted)">X</span><input type="number" value="${Math.round(a.x || 960)}" style="width:58px;padding:3px 4px;" onchange="updateLayer(${i},'x',+this.value)">
-        <span style="color:var(--muted)">Y</span><input type="number" value="${Math.round(a.y || 860)}" style="width:58px;padding:3px 4px;" onchange="updateLayer(${i},'y',+this.value)">
-        <span style="color:var(--muted)">宽</span><input type="number" value="${Math.round(a.width || 360)}" style="width:56px;padding:3px 4px;" onchange="updateLayer(${i},'width',+this.value)">
-        <select style="width:84px;padding:3px 4px;" onchange="updateLayerMotion(${i},this.value)">
+        <span style="color:var(--muted)">X</span><input type="number" value="${Math.round(a.x || 960)}" style="width:54px;padding:3px 4px;" onchange="updateLayer(${i},'x',+this.value)">
+        <span style="color:var(--muted)">→X</span><input type="number" value="${pathToX}" placeholder="轨迹" title="轨迹关键帧终点 X（留空不移动）" style="width:54px;padding:3px 4px;" onchange="updateLayerPathToX(${i},this.value)">
+        <span style="color:var(--muted)">Y</span><input type="number" value="${Math.round(a.y || 860)}" style="width:54px;padding:3px 4px;" onchange="updateLayer(${i},'y',+this.value)">
+        <span style="color:var(--muted)">宽</span><input type="number" value="${Math.round(a.width || 360)}" style="width:54px;padding:3px 4px;" onchange="updateLayer(${i},'width',+this.value)">
+        <select style="width:82px;padding:3px 4px;" onchange="updateLayerMotion(${i},this.value)">
           ${['static','sway','bob','drift','walk_bob','float','pan_zoom'].map(m =>
             `<option value="${m}" ${(a.motion && a.motion.type) === m ? 'selected' : ''}>${m}</option>`
           ).join('')}
@@ -865,6 +1042,17 @@ function renderAssetLayersList(sc) {
     `;
     box.appendChild(row);
   });
+}
+
+function updateLayerPathToX(i, rawVal) {
+  const a = PROJECT.scenes[CURRENT_IDX].composition.assets[i];
+  const txt = String(rawVal || '').trim();
+  if (!txt) {
+    delete a.path;
+  } else {
+    a.path = { from: { x: a.x || 960, y: a.y || 860 }, to: { x: Number(txt), y: a.y || 860 }, ease: 'ease_in_out' };
+  }
+  schedulePreview();
 }
 
 function updateLayer(i, key, val) {
@@ -956,6 +1144,7 @@ async function refreshPreview() {
   if (CURRENT_T > STAGE_META.total_dur) CURRENT_T = 0.5;
   slider.value = CURRENT_T.toFixed(2);
   updateTimeLabel();
+  renderCueTimelineTrack();
 
   frame.onload = () => {
     scaleIframe();
@@ -964,6 +1153,92 @@ async function refreshPreview() {
   };
   frame.srcdoc = data.html;
   scaleIframe();
+}
+
+function renderCueTimelineTrack() {
+  const track = document.getElementById('cueTrack');
+  if (!track) return;
+  track.innerHTML = '';
+  const total = Math.max(0.1, STAGE_META.total_dur || 30);
+  (STAGE_META.scenes || []).forEach((sc, idx) => {
+    if (idx > 0) {
+      const sep = document.createElement('div');
+      sep.className = 'cue-pin scene-sep';
+      sep.style.left = ((sc.start / total) * 100).toFixed(2) + '%';
+      track.appendChild(sep);
+    }
+    (sc.cues || []).forEach((c) => {
+      const pin = document.createElement('div');
+      pin.className = 'cue-pin ' + (c.action || '');
+      pin.style.left = ((c.t / total) * 100).toFixed(2) + '%';
+      pin.title = `第 ${idx + 1} 幕 · ${c.action} @ ${Number(c.t).toFixed(2)}s（点击跳转）`;
+      pin.onclick = () => { stopPlay(); seekStage(c.t); };
+      track.appendChild(pin);
+    });
+  });
+}
+
+let AUDIO_SYNC_ACTIVE = false;
+function resetAudioPreview() {
+  AUDIO_SYNC_ACTIVE = false;
+  const aud = document.getElementById('previewAudio');
+  if (aud) { aud.pause(); aud.removeAttribute('src'); }
+  const note = document.getElementById('audioSyncNote');
+  if (note) { note.style.display = 'none'; note.textContent = ''; }
+}
+
+async function syncAudioPreview() {
+  if (PREVIEW_MODE === 'cover') setPreviewMode('16:9');
+  stopPlay();
+  const btn = document.getElementById('audioPreviewBtn');
+  const note = document.getElementById('audioSyncNote');
+  btn.disabled = true;
+  note.style.display = 'block';
+  note.style.color = 'var(--gold)';
+  note.textContent = '正在合成/加载配音并执行强制对轨，马上开启 1:1 音画同步预览…';
+  try {
+    const res = await fetch('/api/preview-audio', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        project: PROJECT,
+        aspect: PREVIEW_MODE,
+        tts_provider: document.getElementById('ttsProvider').value,
+        voice: document.getElementById('edgeVoice').value,
+        rate: document.getElementById('voiceRate').value,
+        custom_audio: document.getElementById('customAudioSelect').value,
+        align_mode: document.getElementById('alignMode').value,
+      }),
+    });
+    const data = await res.json();
+    if (data.error) {
+      note.style.color = 'var(--danger)';
+      note.textContent = data.error;
+      return;
+    }
+    STAGE_META = { total_dur: data.total_dur || 30, scenes: data.scenes || [] };
+    const slider = document.getElementById('timeSlider');
+    slider.max = STAGE_META.total_dur.toFixed(2);
+    CURRENT_T = 0;
+    slider.value = '0';
+    updateTimeLabel();
+    renderCueTimelineTrack();
+
+    const aud = document.getElementById('previewAudio');
+    aud.src = data.audio_url;
+    AUDIO_SYNC_ACTIVE = true;
+
+    const frame = document.getElementById('previewFrame');
+    frame.onload = () => {
+      scaleIframe();
+      seekStage(0);
+      togglePlay();
+    };
+    frame.srcdoc = data.html;
+    note.style.color = 'var(--mint)';
+    note.textContent = `🔊 音画已锁定同步 · ${data.total_dur}s · ${data.provider_used} · ${data.align_detail}`;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function scaleIframe() {
@@ -1101,12 +1376,21 @@ function jumpToScene(idx) {
   if (sc) seekStage(sc.start + Math.min(1.2, (sc.end - sc.start) * 0.42));
 }
 
-function onScrub(val) { stopPlay(); seekStage(parseFloat(val)); }
+function onScrub(val) {
+  stopPlay();
+  const t = parseFloat(val);
+  const aud = document.getElementById('previewAudio');
+  if (AUDIO_SYNC_ACTIVE && aud && aud.src) {
+    try { aud.currentTime = Math.max(0, Math.min(aud.duration || t, t)); } catch (e) {}
+  }
+  seekStage(t);
+}
 function updateTimeLabel() {
   document.getElementById('timeLabel').textContent = `${CURRENT_T.toFixed(1).padStart(4, '0')}s / ${STAGE_META.total_dur.toFixed(1)}s`;
 }
 
 function togglePlay() {
+  const aud = document.getElementById('previewAudio');
   if (PLAY_TIMER) {
     stopPlay();
     syncDragOverlay();
@@ -1114,12 +1398,28 @@ function togglePlay() {
     document.getElementById('playBtn').textContent = '⏸ 暂停';
     document.getElementById('dragOverlay').innerHTML = '';
     document.getElementById('dragOverlay').classList.remove('active');
+    if (AUDIO_SYNC_ACTIVE && aud && aud.src) {
+      try {
+        aud.currentTime = Math.min(CURRENT_T, aud.duration || CURRENT_T);
+        aud.play().catch(() => {});
+      } catch (e) {}
+    }
     let lastTs = performance.now();
     const tick = (now) => {
       const dt = (now - lastTs) / 1000;
       lastTs = now;
-      CURRENT_T += dt;
-      if (CURRENT_T >= STAGE_META.total_dur) CURRENT_T = 0;
+      if (AUDIO_SYNC_ACTIVE && aud && aud.src && !aud.paused && !aud.ended) {
+        CURRENT_T = aud.currentTime;
+      } else {
+        CURRENT_T += dt;
+      }
+      if (CURRENT_T >= STAGE_META.total_dur) {
+        CURRENT_T = 0;
+        if (AUDIO_SYNC_ACTIVE && aud && aud.src) {
+          aud.currentTime = 0;
+          aud.play().catch(() => {});
+        }
+      }
       seekStage(CURRENT_T);
       PLAY_TIMER = requestAnimationFrame(tick);
     };
@@ -1128,6 +1428,8 @@ function togglePlay() {
 }
 function stopPlay() {
   if (PLAY_TIMER) { cancelAnimationFrame(PLAY_TIMER); PLAY_TIMER = null; }
+  const aud = document.getElementById('previewAudio');
+  if (aud && !aud.paused) { try { aud.pause(); } catch (e) {} }
   document.getElementById('playBtn').textContent = '▶ 播放';
 }
 
@@ -1136,11 +1438,19 @@ function stopPlay() {
 // =====================================================================
 async function uploadSilhouette(input) {
   if (!input.files.length) return;
-  const fd = new FormData(); fd.append('file', input.files[0]);
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  const autoCut = document.getElementById('autoCutoutToggle') && document.getElementById('autoCutoutToggle').checked;
+  fd.append('silhouettize', autoCut ? '1' : '0');
   const res = await fetch('/api/upload-silhouette', { method: 'POST', body: fd });
   const data = await res.json();
   if (data.error) return alert(data.error);
   renderAssetGrid(data.silhouettes); input.value = '';
+}
+async function clearSceneCacheUI() {
+  const res = await fetch('/api/clear-cache', { method: 'POST' });
+  const data = await res.json();
+  alert(`已清理 ${data.removed || 0} 个磁盘分幕缓存分片`);
 }
 async function uploadSfx(input) {
   if (!input.files.length) return;
@@ -1240,6 +1550,11 @@ async function startRender(coverOnly) {
     bgm_volume: parseFloat(document.getElementById('bgmVol').value || '0.24'),
     bgm_start: parseFloat(document.getElementById('bgmStart').value || '0'),
     fps: parseInt(document.getElementById('fpsSelect').value || '30', 10),
+    use_cache: document.getElementById('useCacheToggle').checked,
+    only_scenes: (document.getElementById('onlyScenesInput').value || '').trim(),
+    duck_bgm: document.getElementById('cinemaAudioToggle').checked,
+    normalize_loudness: document.getElementById('cinemaAudioToggle').checked,
+    export_pack: true,
     cover_only: coverOnly,
   };
 
@@ -1273,8 +1588,80 @@ function showResult(r) {
   if (r.video_9x16_url) v9.src = r.video_9x16_url;
   cov.style.display = r.cover_url ? 'block' : 'none';
   if (r.cover_url) cov.src = r.cover_url;
+  const cacheSummary = Object.entries(r.cache_stats || {})
+    .map(([asp, st]) => `${asp} 缓存命中 ${st.cache_hits || 0}/${st.total_scenes || 0} 幕`)
+    .join(' · ');
   document.getElementById('resultMeta').textContent =
-    `完成 · 成片 ${r.duration_sec}s · 耗时 ${r.render_sec || '-'}s（${r.workers_used || 1} 路并行）· ${r.align_method}`;
+    `完成 · 成片 ${r.duration_sec}s · 耗时 ${r.render_sec || '-'}s（${r.workers_used || 1} 路并行）· ${r.align_method}`
+    + (cacheSummary ? ` · ${cacheSummary}` : '');
+  const linksEl = document.getElementById('resultPackLinks');
+  if (linksEl) {
+    const links = [];
+    if (r.srt_url) links.push(`<a class="btn btn-sm btn-cyan" href="${r.srt_url}" download>⬇ 下载 .srt 字幕</a>`);
+    if (r.publish_copy_md_url) links.push(`<a class="btn btn-sm btn-cyan" href="${r.publish_copy_md_url}" target="_blank">📄 多平台发布文案</a>`);
+    if (r.run_id) links.push(`<button class="btn btn-sm" onclick="openFolder('${r.run_id}')">📂 打开成品目录</button>`);
+    linksEl.innerHTML = links.join('');
+  }
+}
+
+function openBatchModal() {
+  const list = document.getElementById('batchPresetList');
+  list.innerHTML = '';
+  (META.presets || []).forEach((p, idx) => {
+    const row = document.createElement('label');
+    row.className = 'layer-chip';
+    row.style.cursor = 'pointer';
+    row.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><input type="checkbox" class="batch-preset-cb" value="${p._filename || ''}" ${idx < 2 ? 'checked' : ''}> <strong>${p.title || p._filename}</strong></span><span class="mini-tag">${(p.scenes || []).length} 幕</span>`;
+    list.appendChild(row);
+  });
+  document.getElementById('batchModal').classList.add('open');
+}
+function closeBatchModal() { document.getElementById('batchModal').classList.remove('open'); }
+
+async function startBatchRender() {
+  const checked = Array.from(document.querySelectorAll('.batch-preset-cb:checked')).map(el => el.value).filter(Boolean);
+  if (!checked.length) return alert('请至少勾选 1 个剧本');
+  const btn = document.getElementById('batchRunBtn');
+  btn.disabled = true;
+  document.getElementById('batchStatusBox').style.display = 'block';
+  document.getElementById('batchBar').style.width = '5%';
+  document.getElementById('batchMsg').textContent = `已提交 ${checked.length} 期批量渲染任务…`;
+
+  const kit = {
+    brand_en: document.getElementById('kitBrandEn').value.trim(),
+    brand_zh: document.getElementById('kitBrandZh').value.trim(),
+    watermark: document.getElementById('kitWatermark').value.trim(),
+    start_episode: parseInt(document.getElementById('kitStartEp').value || '1', 10),
+    subtitle_style: document.getElementById('kitSubStyle').value,
+    aspect: document.getElementById('kitAspect').value,
+  };
+  const res = await fetch('/api/batch-render', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      presets: checked,
+      series_kit: kit,
+      tts_provider: document.getElementById('ttsProvider').value,
+      voice: document.getElementById('edgeVoice').value,
+      rate: document.getElementById('voiceRate').value,
+      align_mode: document.getElementById('alignMode').value,
+      bgm_id: document.getElementById('bgmSelect').value,
+      bgm_volume: parseFloat(document.getElementById('bgmVol').value || '0.24'),
+      fps: parseInt(document.getElementById('fpsSelect').value || '30', 10),
+    }),
+  });
+  const data = await res.json();
+  if (data.error) { btn.disabled = false; return alert(data.error); }
+  pollBatchJob(data.job_id);
+}
+
+async function pollBatchJob(jobId) {
+  const res = await fetch('/api/jobs/' + jobId);
+  const job = await res.json();
+  document.getElementById('batchBar').style.width = (job.progress || 0) + '%';
+  document.getElementById('batchMsg').textContent = job.error ? ('错误: ' + job.error) : (job.message || '');
+  if (job.status === 'running') { setTimeout(() => pollBatchJob(jobId), 1000); return; }
+  document.getElementById('batchRunBtn').disabled = false;
+  if (job.status === 'done') loadHistory();
 }
 
 async function loadHistory() {
@@ -1297,6 +1684,8 @@ async function loadHistory() {
       </div>
       <div style="display:flex;gap:5px;flex-shrink:0;">
         ${it.video_url ? `<a class="btn btn-sm" href="${it.video_url}" target="_blank">播放</a>` : ''}
+        ${it.srt_url ? `<a class="btn btn-sm" href="${it.srt_url}" download>SRT</a>` : ''}
+        ${it.publish_copy_md_url ? `<a class="btn btn-sm" href="${it.publish_copy_md_url}" target="_blank">文案</a>` : ''}
         <button class="btn btn-sm" onclick="openFolder('${it.run_id}')">目录</button>
       </div>
     `;

@@ -139,6 +139,132 @@ def _synth_star_chime(sr: int, dur: float = 1.6) -> Tuple[np.ndarray, np.ndarray
     return chime * 0.6, chime * 0.4
 
 
+def _synth_impact_boom(sr: int, rng: np.random.Generator, dur: float = 1.15) -> Tuple[np.ndarray, np.ndarray]:
+    """合成电影预告片级低频冲击波（匹配 camera_shake cue）。"""
+    m = int(dur * sr)
+    t = np.arange(m, dtype=np.float64) / sr
+    # 频率从 115Hz 快速俯冲到 34Hz 的 Sub-Bass 冲击 + 短促瞬态击打
+    freq = 34.0 + 82.0 * np.exp(-t * 9.5)
+    phase = 2.0 * np.pi * np.cumsum(freq) / sr
+    sub = np.sin(phase) * np.exp(-t * 2.8)
+    hit = rng.normal(0.0, 1.0, m) * np.exp(-t * 36.0) * 0.32
+    env = np.minimum(1.0, t / 0.008)
+    sig = (sub * 0.82 + hit) * env * 0.34
+    return sig, np.roll(sig, int(0.006 * sr))
+
+
+def _synth_glow_swell(sr: int, dur: float = 1.8) -> Tuple[np.ndarray, np.ndarray]:
+    """合成柔和温暖的弦乐泛音潮汐（匹配 glow_pulse cue）。"""
+    m = int(dur * sr)
+    t = np.arange(m, dtype=np.float64) / sr
+    env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 1.6
+    sig_l = (
+        np.sin(2 * np.pi * 261.63 * t) * 0.35
+        + np.sin(2 * np.pi * 392.00 * t) * 0.28
+        + np.sin(2 * np.pi * 523.25 * t) * 0.22
+    ) * env * 0.14
+    sig_r = (
+        np.sin(2 * np.pi * 262.10 * t + 0.5) * 0.35
+        + np.sin(2 * np.pi * 392.80 * t + 0.8) * 0.28
+        + np.sin(2 * np.pi * 659.25 * t) * 0.18
+    ) * env * 0.14
+    return sig_l, sig_r
+
+
+def generate_builtin_foley_pack(target_dir: Path | None = None, sr: int = 22050, overwrite: bool = False) -> List[Path]:
+    """生成轻量、零版权、无缝循环/瞬态高拟真物理声学 Foley 采样包存入 assets/sfx/。"""
+    dest = target_dir or SFX_DIR
+    dest.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(20261222)
+    created: List[Path] = []
+
+    def _write_wav(path: Path, left: np.ndarray, right: np.ndarray) -> None:
+        if path.exists() and not overwrite:
+            return
+        stereo = np.stack([left, right], axis=1)
+        pcm = (np.clip(stereo, -0.96, 0.96) * 32767.0).astype(np.int16)
+        with wave.open(str(path), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(pcm.tobytes())
+        created.append(path)
+
+    def _seamless_loop(sig_l: np.ndarray, sig_r: np.ndarray, xf_sec: float = 0.25) -> Tuple[np.ndarray, np.ndarray]:
+        xf = min(len(sig_l) // 4, int(xf_sec * sr))
+        if xf <= 10:
+            return sig_l, sig_r
+        w = np.linspace(0.0, 1.0, xf)
+        out_l = sig_l[:-xf].copy()
+        out_r = sig_r[:-xf].copy()
+        out_l[:xf] = out_l[:xf] * w + sig_l[-xf:] * (1.0 - w)
+        out_r[:xf] = out_r[:xf] * w + sig_r[-xf:] * (1.0 - w)
+        return out_l, out_r
+
+    # 1) rain.wav：多频段细雨底噪 + 随机离散雨滴瞬态敲击，无缝循环
+    n_rain = int(2.6 * sr)
+    raw = rng.normal(0.0, 1.0, n_rain)
+    k_body = np.exp(-np.linspace(0, 4.2, 19))
+    k_body /= k_body.sum()
+    rain_body = np.convolve(raw, k_body, mode="same") * 0.24
+    drops_l = np.zeros(n_rain, dtype=np.float64)
+    drops_r = np.zeros(n_rain, dtype=np.float64)
+    for _ in range(110):
+        pos = int(rng.integers(0, n_rain - 400))
+        dlen = int(rng.integers(90, 260))
+        dt = np.arange(dlen, dtype=np.float64) / sr
+        dfreq = float(rng.uniform(1800, 4600))
+        drop = np.sin(2 * np.pi * dfreq * dt) * np.exp(-dt * 65.0) * float(rng.uniform(0.05, 0.16))
+        pan = float(rng.uniform(0.15, 0.85))
+        drops_l[pos : pos + dlen] += drop * pan
+        drops_r[pos : pos + dlen] += drop * (1.0 - pan)
+    rl, rr = _seamless_loop(rain_body + drops_l, np.roll(rain_body, 210) + drops_r)
+    _write_wav(dest / "rain.wav", rl * 0.9, rr * 0.9)
+
+    # 2) wind.wav：双峰共振低频夜风呼吸，无缝循环
+    n_wind = int(2.8 * sr)
+    t_w = np.arange(n_wind, dtype=np.float64) / sr
+    wn = rng.normal(0.0, 1.0, n_wind)
+    k_w = np.exp(-np.linspace(0, 3.0, 75))
+    k_w /= k_w.sum()
+    wb = np.convolve(wn, k_w, mode="same")
+    gust = 0.55 + 0.45 * np.sin(2 * np.pi * t_w / (n_wind / sr))
+    wl, wr = _seamless_loop(wb * gust * 0.62, np.roll(wb, 380) * gust * 0.62)
+    _write_wav(dest / "wind.wav", wl, wr)
+
+    # 3) thunder.wav：远雷裂响与深沉滚动衰减
+    tl, tr = _synth_thunder_rumble(sr, rng, dur=1.8)
+    _write_wav(dest / "thunder.wav", tl * 1.4, tr * 1.4)
+
+    # 4) clock_click.wav：清脆机械翻牌双响
+    clen = int(0.11 * sr)
+    ct = np.arange(clen, dtype=np.float64) / sr
+    c1 = (rng.normal(0, 1, clen) * 0.48 + np.sin(2 * np.pi * 1480 * ct) * 0.52) * np.exp(-ct * 88)
+    c2 = np.where(ct > 0.028, (rng.normal(0, 1, clen) * 0.3 + np.sin(2 * np.pi * 920 * (ct - 0.028)) * 0.7) * np.exp(-(ct - 0.028) * 95), 0.0)
+    clk = (c1 + c2 * 0.75) * 0.52
+    _write_wav(dest / "clock_click.wav", clk, np.roll(clk, 12))
+
+    # 5) impact_boom.wav：电影低频冲击波
+    il, ir = _synth_impact_boom(sr, rng, dur=1.15)
+    _write_wav(dest / "impact_boom.wav", il * 1.4, ir * 1.4)
+
+    return created
+
+
+_BUILTIN_FOLEY_READY = False
+
+
+def ensure_builtin_foley_pack() -> None:
+    """若 assets/sfx/ 尚未初始化内置零版权 Foley 采样包，则自动快速生成（不覆盖用户自定义采样）。"""
+    global _BUILTIN_FOLEY_READY
+    if _BUILTIN_FOLEY_READY:
+        return
+    try:
+        generate_builtin_foley_pack(SFX_DIR, overwrite=False)
+    finally:
+        _BUILTIN_FOLEY_READY = True
+
+
 def synth_cinematic_soundscape(
     timed_scenes: Sequence[Any],
     total_dur: float,
@@ -146,6 +272,7 @@ def synth_cinematic_soundscape(
     sr: int = 44100,
 ) -> Path:
     """按分幕情绪、真实 Foley 采样（若有）与关键词 cue，合成 44.1kHz 立体声电影音景。"""
+    ensure_builtin_foley_pack()
     n = int(round((total_dur + 0.5) * sr))
     t = np.arange(n, dtype=np.float64) / sr
     rng = np.random.default_rng(1916)
@@ -328,6 +455,15 @@ def synth_cinematic_soundscape(
                     sfx_l, sfx_r = _synth_thunder_rumble(sr, rng)
             elif sfx_l is None and cue.action == "star_burst":
                 sfx_l, sfx_r = _synth_star_chime(sr)
+            elif sfx_l is None and cue.action == "camera_shake":
+                imp_foley = _find_foley_file("impact_boom")
+                loaded_imp = _load_stereo_sample(imp_foley, sr) if imp_foley else None
+                if loaded_imp:
+                    sfx_l, sfx_r = loaded_imp[0] * 0.32, loaded_imp[1] * 0.32
+                else:
+                    sfx_l, sfx_r = _synth_impact_boom(sr, rng)
+            elif sfx_l is None and cue.action == "glow_pulse":
+                sfx_l, sfx_r = _synth_glow_swell(sr)
 
             if sfx_l is not None and sfx_r is not None:
                 seg_len = min(len(sfx_l), n - c0)
@@ -424,12 +560,11 @@ def list_available_bgms() -> List[Dict[str, str]]:
 
 
 def list_available_sfx() -> List[Dict[str, str]]:
-    """列出 assets/sfx/ 下的自定义真实 Foley 采样文件。"""
+    """列出 assets/sfx/ 下的真实/内置 Foley 采样文件（首次调用自动补齐内置零版权包）。"""
+    ensure_builtin_foley_pack()
     items: List[Dict[str, str]] = []
     if SFX_DIR.exists():
-        for ext in ("*.wav", ".mp3", "*.mp3", "*.flac", "*.m4a", "*.ogg"):
-            if not ext.startswith("*"):
-                continue
+        for ext in ("*.wav", "*.mp3", "*.flac", "*.m4a", "*.ogg"):
             for f in sorted(SFX_DIR.glob(ext)):
                 items.append({"id": f.stem, "filename": f.name})
     return items

@@ -10,7 +10,7 @@ description: >-
 
 # CineLoom Director Skill
 
-Use this skill to act as an end-to-end visual director and renderer on top of the local **CineLoom V5** engine. Never guess asset paths, never skip validation, and always visually inspect rendered snapshots before committing to a full MP4 render.
+Use this skill to act as an end-to-end visual director and renderer on top of the local **CineLoom V6.0** engine. Never guess asset paths, never skip validation, and always visually inspect rendered snapshots before committing to a full MP4 render.
 
 ## Environment Resolution
 
@@ -40,12 +40,13 @@ Follow these editorial rules strictly:
   4. Scene 6 (Outro): Creator-led closing line via `params.outro` (`eye`, `title`, `en`, `cta`). Never write clickbait tropes ("打工人", "80%的人", "建议收藏") or audience-begging endings ("下期你想听什么").
 - **Highlights**: Wrap 1–2 focal phrases per line in `【...】` for orange-gold subtitle emphasis.
 
-### 3. Craft Missing Silhouette SVGs
-Reuse built-in silhouettes when appropriate. If the topic requires a distinctive character, landmark, or prop not in `--list-assets`, author 1–3 clean monochrome silhouette SVGs and save them under `assets/silhouettes/<name>.svg`.
-Read [references/svg_guide.md](./references/svg_guide.md) before authoring custom SVGs.
+### 3. Craft Missing Silhouette SVGs (or Convert Photos)
+Reuse built-in silhouettes when appropriate (32 built-in cross-genre assets). If the topic requires a distinctive character, landmark, or prop not in `--list-assets`:
+- Author 1–3 clean monochrome silhouette SVGs under `assets/silhouettes/<name>.svg` (optionally wrap dynamic sub-parts like `<g id="cloak">`, `<g id="flame">`, `<g id="wheel">`, `<g id="flag">` for automatic Layered SVG Rig animation), OR convert a user-supplied image via `$PY cineloom.py --silhouettize <photo> --out-asset <name> --json`.
+- Read [references/svg_guide.md](./references/svg_guide.md) before authoring custom SVGs, and verify with `$PY cineloom.py --audit-svg --json`.
 
 ### 4. Static Validation (Mandatory Gate)
-Run the static validator and fix every error (and any duration > 60s or unmatched `on_keyword` warning):
+Run the static validator (which also audits referenced SVGs) and fix every error (and any duration > 60s or unmatched `on_keyword` warning):
 ```bash
 $PY cineloom.py --script presets/<topic_slug>.json --validate --json
 ```
@@ -64,13 +65,15 @@ Inspect the generated images (especially Scene 1, climax Scene 5, the 9:16 verti
 
 Re-run `--snapshot` after adjustments until every frame looks clean.
 
-### 6. Final Parallel Render & Delivery
-Once snapshots pass visual inspection, run the production render:
+### 6. Final Parallel Render, Incremental Re-Render & Delivery
+Once snapshots pass visual inspection, run the production render (automatically enables incremental scene cache, voice sidechain ducking, `-14 LUFS` loudness normalization, and exports `.srt` + multi-platform publish copy):
 ```bash
 $PY cineloom.py --script presets/<topic_slug>.json --aspect both --out-name <topic_slug> --json
 ```
+- When tweaking only 1–2 scenes after a render, pass `--only-scenes 3,4` to re-render just those scenes and reuse cached MP4 chunks for all unchanged scenes (4–6x faster).
+- For multi-episode series batch rendering with unified branding/watermark/numbering, use `--batch <script1> <script2> --series-kit <kit.json>`.
 - Omit `--tts` (defaults to `auto`: uses Seed-Audio-1.5 / Doubao when keys exist in `.env`, or gracefully falls back to zero-key Edge-TTS).
 - If the user provides their own voice recording, pass `--audio <path> --align auto`.
 - If the user only asks for a preview or cover, use `--cover-only` or stop after `--snapshot`.
 
-Report the exact paths of the generated `16:9` MP4, `9:16` MP4, and `3:4` cover, and mention that the user can launch `./start_studio.sh` (or `启动工作台.bat`) to drag-and-drop refine any silhouette in the Web Director Studio.
+Report the exact paths of the generated `16:9` MP4, `9:16` MP4, `3:4` cover, `.srt` subtitles, and `publish_copy.md`, and mention that the user can launch `./start_studio.sh` (or `启动工作台.bat`) to preview synced audio or drag-and-drop refine any silhouette in the Web Director Studio.

@@ -8,13 +8,15 @@ import shutil
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from ..audio.soundscape import synth_cinematic_soundscape
 from ..config import ASPECT_DIMENSIONS, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
+from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
 from ..renderer.video import render_stage_to_mp4, resolve_worker_count
 from .cover_builder import build_vertical_cover_html
+from .exporter import export_publish_pack
 from .stage_builder import build_master_stage_html
 from .timeline import build_voice_and_timeline
 
@@ -55,6 +57,11 @@ def run_cineloom_pipeline(
     output_name: str = "",
     render_video: bool = True,
     render_cover: bool = True,
+    use_cache: bool = True,
+    only_scenes: str | Sequence[int] | None = None,
+    duck_bgm: bool = True,
+    normalize_loudness: bool = True,
+    export_pack: bool = True,
     progress_cb: Optional[Callable[[int, str], None]] = None,
 ) -> Dict[str, Any]:
     t0 = time.monotonic()
@@ -129,6 +136,8 @@ def run_cineloom_pipeline(
     video_9x16_str = ""
     total_frames = max(int(fps), int(round(bundle.total_dur * fps)))
     eff_workers = resolve_worker_count(workers if workers > 0 else None, total_frames)
+    force_scenes = parse_only_scenes(only_scenes, len(bundle.timed_scenes))
+    cache_report: Dict[str, Any] = {}
 
     if render_video:
         assert bundle.voice_audio is not None
@@ -137,13 +146,29 @@ def run_cineloom_pipeline(
             w, h = ASPECT_DIMENSIONS[asp]
             tag = "16x9_1080p" if asp == "16:9" else "9x16_1080p"
             out_mp4 = run_dir / f"{_slugify(title)}_{tag}.mp4"
-            base_pct = 38 + int(60 * ti / n_targets)
-            span_pct = int(60 / n_targets)
+            base_pct = 38 + int(56 * ti / n_targets)
+            span_pct = int(56 / n_targets)
 
             notify(base_pct, f"启动 {asp} ({w}x{h}) {fps}fps 渲染（{eff_workers} 路并行）…")
             stage_html = build_master_stage_html(
                 project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=fps, aspect=asp
             )
+
+            entries = (
+                compute_scene_cache_entries(
+                    project=project,
+                    timed_scenes=bundle.timed_scenes,
+                    subtitles=bundle.subtitles,
+                    total_frames=total_frames,
+                    fps=fps,
+                    width=w,
+                    height=h,
+                    aspect=asp,
+                )
+                if (use_cache or force_scenes)
+                else None
+            )
+            asp_cache_stats: Dict[str, Any] = {}
 
             def _vid_cb(done: int, total: int, msg: str, _b=base_pct, _s=span_pct, _a=asp):
                 notify(_b + int(_s * done / max(1, total)), f"[{_a}] {msg}")
@@ -162,11 +187,30 @@ def run_cineloom_pipeline(
                 workers=eff_workers,
                 quote_ranges=bundle.quote_ranges,
                 progress_cb=_vid_cb,
+                duck_bgm=duck_bgm,
+                normalize_loudness=normalize_loudness,
+                scene_cache_entries=entries,
+                force_scenes=force_scenes,
+                cache_stats=asp_cache_stats,
             )
+            if asp_cache_stats:
+                cache_report[asp] = asp_cache_stats
             if asp == "16:9":
                 video_16x9_str = str(out_mp4.resolve())
             else:
                 video_9x16_str = str(out_mp4.resolve())
+
+    pack_info: Dict[str, Any] = {}
+    if export_pack:
+        notify(96, "导出 .srt 外挂字幕与多平台发布文案包…")
+        pack_info = export_publish_pack(
+            project=project,
+            timed_scenes=bundle.timed_scenes,
+            subtitles=bundle.subtitles,
+            total_dur=bundle.total_dur,
+            run_dir=run_dir,
+            slug=_slugify(title),
+        )
 
     shutil.rmtree(tmp_dir, ignore_errors=True)
     elapsed = round(time.monotonic() - t0, 2)
@@ -180,8 +224,12 @@ def run_cineloom_pipeline(
         "video_16x9_path": video_16x9_str,
         "video_9x16_path": video_9x16_str,
         "cover_path": cover_path_str,
+        "srt_path": pack_info.get("srt_path", ""),
+        "publish_copy_md_path": pack_info.get("publish_copy_md_path", ""),
+        "publish_copy_json_path": pack_info.get("publish_copy_json_path", ""),
         "aspect": aspect_norm,
         "workers_used": eff_workers,
+        "cache_stats": cache_report,
         "render_sec": elapsed,
         "duration_sec": round(bundle.total_dur, 2),
         "scene_count": len(bundle.timed_scenes),

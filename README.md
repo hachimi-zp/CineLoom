@@ -87,23 +87,23 @@
 
 ---
 
-## V5.0 核心能力
+## V6.0 核心能力
 
-- **半程序化 2.5D 混合渲染引擎**：
-  - **2.5D 视差虚拟摄像机**：支持 `dolly_in` / `dolly_out` / `pan_right` / `pan_left` / `crane_up` / `drift_handheld` 7 种运镜，按纵深分层施加视差系数（天空 `0.22x` → 远山 `0.55x` → 中景 `1.0x` → 前景 `1.36x`），赋予 2D 剪影立体电影镜头感。
-  - **可插拔剪影资产槽位**：任意 `.svg` 或透明 `.png` 放进 `assets/silhouettes/`，自动离屏剪影着色与方向性逆光边缘光（Rim Light），并支持 6 种声明式物理微动效。
-  - **16:9 + 9:16 响应式双画幅**：程序化天光、山海、粒子原生铺满 `1920×1080` 或 `1080×1920`，9:16 竖屏自动适配抖音/视频号/小红书手机安全区，支持单资产 `vertical` 独立微调。
-- **关键词精准踩点 & 三层强制对齐**：
-  - **三层自适应对齐**：原生词边界（Edge/豆包 V3）→ 可选远程 Whisper API / 本地 `faster-whisper` + 原文动态规划强制对齐 → **零依赖纯 NumPy VAD 静音气口吸附**。
-  - **声画毫秒级踩点**：翻页时钟 `milestones`、熄灯 `sequence_extinguish` 和视觉脉冲 `cues`（`lightning_flash` 双闪闪电+远雷、`rain_surge` 暴雨骤增、`star_burst` 群星爆亮+星铃、`camera_shake` 镜头震动、`glow_pulse` 光晕脉动）均可直接绑定 `on_keyword` 或 `on_line`。
-- **AI 导演一键生成（剧本 JSON + 专属 SVG 剪影）**：
-  - 支持直连任意 OpenAI 兼容大模型（DeepSeek / Kimi / 通义 / OpenAI）一句话产出完整 6 幕 V5 剧本，并自动安全净化与入库本期专属单色 SVG 剪影；
-  - 未配 API Key 也支持**零成本一键导出完整 V5 导演 Prompt**，发给任意网页版 AI 后粘回 JSON 同样自动提取并保存剪影。
-- **多进程并行渲染 & 电影级声学混音**：
-  - 支持多线程多路独立 Headless Chromium 并行分片渲染 + FFmpeg `-c:v copy` 无损拼合（`--workers`）；
-  - 支持名言原句/金句区间自动叠加大厅空间混响（`is_quote_climax` / `>` 行首标记），以及 `assets/sfx/` 真实 Foley 采样覆盖（雨/风/雷/机械翻页声）。
-- **V5 本地 Web 导演台（`app.py`）**：
-  - 16:9 横屏 / 9:16 竖屏 / 3:4 封面三监视器实时切换、60fps 播放与时间轴拖拽、**画布鼠标直接拖拽移动与等比缩放剪影资产**、AI 导演生成弹窗、Foley/BGM/干声上传与多画幅并行导出。
+- **半程序化 2.5D 混合渲染引擎（P0 + P2）**：
+  - **2.5D 视差虚拟摄像机**：支持 `dolly_in` / `dolly_out` / `pan_right` / `pan_left` / `crane_up` / `drift_handheld` 7 种运镜，按纵深分层施加视差系数（天空 `0.22x` → 远山 `0.55x` → 中景 `1.0x` → 前景 `1.36x`）。
+  - **路径关键帧（Path Motion）+ 局部 SVG 分层骨骼（Layered SVG Rig）**：支持任意资产声明 `path: {from, to}` 或多点 `keyframes` 平滑穿行画面；SVG 内的语义 `<g id="cloak|flame|wheel|flag|sail|foliage|wing|exhaust">` 分组自动叠加披风飘动、烛火闪烁、车轮旋转与羽翼扇动。
+  - **电影后处理与镜头转场**：内置分层景深虚化（DOF）、确定性 35mm 电影颗粒（Film Grain）、暖色大气辉光，以及 `crossfade` / `light_leak`（暖金光晕）/ `dip_black` / `horizontal_wipe` 转场。
+  - **32 款跨题材通用剪影库 + 照片一键去底剪影化**：内置古风/科学航天/现代都市/历史建筑/自然意象共 32 个矢量剪影（含 14 个分层骨骼资产），并支持 `--silhouettize` 或 Web 上传普通 JPG/PNG 自动去底剪影化入库。
+  - **16:9 + 9:16 响应式双画幅 + 4 套字幕排版**：支持经典描边（`cinema`）、同步语速逐词高亮（`karaoke`）、古风竖排印章（`vertical_seal`）与高潮大字金句卡（`kinetic_card`）。
+- **单幕增量缓存 & 电影级声学混音（P0）**：
+  - **单幕内容哈希缓存与局部重渲**：按幕计算确定性内容指纹并缓存中间分片，修改第 N 幕时仅重渲改动幕并无损拼接（`--only-scenes 3,4`），微调迭代提速 **4–6 倍**。
+  - **广播级混音与内置零版权 Foley 采样**：`assets/sfx/` 开箱内置雨/风/雷/翻页/低频冲击波 5 套轻量声学 Foley 采样；混音链自动开启 **人声侧链闪避（Sidechain Ducking）**、金句大厅混响与 **`-14 LUFS` 平台响度标准化**。
+- **一键发布包、批量连载与 AI 导演（P1 + P2）**：
+  - **一键发布包**：每次渲染自动附带 `.srt` 外挂字幕 + 抖音/视频号/小红书/B站多平台发布文案与章节空降时间码（`publish_copy.md` / `.json`）。
+  - **批量队列 & 系列母版（Series Kit）**：支持 `--batch` + `--series-kit` 统一锁死系列品牌、水印角标、字幕样式与自动期号，一次排队压制多期连载。
+  - **AI 导演 + SVG 自动体检器**：直连任意 OpenAI 兼容模型或零密钥导出完整 V6 Prompt；新增 `--audit-svg` / `--validate` 保障 Agent 与人类手绘 SVG 一次过检。
+- **V6 本地 Web 导演台（`app.py`）**：
+  - 16:9 / 9:16 / 3:4 三画幅切换、**1:1 音画同步配音试听**、时间轴彩色 Cue 标点与无弹窗踩点器、画布鼠标直接拖拽缩放、照片上传自动剪影化、单幕增量缓存与批量队列弹窗。
 
 ---
 
@@ -153,25 +153,27 @@ pip install -r requirements.txt
 ### 3. 命令行一键渲染与 AI 生成
 
 ```bash
-# 1) 一鱼三吃：同时渲染 16:9 横屏 + 9:16 竖屏 + 3:4 电影封面（自动多路并行加速）
-python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --aspect both
+# 1) 一鱼三吃 + 自动输出发布包（16:9 + 9:16 + 3:4 封面 + .srt 字幕 + 多平台文案）
+python cineloom.py --script presets/einstein_1905_miracle.json --aspect both
 
-# 2) 一句话让 AI 导演自动创作新剧本 + 专属 SVG 剪影并直接渲染（需 .env 中配置 LLM_API_KEY）
-python cineloom.py --generate "爱因斯坦 1905 奇迹年：专利局小职员写下相对论" --aspect both
+# 2) 单幕局部重渲染（仅重渲第 3、4 幕，其余幕 0ms 复用磁盘缓存）
+python cineloom.py --script presets/einstein_1905_miracle.json --only-scenes 3,4
 
-# 3) 零 API Key 导出完整 V5 导演 Prompt（交给任意网页版 AI 后粘入 Web 导演台导入）
-python cineloom.py --dump-prompt "梵高在圣雷米疗养院画下《星空》"
+# 3) 批量队列 + Series Kit 系列母版（统一栏目标/水印/自动期号）
+python cineloom.py --batch presets/einstein_1905_miracle.json presets/vangogh_starry_night.json --series-kit docs/series_kit.example.json
 
-# 4) 导入外部真人/剪映干声 + 自动强制对齐 + 指定 4 路并行
-python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --audio my_voice.mp3 --align auto --workers 4
+# 4) 普通照片/AI 图一键去底剪影化入库
+python cineloom.py --silhouettize portrait.jpg --out-asset hero_custom --cutout-mode silhouette
 
-# 5) Agent / 人类通用自检原语：盘点资产 → 静态校验 → 几秒拍出全片关键帧看图审片
+# 5) Agent / 人类通用自检原语：盘点资产 → SVG 体检 → 静态校验 → 秒级关键帧快拍
 python cineloom.py --list-assets --json
-python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --validate --json
-python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --snapshot --aspect both --json
+python cineloom.py --audit-svg --json
+python cineloom.py --script presets/vangogh_starry_night.json --validate --json
+python cineloom.py --script presets/vangogh_starry_night.json --snapshot --aspect both --json
 
-# 6) 向下兼容渲染第 01 期经典全程序化示例（泰戈尔）
-python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
+# 6) 一句话 AI 导演生成 / 零 API 导出完整 Prompt
+python cineloom.py --generate "爱因斯坦 1905 奇迹年" --aspect both
+python cineloom.py --dump-prompt "梵高在圣雷米疗养院画下《星空》"
 ```
 
 ### 常用命令行参数
@@ -179,19 +181,19 @@ python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
 | 参数 | 说明 | 默认值 |
 | :--- | :--- | :--- |
 | `--script` | 剧本 JSON 路径 | `presets/sushi_dingfengbo_hybrid.json` |
-| `--list-assets` | 列出全部剪影、Foley 音效、天光、运镜与踩点枚举 | `false` |
-| `--validate` | 静态校验剧本结构、时长、缺失剪影与 `on_keyword` 命中 | `false` |
+| `--list-assets` | 列出全部剪影、Foley、天光、运镜、转场、字幕样式与骨骼枚举 | `false` |
+| `--validate` | 静态校验剧本结构、时长、SVG 体检与 `on_keyword` 命中 | `false` |
+| `--audit-svg` / `--fix-svg` | 对 `assets/silhouettes/` 全部 SVG 做质量安全体检与一键规范化 | `false` |
 | `--snapshot` | 几秒拍出全片各幕关键帧 + 3:4 封面（供看图自检构图） | `false` |
-| `--json` | 以机器可读 JSON 输出结果（Agent Skill 友好） | `false` |
+| `--only-scenes` | 仅重渲指定分幕并复用其余幕缓存（1-based，如 `3` 或 `2-4`） | 空 |
+| `--no-cache` / `--clear-cache` | 关闭本次增量缓存 / 清空磁盘分幕缓存 | `false` |
+| `--silhouettize` | 普通图片/AI 图一键去底剪影化入库（配 `--cutout-mode` / `--out-asset`） | 空 |
+| `--batch` / `--series-kit` | 多剧本批量连载渲染 + 系列母版覆盖 | 空 |
 | `--aspect` | 画幅：`16:9` / `9:16` / `both`（横屏+竖屏+封面一鱼三吃） | `16:9` |
 | `--workers` | 并行无头浏览器渲染路数（`0`=自动按核数与帧数决定，`1`=单路） | `0` |
-| `--generate` | AI 导演一键生成新剧本与专属 SVG 剪影 | 空 |
-| `--dump-prompt` | 零密钥导出 V5 导演完整 Prompt | 空 |
-| `--tts` | `auto`（无密钥自动用免费 Edge）/ `edge` / `seed_audio` / `doubao` | `auto` |
-| `--audio` | 外置干声 `.mp3/.wav` 路径（跳过 TTS 直接强制对轨） | 空 |
-| `--align` | `auto` / `native` / `whisper_api` / `whisper_local` / `vad` / `proportional` | `auto` |
-| `--bgm-file` | `soundscape`（情绪音景）/ `none`（纯人声）/ 自定义音视频路径 | `soundscape` |
-| `--fps` | 帧率（`30` / `24`） | `30` |
+| `--tts` / `--audio` / `--align` | 配音路由、外置干声与三层强制对齐策略 | `auto` |
+| `--no-duck` / `--no-loudnorm` | 关闭人声侧链闪避 / 关闭 `-14 LUFS` 平台响度标准化 | `false` |
+| `--json` | 以机器可读 JSON 输出结果（Agent Skill 友好） | `false` |
 
 详细图层、运镜、关键词踩点与 Foley 采样语法见 [`docs/scene_dsl.md`](docs/scene_dsl.md)。
 
@@ -201,41 +203,33 @@ python cineloom.py --script presets/v4_tagore_living.json --out-name tagore_ep01
 
 ```text
 CineLoom/
-├── .agents/skills/cineloom-director/  # 标准 Agent Skill（SKILL.md + DSL/SVG 速查手册）
-├── cineloom.py                    # V5.1 统一命令行主入口（含 --validate / --snapshot / --list-assets）
-├── app.py                         # V5 本地 Web 导演台后端（Flask, 5188）
-├── start_studio.sh / 启动工作台.bat # macOS/Linux 与 Windows 一键启动脚本
+├── .agents/skills/cineloom-director/  # 标准 Agent Skill（SKILL.md + V6 DSL/SVG 骨骼速查）
+├── .github/workflows/ci.yml           # GitHub Actions CI（单测 + 全预设校验 + SVG 体检）
+├── pyproject.toml                     # PEP 621 打包入口（cineloom / cineloom-studio）
+├── cineloom.py                        # V6.0 统一命令行主入口（增量缓存/剪影化/批量队列/体检）
+├── app.py                             # V6.0 本地 Web 导演台后端（Flask, 5188）
+├── start_studio.sh / 启动工作台.bat    # macOS/Linux 与 Windows 一键启动脚本
 ├── assets/
-│   ├── silhouettes/               # 内置 8 款电影感矢量剪影资产库（支持 AI 自动生成扩充）
-│   └── sfx/                       # 可选真实 Foley 采样槽（rain / wind / thunder / clock_click）
+│   ├── silhouettes/                   # 32 款跨题材电影剪影资产库（含 14 款分层骨骼 SVG）
+│   └── sfx/                           # 开箱内置 5 套零版权 Foley 采样（rain/wind/thunder/clock/boom）
 ├── presets/
-│   ├── sushi_dingfengbo_hybrid.json  # 第 02 期：苏轼《定风波》（V5 全特性标杆）
-│   └── v4_tagore_living.json         # 第 01 期：泰戈尔（经典全程序化标杆）
+│   ├── sushi_dingfengbo_hybrid.json   # 古风名言：苏轼《定风波》
+│   ├── einstein_1905_miracle.json     # 科学纪事：爱因斯坦 1905 奇迹年
+│   ├── vangogh_starry_night.json      # 艺术传记：梵高与《星月夜》
+│   └── v4_tagore_living.json          # 经典全程序化：泰戈尔
 ├── docs/
-│   ├── scene_dsl.md               # V5.0 Scene DSL 与 2.5D 运镜/踩点文档
-│   ├── preview/                   # 16:9 / 9:16 / 3:4 实拍剧照与动图
-│   └── 《名言背后》脚本与出片铁律.md
+│   ├── series_kit.example.json        # Series Kit 系列母版配置模板
+│   ├── scene_dsl.md                   # Scene DSL 与 2.5D 运镜/踩点文档
+│   └── preview/                       # 16:9 / 9:16 / 3:4 实拍剧照与动图
 ├── src/
-│   ├── config.py                  # 全局配置、运镜/天光/LLM 预设
-│   ├── audio/
-│   │   ├── tts.py                 # Seed-Audio / 豆包 / Edge-TTS 统一路由与自动降级
-│   │   ├── aligner.py             # 三层强制对齐（原生 / Whisper DP / NumPy VAD）
-│   │   └── soundscape.py          # 情绪驱动音景 + 真实 Foley 采样混音 + 雷闪/星铃/翻页声
-│   ├── engine/
-│   │   ├── timeline.py            # 时间轴建模、关键词踩点解析与金句混响区间提取
-│   │   ├── validator.py           # 剧本静态校验（字数时长/缺失剪影/关键词命中）
-│   │   ├── stage_builder.py       # 16:9 / 9:16 双画幅舞台组装与资产内联
-│   │   ├── cover_builder.py       # 通用 3:4 电影封面构建器
-│   │   ├── generator.py           # AI 导演剧本 + SVG 剪影安全生成引擎
-│   │   └── pipeline.py            # 多画幅并行渲染端到端流水线
-│   └── renderer/
-│       ├── browser.py             # 跨平台 Chrome/Edge/Chromium 探测与静态 PNG 渲染
-│       ├── snapshot.py            # 几秒极速多幕关键帧自检快拍器
-│       └── video.py               # 多进程并行 CDP 渲染 + FFmpeg 金句混响混音
+│   ├── config.py                      # 全局配置、天光/运镜/转场/字幕样式预设
+│   ├── audio/                         # TTS 路由、三层强制对齐、情绪音景 + 内置 Foley 生成器
+│   ├── engine/                        # 时间轴、校验器、发布包导出、SVG 体检/骨骼、照片剪影化、批量队列
+│   └── renderer/                      # 跨平台浏览器、关键帧快拍、单幕增量缓存、多路并行 + 混音母带
 ├── web/
-│   ├── index.html                 # V5 导演台（三画幅预览 / 画布拖拽缩放 / AI 生成弹窗）
-│   └── stage/                     # 独立前端渲染模块（CSS / Core / Classic / Hybrid 2.5D / Runtime）
-└── tests/                         # 自动化单元测试（20 项）
+│   ├── index.html                     # V6 导演台（音画同步预览/Cue 标点/画布拖拽/批量队列）
+│   └── stage/                         # 模块化舞台引擎（Path Motion / DOF / 颗粒 / 转场 / SVG Rig）
+└── tests/                             # 自动化单元测试套件
 ```
 
 ---

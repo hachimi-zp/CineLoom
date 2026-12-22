@@ -1,4 +1,4 @@
-# CineLoom V5 Scene DSL Cheatsheet
+# CineLoom V6.0 Scene DSL Cheatsheet
 
 Reference for authoring `presets/<slug>.json`. Keep payloads lean and declarative.
 
@@ -11,6 +11,9 @@ Reference for authoring `presets/<slug>.json`. Keep payloads lean and declarativ
   "brand_zh": "名言背后",
   "ep_meta": "1905 · Author · Location",
   "geo_tag": "LAT 46°56'N · LON 7°26'E · BERN",
+  "default_transition": "crossfade | light_leak | dip_black | horizontal_wipe | none",
+  "subtitle_style": "cinema | karaoke | vertical_seal | kinetic_card",
+  "post_fx": { "grain": 0.03, "dof": { "bg_blur": 1.2, "fore_blur": 1.6 }, "warm_haze": 0.05 },
   "cover": {
     "theme": "sunset_stars | bamboo_rain | moon_night | golden_dawn",
     "eyebrow": "Series · Ep 03 · Name",
@@ -48,7 +51,7 @@ Reference for authoring `presets/<slug>.json`. Keep payloads lean and declarativ
   },
   "composition": {
     "camera": { "preset": "dolly_in | dolly_out | pan_right | pan_left | crane_up | drift_handheld | static" },
-    "sky": { "preset": "moonlit_night | rainy_dusk | bamboo_mist | crimson_gloom | sunset_to_stars | golden_dawn | starlight_deep | indoor_dark", "horizon": 660 },
+    "sky": { "preset": "moonlit_night | rainy_dusk | bamboo_mist | crimson_gloom | sunset_to_stars | golden_dawn | starlight_deep | indoor_dark | cyber_twilight | warm_study", "horizon": 660 },
     "celestial": {
       "type": "sun | moon | none",
       "x": 1040, "y": 540, "end_y": 500, "radius": 92,
@@ -75,6 +78,8 @@ Reference for authoring `presets/<slug>.json`. Keep payloads lean and declarativ
         "tint": "#06070B",
         "rim_light": { "color": "#FFCA74", "dx": 4, "dy": -2, "blur": 5, "alpha": 0.45 },
         "motion": { "type": "static | sway | bob | drift | walk_bob | float | pan_zoom", "amp": 8, "speed": 1.6, "dx": 220 },
+        "path": { "from": { "x": 380, "y": 820, "scale": 0.96 }, "to": { "x": 1120, "y": 820, "scale": 1.04 }, "ease": "ease_in_out" },
+        "keyframes": [{ "at": 0.0, "x": 380, "opacity": 0 }, { "at": 0.2, "opacity": 1 }, { "at": 1.0, "x": 1120 }],
         "sequence_extinguish": { "on_keyword": "keyword", "glow_radius": 150, "smoke": true },
         "vertical": { "x": 270, "y": 1545, "width": 400, "height": 530 }
       }

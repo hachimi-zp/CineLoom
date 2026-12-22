@@ -1,0 +1,337 @@
+{
+  "title": "科学史01：1905奇迹年，伯尔尼专利局的时空革命",
+  "brand_en": "SCIENCE ARCHIVE",
+  "brand_zh": "科学纪事",
+  "ep_meta": "1905 · 阿尔伯特·爱因斯坦 · 伯尔尼",
+  "geo_tag": "LAT 46°56'N · LON 7°26'E · BERN",
+  "default_transition": "light_leak",
+  "subtitle_style": "cinema",
+  "post_fx": {
+    "grain": 0.03,
+    "dof": { "bg_blur": 1.2, "fore_blur": 1.6 }
+  },
+  "cover": {
+    "theme": "moon_night",
+    "eyebrow": "科学纪事 · NO.01 · 爱因斯坦",
+    "title": "在专利局当三级小职员的夏天\n他用四篇论文改写了宇宙",
+    "sub": "1905 伯尔尼阁楼 · 光电效应与狭义相对论诞生",
+    "calligraphy": "时空革命",
+    "hero_asset": "silhouettes/scientist_desk.svg",
+    "bg_asset": "silhouettes/atom_orrery.svg",
+    "hero_x": 110,
+    "hero_y": 820,
+    "hero_width": 460,
+    "hero_height": 420,
+    "god_rays": true,
+    "stars": true,
+    "rain": false
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "专利局之夜",
+      "mood": "dark",
+      "ambience": ["wind"],
+      "year": "",
+      "year_sub": "",
+      "params": {
+        "sky_hook": [
+          "如果所有名校都拒绝你的求职信——",
+          "白天审专利，深夜靠一盏孤灯推演，",
+          "你能一个人推翻牛顿两百年的宇宙吗？"
+        ]
+      },
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.07 },
+        "sky": { "preset": "warm_study", "horizon": 720 },
+        "celestial": {
+          "type": "none",
+          "stars": { "count": 40, "mode": "always", "alpha": 0.25 }
+        },
+        "backdrop": {
+          "window_arch": { "x": 1180, "y": 165, "w": 360, "h": 520, "rain": true, "lightning": false },
+          "ground": { "y": 770, "color_top": "#1A1412", "color_bot": "#09080A" }
+        },
+        "lights": [
+          { "type": "radial_glow", "x": 680, "y": 640, "radius": 280, "color": "#FFCA72", "alpha": 0.58, "flicker": true }
+        ],
+        "assets": [
+          {
+            "src": "silhouettes/scientist_desk.svg",
+            "x": 760,
+            "y": 900,
+            "width": 520,
+            "height": 450,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#120F10",
+            "rim_light": { "color": "#FFD280", "dx": -3, "dy": -2, "blur": 6, "alpha": 0.44 }
+          }
+        ],
+        "particles": [
+          { "type": "dust", "count": 36, "color": "#FFE4A6", "intensity": 0.72 }
+        ],
+        "cues": [
+          { "on_keyword": "宇宙", "action": "glow_pulse", "duration": 1.4, "intensity": 1.0 }
+        ]
+      },
+      "lines": [
+        "如果所有大学都【拒绝】了你，白天审专利，深夜守一盏孤灯，",
+        "你敢一个人重写【整个宇宙】的底层法则吗？"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "伯尔尼街头",
+      "mood": "melancholy",
+      "ambience": ["rain"],
+      "year": "1902",
+      "year_sub": "伯尔尼专利局 · 三级技术员",
+      "transition": "dip_black",
+      "params": {
+        "milestones": [
+          { "on_line": 0, "year": "1902", "sub": "学术界求职四处碰壁" },
+          { "on_keyword": "火车", "year": "1905", "sub": "思想实验：追光与钟表同步" }
+        ]
+      },
+      "composition": {
+        "camera": { "preset": "pan_right", "zoom_from": 1.02, "zoom_to": 1.06 },
+        "sky": { "preset": "rainy_dusk", "horizon": 620 },
+        "backdrop": {
+          "clouds": { "count": 4, "color": "#28333D", "speed": 18, "alpha": 0.44 },
+          "ground": { "y": 730, "color_top": "#161E26", "color_bot": "#090D12" }
+        },
+        "lights": [
+          { "type": "radial_glow", "x": 1520, "y": 540, "radius": 220, "color": "#FFD584", "alpha": 0.48, "flicker": true }
+        ],
+        "assets": [
+          {
+            "src": "silhouettes/city_skyline.svg",
+            "x": 960,
+            "y": 740,
+            "width": 1700,
+            "height": 420,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#1B2630",
+            "opacity": 0.72
+          },
+          {
+            "src": "silhouettes/steam_train.svg",
+            "x": 540,
+            "y": 795,
+            "width": 540,
+            "height": 290,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#0C1118",
+            "rim_light": { "color": "#FFD78A", "dx": 4, "dy": -2, "blur": 5, "alpha": 0.35 },
+            "path": { "from": { "x": 380, "y": 795 }, "to": { "x": 1220, "y": 795 }, "ease": "linear" }
+          },
+          {
+            "src": "silhouettes/street_lamp.svg",
+            "x": 1520,
+            "y": 1080,
+            "width": 250,
+            "height": 520,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#080B10"
+          }
+        ],
+        "particles": [
+          { "type": "rain", "count": 115, "slant": 0.24, "intensity": 0.95 },
+          { "type": "smoke", "x": 760, "y": 540, "count": 9, "drift_x": -120, "rise_h": 170, "radius": 26 }
+        ],
+        "cues": [
+          { "on_keyword": "火车", "action": "camera_shake", "duration": 0.8, "intensity": 0.65 }
+        ]
+      },
+      "lines": [
+        "二十三岁毕业即失业，爱因斯坦靠朋友介绍才挤进【专利局】。",
+        "每天看着站台【火车】与电报钟表，他却盯上了时间的漏洞。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "四篇惊世论文",
+      "mood": "tense",
+      "ambience": ["wind"],
+      "year": "1905",
+      "year_sub": "三月到九月 · 奇迹年爆发",
+      "transition": "light_leak",
+      "params": {
+        "calligraphy": ["奇迹之年", ""]
+      },
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.09 },
+        "sky": { "preset": "cyber_twilight", "horizon": 680 },
+        "celestial": {
+          "type": "none",
+          "stars": { "count": 150, "mode": "always", "milky_way": true, "alpha": 0.78 }
+        },
+        "backdrop": {
+          "hills": [
+            { "base_y": 710, "amp": 54, "freq": 0.0024, "phase": 1.1, "color": "#101E32" }
+          ],
+          "ground": { "y": 775, "color_top": "#0C1524", "color_bot": "#050912" }
+        },
+        "lights": [
+          { "type": "radial_glow", "x": 960, "y": 480, "radius": 340, "color": "#74D2FF", "alpha": 0.42, "flicker": false }
+        ],
+        "assets": [
+          {
+            "src": "silhouettes/atom_orrery.svg",
+            "x": 960,
+            "y": 820,
+            "width": 440,
+            "height": 480,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#091322",
+            "rim_light": { "color": "#7DD8FF", "dx": 3, "dy": -3, "blur": 7, "alpha": 0.56 },
+            "path": { "from": { "scale": 0.92, "y": 845 }, "to": { "scale": 1.06, "y": 805 }, "ease": "ease_out" }
+          },
+          {
+            "src": "silhouettes/great_library_shelves.svg",
+            "x": 220,
+            "y": 1085,
+            "width": 440,
+            "height": 540,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#060A12"
+          }
+        ],
+        "particles": [
+          { "type": "dust", "count": 48, "color": "#9FE2FF", "intensity": 0.85 }
+        ],
+        "cues": [
+          { "on_keyword": "四篇论文", "action": "star_burst", "duration": 1.8, "intensity": 1.1 },
+          { "on_keyword": "质能方程", "action": "glow_pulse", "duration": 1.6, "intensity": 1.15 }
+        ]
+      },
+      "lines": [
+        "短短半年，这名业余物理学家连发【四篇论文】，震惊学界。",
+        "光电效应、布朗运动、狭义相对论与【质能方程】接连降世。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "星光验证",
+      "mood": "climax",
+      "ambience": ["wind"],
+      "is_quote_climax": true,
+      "year": "1919",
+      "year_sub": "日全食星光偏折 · 预言成真",
+      "transition": "light_leak",
+      "params": {
+        "calligraphy": ["想象之力", "拥抱世界"]
+      },
+      "composition": {
+        "camera": { "preset": "crane_up", "zoom_from": 1.02, "zoom_to": 1.09 },
+        "sky": { "preset": "sunset_to_stars", "horizon": 695 },
+        "celestial": {
+          "type": "sun",
+          "x": 1020,
+          "y": 620,
+          "end_y": 740,
+          "radius": 92,
+          "god_rays": { "count": 16, "speed": 0.045, "alpha": 0.28, "color": "#FFE49C" },
+          "stars": { "count": 210, "mode": "reveal_with_night", "milky_way": true, "alpha": 0.94 }
+        },
+        "backdrop": {
+          "hills": [
+            { "base_y": 710, "amp": 62, "freq": 0.0023, "phase": 0.4, "color": "#161B2A" }
+          ],
+          "ground": { "y": 760, "color_top": "#121624", "color_bot": "#060911", "slope": true }
+        },
+        "assets": [
+          {
+            "src": "silhouettes/telescope_observatory.svg",
+            "x": 1280,
+            "y": 860,
+            "width": 520,
+            "height": 450,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#0C101B",
+            "rim_light": { "color": "#FFCC74", "dx": -4, "dy": -3, "blur": 6, "alpha": 0.48 }
+          },
+          {
+            "src": "silhouettes/person_walking_coat.svg",
+            "x": 360,
+            "y": 1090,
+            "width": 360,
+            "height": 480,
+            "anchor": "bottom-center",
+            "layer": "fore",
+            "tint": "#06080E",
+            "rim_light": { "color": "#FFCE78", "dx": 4, "dy": -2, "blur": 5, "alpha": 0.46 },
+            "path": { "from": { "x": 280, "y": 1090 }, "to": { "x": 420, "y": 1090 }, "ease": "ease_out" }
+          }
+        ],
+        "particles": [
+          { "type": "dust", "count": 38, "color": "#FFE6A8", "intensity": 0.78 }
+        ],
+        "cues": [
+          { "on_keyword": "拥抱整个世界", "action": "star_burst", "duration": 2.2, "intensity": 1.2 },
+          { "on_keyword": "想象力", "action": "glow_pulse", "duration": 1.8, "intensity": 1.1 }
+        ]
+      },
+      "lines": [
+        "【想象力】比知识更重要，因为知识是有限的，",
+        "而想象力足以【拥抱整个世界】，推动宇宙向前。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "致独立思考者",
+      "mood": "calm",
+      "ambience": [],
+      "year": "",
+      "year_sub": "",
+      "transition": "dip_black",
+      "params": {
+        "outro": {
+          "eye": "SCIENCE ARCHIVE · NO. 01",
+          "title": "科学纪事 · 1905 奇迹年",
+          "en": "Imagination is more important than knowledge. Knowledge is limited. Imagination encircles the world.",
+          "cta": "真正改写规则的答案，往往诞生于无人问津的深夜"
+        }
+      },
+      "composition": {
+        "camera": { "preset": "dolly_out", "zoom_from": 1.07, "zoom_to": 1.0 },
+        "sky": { "preset": "starlight_deep", "horizon": 860 },
+        "celestial": {
+          "type": "none",
+          "stars": { "count": 210, "mode": "always", "milky_way": true, "drift": true, "alpha": 0.90 }
+        },
+        "backdrop": {
+          "hills": [
+            { "base_y": 870, "amp": 48, "freq": 0.0022, "phase": 1.4, "color": "#090F1D" }
+          ]
+        },
+        "assets": [
+          {
+            "src": "silhouettes/satellite_orbit.svg",
+            "x": 420,
+            "y": 320,
+            "width": 220,
+            "height": 140,
+            "anchor": "center",
+            "layer": "mid",
+            "tint": "#142238",
+            "rim_light": { "color": "#89D6FF", "dx": 2, "dy": -2, "blur": 4, "alpha": 0.42 },
+            "path": { "from": { "x": 280, "y": 360 }, "to": { "x": 1620, "y": 240 }, "ease": "linear" }
+          }
+        ],
+        "particles": []
+      },
+      "lines": [
+        "没有显赫的讲台，也不妨碍你去丈量【群星的距离】。",
+        "真正改写规则的答案，往往诞生在【安静思考】的深夜。"
+      ]
+    }
+  ]
+}

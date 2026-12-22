@@ -1,20 +1,25 @@
-"""CineLoom · 影织 V5.1 — 双形态电影动画引擎 CLI（人类创作工具 + Agent Skill 渲染后端）。
+"""CineLoom · 影织 V6.0 — 双形态半程序化 2.5D 电影动画引擎 CLI（独立工具 + Agent Skill 渲染后端）。
 
 示例：
-  # 1) 盘点当前可用的剪影资产、Foley 音效、天光与运镜枚举（Agent / 人类通用）
+  # 1) 盘点可用剪影、Foley 音效、天光、运镜、转场与字幕样式枚举
   python cineloom.py --list-assets --json
 
-  # 2) 静态校验剧本结构、时长、缺失剪影与关键词踩点命中情况
-  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --validate --json
+  # 2) 静态校验剧本 + SVG 体检
+  python cineloom.py --script presets/einstein_1905_miracle.json --validate --json
+  python cineloom.py --audit-svg --json
 
-  # 3) 几秒极速拍出全片各幕关键帧 + 3:4 封面，供多模态看图自检构图
-  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --snapshot --aspect both --json
+  # 3) 秒级关键帧快拍（供人类与多模态 Agent 看图自检构图）
+  python cineloom.py --script presets/einstein_1905_miracle.json --snapshot --aspect both --json
 
-  # 4) 一鱼三吃正式压制（16:9 横屏 + 9:16 竖屏 + 3:4 封面，多进程并行）
-  python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --aspect both
+  # 4) 正式并行压制 + 增量单幕缓存 + 自动输出发布包（.srt + 多平台文案）
+  python cineloom.py --script presets/einstein_1905_miracle.json --aspect both
+  python cineloom.py --script presets/einstein_1905_miracle.json --only-scenes 3,4
 
-  # 5) 一句话让 AI 导演生成新剧本 + 专属 SVG 剪影
-  python cineloom.py --generate "爱因斯坦 1905 奇迹年" --aspect both
+  # 5) 普通图片/AI 图一键去底剪影化入库
+  python cineloom.py --silhouettize my_photo.jpg --out-asset hero_custom --cutout-mode silhouette
+
+  # 6) 批量队列 + Series Kit 系列母版连载批产
+  python cineloom.py --batch presets/einstein_1905_miracle.json presets/vangogh_starry_night.json --series-kit docs/series_kit.example.json
 """
 
 from __future__ import annotations
@@ -25,35 +30,67 @@ import sys
 from pathlib import Path
 
 from src.audio.soundscape import list_available_bgms, list_available_sfx
-from src.config import CAMERA_PRESETS_META, CLASSIC_SCENE_IDS, MOOD_OPTIONS, OUTPUT_DIR, SKY_PRESETS_META
+from src.config import (
+    CAMERA_PRESETS_META,
+    CLASSIC_SCENE_IDS,
+    MOOD_OPTIONS,
+    OUTPUT_DIR,
+    SILHOUETTES_DIR,
+    SKY_PRESETS_META,
+    SUBTITLE_STYLE_OPTIONS,
+    TRANSITION_OPTIONS,
+)
+from src.engine.batch import apply_series_kit, load_batch_script_paths, run_batch_queue
 from src.engine.generator import build_director_prompt, generate_project_with_llm
+from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
 from src.engine.stage_builder import list_available_silhouettes
+from src.engine.svg_audit import audit_silhouettes_dir
 from src.engine.validator import validate_project
+from src.renderer.scene_cache import clear_scene_cache
 from src.renderer.snapshot import render_project_snapshots
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="CineLoom · 影织 V5.1 — 半程序化 2.5D 多画幅电影动画引擎（独立工具 + Agent Skill 双形态）"
+        description="CineLoom · 影织 V6.0 — 半程序化 2.5D 多画幅电影动画引擎（Web 导演台 + Agent Skill 双形态）"
     )
     parser.add_argument(
         "--script",
         type=str,
         default="presets/sushi_dingfengbo_hybrid.json",
-        help="剧本 JSON 路径（支持全新半程序化 composition 与经典 V4 剧本）",
+        help="剧本 JSON 路径（支持 V6 轨迹关键帧/后处理/转场与经典 V4 剧本）",
     )
     # Agent Skill & 自动化工作流原语
-    parser.add_argument("--list-assets", action="store_true", help="列出全部可用剪影 SVG/PNG、Foley 音效、BGM 与天光/运镜预设")
-    parser.add_argument("--validate", action="store_true", help="静态校验剧本结构、字数时长、缺失剪影路径与关键词踩点命中")
+    parser.add_argument("--list-assets", action="store_true", help="列出全部可用剪影、Foley、BGM、天光/运镜/转场/字幕样式")
+    parser.add_argument("--validate", action="store_true", help="静态校验剧本结构、字数时长、SVG 合法性与关键词踩点命中")
+    parser.add_argument("--audit-svg", action="store_true", help="对 assets/silhouettes/ 下全部 SVG 执行安全、viewBox 与分层骨骼体检")
+    parser.add_argument("--fix-svg", action="store_true", help="配合 --audit-svg：自动规范化修复有告警/缺 viewBox 的 SVG")
     parser.add_argument("--snapshot", action="store_true", help="秒级拍出全片各幕关键帧与 3:4 封面（供看图自检构图，不压视频）")
     parser.add_argument("--json", action="store_true", help="以结构化 JSON 格式输出结果（便于 Agent 解析）")
+
+    # P2-2 图片一键剪影化入库
+    parser.add_argument("--silhouettize", type=str, default="", help="将本地 JPG/PNG/WebP 图片一键去底剪影化入库")
+    parser.add_argument("--cutout-mode", type=str, default="silhouette", choices=["silhouette", "cutout"], help="剪影化模式：silhouette（纯黑剪影）| cutout（保色抠图）")
+    parser.add_argument("--out-asset", type=str, default="", help="配合 --silhouettize：输出到 assets/silhouettes/<name>.png 的名称")
+
+    # P2-3 批量队列与系列母版
+    parser.add_argument("--batch", nargs="+", default=None, help="批量渲染多个剧本 JSON 或目录（支持配合 --series-kit）")
+    parser.add_argument("--series-kit", type=str, default="", help="系列母版 JSON 路径（统一栏目标/水印/字幕/期号，见 docs/series_kit.example.json）")
 
     # AI 生成与提示词导出
     parser.add_argument("--generate", type=str, default="", help="AI 导演一键生成主题（需 .env 中配置 LLM_API_KEY）")
     parser.add_argument("--style-note", type=str, default="", help="配合 --generate / --dump-prompt 的额外风格说明")
     parser.add_argument("--generate-only", action="store_true", help="配合 --generate：仅生成剧本与 SVG 剪影，暂不渲染视频")
-    parser.add_argument("--dump-prompt", type=str, default="", help="零密钥导出某主题的完整 V5 导演 Prompt 并退出")
+    parser.add_argument("--dump-prompt", type=str, default="", help="零密钥导出某主题的完整 V6 导演 Prompt 并退出")
+
+    # P0-4 增量缓存 & P0-3 混音 & P1-1 发布包控制
+    parser.add_argument("--no-cache", action="store_true", help="关闭单幕增量内容哈希缓存（强制全片重新渲染）")
+    parser.add_argument("--only-scenes", type=str, default="", help="仅重渲指定分幕并复用其余幕缓存（1-based，如 3 或 2-4）")
+    parser.add_argument("--clear-cache", action="store_true", help="清空本地磁盘分幕缓存后退出")
+    parser.add_argument("--no-duck", action="store_true", help="关闭 BGM 人声侧链自动闪避")
+    parser.add_argument("--no-loudnorm", action="store_true", help="关闭 -14 LUFS 平台响度标准化")
+    parser.add_argument("--no-export-pack", action="store_true", help="跳过导出 .srt 字幕与多平台发布文案包")
 
     # 渲染参数
     parser.add_argument(
@@ -69,7 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default="auto",
         choices=["auto", "seed_audio", "doubao", "edge"],
-        help="配音引擎：auto（有密钥用 Seed-Audio/豆包，无密钥自动降级免费 Edge-TTS）/ seed_audio / doubao / edge",
+        help="配音引擎：auto / seed_audio / doubao / edge",
     )
     parser.add_argument("--speaker", type=str, default="susu_female", help="Seed-Audio 风格或豆包音色 ID")
     parser.add_argument("--resource-id", type=str, default="", help="豆包资源 ID（默认 seed-tts-2.0）")
@@ -99,19 +136,25 @@ def _handle_list_assets(as_json: bool) -> None:
         "bgms": list_available_bgms(),
         "sky_presets": [x["id"] for x in SKY_PRESETS_META],
         "camera_presets": [x["id"] for x in CAMERA_PRESETS_META],
+        "transitions": [x["id"] for x in TRANSITION_OPTIONS],
+        "subtitle_styles": [x["id"] for x in SUBTITLE_STYLE_OPTIONS],
         "moods": [x["id"] for x in MOOD_OPTIONS],
         "classic_scenes": CLASSIC_SCENE_IDS,
         "particles": ["rain", "snow", "petals", "bamboo_leaves", "embers", "dust", "birds", "smoke"],
         "cue_actions": ["lightning_flash", "rain_surge", "star_burst", "camera_shake", "glow_pulse"],
+        "svg_rig_roles": ["cloak", "flag", "sail", "foliage", "flame", "exhaust", "wheel", "wing", "pendulum"],
     }
     if as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return
-    print("✦ 内置/自定义剪影资产 (assets/silhouettes/):")
+    print(f"✦ 剪影资产 ({len(payload['silhouettes'])} 个, assets/silhouettes/):")
     for it in payload["silhouettes"]:
         print(f"  - {it['id']}")
+    print(f"✦ 内置/自定义 Foley ({len(payload['sfx'])} 个): {', '.join(x['filename'] for x in payload['sfx'])}")
     print(f"✦ 天光预设: {', '.join(payload['sky_presets'])}")
     print(f"✦ 2.5D 运镜: {', '.join(payload['camera_presets'])}")
+    print(f"✦ 转场特效: {', '.join(payload['transitions'])}")
+    print(f"✦ 字幕样式: {', '.join(payload['subtitle_styles'])}")
     print(f"✦ 粒子系统: {', '.join(payload['particles'])}")
     print(f"✦ 踩点脉冲: {', '.join(payload['cue_actions'])}")
 
@@ -120,8 +163,40 @@ def main(argv: list[str] | None = None):
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if args.clear_cache:
+        removed = clear_scene_cache()
+        if args.json:
+            print(json.dumps({"ok": True, "removed_chunks": removed}, ensure_ascii=False))
+        else:
+            print(f"[CineLoom] 已清理 {removed} 个磁盘分幕缓存文件")
+        return
+
     if args.list_assets:
         _handle_list_assets(args.json)
+        return
+
+    if args.audit_svg:
+        rep = audit_silhouettes_dir(fix=args.fix_svg)
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+        else:
+            status = "PASS" if rep["ok"] else "FAIL"
+            print(f"[CineLoom SVG 体检: {status}] 共 {rep['total_svgs']} 个 SVG · 分层骨骼 {rep['rigged_count']} 个 · 失败 {rep['failed_count']} 个")
+            if rep["fixed_files"]:
+                print(f"  已自动规范化: {', '.join(rep['fixed_files'])}")
+            for it in rep["items"]:
+                if it["errors"] or it["warnings"]:
+                    print(f"  - {it['name']}: errors={it['errors']} warnings={it['warnings']}")
+        sys.exit(0 if rep["ok"] else 2)
+
+    if args.silhouettize:
+        in_p = Path(args.silhouettize)
+        out_p = (SILHOUETTES_DIR / f"{Path(args.out_asset).stem}.png") if args.out_asset else None
+        res = convert_image_to_asset(in_p, out_path=out_p, mode=args.cutout_mode)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(f"[CineLoom 剪影化完成] {res['asset_id']} ({res['width']}x{res['height']} · {res['mode']} · {res['method']})")
         return
 
     if args.dump_prompt:
@@ -135,9 +210,51 @@ def main(argv: list[str] | None = None):
             print(usr_p)
         return
 
+    series_kit = None
+    if args.series_kit:
+        kp = Path(args.series_kit)
+        if not kp.exists():
+            print(f"找不到 Series Kit 配置文件: {kp}", file=sys.stderr)
+            sys.exit(1)
+        series_kit = json.loads(kp.read_text(encoding="utf-8"))
+
+    # 批量队列模式
+    if args.batch:
+        paths = load_batch_script_paths(args.batch)
+        if not paths:
+            print("未找到任何可批量渲染的剧本 JSON 文件", file=sys.stderr)
+            sys.exit(1)
+
+        def _bcb(pct: int, msg: str):
+            if not args.json:
+                print(f"  [{pct:3d}%] {msg}", flush=True)
+
+        rep = run_batch_queue(
+            script_paths=paths,
+            series_kit=series_kit,
+            aspect=args.aspect,
+            workers=args.workers,
+            tts_provider=args.tts,
+            voice=args.voice,
+            rate=args.rate,
+            doubao_speaker=args.speaker,
+            align_mode=args.align,
+            custom_bgm=args.bgm_file,
+            bgm_volume=args.bgm_volume,
+            fps=args.fps,
+            use_cache=not args.no_cache,
+            render_video=not args.cover_only,
+            progress_cb=_bcb,
+        )
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+        else:
+            print(f"\n[CineLoom 批量完成] 成功 {rep['succeeded']}/{rep['total']} · 耗时 {rep['elapsed_sec']}s · 清单: {rep['manifest_path']}")
+        sys.exit(0 if rep["failed"] == 0 else 1)
+
     if args.generate:
         if not args.json:
-            print(f"[CineLoom AI 导演] 正在生成 V5 剧本与专属 SVG 剪影：{args.generate} …")
+            print(f"[CineLoom AI 导演] 正在生成 V6 剧本与专属 SVG 剪影：{args.generate} …")
         gen = generate_project_with_llm(topic=args.generate, style_note=args.style_note)
         project = gen["project"]
         if args.generate_only:
@@ -154,6 +271,9 @@ def main(argv: list[str] | None = None):
             print(f"找不到剧本文件: {sp}", file=sys.stderr)
             sys.exit(1)
         project = json.loads(sp.read_text(encoding="utf-8"))
+
+    if series_kit:
+        project = apply_series_kit(project, series_kit, episode_num=int(series_kit.get("start_episode", 1) or 1))
 
     # 模式 1：静态校验
     if args.validate:
@@ -191,7 +311,7 @@ def main(argv: list[str] | None = None):
         sys.exit(1)
 
     if not args.json:
-        print(f"[CineLoom V5.1] 加载剧本：{project.get('title')}（{len(project.get('scenes', []))} 幕 · 画幅 {args.aspect}）")
+        print(f"[CineLoom V6.0] 加载剧本：{project.get('title')}（{len(project.get('scenes', []))} 幕 · 画幅 {args.aspect}）")
 
     def _cb(pct: int, msg: str):
         if not args.json:
@@ -215,6 +335,11 @@ def main(argv: list[str] | None = None):
         output_name=args.out_name,
         render_video=not args.cover_only,
         render_cover=True,
+        use_cache=not args.no_cache,
+        only_scenes=args.only_scenes or None,
+        duck_bgm=not args.no_duck,
+        normalize_loudness=not args.no_loudnorm,
+        export_pack=not args.no_export_pack,
         progress_cb=_cb,
     )
 
@@ -222,17 +347,24 @@ def main(argv: list[str] | None = None):
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
 
-    print("\n================ CineLoom V5.1 成品清单 ================")
+    print("\n================ CineLoom V6.0 成品清单 ================")
     print(f"输出目录   : {res['output_dir']}")
     print(f"总时长     : {res['duration_sec']}s | 渲染耗时: {res['render_sec']}s ({res['workers_used']} 路并行)")
     print(f"配音引擎   : {res['provider_used']} ({res['voice_note']})")
     print(f"时间对齐   : {res['align_method']} ({res['align_detail']})")
+    if res.get("cache_stats"):
+        for asp, st in res["cache_stats"].items():
+            print(f"增量缓存[{asp}]: 命中 {st.get('cache_hits', 0)}/{st.get('total_scenes', 0)} 幕 (重渲: {st.get('rendered_scenes', [])})")
     if res.get("video_16x9_path"):
         print(f"16:9 横屏  : {res['video_16x9_path']}")
     if res.get("video_9x16_path"):
         print(f"9:16 竖屏  : {res['video_9x16_path']}")
     if res.get("cover_path"):
         print(f"3:4 封面   : {res['cover_path']}")
+    if res.get("srt_path"):
+        print(f"SRT 字幕   : {res['srt_path']}")
+    if res.get("publish_copy_md_path"):
+        print(f"发布文案   : {res['publish_copy_md_path']}")
     print("========================================================")
 
 

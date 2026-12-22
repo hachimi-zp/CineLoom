@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280">
+  <!-- 江南/古典石拱桥剪影 -->
+  <path d="M0 242 Q170 122 340 112 Q510 122 680 242 L680 278 L536 278 A196 146 0 0 0 144 278 L0 278 Z" fill="#000"/>
+  <!-- 桥栏石柱 -->
+  <g fill="#000">
+    <rect x="88" y="168" width="12" height="34" rx="2"/>
+    <rect x="174" y="128" width="12" height="34" rx="2"/>
+    <rect x="260" y="102" width="12" height="34" rx="2"/>
+    <rect x="334" y="92" width="12" height="34" rx="2"/>
+    <rect x="408" y="102" width="12" height="34" rx="2"/>
+    <rect x="494" y="128" width="12" height="34" rx="2"/>
+    <rect x="580" y="168" width="12" height="34" rx="2"/>
+  </g>
+  <path d="M50 186 Q340 64 630 186" fill="none" stroke="#000" stroke-width="8"/>
+</svg>

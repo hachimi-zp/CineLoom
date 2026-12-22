@@ -25,6 +25,7 @@ class TimedSubtitle:
     scene_index: int = 0
     line_index_in_scene: int = 0
     is_quote: bool = False
+    word_spans: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -48,6 +49,8 @@ class TimedScene:
     year_sub: str = ""
     mood: str = ""
     ambience: List[str] = field(default_factory=list)
+    transition: str = ""
+    subtitle_style: str = ""
     composition: Dict[str, Any] | None = None
     params: Dict[str, Any] = field(default_factory=dict)
     resolved_cues: List[ResolvedCue] = field(default_factory=list)
@@ -207,6 +210,54 @@ def _extract_quote_ranges(subtitles: Sequence[TimedSubtitle]) -> List[Tuple[floa
     return [(round(s, 3), round(e, 3)) for s, e in merged]
 
 
+def _build_subtitle_word_spans(raw_text: str, start_sec: float, end_sec: float) -> List[Dict[str, Any]]:
+    """将含【关键词】的字幕拆分为逐字/逐词时间片，供 P1-2 Karaoke 逐词高亮使用。"""
+    import re
+
+    parts = re.split(r"(【[^】]+】)", raw_text)
+    tokens: List[Tuple[str, bool, float]] = []
+    for p in parts:
+        if not p:
+            continue
+        is_kw = p.startswith("【") and p.endswith("】")
+        body = p[1:-1] if is_kw else p
+        # 按连续英文单词或单个汉字/标点切分，保持阅读流畅
+        for m in re.finditer(r"[A-Za-z0-9']+|\S|\s+", body):
+            tok = m.group(0)
+            if not tok:
+                continue
+            if tok.isspace():
+                w = 0.15
+            elif tok in "。！？!?；;":
+                w = 0.65
+            elif tok in "，,、：:":
+                w = 0.40
+            elif len(tok) > 1:
+                w = max(1.0, len(tok) * 0.45)
+            else:
+                w = 1.0
+            tokens.append((tok, is_kw, w))
+
+    if not tokens:
+        return []
+    total_w = sum(w for _, _, w in tokens) or 1.0
+    span = max(0.05, end_sec - start_sec)
+    cur = start_sec
+    out: List[Dict[str, Any]] = []
+    for tok, is_kw, w in tokens:
+        dt = span * (w / total_w)
+        out.append(
+            {
+                "text": tok,
+                "kw": is_kw,
+                "start": round(cur, 4),
+                "end": round(cur + dt, 4),
+            }
+        )
+        cur += dt
+    return out
+
+
 def _assemble_scenes_and_subtitles(
     scenes_cfg: List[Dict[str, Any]],
     spans: List[AlignedLineSpan],
@@ -223,6 +274,7 @@ def _assemble_scenes_and_subtitles(
                 scene_index=s_idx,
                 line_index_in_scene=l_idx,
                 is_quote=is_q,
+                word_spans=_build_subtitle_word_spans(sp.raw_text, sp.start_sec, sp.end_sec),
             )
         )
 
@@ -248,6 +300,8 @@ def _assemble_scenes_and_subtitles(
                 year_sub=str(sc.get("year_sub", "")),
                 mood=str(sc.get("mood", "")),
                 ambience=list(sc.get("ambience") or []),
+                transition=str(sc.get("transition") or (sc.get("params") or {}).get("transition", "")),
+                subtitle_style=str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")),
                 composition=copy.deepcopy(comp) if isinstance(comp, dict) else None,
                 params=copy.deepcopy(dict(sc.get("params") or {})),
             )

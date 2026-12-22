@@ -18,6 +18,7 @@ import requests
 
 from ..config import PRESETS_DIR, SILHOUETTES_DIR, get_llm_config
 from .stage_builder import list_available_silhouettes
+from .svg_audit import normalize_svg_text
 
 
 def extract_json_object(raw: str) -> Dict[str, Any]:
@@ -38,21 +39,7 @@ def extract_json_object(raw: str) -> Dict[str, Any]:
 
 def sanitize_svg(svg_text: str) -> str:
     """严格净化 LLM 生成的 SVG 剪影代码：去除脚本/事件/外链，确保合法 <svg> 标签。"""
-    s = str(svg_text or "").strip()
-    m = re.search(r"<svg\b[^>]*>.*</svg>", s, re.S | re.I)
-    if not m:
-        raise ValueError("无效的 SVG 内容（缺少 <svg>...</svg> 根标签）")
-    s = m.group(0)
-    # 剥离潜在危险标签与内联事件
-    s = re.sub(r"<script\b[^>]*>.*?</script>", "", s, flags=re.S | re.I)
-    s = re.sub(r"<foreignObject\b[^>]*>.*?</foreignObject>", "", s, flags=re.S | re.I)
-    s = re.sub(r"\son[a-z]+\s*=\s*(['\"]).*?\1", "", s, flags=re.I)
-    s = re.sub(r"javascript\s*:", "", s, flags=re.I)
-    if "xmlns=" not in s.lower():
-        s = re.sub(r"<svg\b", '<svg xmlns="http://www.w3.org/2000/svg"', s, count=1, flags=re.I)
-    if "viewbox=" not in s.lower():
-        s = re.sub(r"<svg\b", '<svg viewBox="0 0 400 480"', s, count=1, flags=re.I)
-    return s
+    return normalize_svg_text(svg_text, force_monochrome=False)
 
 
 def sanitize_and_save_generated_svgs(project: Dict[str, Any]) -> List[str]:
@@ -102,15 +89,17 @@ def build_director_prompt(topic: str, style_note: str = "") -> Tuple[str, str]:
 1. 每一幕设置 `"scene_id": "hybrid"`、情绪 `"mood"`（dark / melancholy / tense / climax / calm）、环境音 `"ambience"`（["rain"] / ["wind"] / []）以及 `"composition"`。
 2. `composition` 支持：
    - `camera`: `{{"preset": "dolly_in" | "dolly_out" | "pan_right" | "pan_left" | "crane_up" | "drift_handheld" | "static"}}`
-   - `sky`: `{{"preset": "moonlit_night" | "rainy_dusk" | "bamboo_mist" | "crimson_gloom" | "sunset_to_stars" | "golden_dawn" | "starlight_deep" | "indoor_dark", "horizon": 650}}`
+   - `sky`: `{{"preset": "moonlit_night" | "rainy_dusk" | "bamboo_mist" | "crimson_gloom" | "sunset_to_stars" | "golden_dawn" | "starlight_deep" | "indoor_dark" | "cyber_twilight" | "warm_study", "horizon": 650}}`
    - `celestial`: `{{"type": "moon" | "sun" | "none", "x": 1040, "y": 540, "end_y": 500, "radius": 90, "god_rays": {{"count": 16, "speed": 0.04, "alpha": 0.26}}, "stars": {{"count": 160, "mode": "always" | "reveal_with_night", "milky_way": true}}}}`
    - `backdrop`: `clouds`, `hills`（数组）, `water`（style: waves | shimmer | still）, `ground`（slope: true）, `window_arch`（lightning: true）
    - `lights`: `[{{"type": "radial_glow" | "beam_cone", "x", "y", "radius"|"w_top"/"w_bot"/"h", "color", "alpha", "flicker": true}}]`
-   - `assets`: 可插拔剪影素材数组，每项包含 `src`、`x` (0~1920)、`y` (0~1080)、`width`、`height`、`anchor: "bottom-center"`、`layer: "mid" | "fore"`、`tint: "#070A10"`、`rim_light: {{"color": "#F5C36A", "dx": 4, "dy": -2, "blur": 5, "alpha": 0.42}}`、`motion: {{"type": "static"|"sway"|"bob"|"drift"|"walk_bob"|"float"|"pan_zoom", "amp": 8, "speed": 1.6, "dx": 220}}`
+   - `assets`: 可插拔剪影素材数组，每项包含 `src`、`x` (0~1920)、`y` (0~1080)、`width`、`height`、`anchor: "bottom-center"`、`layer: "mid" | "fore"`、`tint: "#070A10"`、`rim_light`、`motion` 以及可选的轨迹关键帧 `path: {{"from": {{"x": 380}}, "to": {{"x": 1100}}, "ease": "ease_in_out"}}` 或 `keyframes`
+   - `post_fx`（顶层或分幕可选）: `{{"grain": 0.03, "dof": {{"bg_blur": 1.2, "fore_blur": 1.6}}}}`
+   - `transition`（分幕可选）: `"crossfade" | "light_leak" | "dip_black" | "horizontal_wipe"`；`subtitle_style`: `"cinema" | "karaoke" | "vertical_seal" | "kinetic_card"`
    - `particles`: `[{{"type": "rain"|"snow"|"petals"|"bamboo_leaves"|"embers"|"dust"|"birds"|"smoke", "count": 120}}]`
    - `cues`: 关键词视觉脉冲数组，如 `[{{"on_keyword": "暴雨", "action": "lightning_flash"|"rain_surge"|"star_burst"|"camera_shake"|"glow_pulse", "duration": 1.2, "intensity": 1.1}}]`
 3. 现有内置剪影资产（可直接复用）：{assets_list_str}
-4. **专属 SVG 剪影生成**：如果本期人物/核心建筑/道具不在内置列表中，请直接创造 1~3 个专属纯黑单色矢量剪影（造型利落、电影剪影构图、`viewBox="0 0 400 480"`、仅用 `#000` 填充 `<path>`/`<circle>`/`<rect>`），放入顶层 `"generated_svgs": {{"silhouettes/custom_xxx.svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 480'>...</svg>"}}`，并在对应分幕的 `assets[].src` 和 `cover.hero_asset` 中引用它！
+4. **专属 SVG 剪影生成**：如果本期人物/核心建筑/道具不在内置列表中，请直接创造 1~3 个专属纯黑单色矢量剪影（造型利落、电影剪影构图、`viewBox="0 0 400 480"`、仅用 `#000` 填充，可动部件如披风/烛火/车轮/旗帜可包入 `<g id="cloak|flame|wheel|flag">` 触发局部骨骼动画），放入顶层 `"generated_svgs": {{"silhouettes/custom_xxx.svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 480'>...</svg>"}}`，并在对应分幕的 `assets[].src` 和 `cover.hero_asset` 中引用它！
 5. 顶层必须包含 `title`、`brand_en`、`brand_zh`、`ep_meta`、`geo_tag`、`cover`（含 `theme`: sunset_stars|bamboo_rain|moon_night|golden_dawn, `eyebrow`, `title`, `sub`, `calligraphy`, `hero_asset`）、`scenes`（6 幕）和可选的 `generated_svgs`。"""
 
     user_prompt = f"请为以下主题创作一期完整的 CineLoom V5.0 电影感剪影动画剧本与专属 SVG 剪影：\n主题：{topic.strip()}"

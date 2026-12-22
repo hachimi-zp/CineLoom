@@ -19,12 +19,13 @@ import threading
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 import aiohttp
 import imageio_ffmpeg
 
 from .browser import find_browser_executable
+from .scene_cache import SceneCacheEntry
 
 
 def resolve_worker_count(workers: int | None = None, total_frames: int = 0) -> int:
@@ -74,9 +75,12 @@ def _build_audio_filter_complex(
     bgm_volume: float,
     bgm_start_sec: float,
     quote_ranges: Sequence[Tuple[float, float]] = (),
+    duck_bgm: bool = True,
+    normalize_loudness: bool = True,
 ) -> Tuple[str, bool]:
     fade_out_st = max(0.0, total_dur - 1.8)
     voice_chain = _build_voice_filter_chain(quote_ranges)
+    master_chain = "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.95" if normalize_loudness else "alimiter=limit=0.95"
 
     if soundscape_wav and soundscape_wav.exists() and bgm_volume > 0.001:
         bgm_eq = (
@@ -84,15 +88,25 @@ def _build_audio_filter_complex(
             if soundscape_wav.name != "soundscape.wav"
             else ""
         )
-        fc = (
-            f"{voice_chain};"
-            f"[2:a]atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
-            f"{bgm_eq}afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bg];"
-            "[v][bg]amix=inputs=2:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]"
-        )
+        if duck_bgm:
+            fc = (
+                f"{voice_chain};"
+                "[v]asplit=2[vmain][vsc];"
+                f"[2:a]atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
+                f"{bgm_eq}afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bgraw];"
+                "[bgraw][vsc]sidechaincompress=threshold=0.03:ratio=4:attack=35:release=320:makeup=1[bg];"
+                f"[vmain][bg]amix=inputs=2:duration=longest:dropout_transition=2,{master_chain}[aout]"
+            )
+        else:
+            fc = (
+                f"{voice_chain};"
+                f"[2:a]atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
+                f"{bgm_eq}afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bg];"
+                f"[v][bg]amix=inputs=2:duration=longest:dropout_transition=2,{master_chain}[aout]"
+            )
         return fc, True
 
-    return f"{voice_chain},alimiter=limit=0.95[aout]", False
+    return f"{voice_chain};[v]{master_chain}[aout]", False
 
 
 async def _render_frame_slice_to_video_only(
@@ -243,6 +257,8 @@ async def _render_single_worker_direct_async(
     jpeg_quality: int,
     quote_ranges: Sequence[Tuple[float, float]],
     progress_cb: Optional[Callable[[int, int, str], None]],
+    duck_bgm: bool = True,
+    normalize_loudness: bool = True,
 ) -> Path:
     exe = find_browser_executable()
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
@@ -251,7 +267,15 @@ async def _render_single_worker_direct_async(
     profile.mkdir(parents=True, exist_ok=True)
     log_path = out_mp4.parent / f"_ff_{port}.log"
 
-    fc, has_bgm = _build_audio_filter_complex(total_dur, soundscape_wav, bgm_volume, bgm_start_sec, quote_ranges)
+    fc, has_bgm = _build_audio_filter_complex(
+        total_dur,
+        soundscape_wav,
+        bgm_volume,
+        bgm_start_sec,
+        quote_ranges,
+        duck_bgm=duck_bgm,
+        normalize_loudness=normalize_loudness,
+    )
     ff_cmd = [
         ffmpeg_exe, "-y",
         "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps), "-i", "pipe:0",
@@ -368,6 +392,8 @@ def _render_parallel_sync(
     jpeg_quality: int,
     quote_ranges: Sequence[Tuple[float, float]],
     progress_cb: Optional[Callable[[int, int, str], None]],
+    duck_bgm: bool = True,
+    normalize_loudness: bool = True,
 ) -> Path:
     exe = find_browser_executable()
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
@@ -418,34 +444,205 @@ def _render_parallel_sync(
             futures = [pool.submit(_run_worker, wi, s, e) for wi, (s, e) in enumerate(slices)]
             chunk_paths = [fut.result() for fut in futures]
 
-        concat_list = chunk_dir / "concat.txt"
-        concat_lines = [f"file '{str(p.resolve()).replace(chr(92), '/')}'" for p in chunk_paths]
-        concat_list.write_text("\n".join(concat_lines), encoding="utf-8")
-
-        fc, has_bgm = _build_audio_filter_complex(total_dur, soundscape_wav, bgm_volume, bgm_start_sec, quote_ranges)
-        merge_cmd = [
-            ffmpeg_exe, "-y",
-            "-f", "concat", "-safe", "0", "-i", str(concat_list),
-            "-i", str(voice_audio),
-        ]
-        if has_bgm and soundscape_wav:
-            merge_cmd.extend(["-i", str(soundscape_wav)])
-        merge_cmd.extend([
-            "-filter_complex", fc,
-            "-map", "0:v", "-map", "[aout]",
-            "-c:v", "copy",
-            "-c:a", "aac", "-b:a", "192k",
-            "-movflags", "+faststart",
-            "-t", f"{total_dur:.3f}",
-            str(out_mp4),
-        ])
-
-        res = subprocess.run(merge_cmd, capture_output=True, text=True, encoding="utf-8", errors="ignore")
-        if res.returncode != 0 or not out_mp4.exists():
-            raise RuntimeError(f"FFmpeg 并行分片合并混音失败: {res.stderr[-800:]}")
-        return out_mp4
+        return _concat_and_mix_chunks(
+            chunk_paths=chunk_paths,
+            total_dur=total_dur,
+            voice_audio=voice_audio,
+            soundscape_wav=soundscape_wav,
+            out_mp4=out_mp4,
+            bgm_volume=bgm_volume,
+            bgm_start_sec=bgm_start_sec,
+            quote_ranges=quote_ranges,
+            duck_bgm=duck_bgm,
+            normalize_loudness=normalize_loudness,
+            work_dir=chunk_dir,
+            ffmpeg_exe=ffmpeg_exe,
+        )
     finally:
         shutil.rmtree(chunk_dir, ignore_errors=True)
+
+
+def _concat_and_mix_chunks(
+    chunk_paths: Sequence[Path],
+    total_dur: float,
+    voice_audio: Path,
+    soundscape_wav: Path | None,
+    out_mp4: Path,
+    bgm_volume: float,
+    bgm_start_sec: float,
+    quote_ranges: Sequence[Tuple[float, float]],
+    duck_bgm: bool,
+    normalize_loudness: bool,
+    work_dir: Path,
+    ffmpeg_exe: str,
+) -> Path:
+    concat_list = work_dir / f"concat_{_find_free_port()}.txt"
+    concat_lines = [f"file '{str(p.resolve()).replace(chr(92), '/')}'" for p in chunk_paths]
+    concat_list.write_text("\n".join(concat_lines), encoding="utf-8")
+
+    fc, has_bgm = _build_audio_filter_complex(
+        total_dur,
+        soundscape_wav,
+        bgm_volume,
+        bgm_start_sec,
+        quote_ranges,
+        duck_bgm=duck_bgm,
+        normalize_loudness=normalize_loudness,
+    )
+    merge_cmd = [
+        ffmpeg_exe, "-y",
+        "-f", "concat", "-safe", "0", "-i", str(concat_list),
+        "-i", str(voice_audio),
+    ]
+    if has_bgm and soundscape_wav:
+        merge_cmd.extend(["-i", str(soundscape_wav)])
+    merge_cmd.extend([
+        "-filter_complex", fc,
+        "-map", "0:v", "-map", "[aout]",
+        "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "192k",
+        "-movflags", "+faststart",
+        "-t", f"{total_dur:.3f}",
+        str(out_mp4),
+    ])
+    try:
+        res = subprocess.run(merge_cmd, capture_output=True, text=True, encoding="utf-8", errors="ignore")
+        if res.returncode != 0 or not out_mp4.exists():
+            raise RuntimeError(f"FFmpeg 分片合并混音失败: {res.stderr[-800:]}")
+        return out_mp4
+    finally:
+        try:
+            concat_list.unlink()
+        except OSError:
+            pass
+
+
+def _render_scene_cached_sync(
+    stage_html: str,
+    scene_entries: Sequence[SceneCacheEntry],
+    force_scenes: Set[int],
+    total_dur: float,
+    total_frames: int,
+    workers: int,
+    voice_audio: Path,
+    soundscape_wav: Path | None,
+    out_mp4: Path,
+    fps: int,
+    bgm_volume: float,
+    bgm_start_sec: float,
+    width: int,
+    height: int,
+    jpeg_quality: int,
+    quote_ranges: Sequence[Tuple[float, float]],
+    duck_bgm: bool,
+    normalize_loudness: bool,
+    progress_cb: Optional[Callable[[int, int, str], None]],
+    cache_stats: Optional[Dict[str, Any]],
+) -> Path:
+    """按分幕级内容哈希命中缓存：仅并行渲染未命中或显式指定重渲的分幕，再无损拼接混音。"""
+    exe = find_browser_executable()
+    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+
+    hits: List[SceneCacheEntry] = []
+    misses: List[SceneCacheEntry] = []
+    for entry in scene_entries:
+        is_hit = (
+            entry.scene_index not in force_scenes
+            and entry.cache_path.exists()
+            and entry.cache_path.stat().st_size > 1024
+        )
+        if is_hit:
+            hits.append(entry)
+        else:
+            misses.append(entry)
+
+    cached_frames = sum(e.frame_count for e in hits)
+    done_frames = cached_frames
+    lock = threading.Lock()
+    step_report = max(12, total_frames // 20)
+
+    if progress_cb and hits:
+        progress_cb(
+            done_frames,
+            total_frames,
+            f"缓存命中 {len(hits)}/{len(scene_entries)} 幕，仅重渲 {len(misses)} 幕",
+        )
+
+    def _on_tick(inc: int) -> None:
+        nonlocal done_frames
+        with lock:
+            done_frames += inc
+            snap = done_frames
+        if progress_cb and (snap % step_report == 0 or snap >= total_frames):
+            progress_cb(
+                min(snap, total_frames),
+                total_frames,
+                f"增量渲染 ({len(hits)} 幕复用缓存 · {snap}/{total_frames} 帧)",
+            )
+
+    def _render_entry(wi: int, entry: SceneCacheEntry) -> Path:
+        entry.cache_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_mp4 = entry.cache_path.with_suffix(f".tmp_{_find_free_port()}.mp4")
+        try:
+            asyncio.run(
+                _render_frame_slice_to_video_only(
+                    worker_id=wi,
+                    stage_html=stage_html,
+                    frame_start=entry.start_frame,
+                    frame_end=entry.end_frame,
+                    fps=fps,
+                    width=width,
+                    height=height,
+                    jpeg_quality=jpeg_quality,
+                    out_chunk_mp4=tmp_mp4,
+                    ffmpeg_exe=ffmpeg_exe,
+                    browser_exe=exe,
+                    on_tick=_on_tick,
+                )
+            )
+            os.replace(tmp_mp4, entry.cache_path)
+            return entry.cache_path
+        finally:
+            if tmp_mp4.exists():
+                try:
+                    tmp_mp4.unlink()
+                except OSError:
+                    pass
+
+    if misses:
+        pool_workers = max(1, min(workers, len(misses)))
+        with ThreadPoolExecutor(max_workers=pool_workers) as pool:
+            futs = [pool.submit(_render_entry, wi, ent) for wi, ent in enumerate(misses)]
+            for fut in futs:
+                fut.result()
+
+    if cache_stats is not None:
+        cache_stats.update(
+            {
+                "enabled": True,
+                "total_scenes": len(scene_entries),
+                "cache_hits": len(hits),
+                "cache_misses": len(misses),
+                "cached_scenes": [e.scene_index + 1 for e in hits],
+                "rendered_scenes": [e.scene_index + 1 for e in misses],
+            }
+        )
+
+    ordered_chunks = [e.cache_path for e in scene_entries]
+    return _concat_and_mix_chunks(
+        chunk_paths=ordered_chunks,
+        total_dur=total_dur,
+        voice_audio=voice_audio,
+        soundscape_wav=soundscape_wav,
+        out_mp4=out_mp4,
+        bgm_volume=bgm_volume,
+        bgm_start_sec=bgm_start_sec,
+        quote_ranges=quote_ranges,
+        duck_bgm=duck_bgm,
+        normalize_loudness=normalize_loudness,
+        work_dir=out_mp4.parent,
+        ffmpeg_exe=ffmpeg_exe,
+    )
 
 
 def render_stage_to_mp4(
@@ -463,10 +660,39 @@ def render_stage_to_mp4(
     workers: int | None = None,
     quote_ranges: Sequence[Tuple[float, float]] = (),
     progress_cb: Optional[Callable[[int, int, str], None]] = None,
+    duck_bgm: bool = True,
+    normalize_loudness: bool = True,
+    scene_cache_entries: Sequence[SceneCacheEntry] | None = None,
+    force_scenes: Set[int] | None = None,
+    cache_stats: Optional[Dict[str, Any]] = None,
 ) -> Path:
-    """同步入口：支持单路或 N 路独立线程+浏览器并行分片渲染 + 金句混响混音输出 MP4。"""
+    """同步入口：支持分幕增量缓存重渲、N 路并行分片渲染 + 侧链闪避与 -14 LUFS 响度标准化输出 MP4。"""
     total_frames = max(int(fps), int(round(total_dur * fps)))
     eff_workers = resolve_worker_count(workers, total_frames)
+
+    if scene_cache_entries:
+        return _render_scene_cached_sync(
+            stage_html=stage_html,
+            scene_entries=scene_cache_entries,
+            force_scenes=force_scenes or set(),
+            total_dur=total_dur,
+            total_frames=total_frames,
+            workers=max(1, eff_workers),
+            voice_audio=voice_audio,
+            soundscape_wav=soundscape_wav,
+            out_mp4=out_mp4,
+            fps=fps,
+            bgm_volume=bgm_volume,
+            bgm_start_sec=bgm_start_sec,
+            width=width,
+            height=height,
+            jpeg_quality=jpeg_quality,
+            quote_ranges=quote_ranges,
+            duck_bgm=duck_bgm,
+            normalize_loudness=normalize_loudness,
+            progress_cb=progress_cb,
+            cache_stats=cache_stats,
+        )
 
     if eff_workers > 1:
         return _render_parallel_sync(
@@ -485,6 +711,8 @@ def render_stage_to_mp4(
             jpeg_quality=jpeg_quality,
             quote_ranges=quote_ranges,
             progress_cb=progress_cb,
+            duck_bgm=duck_bgm,
+            normalize_loudness=normalize_loudness,
         )
 
     coro = _render_single_worker_direct_async(
@@ -502,6 +730,8 @@ def render_stage_to_mp4(
         jpeg_quality=jpeg_quality,
         quote_ranges=quote_ranges,
         progress_cb=progress_cb,
+        duck_bgm=duck_bgm,
+        normalize_loudness=normalize_loudness,
     )
     try:
         asyncio.get_running_loop()

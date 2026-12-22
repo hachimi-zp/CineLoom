@@ -21,12 +21,21 @@
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
+  function easeLinear(t) { return clamp(t, 0, 1); }
+  function easeIn(t) { t = clamp(t, 0, 1); return t * t * t; }
   function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
   function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function easeOutBack(t) {
     t = clamp(t, 0, 1);
     const c1 = 1.65, c3 = c1 + 1;
     return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function applyEase(t, name) {
+    if (name === 'linear') return easeLinear(t);
+    if (name === 'ease_in') return easeIn(t);
+    if (name === 'ease_out') return easeOut(t);
+    if (name === 'ease_out_back') return easeOutBack(t);
+    return easeInOut(t);
   }
 
   function hexToRgb(hex) {
@@ -387,13 +396,58 @@
     };
   }
 
+  // 确定性 35mm 电影颗粒离屏纹理（同一帧号在任意并行 Worker 上像素 100% 一致）
+  let grainTile = null;
+  function getGrainTile() {
+    if (grainTile) return grainTile;
+    const size = 192;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const gctx = c.getContext('2d');
+    const img = gctx.createImageData(size, size);
+    const grng = mkRng(20261222);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.floor(grng() * 255);
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    gctx.putImageData(img, 0, 0);
+    grainTile = c;
+    return c;
+  }
+
+  function drawFilmGrain(ctx, frameIdx, strength) {
+    const alpha = clamp(Number(strength) || 0, 0, 0.25);
+    if (alpha <= 0.002) return;
+    const tile = getGrainTile();
+    const s = tile.width;
+    const fi = Math.abs(Math.floor(frameIdx || 0));
+    const ox = -((fi * 37) % s);
+    const oy = -((fi * 59) % s);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = 'overlay';
+    for (let x = ox; x < core.W; x += s) {
+      for (let y = oy; y < core.H; y += s) {
+        ctx.drawImage(tile, x, y);
+      }
+    }
+    ctx.restore();
+  }
+
   Object.assign(core, {
     setViewport,
     clamp,
     lerp,
+    easeLinear,
+    easeIn,
     easeOut,
     easeInOut,
     easeOutBack,
+    applyEase,
     hexToRgb,
     mixRGB,
     rgbaFromHex,
@@ -403,6 +457,7 @@
     drawHills,
     drawSmoke,
     drawBirds,
+    drawFilmGrain,
     createFlipClockController,
   });
 
