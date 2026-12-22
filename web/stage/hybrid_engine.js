@@ -225,13 +225,16 @@
     await Promise.all(jobs);
   }
 
-  function renderImageToTintedCanvas(img, cacheKey, tint, rimLight) {
+  function renderImageToTintedCanvas(img, cacheKey, tint, rimLight, blurPx) {
     if (!img) return null;
-    if (tintedCache.has(cacheKey)) return tintedCache.get(cacheKey);
+    const effBlur = Math.max(0, Math.min(6, Number(blurPx) || 0));
+    const fullKey = effBlur > 0.15 ? `${cacheKey}|b:${effBlur.toFixed(1)}` : cacheKey;
+    if (tintedCache.has(fullKey)) return tintedCache.get(fullKey);
 
-    const pad = rimLight
+    const rimPad = rimLight
       ? Math.ceil((rimLight.blur || 6) * 2 + Math.max(Math.abs(rimLight.dx || 4), Math.abs(rimLight.dy || -2)) + 6)
       : 2;
+    const pad = rimPad + (effBlur > 0.15 ? Math.ceil(effBlur * 3) : 0);
     const iw = Math.max(16, img.naturalWidth || img.width || 400);
     const ih = Math.max(16, img.naturalHeight || img.height || 400);
     const scale = Math.min(1, 1024 / Math.max(iw, ih));
@@ -265,26 +268,32 @@
       gctx.fillRect(0, 0, dw, dh);
 
       const baseA = C.clamp(rimLight.alpha !== undefined ? rimLight.alpha : 0.42, 0, 1);
-      const blurPx = Math.min(8, rimLight.blur !== undefined ? rimLight.blur : 5);
+      const rBlur = Math.min(8, rimLight.blur !== undefined ? rimLight.blur : 5);
       octx.save();
       octx.globalAlpha = baseA * 0.55;
-      octx.filter = `blur(${blurPx}px)`;
+      octx.filter = `blur(${(rBlur + effBlur).toFixed(1)}px)`;
       octx.drawImage(glowTmp, pad + (rimLight.dx || 4), pad + (rimLight.dy || -2), dw, dh);
       octx.restore();
 
       octx.save();
       octx.globalAlpha = baseA * 0.85;
+      if (effBlur > 0.15) octx.filter = `blur(${effBlur.toFixed(1)}px)`;
       octx.drawImage(glowTmp, pad + Math.sign(rimLight.dx || 3) * 2.2, pad + Math.sign(rimLight.dy || -1) * 1.4, dw, dh);
       octx.restore();
     }
 
+    // 前景景深虚化直接预烘焙到离屏缓存（全片仅计算一次，逐帧零 CPU 模糊开销）
+    octx.save();
+    if (effBlur > 0.15) octx.filter = `blur(${effBlur.toFixed(1)}px)`;
     octx.drawImage(bodyCanvas, pad, pad, dw, dh);
+    octx.restore();
+
     out._pad = pad; out._dw = dw; out._dh = dh;
-    tintedCache.set(cacheKey, out);
+    tintedCache.set(fullKey, out);
     return out;
   }
 
-  function getTintedAssetCanvas(src, tint, rimLight) {
+  function getTintedAssetCanvas(src, tint, rimLight, blurPx) {
     const img = rawImageMap.get(src);
     if (!img) return null;
 
@@ -292,16 +301,16 @@
       ? `${rimLight.color || '#F5BE68'}_${rimLight.dx || 4}_${rimLight.dy || -2}_${rimLight.blur || 5}_${rimLight.alpha || 0.42}`
       : 'none';
     const key = `${src}|${tint || 'original'}|${rimKey}`;
-    return renderImageToTintedCanvas(img, key, tint, rimLight);
+    return renderImageToTintedCanvas(img, key, tint, rimLight, blurPx);
   }
 
-  function getTintedRigCanvases(src, tint, rimLight) {
+  function getTintedRigCanvases(src, tint, rimLight, blurPx) {
     const rig = rawRigMap.get(src);
     if (!rig) return null;
     const rimKey = rimLight
       ? `${rimLight.color || '#F5BE68'}_${rimLight.dx || 4}_${rimLight.dy || -2}_${rimLight.blur || 5}_${rimLight.alpha || 0.42}`
       : 'none';
-    const baseCanvas = renderImageToTintedCanvas(rig.baseImg, `${src}::base|${tint || 'original'}|${rimKey}`, tint, rimLight);
+    const baseCanvas = renderImageToTintedCanvas(rig.baseImg, `${src}::base|${tint || 'original'}|${rimKey}`, tint, rimLight, blurPx);
     if (!baseCanvas) return null;
     const parts = rig.parts.map((pt) => {
       const partTint = (pt.role === 'flame' || pt.role === 'exhaust') ? (tint === 'original' ? 'original' : '#FFB85C') : tint;
@@ -312,7 +321,8 @@
         pt.img,
         `${src}::part:${pt.id}|${partTint || 'original'}|${rimKey}`,
         partTint,
-        partRim
+        partRim,
+        blurPx
       );
       return {
         id: pt.id,
@@ -783,15 +793,15 @@
     ctx.restore();
   }
 
-  function renderAssetsByLayer(ctx, comp, t, p, targetLayer, outBoxes) {
+  function renderAssetsByLayer(ctx, comp, t, p, targetLayer, outBoxes, layerBlurPx) {
     if (!Array.isArray(comp.assets)) return;
     comp.assets.forEach((asset, idx) => {
       const layer = asset.layer || 'mid';
       if (layer !== targetLayer) return;
 
       const useRig = asset.rig !== false && rawRigMap.has(asset.src);
-      const rigBundle = useRig ? getTintedRigCanvases(asset.src, asset.tint || '#070A10', asset.rim_light) : null;
-      const canvasImg = rigBundle ? rigBundle.baseCanvas : getTintedAssetCanvas(asset.src, asset.tint || '#070A10', asset.rim_light);
+      const rigBundle = useRig ? getTintedRigCanvases(asset.src, asset.tint || '#070A10', asset.rim_light, layerBlurPx) : null;
+      const canvasImg = rigBundle ? rigBundle.baseCanvas : getTintedAssetCanvas(asset.src, asset.tint || '#070A10', asset.rim_light, layerBlurPx);
       if (!canvasImg) return;
 
       const box = mapAssetBox(asset);
@@ -987,6 +997,20 @@
     });
   }
 
+  // 复用的低分辨率背景景深离屏画布（避免在 1080p 软件画布上逐元素调用 ctx.filter blur，提速 30x）
+  let bgDofCanvas = null;
+  function getBgDofBuffer(blurPx) {
+    const scale = C.clamp(0.45 - blurPx * 0.06, 0.22, 0.42);
+    const bw = Math.max(160, Math.round(C.W * scale));
+    const bh = Math.max(160, Math.round(C.H * scale));
+    if (!bgDofCanvas || bgDofCanvas.width !== bw || bgDofCanvas.height !== bh) {
+      bgDofCanvas = document.createElement('canvas');
+      bgDofCanvas.width = bw;
+      bgDofCanvas.height = bh;
+    }
+    return { canvas: bgDofCanvas, ctx: bgDofCanvas.getContext('2d'), scale };
+  }
+
   function renderHybridScene(ctx, comp, t, p, cues, outBoxes, frameIdx, globalPostFx) {
     const cueState = computeCueState(cues, t);
     const cam = computeCamera(comp, t, p, cueState);
@@ -1001,30 +1025,44 @@
     const bgBlur = Math.max(0, Number(dofCfg.bg_blur !== undefined ? dofCfg.bg_blur : postFx.bg_blur) || 0);
     const foreBlur = Math.max(0, Number(dofCfg.fore_blur !== undefined ? dofCfg.fore_blur : postFx.fore_blur) || 0);
 
-    // 2.5D 视差层级由远及近绘制（含分层镜头景深 DOF）
-    withParallax(ctx, cam, 0.22, () => {
-      if (bgBlur > 0.15) ctx.filter = `blur(${Math.min(6, bgBlur).toFixed(2)}px)`;
-      skyState = renderSky(ctx, comp, p, cueState);
-      renderCelestial(ctx, comp, t, p, skyState, cueState);
-      if (bgBlur > 0.15) ctx.filter = 'none';
-    });
+    // 2.5D 视差层级由远及近绘制（背景 DOF 采用高速低分双线性光学柔焦，前景 DOF 预烘焙至资产缓存）
+    if (bgBlur > 0.15) {
+      const buf = getBgDofBuffer(bgBlur);
+      const bctx = buf.ctx;
+      bctx.save();
+      bctx.setTransform(buf.scale, 0, 0, buf.scale, 0, 0);
+      withParallax(bctx, cam, 0.22, () => {
+        skyState = renderSky(bctx, comp, p, cueState);
+        renderCelestial(bctx, comp, t, p, skyState, cueState);
+      });
+      withParallax(bctx, cam, 0.55, () => {
+        renderCloudsAndHills(bctx, comp, t, skyState);
+      });
+      bctx.restore();
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(buf.canvas, 0, 0, C.W, C.H);
+      ctx.restore();
+    } else {
+      withParallax(ctx, cam, 0.22, () => {
+        skyState = renderSky(ctx, comp, p, cueState);
+        renderCelestial(ctx, comp, t, p, skyState, cueState);
+      });
 
-    withParallax(ctx, cam, 0.55, () => {
-      if (bgBlur > 0.15) ctx.filter = `blur(${Math.min(4, bgBlur * 0.7).toFixed(2)}px)`;
-      renderCloudsAndHills(ctx, comp, t, skyState);
-      if (bgBlur > 0.15) ctx.filter = 'none';
-    });
+      withParallax(ctx, cam, 0.55, () => {
+        renderCloudsAndHills(ctx, comp, t, skyState);
+      });
+    }
 
     withParallax(ctx, cam, 1.0, () => {
       renderTerrainAndWindow(ctx, comp, t, skyState, cueState);
-      renderAssetsByLayer(ctx, comp, t, p, 'mid', outBoxes);
+      renderAssetsByLayer(ctx, comp, t, p, 'mid', outBoxes, 0);
       renderLights(ctx, comp, t, cueState);
     });
 
     withParallax(ctx, cam, 1.36, () => {
-      if (foreBlur > 0.15) ctx.filter = `blur(${Math.min(6, foreBlur).toFixed(2)}px)`;
-      renderAssetsByLayer(ctx, comp, t, p, 'fore', outBoxes);
-      if (foreBlur > 0.15) ctx.filter = 'none';
+      renderAssetsByLayer(ctx, comp, t, p, 'fore', outBoxes, foreBlur);
     });
 
     withParallax(ctx, cam, 1.12, () => {

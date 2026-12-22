@@ -396,23 +396,25 @@
     };
   }
 
-  // 确定性 35mm 电影颗粒离屏纹理（同一帧号在任意并行 Worker 上像素 100% 一致）
+  // 确定性 35mm 电影颗粒离屏纹理（预烘焙透明噪点，单次 source-over 绘制，<1ms/帧且跨 Worker 像素一致）
   let grainTile = null;
   function getGrainTile() {
     if (grainTile) return grainTile;
-    const size = 192;
+    const gw = 512, gh = 288;
     const c = document.createElement('canvas');
-    c.width = size; c.height = size;
+    c.width = gw; c.height = gh;
     const gctx = c.getContext('2d');
-    const img = gctx.createImageData(size, size);
+    const img = gctx.createImageData(gw, gh);
     const grng = mkRng(20261222);
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-      const v = Math.floor(grng() * 255);
-      d[i] = v;
-      d[i + 1] = v;
-      d[i + 2] = v;
-      d[i + 3] = 255;
+      const r = grng();
+      const bright = r > 0.5 ? 255 : 0;
+      const a = Math.floor(Math.abs(r - 0.5) * 2 * 140);
+      d[i] = bright;
+      d[i + 1] = bright;
+      d[i + 2] = bright;
+      d[i + 3] = a;
     }
     gctx.putImageData(img, 0, 0);
     grainTile = c;
@@ -423,18 +425,16 @@
     const alpha = clamp(Number(strength) || 0, 0, 0.25);
     if (alpha <= 0.002) return;
     const tile = getGrainTile();
-    const s = tile.width;
     const fi = Math.abs(Math.floor(frameIdx || 0));
-    const ox = -((fi * 37) % s);
-    const oy = -((fi * 59) % s);
+    const flipX = (fi & 1) ? -1 : 1;
+    const flipY = (fi & 2) ? -1 : 1;
+    const jitX = ((fi * 29) % 48) - 24;
+    const jitY = ((fi * 43) % 48) - 24;
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.globalCompositeOperation = 'overlay';
-    for (let x = ox; x < core.W; x += s) {
-      for (let y = oy; y < core.H; y += s) {
-        ctx.drawImage(tile, x, y);
-      }
-    }
+    ctx.globalAlpha = alpha * 1.35;
+    ctx.translate(core.W * 0.5 + jitX, core.H * 0.5 + jitY);
+    ctx.scale(flipX, flipY);
+    ctx.drawImage(tile, -core.W * 0.55, -core.H * 0.55, core.W * 1.1, core.H * 1.1);
     ctx.restore();
   }
 

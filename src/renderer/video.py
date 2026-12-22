@@ -51,7 +51,7 @@ def _find_free_port() -> int:
 def _build_voice_filter_chain(quote_ranges: Sequence[Tuple[float, float]] = ()) -> str:
     """构建演播室级人声滤镜链；若存在金句区间，并联叠加克制的空间大厅混响分支。"""
     base = (
-        "[1:a]highpass=f=85,equalizer=f=220:width_type=o:width=1.2:g=2.4,"
+        "[1:a]aformat=channel_layouts=stereo,highpass=f=85,equalizer=f=220:width_type=o:width=1.2:g=2.4,"
         "equalizer=f=3200:width_type=o:width=1.1:g=1.6,"
         "acompressor=threshold=-18dB:ratio=2.4:attack=12:release=140,"
         "volume=1.15"
@@ -287,7 +287,7 @@ async def _render_single_worker_direct_async(
         "-filter_complex", fc,
         "-map", "0:v", "-map", "[aout]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{total_dur:.3f}",
+        "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{total_dur:.3f}",
         str(out_mp4),
     ])
 
@@ -500,7 +500,7 @@ def _concat_and_mix_chunks(
         "-filter_complex", fc,
         "-map", "0:v", "-map", "[aout]",
         "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "192k",
+        "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k",
         "-movflags", "+faststart",
         "-t", f"{total_dur:.3f}",
         str(out_mp4),
