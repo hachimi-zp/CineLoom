@@ -194,6 +194,12 @@
           if (a && a.src) needed.add(String(a.src));
         });
       }
+      if (comp && comp.diagonal_split && typeof comp.diagonal_split === 'object') {
+        ['left', 'right'].forEach((side) => {
+          const sa = comp.diagonal_split[side] && comp.diagonal_split[side].asset;
+          if (sa && sa.src) needed.add(String(sa.src));
+        });
+      }
     });
     const jobs = Array.from(needed).map(async (src) => {
       if (!rawImageMap.has(src)) {
@@ -211,6 +217,7 @@
             partEntries.push({
               id: pt.id,
               role: pt.role || pt.id,
+              z: pt.z || (pt.role === 'hair_flow' || pt.role === 'hair_back' ? 'back' : 'front'),
               img: pImg,
               pivot_x: pt.pivot_x !== undefined ? pt.pivot_x : 0.5,
               pivot_y: pt.pivot_y !== undefined ? pt.pivot_y : 0.5,
@@ -304,7 +311,7 @@
     return renderImageToTintedCanvas(img, key, tint, rimLight, blurPx);
   }
 
-  function getTintedRigCanvases(src, tint, rimLight, blurPx) {
+  function getTintedRigCanvases(src, tint, rimLight, blurPx, accentColor) {
     const rig = rawRigMap.get(src);
     if (!rig) return null;
     const rimKey = rimLight
@@ -313,13 +320,18 @@
     const baseCanvas = renderImageToTintedCanvas(rig.baseImg, `${src}::base|${tint || 'original'}|${rimKey}`, tint, rimLight, blurPx);
     if (!baseCanvas) return null;
     const parts = rig.parts.map((pt) => {
-      const partTint = (pt.role === 'flame' || pt.role === 'exhaust') ? (tint === 'original' ? 'original' : '#FFB85C') : tint;
-      const partRim = (pt.role === 'flame' || pt.role === 'exhaust')
-        ? { color: '#FFE49E', dx: 0, dy: 0, blur: 6, alpha: 0.7 }
-        : rimLight;
+      let partTint = tint;
+      let partRim = rimLight;
+      if (pt.role === 'flame' || pt.role === 'exhaust') {
+        partTint = tint === 'original' ? 'original' : '#FFB85C';
+        partRim = { color: '#FFE49E', dx: 0, dy: 0, blur: 6, alpha: 0.7 };
+      } else if (accentColor && (pt.role === 'cloak' || pt.role === 'flag' || pt.role === 'sail' || pt.role === 'accent' || pt.role === 'scarf')) {
+        partTint = accentColor;
+        partRim = { color: accentColor, dx: 0, dy: 0, blur: 4, alpha: 0.48 };
+      }
       const pCanvas = renderImageToTintedCanvas(
         pt.img,
-        `${src}::part:${pt.id}|${partTint || 'original'}|${rimKey}`,
+        `${src}::part:${pt.id}|${partTint || 'original'}|${rimKey}|acc:${accentColor || ''}`,
         partTint,
         partRim,
         blurPx
@@ -327,6 +339,7 @@
       return {
         id: pt.id,
         role: pt.role,
+        z: pt.z || 'front',
         pivot_x: pt.pivot_x,
         pivot_y: pt.pivot_y,
         canvas: pCanvas,
@@ -749,11 +762,55 @@
     return res;
   }
 
+  function drawSeamlessWavePart(ctx, part, t, ph, amp, spd, offX, offY, drawW, drawH) {
+    // V7.0 无缝发丝/披风微风波浪：pivot_y 以上零位移（头皮/脸部 100% 无撕裂），pivot_y 以下 14 条平滑横向波浪
+    const cvs = part.canvas;
+    const sw = cvs.width;
+    const sh = cvs.height;
+    const pivotRatio = C.clamp(part.pivot_y !== undefined ? part.pivot_y : 0.44, 0.12, 0.78);
+    const splitSrcY = Math.round(sh * pivotRatio);
+    const splitDstY = drawH * pivotRatio;
+
+    if (splitSrcY > 0) {
+      ctx.drawImage(cvs, 0, 0, sw, splitSrcY, offX, offY, drawW, splitDstY + 0.8);
+    }
+
+    const bands = 14;
+    const remSrcH = Math.max(1, sh - splitSrcY);
+    const remDstH = Math.max(1, drawH - splitDstY);
+    const maxShift = Math.max(4, drawW * 0.022) * amp;
+
+    for (let b = 0; b < bands; b++) {
+      const u0 = b / bands;
+      const u1 = (b + 1) / bands;
+      const uMid = (u0 + u1) * 0.5;
+      // 平滑二次幂包络，保证与上方静止区衔接完全无缝
+      const env = Math.pow(uMid, 1.65);
+      const wave =
+        Math.sin(t * 2.35 * spd - uMid * 3.1 + ph) +
+        0.42 * Math.sin(t * 4.15 * spd - uMid * 5.2 + ph * 1.4);
+      const dx = env * maxShift * wave;
+
+      const sy = splitSrcY + u0 * remSrcH;
+      const sbh = (u1 - u0) * remSrcH;
+      const dy = offY + splitDstY + u0 * remDstH;
+      const dbh = (u1 - u0) * remDstH + 0.9;
+      ctx.drawImage(cvs, 0, sy, sw, sbh, offX + dx, dy, drawW, dbh);
+    }
+  }
+
   function drawRigPart(ctx, part, t, idx, rigCfg, offX, offY, padRatioX, padRatioY, w, h, drawW, drawH) {
     const role = part.role || part.id;
     const amp = (rigCfg && rigCfg.amp !== undefined) ? Number(rigCfg.amp) : 1.0;
     const spd = (rigCfg && rigCfg.speed !== undefined) ? Number(rigCfg.speed) : 1.0;
     const ph = idx * 1.37;
+
+    if (role === 'hair_flow' || role === 'hair_back') {
+      ctx.save();
+      drawSeamlessWavePart(ctx, part, t, ph, amp, spd, offX, offY, drawW, drawH);
+      ctx.restore();
+      return;
+    }
 
     const px = offX + padRatioX + part.pivot_x * w;
     const py = offY + padRatioY + part.pivot_y * h;
@@ -765,6 +822,20 @@
       const wave = Math.sin(t * 2.8 * spd + ph) * 0.065 * amp + Math.sin(t * 5.1 * spd + ph) * 0.022 * amp;
       ctx.transform(1, 0, wave * 1.4, 1, 0, 0);
       ctx.rotate(wave * 0.65);
+    } else if (role === 'ribbon') {
+      const flutter = Math.sin(t * 2.6 * spd + ph - 0.7) * 0.045 * amp + Math.sin(t * 4.8 * spd + ph) * 0.015 * amp;
+      ctx.transform(1, 0, flutter * 1.15, 1, 0, 0);
+      ctx.rotate(flutter * 0.55);
+    } else if (role === 'accessory') {
+      // 发饰/星芒/蝴蝶结：轻柔次级滞后微摆 + 偶发星芒闪光
+      const tilt = Math.sin(t * 2.1 * spd + ph - 0.9) * 0.024 * amp;
+      ctx.rotate(tilt);
+    } else if (role === 'prop') {
+      const lift = Math.sin(t * 1.9 * spd + ph) * 3.5 * amp;
+      ctx.translate(0, lift);
+      ctx.rotate(Math.sin(t * 1.5 * spd + ph) * 0.022 * amp);
+    } else if (role === 'head') {
+      ctx.rotate(Math.sin(t * 1.35 * spd + ph) * 0.014 * amp);
     } else if (role === 'foliage') {
       const sway = Math.sin(t * 1.9 * spd + ph) * 0.05 * amp;
       ctx.rotate(sway);
@@ -790,6 +861,148 @@
     }
 
     ctx.drawImage(part.canvas, offX - px, offY - py, drawW, drawH);
+
+    // 发饰星芒呼吸闪光（每 ~3.5 秒轻闪一次）
+    if (role === 'accessory') {
+      const glint = Math.pow(Math.max(0, Math.sin(t * 1.8 + ph)), 14);
+      if (glint > 0.08) {
+        const gr = Math.max(16, Math.min(w, h) * 0.09) * glint;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const gg = ctx.createRadialGradient(0, 0, 1, 0, 0, gr);
+        gg.addColorStop(0, `rgba(255, 250, 232, ${(0.85 * glint).toFixed(3)})`);
+        gg.addColorStop(1, 'rgba(255, 240, 190, 0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(0, 0, gr, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function renderSingleAsset(ctx, asset, idx, t, p, outBoxes, layerBlurPx) {
+    if (!asset || !asset.src) return;
+    const useRig = asset.rig !== false && rawRigMap.has(asset.src);
+    const rigBundle = useRig ? getTintedRigCanvases(asset.src, asset.tint || '#070A10', asset.rim_light, layerBlurPx, asset.accent_color || '') : null;
+    const canvasImg = rigBundle ? rigBundle.baseCanvas : getTintedAssetCanvas(asset.src, asset.tint || '#070A10', asset.rim_light, layerBlurPx);
+    if (!canvasImg) return;
+
+    const box = mapAssetBox(asset);
+    const pathTf = evaluateAssetPath(asset, p, box);
+    const w = box.w;
+    const h = box.h || Math.round(w * (canvasImg._dh / Math.max(1, canvasImg._dw)));
+    let x = pathTf.x;
+    let y = pathTf.y;
+    let rot = pathTf.rotDeg * (Math.PI / 180);
+    let scaleX = (asset.flip_x ? -1 : 1) * pathTf.scale;
+    let scaleY = pathTf.scale;
+    let opacity = (asset.opacity !== undefined ? asset.opacity : 1.0) * pathTf.opacityMul;
+    if (opacity <= 0.005) return;
+
+    const mot = asset.motion || {};
+    const mType = mot.type || 'static';
+    const amp = mot.amp !== undefined ? mot.amp : 8;
+    const spd = mot.speed !== undefined ? mot.speed : 1.8;
+    const phase = mot.phase !== undefined ? mot.phase : idx * 1.1;
+    const dxScale = isVertical() ? 0.56 : 1.0;
+
+    if (mType === 'sway') {
+      rot += Math.sin(t * spd + phase) * (amp * 0.005);
+    } else if (mType === 'character_breathe') {
+      // V7.0 无眼扁平角色自然呼吸（胸腔舒缓起伏 + 极轻重心摆动，零僵硬贴纸感）
+      const breath = Math.sin(t * spd + phase);
+      y += breath * (amp * 0.55);
+      scaleY *= (1.0 + breath * 0.011);
+      scaleX *= (1.0 - breath * 0.004);
+      rot += Math.sin(t * (spd * 0.55) + phase + 0.6) * 0.011;
+    } else if (mType === 'bob') {
+      y += Math.sin(t * spd + phase) * amp;
+      rot += Math.sin(t * spd * 0.85 + phase + 0.5) * 0.032;
+      if (mot.dx) x += C.lerp(0, mot.dx * dxScale, C.easeInOut(p));
+    } else if (mType === 'drift') {
+      x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 120) * dxScale, C.easeInOut(p));
+      y += C.lerp(0, mot.dy || 0, C.easeInOut(p));
+    } else if (mType === 'walk_bob') {
+      x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 220) * dxScale, C.easeInOut(p));
+      y += Math.abs(Math.sin(t * (spd * 2.1) + phase)) * (-amp * 0.75);
+      rot += Math.sin(t * (spd * 2.1) + phase) * 0.018;
+    } else if (mType === 'float') {
+      y += Math.sin(t * spd + phase) * amp;
+      x += Math.cos(t * spd * 0.6 + phase) * (amp * 0.4);
+    } else if (mType === 'pan_zoom') {
+      const z = C.lerp(1.0, mot.scale_to || 1.08, C.easeInOut(p));
+      scaleX *= z; scaleY *= z;
+    }
+
+    const seq = asset.sequence_extinguish;
+    if (seq && seq.at !== undefined) {
+      const isAlive = p < seq.at;
+      if (isAlive) {
+        const dying = p >= seq.at - 0.07;
+        const flk = dying ? (0.45 + 0.55 * Math.abs(Math.sin(t * 34))) : (0.9 + 0.1 * Math.sin(t * 8 + idx));
+        const rad = (seq.glow_radius || 140) * flk;
+        const g = ctx.createRadialGradient(x, y - h * 0.55, 6, x, y - h * 0.55, rad);
+        g.addColorStop(0, C.rgbaFromHex(seq.glow_color || '#FFE396', 0.9));
+        g.addColorStop(0.35, C.rgbaFromHex(seq.glow_color || '#EB8434', 0.35));
+        g.addColorStop(1, C.rgbaFromHex(seq.glow_color || '#EB8434', 0));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y - h * 0.55, rad, 0, Math.PI * 2); ctx.fill();
+      } else if (seq.smoke !== false) {
+        C.drawSmoke(ctx, x, y - h * 0.65, t + idx * 0.7, 6, 36, 170, 15, '#8E8B94');
+        opacity *= 0.65;
+      }
+    }
+
+    const anchor = asset.anchor || 'bottom-center';
+    const padRatioX = (canvasImg._pad / Math.max(1, canvasImg._dw)) * w;
+    const padRatioY = (canvasImg._pad / Math.max(1, canvasImg._dh)) * h;
+    const drawW = w + padRatioX * 2;
+    const drawH = h + padRatioY * 2;
+
+    let offX = -drawW * 0.5, offY = -drawH + padRatioY;
+    let boxLeft = x - w * 0.5, boxTop = y - h;
+    if (anchor === 'center') {
+      offX = -drawW * 0.5; offY = -drawH * 0.5;
+      boxLeft = x - w * 0.5; boxTop = y - h * 0.5;
+    } else if (anchor === 'top-left') {
+      offX = -padRatioX; offY = -padRatioY;
+      boxLeft = x; boxTop = y;
+    } else if (anchor === 'bottom-left') {
+      offX = -padRatioX; offY = -drawH + padRatioY;
+      boxLeft = x; boxTop = y - h;
+    } else if (anchor === 'bottom-right') {
+      offX = -drawW + padRatioX; offY = -drawH + padRatioY;
+      boxLeft = x - w; boxTop = y - h;
+    }
+
+    if (outBoxes) {
+      outBoxes.push({ idx, src: asset.src, x: boxLeft, y: boxTop, w: w * Math.abs(scaleX), h: h * Math.abs(scaleY), anchor });
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(scaleX, scaleY);
+    ctx.globalAlpha = C.clamp(opacity, 0, 1);
+
+    const rigCfg = typeof asset.rig === 'object' ? asset.rig : {};
+    if (rigBundle && rigBundle.parts.length) {
+      rigBundle.parts.forEach((part, pi) => {
+        if (part.z === 'back') {
+          drawRigPart(ctx, part, t, idx * 7 + pi, rigCfg, offX, offY, padRatioX, padRatioY, w, h, drawW, drawH);
+        }
+      });
+    }
+
+    ctx.drawImage(canvasImg, offX, offY, drawW, drawH);
+
+    if (rigBundle && rigBundle.parts.length) {
+      rigBundle.parts.forEach((part, pi) => {
+        if (part.z !== 'back') {
+          drawRigPart(ctx, part, t, idx * 7 + pi, rigCfg, offX, offY, padRatioX, padRatioY, w, h, drawW, drawH);
+        }
+      });
+    }
     ctx.restore();
   }
 
@@ -798,110 +1011,7 @@
     comp.assets.forEach((asset, idx) => {
       const layer = asset.layer || 'mid';
       if (layer !== targetLayer) return;
-
-      const useRig = asset.rig !== false && rawRigMap.has(asset.src);
-      const rigBundle = useRig ? getTintedRigCanvases(asset.src, asset.tint || '#070A10', asset.rim_light, layerBlurPx) : null;
-      const canvasImg = rigBundle ? rigBundle.baseCanvas : getTintedAssetCanvas(asset.src, asset.tint || '#070A10', asset.rim_light, layerBlurPx);
-      if (!canvasImg) return;
-
-      const box = mapAssetBox(asset);
-      const pathTf = evaluateAssetPath(asset, p, box);
-      const w = box.w;
-      const h = box.h || Math.round(w * (canvasImg._dh / Math.max(1, canvasImg._dw)));
-      let x = pathTf.x;
-      let y = pathTf.y;
-      let rot = pathTf.rotDeg * (Math.PI / 180);
-      let scaleX = (asset.flip_x ? -1 : 1) * pathTf.scale;
-      let scaleY = pathTf.scale;
-      let opacity = (asset.opacity !== undefined ? asset.opacity : 1.0) * pathTf.opacityMul;
-      if (opacity <= 0.005) return;
-
-      const mot = asset.motion || {};
-      const mType = mot.type || 'static';
-      const amp = mot.amp !== undefined ? mot.amp : 8;
-      const spd = mot.speed !== undefined ? mot.speed : 1.8;
-      const phase = mot.phase !== undefined ? mot.phase : idx * 1.1;
-      const dxScale = isVertical() ? 0.56 : 1.0;
-
-      if (mType === 'sway') {
-        rot += Math.sin(t * spd + phase) * (amp * 0.005);
-      } else if (mType === 'bob') {
-        y += Math.sin(t * spd + phase) * amp;
-        rot += Math.sin(t * spd * 0.85 + phase + 0.5) * 0.032;
-        if (mot.dx) x += C.lerp(0, mot.dx * dxScale, C.easeInOut(p));
-      } else if (mType === 'drift') {
-        x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 120) * dxScale, C.easeInOut(p));
-        y += C.lerp(0, mot.dy || 0, C.easeInOut(p));
-      } else if (mType === 'walk_bob') {
-        x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 220) * dxScale, C.easeInOut(p));
-        y += Math.abs(Math.sin(t * (spd * 2.1) + phase)) * (-amp * 0.75);
-        rot += Math.sin(t * (spd * 2.1) + phase) * 0.018;
-      } else if (mType === 'float') {
-        y += Math.sin(t * spd + phase) * amp;
-        x += Math.cos(t * spd * 0.6 + phase) * (amp * 0.4);
-      } else if (mType === 'pan_zoom') {
-        const z = C.lerp(1.0, mot.scale_to || 1.08, C.easeInOut(p));
-        scaleX *= z; scaleY *= z;
-      }
-
-      const seq = asset.sequence_extinguish;
-      if (seq && seq.at !== undefined) {
-        const isAlive = p < seq.at;
-        if (isAlive) {
-          const dying = p >= seq.at - 0.07;
-          const flk = dying ? (0.45 + 0.55 * Math.abs(Math.sin(t * 34))) : (0.9 + 0.1 * Math.sin(t * 8 + idx));
-          const rad = (seq.glow_radius || 140) * flk;
-          const g = ctx.createRadialGradient(x, y - h * 0.55, 6, x, y - h * 0.55, rad);
-          g.addColorStop(0, C.rgbaFromHex(seq.glow_color || '#FFE396', 0.9));
-          g.addColorStop(0.35, C.rgbaFromHex(seq.glow_color || '#EB8434', 0.35));
-          g.addColorStop(1, C.rgbaFromHex(seq.glow_color || '#EB8434', 0));
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(x, y - h * 0.55, rad, 0, Math.PI * 2); ctx.fill();
-        } else if (seq.smoke !== false) {
-          C.drawSmoke(ctx, x, y - h * 0.65, t + idx * 0.7, 6, 36, 170, 15, '#8E8B94');
-          opacity *= 0.65;
-        }
-      }
-
-      const anchor = asset.anchor || 'bottom-center';
-      const padRatioX = (canvasImg._pad / Math.max(1, canvasImg._dw)) * w;
-      const padRatioY = (canvasImg._pad / Math.max(1, canvasImg._dh)) * h;
-      const drawW = w + padRatioX * 2;
-      const drawH = h + padRatioY * 2;
-
-      let offX = -drawW * 0.5, offY = -drawH + padRatioY;
-      let boxLeft = x - w * 0.5, boxTop = y - h;
-      if (anchor === 'center') {
-        offX = -drawW * 0.5; offY = -drawH * 0.5;
-        boxLeft = x - w * 0.5; boxTop = y - h * 0.5;
-      } else if (anchor === 'top-left') {
-        offX = -padRatioX; offY = -padRatioY;
-        boxLeft = x; boxTop = y;
-      } else if (anchor === 'bottom-left') {
-        offX = -padRatioX; offY = -drawH + padRatioY;
-        boxLeft = x; boxTop = y - h;
-      } else if (anchor === 'bottom-right') {
-        offX = -drawW + padRatioX; offY = -drawH + padRatioY;
-        boxLeft = x - w; boxTop = y - h;
-      }
-
-      if (outBoxes) {
-        outBoxes.push({ idx, src: asset.src, x: boxLeft, y: boxTop, w: w * Math.abs(scaleX), h: h * Math.abs(scaleY), anchor });
-      }
-
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rot);
-      ctx.scale(scaleX, scaleY);
-      ctx.globalAlpha = C.clamp(opacity, 0, 1);
-      ctx.drawImage(canvasImg, offX, offY, drawW, drawH);
-      if (rigBundle && rigBundle.parts.length) {
-        const rigCfg = typeof asset.rig === 'object' ? asset.rig : {};
-        rigBundle.parts.forEach((part, pi) => {
-          drawRigPart(ctx, part, t, idx * 7 + pi, rigCfg, offX, offY, padRatioX, padRatioY, w, h, drawW, drawH);
-        });
-      }
-      ctx.restore();
+      renderSingleAsset(ctx, asset, idx, t, p, outBoxes, layerBlurPx);
     });
   }
 
@@ -1025,6 +1135,31 @@
     const bgBlur = Math.max(0, Number(dofCfg.bg_blur !== undefined ? dofCfg.bg_blur : postFx.bg_blur) || 0);
     const foreBlur = Math.max(0, Number(dofCfg.fore_blur !== undefined ? dofCfg.fore_blur : postFx.fore_blur) || 0);
 
+    // V7.0 历史群像快切模式（欧几里得 → 欧拉 → 高斯 → 黎曼 → 希尔伯特 → 哈代 → 图灵）
+    if (comp.portrait_parade && global.CineStoryPrimitives) {
+      global.CineStoryPrimitives.renderPortraitParade(ctx, comp.portrait_parade, t, p);
+      if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
+      if (global.CineInfographicEngine) global.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
+      if (comp.post_fx !== false && globalPostFx !== false && postFx.grain > 0.002 && C.drawFilmGrain) {
+        C.drawFilmGrain(ctx, frameIdx !== undefined ? frameIdx : Math.round(t * 30), postFx.grain);
+      }
+      return;
+    }
+
+    // V7.0 刀锋斜切双阵营对决分屏模式（专属 OP 高潮布局，支持纯矢量关节 AI 娘 actor）
+    if (comp.diagonal_split && global.CineCinemaFx) {
+      global.CineCinemaFx.renderDiagonalSplit(ctx, comp.diagonal_split, t, p, cueState, (aObj, sIdx) => {
+        renderSingleAsset(ctx, aObj, sIdx, t, p, outBoxes, 0);
+      });
+      if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
+      if (comp.formula_write) global.CineCinemaFx.renderFormulaWrite(ctx, comp.formula_write, t, p);
+      if (global.CineInfographicEngine) global.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
+      if (comp.post_fx !== false && globalPostFx !== false && postFx.grain > 0.002 && C.drawFilmGrain) {
+        C.drawFilmGrain(ctx, frameIdx !== undefined ? frameIdx : Math.round(t * 30), postFx.grain);
+      }
+      return;
+    }
+
     // 2.5D 视差层级由远及近绘制（背景 DOF 采用高速低分双线性光学柔焦，前景 DOF 预烘焙至资产缓存）
     if (bgBlur > 0.15) {
       const buf = getBgDofBuffer(bgBlur);
@@ -1055,9 +1190,30 @@
       });
     }
 
+    // V7.0 背景放射光束底纹 & 程序化知识之树（位于中景演员后方，带 2.5D 视差）
+    if (comp.sunburst_rays && global.CineCinemaFx) {
+      withParallax(ctx, cam, 0.68, () => {
+        global.CineCinemaFx.renderSunburstRays(ctx, comp.sunburst_rays, t, p, cueState);
+      });
+    }
+    if (comp.fractal_tree && global.CineStoryPrimitives) {
+      withParallax(ctx, cam, 0.86, () => {
+        global.CineStoryPrimitives.renderFractalTree(ctx, comp.fractal_tree, t, p);
+      });
+    }
+
     withParallax(ctx, cam, 1.0, () => {
       renderTerrainAndWindow(ctx, comp, t, skyState, cueState);
       renderAssetsByLayer(ctx, comp, t, p, 'mid', outBoxes, 0);
+      if (comp.quill_manuscript && global.CineStoryPrimitives) {
+        global.CineStoryPrimitives.renderQuillManuscript(ctx, comp.quill_manuscript, t, p);
+      }
+      if (comp.wave_zeros && global.CineStoryPrimitives) {
+        global.CineStoryPrimitives.renderWaveZeros(ctx, comp.wave_zeros, t, p);
+      }
+      if (comp.actors && global.CineActorEngine) {
+        global.CineActorEngine.renderActors(ctx, comp, t, p);
+      }
       renderLights(ctx, comp, t, cueState);
     });
 
@@ -1068,6 +1224,14 @@
     withParallax(ctx, cam, 1.12, () => {
       renderParticles(ctx, comp, t, p, skyState, cueState);
     });
+
+    // V7.0 斜射丁达尔体积光束 + 手写数学公式推导
+    if (comp.volumetric_beams && global.CineCinemaFx) {
+      global.CineCinemaFx.renderVolumetricBeams(ctx, comp.volumetric_beams, t, p, cueState);
+    }
+    if (comp.formula_write && global.CineCinemaFx) {
+      global.CineCinemaFx.renderFormulaWrite(ctx, comp.formula_write, t, p);
+    }
 
     // 可选电影暖色大气辉光
     if (postFx.warm_haze > 0.01) {
@@ -1086,6 +1250,11 @@
       ctx.fillStyle = `rgba(220, 236, 255, ${(cueState.flash * 0.24).toFixed(3)})`;
       ctx.fillRect(0, 0, C.W, C.H);
       ctx.restore();
+    }
+
+    // V6.5 高信息密度图解层（路径绘制 / 群体阵营 / 量化对比 / 画内大字与卷轴）
+    if (global.CineInfographicEngine) {
+      global.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
     }
 
     // 35mm 电影胶片颗粒后处理

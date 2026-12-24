@@ -37,12 +37,18 @@
     cvs.height = HEIGHT;
     const ctx = cvs.getContext('2d');
 
-    if (HUD_OPTS.show_brackets === false) {
-      document.querySelectorAll('.bracket').forEach((el) => { el.style.display = 'none'; });
-    }
-    if (HUD_OPTS.show_frame === false) {
-      const fEl = document.getElementById('hudFrame');
-      if (fEl) fEl.style.display = 'none';
+    if (HUD_OPTS.minimal === true) {
+      document.querySelectorAll('.bracket, .hud-tl, .hud-tr, .hud-bl, .hud-br').forEach((el) => {
+        el.style.display = 'none';
+      });
+    } else {
+      if (HUD_OPTS.show_brackets === false) {
+        document.querySelectorAll('.bracket').forEach((el) => { el.style.display = 'none'; });
+      }
+      if (HUD_OPTS.show_frame === false) {
+        const fEl = document.getElementById('hudFrame');
+        if (fEl) fEl.style.display = 'none';
+      }
     }
     const wmEl = document.getElementById('seriesWatermark');
     if (wmEl && HUD_OPTS.watermark) {
@@ -131,6 +137,33 @@
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
             ctx.restore();
           }
+        } else if (transType === 'diagonal_slash') {
+          // V7.0 OP 刀锋斜切转场：闪光斜线横扫切开上一幕
+          const eu = C.easeInOut(u);
+          const slant = WIDTH * 0.28;
+          const xTop = C.lerp(-slant, WIDTH + slant, eu);
+          const xBot = xTop - slant;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(xTop, 0);
+          ctx.lineTo(WIDTH + slant, 0);
+          ctx.lineTo(WIDTH + slant, HEIGHT);
+          ctx.lineTo(xBot, HEIGHT);
+          ctx.closePath();
+          ctx.clip();
+          drawSingleScene(prev, t, 1.0, null, frameIdx);
+          ctx.restore();
+
+          // 锐利发光刀锋线
+          const edgeA = Math.sin(u * Math.PI);
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 232, 178, ${(edgeA * 0.55).toFixed(3)})`;
+          ctx.lineWidth = 22;
+          ctx.beginPath(); ctx.moveTo(xTop, -20); ctx.lineTo(xBot, HEIGHT + 20); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(edgeA * 0.95).toFixed(3)})`;
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(xTop, -20); ctx.lineTo(xBot, HEIGHT + 20); ctx.stroke();
+          ctx.restore();
         } else if (transType === 'horizontal_wipe') {
           const splitX = WIDTH * C.easeInOut(u);
           ctx.save();

@@ -87,8 +87,22 @@
 
 ---
 
-## V6.0 核心能力
+## V7.0 核心能力（纯矢量多姿态 AI 娘演员引擎 + OP 电影特效 + 高信息密度融合）
 
+- **纯矢量多姿态关节动画演员引擎（`web/stage/actor_engine.js` · 彻底告别静态贴图）**：
+  - 将「角色造型」与「全身/半身关节姿态」解耦，基于社区主流 AI 娘二创人设（`claude` 星芒圣女、`gpt` 银白龙娘、`gemini` 星芒猫娘、`deepseek` 蓝鲸女仆）与 8 位历史学者 3/4 侧颜版画肖像（`scholar`：`euclid`/`euler`/`gauss`/`riemann`/`hilbert`/`hardy`/`turing`/`einstein`），全部采用无眼三色扁平矢量贝塞尔曲线实时绘制。
+  - 同一角色可在不同分镜无缝切换真实动作与道具：`stand_lantern`（捧发光星仪提灯）、`climb_pick`（踩梯伸手摘金果+挎果篮）、`hero_apple`（正面展翼高举金果）、`hold_book`（双手捧烫金星芒典籍）、`present`（展翼摊手对峙）、`write_desk`（伏案执羽毛笔）、`podium_speech`（讲台举手演讲），长发波浪、龙翼扇动、裙摆与手指均实时关节驱动。
+- **程序化史诗叙事原语 & OP 视觉冲击（`story_primitives.js` + `cinema_fx.js`）**：
+  - `fractal_tree`：6 层苍劲金色分形知识之树 / 数学之树（支持生长动画、树顶明珠同心环、果实标签与 `climb_zoom` 透视冲顶）；
+  - `quill_manuscript`：倾斜泛黄羊皮纸 + 跳动烛台 + **实时跟随笔迹移动的矢量羽毛笔**逐字书写公式；
+  - `wave_zeros`：临界线发光正弦波动态延伸 + 零点明珠逐个点亮 + 指数上标大数爆发（如 `10^13`）；
+  - `portrait_parade`：历史群像快切（自带斜切莫兰迪色带、背景金树、年代/定理/进度点）；
+  - `diagonal_split` & `diagonal_slash`：刀锋斜切双阵营对决分屏（原生接入实时关节 AI 娘，16:9/9:16 双画幅自适应）与闪光斜切转场，叠加 `sunburst_rays` / `volumetric_beams`。
+- **高信息密度视觉叙事层（V6.5 深度融合 · 电影氛围 × 信息密度）**：
+  - **画内动态标注与古籍卷轴（`overlays`）**：支持 `big_stat`（大字滚动计数+脉冲环）、`callout`（画内分栏金句+手绘红圈/下划线/划掉/弧形字）、`scroll_card`（宣纸卷轴或暗色档案卡展开+自动红笔圈注原文重点词），全部支持 `on_keyword` 毫秒级触发。
+  - **动态路径与关系绘制（`stroke_paths`）**：支持虚线/实线路线、方向箭头、发光笔尖、地图等高线及起终点打叉 `✕` / 打勾 `✓` / 标点动画。
+  - **程序化群体阵营与量化对比（`crowd_sim` & `compare`）**：支持 10–150 人微缩剪影在 `scatter` / `grid` / `ring` / `split` 间平滑迁移、按比例阵营染色（赞成金/反对红/观望灰）、举手表态与 `+N` 阵营转化高亮环；内置柱/筹码/米碗 3 种量化对比组件。
+  - **多色阵营点色 & 可选无口播节拍模式**：支持 `accent_color` 为披风/旗帜/领巾局部点色；支持 `audio_mode: "bgm_only"` 显式时长无口播卡点与 `hud.minimal` 极简无边框画布。
 - **半程序化 2.5D 混合渲染引擎（P0 + P2）**：
   - **2.5D 视差虚拟摄像机**：支持 `dolly_in` / `dolly_out` / `pan_right` / `pan_left` / `crane_up` / `drift_handheld` 7 种运镜，按纵深分层施加视差系数（天空 `0.22x` → 远山 `0.55x` → 中景 `1.0x` → 前景 `1.36x`）。
   - **路径关键帧（Path Motion）+ 局部 SVG 分层骨骼（Layered SVG Rig）**：支持任意资产声明 `path: {from, to}` 或多点 `keyframes` 平滑穿行画面；SVG 内的语义 `<g id="cloak|flame|wheel|flag|sail|foliage|wing|exhaust">` 分组自动叠加披风飘动、烛火闪烁、车轮旋转与羽翼扇动。
@@ -210,9 +224,12 @@ CineLoom/
 ├── app.py                             # V6.0 本地 Web 导演台后端（Flask, 5188）
 ├── start_studio.sh / 启动工作台.bat    # macOS/Linux 与 Windows 一键启动脚本
 ├── assets/
+│   ├── characters/                    # V7.0 纯矢量萌系分层骨骼角色 SVG（claude / gpt / gemini / deepseek）
 │   ├── silhouettes/                   # 32 款跨题材电影剪影资产库（含 14 款分层骨骼 SVG）
 │   └── sfx/                           # 开箱内置 5 套零版权 Foley 采样（rain/wind/thunder/clock/boom）
 ├── presets/
+│   ├── ai_girls_riemann_op.json       # V7.0 旗舰样片：《最后一颗明珠》9 幕纯矢量多姿态 AI 娘复刻
+│   ├── thought_experiment_bridge.json # 高信息密度思想实验：百人修桥博弈（V6.5 全特性标杆）
 │   ├── sushi_dingfengbo_hybrid.json   # 古风名言：苏轼《定风波》
 │   ├── einstein_1905_miracle.json     # 科学纪事：爱因斯坦 1905 奇迹年
 │   ├── vangogh_starry_night.json      # 艺术传记：梵高与《星月夜》

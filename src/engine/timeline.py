@@ -161,7 +161,7 @@ def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[Ti
                 resolved_ms.append(m_copy)
             sc.params["milestones"] = resolved_ms
 
-        # 2) 回填 composition.assets 中 sequence_extinguish 的精确触发进度
+        # 2) 回填 composition.assets 中 sequence_extinguish 与 V6.5 信息图组件的精确触发进度
         if isinstance(sc.composition, dict):
             assets = sc.composition.get("assets")
             if isinstance(assets, list):
@@ -171,6 +171,47 @@ def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[Ti
                         t_hit = _resolve_trigger_time(seq, sc.start_sec, sc.end_sec, sc_subs, default_at=float(seq.get("at", 0.5)))
                         seq["t"] = round(t_hit, 4)
                         seq["at"] = round((t_hit - sc.start_sec) / span, 4)
+
+            for list_key in ("overlays", "stroke_paths"):
+                items = sc.composition.get(list_key)
+                if isinstance(items, list):
+                    for item in items:
+                        if isinstance(item, dict) and ("on_keyword" in item or "on_line" in item):
+                            t_hit = _resolve_trigger_time(
+                                item, sc.start_sec, sc.end_sec, sc_subs, default_at=float(item.get("start_at", item.get("at", 0.1)))
+                            )
+                            item["t"] = round(t_hit, 4)
+                            item["start_at"] = round((t_hit - sc.start_sec) / span, 4)
+
+            crowd = sc.composition.get("crowd_sim")
+            if isinstance(crowd, dict):
+                if "on_keyword" in crowd or "on_line" in crowd:
+                    t_hit = _resolve_trigger_time(crowd, sc.start_sec, sc.end_sec, sc_subs, default_at=float(crowd.get("start_at", 0.0)))
+                    crowd["t"] = round(t_hit, 4)
+                    crowd["start_at"] = round((t_hit - sc.start_sec) / span, 4)
+                stages = crowd.get("stages")
+                if isinstance(stages, list):
+                    for si, stg in enumerate(stages):
+                        if isinstance(stg, dict) and ("on_keyword" in stg or "on_line" in stg):
+                            def_at = si / max(1, len(stages) - 1) if len(stages) > 1 else 0.0
+                            t_hit = _resolve_trigger_time(stg, sc.start_sec, sc.end_sec, sc_subs, default_at=float(stg.get("at", def_at)))
+                            stg["t"] = round(t_hit, 4)
+                            stg["at"] = round((t_hit - sc.start_sec) / span, 4)
+
+            cmp_cfg = sc.composition.get("compare")
+            if isinstance(cmp_cfg, dict) and ("on_keyword" in cmp_cfg or "on_line" in cmp_cfg):
+                t_hit = _resolve_trigger_time(cmp_cfg, sc.start_sec, sc.end_sec, sc_subs, default_at=float(cmp_cfg.get("start_at", 0.08)))
+                cmp_cfg["t"] = round(t_hit, 4)
+                cmp_cfg["start_at"] = round((t_hit - sc.start_sec) / span, 4)
+
+            # V7.0 公式手写推导触发点（支持单个对象或数组）
+            fw_raw = sc.composition.get("formula_write")
+            fw_list = fw_raw if isinstance(fw_raw, list) else ([fw_raw] if isinstance(fw_raw, dict) else [])
+            for fw in fw_list:
+                if isinstance(fw, dict) and ("on_keyword" in fw or "on_line" in fw):
+                    t_hit = _resolve_trigger_time(fw, sc.start_sec, sc.end_sec, sc_subs, default_at=float(fw.get("start_p", 0.08)))
+                    fw["t"] = round(t_hit, 4)
+                    fw["start_p"] = round((t_hit - sc.start_sec) / span, 4)
 
         # 3) 解析关键词/台词视觉脉冲事件 cues（如 lightning_flash / rain_surge / star_burst / camera_shake）
         raw_cues = list(sc.params.get("cues") or [])
@@ -286,7 +327,8 @@ def _assemble_scenes_and_subtitles(
             s_ed = total_dur if s_idx == len(scenes_cfg) - 1 else my_spans[-1][1]
         else:
             prev_ed = timed_scenes[-1].end_sec if timed_scenes else 0.0
-            s_st, s_ed = prev_ed, min(total_dur, prev_ed + 3.0)
+            explicit_dur = float(sc.get("duration_sec") or 4.5)
+            s_st, s_ed = prev_ed, min(total_dur, prev_ed + max(1.0, explicit_dur))
 
         comp = sc.get("composition") or (sc.get("params") or {}).get("composition")
         timed_scenes.append(
@@ -321,6 +363,35 @@ def _assemble_scenes_and_subtitles(
     return timed_scenes, subtitles, quote_ranges
 
 
+def _build_duration_only_scenes(scenes_cfg: List[Dict[str, Any]]) -> Tuple[float, List[TimedScene]]:
+    """无口播 / 纯 BGM 节拍模式：按每幕显式 duration_sec（默认 5.5s）直接构造无缝时间轴。"""
+    timed_scenes: List[TimedScene] = []
+    cursor = 0.0
+    for s_idx, sc in enumerate(scenes_cfg):
+        dur = max(1.2, float(sc.get("duration_sec") or 5.5))
+        comp = sc.get("composition") or (sc.get("params") or {}).get("composition")
+        timed_scenes.append(
+            TimedScene(
+                index=s_idx,
+                scene_id=str(sc.get("scene_id", "hybrid" if comp else "courtyard_hook")),
+                chapter=str(sc.get("chapter", f"第 {s_idx + 1} 幕")),
+                start_sec=cursor,
+                end_sec=cursor + dur,
+                year=str(sc.get("year", "")),
+                year_sub=str(sc.get("year_sub", "")),
+                mood=str(sc.get("mood", "")),
+                ambience=list(sc.get("ambience") or []),
+                transition=str(sc.get("transition") or (sc.get("params") or {}).get("transition", "")),
+                subtitle_style=str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")),
+                composition=copy.deepcopy(comp) if isinstance(comp, dict) else None,
+                params=copy.deepcopy(dict(sc.get("params") or {})),
+            )
+        )
+        cursor += dur
+    _resolve_scene_events(timed_scenes, [])
+    return cursor, timed_scenes
+
+
 def build_voice_and_timeline(
     project: Dict[str, Any],
     work_dir: Path,
@@ -333,14 +404,30 @@ def build_voice_and_timeline(
     align_mode: str = "auto",
     tail_pad_sec: float = 1.15,
 ) -> TimelineBundle:
-    """合成或加载整段连贯配音，并通过三层强制对齐器精确生成分幕、字幕、关键词 cue 与金句区间。"""
+    """合成或加载整段连贯配音，并通过三层强制对齐器精确生成分幕、字幕、关键词 cue 与金句区间；支持无口播纯 BGM 模式。"""
     scenes_cfg = project.get("scenes") or []
     if not scenes_cfg:
         raise ValueError("剧本中缺少 scenes 数组")
 
+    audio_mode = str(project.get("audio_mode", "")).strip().lower()
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
+
+    if audio_mode in ("bgm_only", "silent", "no_voice") or (not flat_lines and custom_audio is None):
+        total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg)
+        return TimelineBundle(
+            voice_audio=None,
+            total_dur=total_dur,
+            timed_scenes=timed_scenes,
+            subtitles=[],
+            quote_ranges=[],
+            provider_used="bgm_only",
+            align_method="explicit_duration",
+            align_detail=f"纯视觉节拍模式（{len(timed_scenes)} 幕显式时长，共 {total_dur:.1f}s）",
+            voice_note="无口播纯 BGM/音景驱动",
+        )
+
     if not flat_lines:
-        raise ValueError("剧本 scenes 中没有任何有效台词 lines")
+        raise ValueError("剧本 scenes 中没有任何有效台词 lines（如使用无口播模式请勿传外置干声或设置 audio_mode='bgm_only'）")
 
     full_spoken_text = " ".join(strip_markers(t) for _, t in flat_lines)
     synth: SynthesisResult = synthesize_continuous_voice(
@@ -390,9 +477,11 @@ def build_preview_timeline(
     scenes_cfg = project.get("scenes") or []
     if not scenes_cfg:
         return 10.0, [], []
+    audio_mode = str(project.get("audio_mode", "")).strip().lower()
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
-    if not flat_lines:
-        return 10.0, [], []
+    if audio_mode in ("bgm_only", "silent", "no_voice") or not flat_lines:
+        total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg)
+        return total_dur, timed_scenes, []
 
     total_chars = sum(max(1, len(clean_for_count(ln))) for _, ln in flat_lines)
     est_voice_dur = max(6.0, total_chars / max(1.5, chars_per_sec) + len(flat_lines) * 0.25)

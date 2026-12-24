@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
 
-from ..config import SILHOUETTES_DIR
+from ..config import CHARACTERS_DIR, SILHOUETTES_DIR
 from .svg_rig import detect_svg_rig_parts
 
 _SAFE_MONOCHROME_VALUES = {"", "none", "transparent", "#000", "#000000", "black", "currentcolor"}
@@ -79,6 +79,8 @@ def audit_svg_text(svg_text: str, name: str = "inline.svg") -> SvgAuditResult:
         if ratio < 0.15 or ratio > 6.5:
             warnings.append(f"viewBox 宽高比异常 ({ratio:.2f})，可能造成拉伸或留白过多")
 
+    is_flat_character = (root.attrib.get("data-cineloom-style") or "").strip().lower() == "flat_character"
+
     shape_count = 0
     colored_vals: List[str] = []
     for node in root.iter():
@@ -91,12 +93,13 @@ def audit_svg_text(svg_text: str, name: str = "inline.svg") -> SvgAuditResult:
                 if val not in colored_vals:
                     colored_vals.append(val)
 
+    max_shapes = 260 if is_flat_character else 120
     if shape_count == 0:
         errors.append("未找到任何矢量图形元素（path/circle/rect 等）")
-    elif shape_count > 120:
+    elif shape_count > max_shapes:
         warnings.append(f"矢量元素数量较多（{shape_count} 个），建议精简以保持电影剪影利落度")
 
-    if colored_vals:
+    if colored_vals and not is_flat_character:
         warnings.append(f"检测到非纯黑填充/描边（{', '.join(colored_vals[:4])}），引擎虽会统一着色但建议规范为 #000")
 
     rig_parts = detect_svg_rig_parts(raw)
@@ -144,30 +147,37 @@ def audit_svg_file(path: Path) -> SvgAuditResult:
     return audit_svg_text(path.read_text(encoding="utf-8", errors="ignore"), name=path.name)
 
 
-def audit_silhouettes_dir(directory: Path | None = None, fix: bool = False) -> Dict[str, Any]:
+def audit_silhouettes_dir(directory: Path | None = None, fix: bool = False, include_characters: bool = True) -> Dict[str, Any]:
     target = directory or SILHOUETTES_DIR
     results: List[Dict[str, Any]] = []
     failed = 0
     fixed_files: List[str] = []
     rigged_count = 0
 
-    for svg_file in sorted(target.glob("*.svg")):
-        raw = svg_file.read_text(encoding="utf-8", errors="ignore")
-        res = audit_svg_text(raw, name=svg_file.name)
-        if fix and (not res.ok or res.warnings):
-            try:
-                norm = normalize_svg_text(raw, force_monochrome=True)
-                if norm != raw:
-                    svg_file.write_text(norm + "\n", encoding="utf-8")
-                    fixed_files.append(svg_file.name)
-                    res = audit_svg_text(norm, name=svg_file.name)
-            except ValueError:
-                pass
-        if not res.ok:
-            failed += 1
-        if res.rig_parts:
-            rigged_count += 1
-        results.append(res.to_dict())
+    dirs_to_scan = [target]
+    if include_characters and directory is None and CHARACTERS_DIR.exists():
+        dirs_to_scan.append(CHARACTERS_DIR)
+
+    for scan_dir in dirs_to_scan:
+        is_char_dir = scan_dir.resolve() == CHARACTERS_DIR.resolve()
+        for svg_file in sorted(scan_dir.glob("*.svg")):
+            raw = svg_file.read_text(encoding="utf-8", errors="ignore")
+            label_name = f"characters/{svg_file.name}" if is_char_dir else svg_file.name
+            res = audit_svg_text(raw, name=label_name)
+            if fix and not is_char_dir and (not res.ok or res.warnings):
+                try:
+                    norm = normalize_svg_text(raw, force_monochrome=True)
+                    if norm != raw:
+                        svg_file.write_text(norm + "\n", encoding="utf-8")
+                        fixed_files.append(label_name)
+                        res = audit_svg_text(norm, name=label_name)
+                except ValueError:
+                    pass
+            if not res.ok:
+                failed += 1
+            if res.rig_parts:
+                rigged_count += 1
+            results.append(res.to_dict())
 
     return {
         "ok": failed == 0,

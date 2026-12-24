@@ -77,10 +77,22 @@ def _build_audio_filter_complex(
     quote_ranges: Sequence[Tuple[float, float]] = (),
     duck_bgm: bool = True,
     normalize_loudness: bool = True,
+    has_voice: bool = True,
 ) -> Tuple[str, bool]:
     fade_out_st = max(0.0, total_dur - 1.8)
-    voice_chain = _build_voice_filter_chain(quote_ranges)
     master_chain = "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.95" if normalize_loudness else "alimiter=limit=0.95"
+
+    if not has_voice:
+        if soundscape_wav and soundscape_wav.exists() and bgm_volume > 0.001:
+            fc = (
+                f"[1:a]aformat=channel_layouts=stereo,atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
+                f"afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={max(0.35, min(1.5, bgm_volume * 2.4)):.3f},"
+                f"{master_chain}[aout]"
+            )
+            return fc, True
+        return f"anullsrc=channel_layout=stereo:sample_rate=48000,atrim=duration={total_dur:.3f}[aout]", False
+
+    voice_chain = _build_voice_filter_chain(quote_ranges)
 
     if soundscape_wav and soundscape_wav.exists() and bgm_volume > 0.001:
         bgm_eq = (
@@ -246,7 +258,7 @@ async def _render_single_worker_direct_async(
     stage_html: str,
     total_dur: float,
     total_frames: int,
-    voice_audio: Path,
+    voice_audio: Path | None,
     soundscape_wav: Path | None,
     out_mp4: Path,
     fps: int,
@@ -267,6 +279,7 @@ async def _render_single_worker_direct_async(
     profile.mkdir(parents=True, exist_ok=True)
     log_path = out_mp4.parent / f"_ff_{port}.log"
 
+    has_voice = bool(voice_audio and voice_audio.exists())
     fc, has_bgm = _build_audio_filter_complex(
         total_dur,
         soundscape_wav,
@@ -275,12 +288,14 @@ async def _render_single_worker_direct_async(
         quote_ranges,
         duck_bgm=duck_bgm,
         normalize_loudness=normalize_loudness,
+        has_voice=has_voice,
     )
     ff_cmd = [
         ffmpeg_exe, "-y",
         "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps), "-i", "pipe:0",
-        "-i", str(voice_audio),
     ]
+    if has_voice and voice_audio:
+        ff_cmd.extend(["-i", str(voice_audio)])
     if has_bgm and soundscape_wav:
         ff_cmd.extend(["-i", str(soundscape_wav)])
     ff_cmd.extend([
@@ -381,7 +396,7 @@ def _render_parallel_sync(
     total_dur: float,
     total_frames: int,
     workers: int,
-    voice_audio: Path,
+    voice_audio: Path | None,
     soundscape_wav: Path | None,
     out_mp4: Path,
     fps: int,
@@ -465,7 +480,7 @@ def _render_parallel_sync(
 def _concat_and_mix_chunks(
     chunk_paths: Sequence[Path],
     total_dur: float,
-    voice_audio: Path,
+    voice_audio: Path | None,
     soundscape_wav: Path | None,
     out_mp4: Path,
     bgm_volume: float,
@@ -480,6 +495,7 @@ def _concat_and_mix_chunks(
     concat_lines = [f"file '{str(p.resolve()).replace(chr(92), '/')}'" for p in chunk_paths]
     concat_list.write_text("\n".join(concat_lines), encoding="utf-8")
 
+    has_voice = bool(voice_audio and voice_audio.exists())
     fc, has_bgm = _build_audio_filter_complex(
         total_dur,
         soundscape_wav,
@@ -488,12 +504,14 @@ def _concat_and_mix_chunks(
         quote_ranges,
         duck_bgm=duck_bgm,
         normalize_loudness=normalize_loudness,
+        has_voice=has_voice,
     )
     merge_cmd = [
         ffmpeg_exe, "-y",
         "-f", "concat", "-safe", "0", "-i", str(concat_list),
-        "-i", str(voice_audio),
     ]
+    if has_voice and voice_audio:
+        merge_cmd.extend(["-i", str(voice_audio)])
     if has_bgm and soundscape_wav:
         merge_cmd.extend(["-i", str(soundscape_wav)])
     merge_cmd.extend([
@@ -524,7 +542,7 @@ def _render_scene_cached_sync(
     total_dur: float,
     total_frames: int,
     workers: int,
-    voice_audio: Path,
+    voice_audio: Path | None,
     soundscape_wav: Path | None,
     out_mp4: Path,
     fps: int,
@@ -648,7 +666,7 @@ def _render_scene_cached_sync(
 def render_stage_to_mp4(
     stage_html: str,
     total_dur: float,
-    voice_audio: Path,
+    voice_audio: Path | None,
     soundscape_wav: Path | None,
     out_mp4: Path,
     fps: int = 30,

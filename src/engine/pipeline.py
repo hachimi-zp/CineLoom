@@ -140,7 +140,6 @@ def run_cineloom_pipeline(
     cache_report: Dict[str, Any] = {}
 
     if render_video:
-        assert bundle.voice_audio is not None
         n_targets = len(target_aspects)
         for ti, asp in enumerate(target_aspects):
             w, h = ASPECT_DIMENSIONS[asp]

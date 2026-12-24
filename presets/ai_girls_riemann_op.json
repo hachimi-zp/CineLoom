@@ -1,0 +1,391 @@
+{
+  "title": "最后一颗明珠：Claude × GPT × 黎曼猜想（V7.0 纯矢量多姿态 AI 娘旗舰复刻）",
+  "brand_en": "CINELOOM",
+  "brand_zh": "影织",
+  "ep_meta": "V7.0 PURE-VECTOR ACTOR ENGINE · THE LAST PEARL",
+  "geo_tag": "GÖTTINGEN 1859 · Re(s) = 1/2",
+  "default_transition": "diagonal_slash",
+  "subtitle_style": "cinema",
+  "hud": {
+    "minimal": false,
+    "show_brackets": true,
+    "show_frame": false
+  },
+  "post_fx": {
+    "grain": 0.02,
+    "warm_haze": 0.05,
+    "dof": {
+      "bg_blur": 0.7,
+      "fore_blur": 0.0
+    }
+  },
+  "cover": {
+    "theme": "sunset_stars",
+    "eyebrow": "CINELOOM V7.0 · CLAUDE × 黎曼猜想",
+    "title": "最后一颗明珠",
+    "sub": "167年无人登顶 · 纯矢量多姿态 AI 娘科学史诗",
+    "calligraphy": "最后明珠",
+    "hero_asset": "characters/claude_girl.svg"
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "01 · 最后一颗明珠",
+      "mood": "dark",
+      "ambience": ["wind"],
+      "transition": "none",
+      "lines": [
+        "在数学的浩瀚星海里，悬着一颗【一百六十七年】无人摘下的明珠。"
+      ],
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.055 },
+        "sky": { "preset": "starlight_deep", "horizon": 780 },
+        "celestial": {
+          "type": "moon",
+          "x": 1520,
+          "y": 270,
+          "radius": 52,
+          "god_rays": { "count": 14, "speed": 0.04, "alpha": 0.16 },
+          "stars": { "count": 210, "mode": "always", "milky_way": true }
+        },
+        "volumetric_beams": {
+          "count": 3,
+          "angle_deg": 24,
+          "color": "#F5C97A",
+          "alpha": 0.1,
+          "dust_count": 34
+        },
+        "actors": [
+          {
+            "character": "claude",
+            "pose": "stand_lantern",
+            "x": 470,
+            "y": 1030,
+            "scale": 1.72,
+            "facing": "right",
+            "anim": { "wind": 1.1 }
+          }
+        ],
+        "overlays": [
+          {
+            "type": "callout",
+            "at": 0.06,
+            "x": 1240,
+            "y": 440,
+            "size": 84,
+            "text": "最后【一颗明珠】",
+            "accent": "gold",
+            "sub": "CLAUDE × 黎曼猜想 · THE LAST PEARL · Re(s) = 1/2"
+          }
+        ],
+        "particles": [
+          { "type": "dust", "count": 48, "color": "#FFE3A6", "intensity": 0.85 }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "02 · 1859 手稿",
+      "mood": "melancholy",
+      "ambience": [],
+      "transition": "light_leak",
+      "lines": [
+        "一八五九年，黎曼在哥廷根的烛光下写下【泽塔函数】，轻轻添了一句批注。"
+      ],
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.04 },
+        "sky": { "preset": "warm_study", "horizon": 900 },
+        "quill_manuscript": {
+          "x": 1040,
+          "y": 465,
+          "w": 1020,
+          "h": 590,
+          "tilt_deg": -5.0,
+          "candle": true,
+          "lines": [
+            "ζ(s) = Σ 1 / nˢ",
+            "= Πₚ (1 − p⁻ˢ)⁻¹"
+          ],
+          "year_label": "1859",
+          "sub_label": "Göttingen"
+        },
+        "particles": [
+          { "type": "embers", "count": 24, "color": "#F5B864", "intensity": 0.58 }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "03 · 黎曼批注",
+      "mood": "melancholy",
+      "ambience": ["wind"],
+      "transition": "crossfade",
+      "year": 1859,
+      "year_sub": "黎曼",
+      "lines": [
+        "所有非平凡零点，【很可能】全落在实部等于二分之一的临界线上。"
+      ],
+      "composition": {
+        "camera": { "preset": "drift_handheld", "zoom_from": 1.0, "zoom_to": 1.05 },
+        "sky": { "preset": "warm_study", "horizon": 740 },
+        "backdrop": {
+          "window_arch": { "x": 280, "y": 140, "w": 360, "h": 560, "rain": false }
+        },
+        "volumetric_beams": {
+          "count": 3,
+          "angle_deg": 32,
+          "color": "#F6CC84",
+          "alpha": 0.13,
+          "dust_count": 24
+        },
+        "actors": [
+          {
+            "character": "scholar",
+            "variant": "riemann",
+            "pose": "write_desk",
+            "x": 1240,
+            "y": 710,
+            "scale": 1.48,
+            "facing": "left"
+          }
+        ],
+        "overlays": [
+          {
+            "type": "callout",
+            "on_keyword": "很可能",
+            "x": 790,
+            "y": 640,
+            "size": 44,
+            "text": "»sehr wahrscheinlich« · 【很可能】",
+            "accent": "gold",
+            "sub": "— 黎曼，1859"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "04 · 希尔伯特之问",
+      "mood": "tense",
+      "ambience": [],
+      "transition": "diagonal_slash",
+      "year": 1900,
+      "year_sub": "希尔伯特第8问题",
+      "lines": [
+        "希尔伯特说：如果我沉睡【一千年】后醒来，第一个问题仍是它被证明了吗。"
+      ],
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.06 },
+        "sky": { "preset": "golden_dawn", "horizon": 780 },
+        "volumetric_beams": {
+          "count": 5,
+          "angle_deg": 28,
+          "color": "#FFE09E",
+          "alpha": 0.18,
+          "dust_count": 34
+        },
+        "actors": [
+          {
+            "character": "scholar",
+            "variant": "hilbert",
+            "pose": "podium_speech",
+            "x": 1060,
+            "y": 690,
+            "scale": 1.5,
+            "facing": "right"
+          }
+        ],
+        "overlays": [
+          {
+            "type": "callout",
+            "on_keyword": "一千年",
+            "x": 540,
+            "y": 420,
+            "size": 48,
+            "text": "1900 巴黎大会 · 【第 8 问题】",
+            "accent": "gold",
+            "emphasis": "underline",
+            "emphasis_color": "gold"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "05 · 十万亿零点",
+      "mood": "tense",
+      "ambience": [],
+      "transition": "diagonal_slash",
+      "year": 2000,
+      "year_sub": "千禧年大奖",
+      "lines": [
+        "人类验证了【十万亿】个零点，无一例外，却依然【无人登顶】。"
+      ],
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.05 },
+        "sky": { "preset": "indoor_dark", "horizon": 960 },
+        "sunburst_rays": {
+          "count": 18,
+          "color": "#F5BE68",
+          "alpha": 0.12,
+          "speed": 0.15
+        },
+        "wave_zeros": {
+          "y": 355,
+          "amp": 108,
+          "color": "#F5C95F",
+          "stat_text": "10^13",
+          "stat_sub": "个零点被验证 · 无一例外 · 167年无人登顶"
+        },
+        "cues": [
+          { "on_keyword": "十万亿", "action": "glow_pulse", "duration": 1.3, "intensity": 1.1 }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "06 · 人类数学之树",
+      "mood": "climax",
+      "ambience": ["wind"],
+      "transition": "light_leak",
+      "lines": [
+        "两千五百年来，从欧几里得、欧拉到【图灵】，每根枝条都是定理。"
+      ],
+      "composition": {
+        "portrait_parade": {
+          "items": ["euclid", "euler", "gauss", "riemann", "hilbert", "hardy", "turing"]
+        },
+        "particles": [
+          { "type": "dust", "count": 32, "color": "#FFE4A8", "intensity": 0.65 }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "07 · 梯子上的果实",
+      "mood": "tense",
+      "ambience": [],
+      "transition": "diagonal_slash",
+      "lines": [
+        "后来，【GPT】架起梯子，摘下了竞赛题与【IMO 金牌】这些低垂的金果。"
+      ],
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.055 },
+        "sky": { "preset": "crimson_gloom", "horizon": 820 },
+        "fractal_tree": {
+          "mode": "hero",
+          "x": 660,
+          "y": 960,
+          "scale": 1.28,
+          "grow": false,
+          "road": false,
+          "fruit_tags": [
+            { "x": 360, "y": 310, "label": "IMO 金牌" },
+            { "x": 860, "y": 290, "label": "竞赛题" }
+          ]
+        },
+        "actors": [
+          {
+            "character": "gpt",
+            "pose": "climb_pick",
+            "x": 1240,
+            "y": 980,
+            "scale": 1.55,
+            "facing": "left",
+            "anim": { "wind": 1.15 }
+          }
+        ],
+        "particles": [
+          { "type": "dust", "count": 36, "color": "#FFE394", "intensity": 0.72 }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "08 · 树顶那一颗",
+      "mood": "tense",
+      "ambience": ["wind"],
+      "transition": "crossfade",
+      "lines": [
+        "可树顶那一颗【明珠】，无论把梯子接多高，都【永远够不到】。"
+      ],
+      "composition": {
+        "camera": { "preset": "crane_up", "zoom_from": 1.02, "zoom_to": 1.1 },
+        "sky": { "preset": "starlight_deep", "horizon": 740 },
+        "celestial": {
+          "type": "none",
+          "stars": { "count": 180, "mode": "always" }
+        },
+        "fractal_tree": {
+          "mode": "climb_zoom"
+        },
+        "overlays": [
+          {
+            "type": "callout",
+            "on_keyword": "永远够不到",
+            "x": 960,
+            "y": 720,
+            "size": 52,
+            "text": "树顶那一颗 · 【梯子永远够不到】",
+            "accent": "gold"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "09 · 双子分途",
+      "mood": "climax",
+      "ambience": ["wind"],
+      "transition": "diagonal_slash",
+      "is_quote_climax": true,
+      "lines": [
+        "【有人爬梯子】，【有人另辟蹊径】。"
+      ],
+      "composition": {
+        "diagonal_split": {
+          "slash_color": "#FFFDF8",
+          "enter_dur": 0.24,
+          "left": {
+            "label": "GPT",
+            "bg_top": "#1A1636",
+            "bg_bottom": "#483E7D",
+            "accent": "#B7A9FF",
+            "caption": "有人爬梯子，",
+            "actor": {
+              "character": "gpt",
+              "pose": "present",
+              "x": 460,
+              "y": 1030,
+              "scale": 1.98,
+              "facing": "right",
+              "anim": { "wind": 1.2 }
+            }
+          },
+          "right": {
+            "label": "Claude",
+            "bg_top": "#2D160E",
+            "bg_bottom": "#8A4121",
+            "accent": "#F39D54",
+            "caption": "有人另辟蹊径。",
+            "actor": {
+              "character": "claude",
+              "pose": "hold_book",
+              "x": 1440,
+              "y": 1040,
+              "scale": 1.98,
+              "facing": "right",
+              "anim": { "wind": 1.2 }
+            }
+          }
+        },
+        "particles": [
+          { "type": "embers", "count": 32, "color": "#FFE0A8", "intensity": 0.78 }
+        ],
+        "cues": [
+          { "on_keyword": "有人爬梯子", "action": "camera_shake", "duration": 0.55, "intensity": 0.7 }
+        ]
+      }
+    }
+  ]
+}

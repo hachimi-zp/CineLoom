@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CineLoom · 影织 V6.0 导演台</title>
+<title>CineLoom · 影织 V6.5 导演台</title>
 <style>
   :root {
     --bg: #0A0D13;
@@ -196,8 +196,8 @@
   <div class="brand">
     <div class="logo">影</div>
     <div>
-      <h1>CineLoom · 影织 V6.0 导演台</h1>
-      <p id="verLabel">半程序化 2.5D 多画幅电影引擎 · Web 导演台 + Agent Skill 双形态</p>
+      <h1>CineLoom · 影织 V6.5 导演台</h1>
+      <p id="verLabel">高信息密度 2.5D 电影与图解引擎 · Web 导演台 + Agent Skill</p>
     </div>
   </div>
   <div class="actions">
@@ -245,6 +245,10 @@
       <div class="row-2" style="margin-top:6px;">
         <label class="inline-check"><input type="checkbox" id="projGrain" checked onchange="syncProjectMeta()"> 35mm 电影颗粒</label>
         <label class="inline-check"><input type="checkbox" id="projDof" onchange="syncProjectMeta()"> 分层镜头景深 DOF</label>
+      </div>
+      <div class="row-2" style="margin-top:4px;">
+        <label class="inline-check" title="勾选后隐藏四角取景框与品牌/帧号 HUD，让信息图与大字成为绝对主角"><input type="checkbox" id="projMinimalHud" onchange="syncProjectMeta()"> 极简无 HUD 画布</label>
+        <label class="inline-check" title="无口播模式：按各幕 duration_sec 由 BGM/音景驱动"><input type="checkbox" id="projBgmOnly" onchange="syncProjectMeta()"> 无口播纯 BGM 节拍</label>
       </div>
       <div id="validateBanner" style="display:none; margin-top:8px; font-size:11.5px; padding:7px 9px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);"></div>
     </div>
@@ -384,6 +388,26 @@
         </div>
         <div id="cueKwSuggest" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div id="cueTagsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"></div>
+        <div class="cue-builder" style="background:rgba(230,170,78,0.06);border-color:rgba(230,170,78,0.3);">
+          <span style="font-size:11px;color:var(--gold);font-weight:700;">✦ V6.5 图解:</span>
+          <button class="btn btn-sm" onclick="quickAddInfographic('big_stat')">+ 滚动大数</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('callout')">+ 红圈标注</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('scroll_card')">+ 文献卷轴</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('stroke_path')">+ 路线箭头</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('crowd_sim')">+ 百人阵营</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('compare')">+ 量化对比</button>
+        </div>
+        <div class="cue-builder" style="background:rgba(105,114,235,0.08);border-color:rgba(105,114,235,0.34);">
+          <span style="font-size:11px;color:#A5AEFF;font-weight:700;">✦ V7.0 纯矢量AI娘与OP场景:</span>
+          <button class="btn btn-sm" onclick="quickAddInfographic('actor_claude')">+ Claude娘</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('actor_gpt')">+ GPT龙娘</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('actor_gemini')">+ Gemini猫娘</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('fractal_tree')">+ 数学之树</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('quill_manuscript')">+ 羽毛笔手稿</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('wave_zeros')">+ 零点波形</button>
+          <button class="btn btn-sm" onclick="quickAddInfographic('diagonal_split')">+ 刀锋分屏VS</button>
+        </div>
+        <div id="infoTagsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div id="assetLayersList"></div>
       </div>
     </div>
@@ -713,6 +737,8 @@ function hydrateProjectUI() {
   document.getElementById('projGrain').checked = pfx !== false && (pfx.grain === undefined ? true : pfx.grain > 0);
   const dof = pfx.dof || {};
   document.getElementById('projDof').checked = !!(dof.bg_blur > 0 || dof.fore_blur > 0 || pfx.bg_blur > 0 || pfx.fore_blur > 0);
+  document.getElementById('projMinimalHud').checked = !!(PROJECT.hud && PROJECT.hud.minimal);
+  document.getElementById('projBgmOnly').checked = PROJECT.audio_mode === 'bgm_only';
   document.getElementById('validateBanner').style.display = 'none';
   resetAudioPreview();
   renderSceneList();
@@ -733,6 +759,12 @@ function syncProjectMeta() {
     grain: grainOn ? 0.03 : 0,
     dof: dofOn ? { bg_blur: 1.3, fore_blur: 1.8 } : { bg_blur: 0, fore_blur: 0 },
   });
+  PROJECT.hud = Object.assign({}, PROJECT.hud || {}, { minimal: document.getElementById('projMinimalHud').checked });
+  if (document.getElementById('projBgmOnly').checked) {
+    PROJECT.audio_mode = 'bgm_only';
+  } else {
+    delete PROJECT.audio_mode;
+  }
   schedulePreview();
 }
 
@@ -826,6 +858,7 @@ function hydrateSceneEditor() {
   document.getElementById('hybridLayersBox').style.display = isHybrid ? 'block' : 'none';
   if (isHybrid) {
     renderCueTags(sc);
+    renderInfoTags(sc);
     renderAssetLayersList(sc);
   }
 }
@@ -969,6 +1002,158 @@ function renderCueTags(sc) {
       sugBox.appendChild(chip);
     });
   }
+}
+
+function renderInfoTags(sc) {
+  const box = document.getElementById('infoTagsBox');
+  if (!box || !sc.composition) return;
+  box.innerHTML = '';
+  const comp = sc.composition;
+  const addChip = (label, onDel) => {
+    const sp = document.createElement('span');
+    sp.className = 'badge';
+    sp.style.cursor = 'pointer';
+    sp.title = '点击移除此图解层';
+    sp.textContent = label + ' ×';
+    sp.onclick = () => { onDel(); renderInfoTags(sc); schedulePreview(); };
+    box.appendChild(sp);
+  };
+  (comp.overlays || []).forEach((ov, idx) => {
+    addChip(`✦ ${ov.type || 'callout'}: ${(ov.text || ov.label || ov.title || '').slice(0, 10)}`, () => comp.overlays.splice(idx, 1));
+  });
+  (comp.stroke_paths || []).forEach((sp, idx) => {
+    addChip(`↗ 路径#${idx + 1}`, () => comp.stroke_paths.splice(idx, 1));
+  });
+  if (comp.crowd_sim) {
+    addChip(`👥 群体阵营(${comp.crowd_sim.count || 50}人)`, () => { delete comp.crowd_sim; });
+  }
+  if (comp.compare) {
+    addChip(`📊 量化对比(${comp.compare.style || 'bars'})`, () => { delete comp.compare; });
+  }
+  if (comp.sunburst_rays) {
+    addChip('☀ 放射光束', () => { delete comp.sunburst_rays; });
+  }
+  if (comp.volumetric_beams) {
+    addChip('✨ 丁达尔体积光', () => { delete comp.volumetric_beams; });
+  }
+  if (comp.formula_write) {
+    addChip('✍ 公式手写推导', () => { delete comp.formula_write; });
+  }
+  if (comp.diagonal_split) {
+    addChip('⚔ 刀锋斜切分屏', () => { delete comp.diagonal_split; });
+  }
+  if (comp.fractal_tree) {
+    addChip('🌳 知识之树', () => { delete comp.fractal_tree; });
+  }
+  if (comp.quill_manuscript) {
+    addChip('🪶 羽毛笔手稿', () => { delete comp.quill_manuscript; });
+  }
+  if (comp.wave_zeros) {
+    addChip('〰 零点波形', () => { delete comp.wave_zeros; });
+  }
+  if (comp.portrait_parade) {
+    addChip('🎞 历史群像快切', () => { delete comp.portrait_parade; });
+  }
+  (comp.actors || []).forEach((ac, idx) => {
+    addChip(`🎭 矢量演员:${ac.character}(${ac.pose || 'stand'})`, () => comp.actors.splice(idx, 1));
+  });
+}
+
+function quickAddInfographic(kind) {
+  const sc = PROJECT.scenes[CURRENT_IDX];
+  if (!sc || !sc.composition) return;
+  const comp = sc.composition;
+  if (kind === 'big_stat') {
+    comp.overlays = comp.overlays || [];
+    comp.overlays.push({ type: 'big_stat', at: 0.12, x: 960, y: 270, from: 20, to: 79, unit: '人', label: '核心量化数据', color: 'gold' });
+  } else if (kind === 'callout') {
+    comp.overlays = comp.overlays || [];
+    comp.overlays.push({ type: 'callout', at: 0.15, x: 960, y: 220, size: 56, text: '关键【转折命题】', accent: 'red', emphasis: 'circle', emphasis_color: 'red' });
+  } else if (kind === 'scroll_card') {
+    comp.overlays = comp.overlays || [];
+    comp.overlays.push({ type: 'scroll_card', at: 0.12, theme: 'parchment', title: '《核心文献》', lines: ['核心论点一', '争取中间力量', '实现破局反转'], circle_word: '争取', seal: '原文' });
+  } else if (kind === 'stroke_path') {
+    comp.stroke_paths = comp.stroke_paths || [];
+    comp.stroke_paths.push({ at: 0.12, points: [[420, 620], [960, 520], [1480, 440]], color: 'gold', dashed: true, arrow: true, brush_tip: true, start_marker: 'ring', start_label: '起点', end_marker: 'check', end_label: '破局' });
+  } else if (kind === 'crowd_sim') {
+    comp.crowd_sim = {
+      count: 60,
+      stages: [
+        { at: 0.0, layout: 'scatter', groups: [{ count: 60, color: 'slate' }] },
+        { at: 0.35, layout: 'grid', groups: [{ count: 18, color: 'gold', raise_hand: true, label: '赞成' }, { count: 12, color: 'red', raise_hand: true, label: '反对' }, { count: 30, color: 'slate', label: '观望' }] },
+      ],
+    };
+  } else if (kind === 'compare') {
+    comp.compare = {
+      style: 'bowls',
+      at: 0.12,
+      items: [
+        { label: '充裕', sub: '余钱', value: 0.92, display_val: '高', color: 'gold' },
+        { label: '均衡', sub: '口粮', value: 0.56, display_val: '中', color: 'cyan' },
+        { label: '紧缺', sub: '底线', value: 0.24, display_val: '低', color: 'red' },
+      ],
+    };
+  } else if (kind === 'sunburst_rays') {
+    comp.sunburst_rays = { count: 16, color: '#F5BE68', alpha: 0.16, speed: 0.14 };
+  } else if (kind === 'volumetric_beams') {
+    comp.volumetric_beams = { count: 4, angle_deg: 28, color: '#F7D28B', alpha: 0.14, dust_count: 28 };
+  } else if (kind === 'formula_write') {
+    comp.formula_write = {
+      x: 1120, y: 420, font_size: 54, parchment: true, start_p: 0.08, end_p: 0.72,
+      lines: ['ζ(s) = Σ 1/nˢ', '= Πₚ (1 - p⁻ˢ)⁻¹'],
+      caption: '黎曼 ζ 函数 · 1859',
+    };
+  } else if (kind === 'actor_claude') {
+    comp.actors = comp.actors || [];
+    comp.actors.push({ character: 'claude', pose: 'stand_lantern', x: 480, y: 1030, scale: 1.72, facing: 'right' });
+  } else if (kind === 'actor_gpt') {
+    comp.actors = comp.actors || [];
+    comp.actors.push({ character: 'gpt', pose: 'climb_pick', x: 1240, y: 980, scale: 1.55, facing: 'left' });
+  } else if (kind === 'actor_gemini') {
+    comp.actors = comp.actors || [];
+    comp.actors.push({ character: 'gemini', pose: 'present', x: 520, y: 1030, scale: 1.75, facing: 'right' });
+  } else if (kind === 'fractal_tree') {
+    comp.fractal_tree = { mode: 'hero', x: 960, y: 920, scale: 1.15, road: true, pearl: true };
+  } else if (kind === 'quill_manuscript') {
+    comp.quill_manuscript = { x: 1040, y: 465, w: 1020, h: 590, tilt_deg: -5, candle: true, lines: ['ζ(s) = Σ 1 / nˢ', '= Πₚ (1 − p⁻ˢ)⁻¹'], year_label: '1859', sub_label: 'Göttingen' };
+  } else if (kind === 'wave_zeros') {
+    comp.wave_zeros = { y: 355, amp: 108, color: '#F5C95F', stat_text: '10¹³', stat_sub: '个零点被验证 · 无一例外' };
+  } else if (kind === 'diagonal_split') {
+    comp.diagonal_split = {
+      slash_color: '#FFFDF8',
+      left: {
+        label: 'GPT', bg_top: '#1A1636', bg_bottom: '#483E7D', accent: '#B7A9FF',
+        caption: '有人爬梯子，',
+        actor: { character: 'gpt', pose: 'present', x: 460, y: 1030, scale: 1.98, facing: 'right' },
+      },
+      right: {
+        label: 'Claude', bg_top: '#2D160E', bg_bottom: '#8A4121', accent: '#F39D54',
+        caption: '有人另辟蹊径。',
+        actor: { character: 'claude', pose: 'hold_book', x: 1440, y: 1040, scale: 1.98, facing: 'right' },
+      },
+    };
+  }
+  renderInfoTags(sc);
+  schedulePreview();
+}
+
+async function importCharacterFileUI(input) {
+  if (!input.files || !input.files.length) return;
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  fd.append('colors', '3');
+  const res = await fetch('/api/import-character', { method: 'POST', body: fd });
+  const data = await res.json();
+  input.value = '';
+  if (data.error) return alert(data.error);
+  const sc = PROJECT.scenes[CURRENT_IDX];
+  if (sc && sc.composition) {
+    sc.composition.assets = sc.composition.assets || [];
+    sc.composition.assets.push(Object.assign({ x: 520, y: 1020, width: 520, anchor: 'bottom-center' }, data.recommended_asset_config));
+    renderSceneAssetsList(sc);
+    schedulePreview();
+  }
+  alert(`已将角色矢量化并自动拆骨入库：${data.asset_id}（${data.file_kb} KB · ${data.rig_layers.join('/')}）`);
 }
 
 function addKeywordCueInline() {

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" data-cineloom-style="flat_character" data-palette="#493B7D,#FBF9FF,#C6BAE6">
+  <defs>
+    <linearGradient id="gHairG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F3EFFC"/>
+      <stop offset="100%" stop-color="#C6BAE6"/>
+    </linearGradient>
+  </defs>
+  <g id="wing_left" data-pivot="0.45,0.48" data-z="back">
+    <path d="M192,262 C152,202 82,166 14,202 C44,242 50,272 44,304 C80,274 110,282 128,314 C148,284 170,288 182,304 Z" fill="#C6BAE6" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M190,260 C152,204 84,170 18,204" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M108,196 Q76,246 46,300 M142,222 Q132,266 128,310" fill="none" stroke="#493B7D" stroke-width="2"/>
+  </g>
+  <g id="wing_right" data-pivot="0.55,0.48" data-z="back">
+    <path d="M228,262 C268,202 338,166 406,202 C376,242 370,272 376,304 C340,274 310,282 292,314 C272,284 250,288 238,304 Z" fill="#C6BAE6" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M230,260 C268,204 336,170 402,204" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M312,196 Q344,246 374,300 M278,222 Q288,266 292,310" fill="none" stroke="#493B7D" stroke-width="2"/>
+  </g>
+  <g id="hair_flow" data-pivot="0.50,0.40" data-z="back">
+    <path d="M234,376 C286,396 342,378 368,326 C382,302 384,282 372,276 C354,308 334,356 286,372 C262,380 244,370 234,360 Z" fill="#FFFFFF" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M134,158 C116,266 100,372 138,446 C182,430 238,430 284,446 C322,370 306,264 286,158 C264,84 156,84 134,158 Z" fill="#C6BAE6" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M142,136 C86,198 58,304 82,412 C98,458 64,494 42,474 C92,468 120,388 134,296 C148,220 156,168 142,136 Z" fill="url(#gHairG)" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M278,136 C334,198 362,304 338,412 C322,458 356,494 378,474 C328,468 300,388 286,296 C272,220 264,168 278,136 Z" fill="url(#gHairG)" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  </g>
+  <!-- 白色蕾丝蓬蓬长裙 + 紫罗兰百褶中片 -->
+  <path d="M178,348 C124,418 76,472 72,516 Q94,538 114,516 Q136,538 156,516 Q178,538 200,516 Q220,538 242,516 Q264,538 286,516 Q308,538 348,516 C344,472 296,418 242,348 Z" fill="#FFFFFF" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M180,340 C130,404 86,458 84,500 Q148,522 210,498 Q272,522 336,500 C334,458 290,404 240,340 Z" fill="#FBF9FF" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M190,346 L230,346 Q256,426 274,494 Q210,514 146,494 Q164,426 190,346 Z" fill="#6D5EA8" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M98,484 Q210,504 322,484" fill="none" stroke="#B9AAF0" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- 龙娘仙女领上衣 + 菱形星徽 + 束腰绳结 -->
+  <path d="M194,244 Q172,250 172,274 C176,314 182,332 184,344 L236,344 C238,332 244,314 248,274 Q248,250 226,244 Z" fill="#FBF9FF" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M188,240 L232,240 Q258,262 248,290 L210,304 L172,290 Q162,262 188,240 Z" fill="#FBF9FF" stroke="#493B7D" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M210,264 Q213,276 224,279 Q213,282 210,294 Q207,282 196,279 Q207,276 210,264 Z" fill="#6D5EA8" stroke="#493B7D" stroke-width="2"/>
+  <rect x="180" y="336" width="60" height="14" rx="6" fill="#5C4D94" stroke="#493B7D" stroke-width="2.4"/>
+  <!-- 小巧新月龙角 -->
+  <path d="M164,108 C128,98 104,74 116,44 C132,62 148,76 176,88 Z" fill="#FFFFFF" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M256,108 C292,98 316,74 304,44 C288,62 272,76 244,88 Z" fill="#FFFFFF" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- 短颈与软萌小脸 + 蜜桃腮红 + 微微笑意 -->
+  <path d="M197,204 L223,204 L225,240 L195,240 Z" fill="#FFF8F4" stroke="#493B7D" stroke-width="2.6"/>
+  <path d="M148,154 C146,94 274,94 272,154 C274,190 254,214 210,220 C166,214 146,190 148,154 Z" fill="#FFF8F4" stroke="#493B7D" stroke-width="2.8"/>
+  <ellipse cx="176" cy="190" rx="16" ry="9" fill="#F48EB2" opacity="0.38"/>
+  <ellipse cx="244" cy="190" rx="16" ry="9" fill="#F48EB2" opacity="0.38"/>
+  <path d="M202,198 Q210,205 218,198" fill="none" stroke="#8A5872" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- 一体化银白发冠 + 中分仙气碎刘海 -->
+  <path d="M130,174 C116,96 166,58 210,58 C254,58 304,96 290,174 C300,224 280,266 246,286 C262,246 270,200 268,160 Q256,148 240,178 Q230,152 216,128 Q210,144 204,128 Q190,152 180,178 Q164,148 152,160 C150,200 158,246 174,286 C140,266 120,224 130,174 Z" fill="url(#gHairG)" stroke="#493B7D" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M206,62 C186,24 234,18 244,44" fill="none" stroke="#493B7D" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M206,62 C186,24 234,18 244,44" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+  <g id="accessory" data-pivot="0.36,0.22">
+    <circle cx="152" cy="122" r="15" fill="#B9AAF0" stroke="#493B7D" stroke-width="2.4"/>
+    <circle cx="152" cy="122" r="7" fill="#FFFFFF" stroke="#493B7D" stroke-width="2"/>
+  </g>
+</svg>

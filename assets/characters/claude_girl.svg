@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" data-cineloom-style="flat_character" data-palette="#4A2013,#FFF0E2,#E3733B">
+  <defs>
+    <linearGradient id="cHairG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F19257"/>
+      <stop offset="55%" stop-color="#E3733B"/>
+      <stop offset="100%" stop-color="#BE5223"/>
+    </linearGradient>
+  </defs>
+  <g id="hair_flow" data-pivot="0.50,0.40" data-z="back">
+    <path d="M134,158 C116,266 100,372 138,446 C182,430 238,430 284,446 C322,370 306,264 286,158 C264,84 156,84 134,158 Z" fill="#BE5223" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M142,136 C86,198 56,304 80,412 C96,460 62,498 38,476 C90,470 118,388 134,296 C148,220 156,168 142,136 Z" fill="url(#cHairG)" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M278,136 C334,198 364,304 340,412 C324,460 358,498 382,476 C330,470 302,388 286,296 C272,220 264,168 278,136 Z" fill="url(#cHairG)" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <!-- 白色蕾丝荷叶边衬裙 + 圣女百褶蓬蓬裙 -->
+  <path d="M178,348 C124,418 76,472 72,516 Q94,538 114,516 Q136,538 156,516 Q178,538 200,516 Q220,538 242,516 Q264,538 286,516 Q308,538 348,516 C344,472 296,418 242,348 Z" fill="#FFFFFF" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M180,340 C130,404 86,458 84,500 Q148,522 210,498 Q272,522 336,500 C334,458 290,404 240,340 Z" fill="#FFF7EC" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M190,346 L230,346 Q256,426 274,494 Q210,514 146,494 Q164,426 190,346 Z" fill="#35221B" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M98,484 Q210,504 322,484" fill="none" stroke="#ECA754" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- 娇小窄溜肩圣女上衣 + 荷叶披肩 + 领口蝴蝶结宝石 -->
+  <path d="M194,244 Q172,250 172,274 C176,314 182,332 184,344 L236,344 C238,332 244,314 248,274 Q248,250 226,244 Z" fill="#35221B" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M190,238 L230,238 C258,256 274,280 280,306 Q244,296 210,312 Q176,296 140,306 C146,280 162,256 190,238 Z" fill="#FFF7EC" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="180" y="336" width="60" height="14" rx="6" fill="#3B231B" stroke="#4A2013" stroke-width="2.6"/>
+  <path d="M210,268 C224,254 242,260 238,272 C234,282 220,278 210,270 C200,278 186,282 182,272 C178,260 196,254 210,268 Z" fill="#3B231B" stroke="#4A2013" stroke-width="2.5"/>
+  <circle cx="210" cy="268" r="10" fill="#E3733B" stroke="#4A2013" stroke-width="2.6"/>
+  <!-- 娇小短颈与圆润萌系包子颊 + 蜜桃腮红 + 微微笑意 -->
+  <path d="M197,204 L223,204 L225,240 L195,240 Z" fill="#FFF0E2" stroke="#4A2013" stroke-width="2.8"/>
+  <path d="M148,154 C146,94 274,94 272,154 C274,190 254,214 210,220 C166,214 146,190 148,154 Z" fill="#FFF0E2" stroke="#4A2013" stroke-width="3"/>
+  <ellipse cx="176" cy="190" rx="16" ry="9" fill="#F88076" opacity="0.42"/>
+  <ellipse cx="244" cy="190" rx="16" ry="9" fill="#F88076" opacity="0.42"/>
+  <path d="M202,198 Q210,205 218,198" fill="none" stroke="#8A4C44" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- 一体化蓬松发冠 + 抱脸内扣鬓发 + 斜分空气刘海 + 天使环高光 -->
+  <path d="M130,174 C116,96 166,58 210,58 C254,58 304,96 290,174 C300,224 280,266 246,286 C262,246 270,200 268,160 Q256,148 240,176 Q234,156 220,132 Q214,162 194,179 Q180,156 174,132 Q164,158 152,162 C150,200 158,246 174,286 C140,266 120,224 130,174 Z" fill="url(#cHairG)" stroke="#4A2013" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M206,62 C186,24 234,18 244,44" fill="none" stroke="#4A2013" stroke-width="8" stroke-linecap="round"/>
+  <path d="M206,62 C186,24 234,18 244,44" fill="none" stroke="#F19257" stroke-width="4.4" stroke-linecap="round"/>
+  <ellipse cx="176" cy="112" rx="22" ry="7" transform="rotate(-18 176 112)" fill="#FFD2A6" opacity="0.72"/>
+  <ellipse cx="240" cy="110" rx="24" ry="7" transform="rotate(18 240 110)" fill="#FFD2A6" opacity="0.72"/>
+  <!-- 蝴蝶结与放射星芒发饰 -->
+  <g id="accessory" data-pivot="0.36,0.20">
+    <path d="M150,114 C122,94 98,108 106,128 C114,144 138,136 150,120 C162,136 186,144 194,128 C202,108 178,94 150,114 Z" fill="#3B231B" stroke="#4A2013" stroke-width="2.6" transform="rotate(-20 150 118)"/>
+    <circle cx="152" cy="114" r="14" fill="#4A2013"/>
+    <path d="M152,86 L152,142 M124,114 L180,114 M132,94 L172,134 M172,94 L132,134 M138,89 L166,139 M166,89 L138,139 M127,102 L177,126 M177,102 L127,126" stroke="#FFF7E8" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="152" cy="114" r="7" fill="#F6B964" stroke="#4A2013" stroke-width="2"/>
+  </g>
+</svg>

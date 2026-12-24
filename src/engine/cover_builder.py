@@ -51,7 +51,10 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     raw_title = str(cov.get("title", project.get("title", "电影感矢量短片")))
     title = html.escape(raw_title).replace("\n", "<br>")
     sub = html.escape(str(cov.get("sub", project.get("ep_meta", ""))))
-    calli = html.escape(str(cov.get("calligraphy", "")))
+    raw_calli = cov.get("calligraphy", "")
+    if isinstance(raw_calli, (list, tuple)):
+        raw_calli = " ".join(str(x) for x in raw_calli if str(x).strip())
+    calli = html.escape(str(raw_calli))
     show_rays = cov.get("god_rays", True) is not False
     show_stars = cov.get("stars", True) is not False
     show_rain = bool(cov.get("rain", False))
@@ -113,10 +116,20 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
 
     if hero_path:
         hero_uri = file_to_data_uri(hero_path)
+        is_color_hero = (
+            str(cov.get("hero_tint", "")).strip().lower() == "original"
+            or "characters/" in hero_src.replace("\\", "/")
+            or (hero_path.suffix.lower() == ".svg" and "flat_character" in hero_path.read_text(encoding="utf-8", errors="ignore")[:260])
+        )
+        hero_filter = (
+            "drop-shadow(0 0 18px rgba(246,195,108,0.42))"
+            if is_color_hero
+            else "brightness(0) drop-shadow(3px -2px 5px rgba(246,195,108,0.34))"
+        )
         hero_html = (
             f'<img src="{hero_uri}" style="position:absolute;left:{hero_x}px;top:{hero_y}px;'
             f'width:{hero_w}px;height:{hero_h}px;object-fit:contain;z-index:8;pointer-events:none;'
-            f'filter:brightness(0) drop-shadow(3px -2px 5px rgba(246,195,108,0.34));"/>'
+            f'filter:{hero_filter};"/>'
         )
     else:
         hero_html = ""

@@ -20,6 +20,7 @@ from src.config import (
     ASSETS_DIR,
     BGM_DIR,
     CAMERA_PRESETS_META,
+    CHARACTERS_DIR,
     CLASSIC_SCENE_IDS,
     EDGE_VOICES,
     MOOD_OPTIONS,
@@ -44,9 +45,10 @@ from src.engine.generator import (
     generate_project_with_llm,
     sanitize_and_save_generated_svgs,
 )
+from src.engine.character_svg import convert_image_to_character_svg
 from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
-from src.engine.stage_builder import build_master_stage_html, list_available_silhouettes
+from src.engine.stage_builder import build_master_stage_html, list_available_characters, list_available_silhouettes
 from src.engine.svg_audit import audit_silhouettes_dir
 from src.engine.timeline import build_preview_timeline, build_voice_and_timeline
 from src.engine.validator import validate_project
@@ -136,6 +138,7 @@ def api_meta():
             "version": APP_VERSION,
             "presets": _load_presets(),
             "silhouettes": list_available_silhouettes(),
+            "characters": list_available_characters(),
             "voices": EDGE_VOICES,
             "seed_styles": [{"id": k, "name": k} for k in SEED_AUDIO_STYLES],
             "align_modes": ALIGN_MODES,
@@ -374,6 +377,42 @@ def api_upload_silhouette():
     dest = SILHOUETTES_DIR / f"{stem}{ext}"
     f.save(str(dest))
     return jsonify({"ok": True, "asset_id": f"silhouettes/{dest.name}", "silhouettes": list_available_silhouettes()})
+
+
+@app.route("/api/import-character", methods=["POST"])
+def api_import_character():
+    if "file" not in request.files:
+        return jsonify({"error": "未收到角色参考图"}), 400
+    f = request.files["file"]
+    ext = Path(f.filename or "").suffix.lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".webp"):
+        return jsonify({"error": "角色导入支持 .png / .jpg / .jpeg / .webp"}), 400
+    stem = _safe_stem(request.form.get("name") or (f.filename or ""), "character")
+    num_colors = max(2, min(6, int(request.form.get("colors", "3") or 3)))
+    posterize = str(request.form.get("posterize_anime", "0")).strip() in ("1", "true", "yes")
+    bust_crop = str(request.form.get("bust_crop", "0")).strip() in ("1", "true", "yes")
+
+    tmp = CHARACTERS_DIR / f"_tmp_{uuid.uuid4().hex[:6]}_{stem}{ext}"
+    f.save(str(tmp))
+    try:
+        dest = CHARACTERS_DIR / f"{stem}.svg"
+        conv = convert_image_to_character_svg(
+            tmp,
+            out_path=dest,
+            num_colors=num_colors,
+            character_name=stem,
+            posterize_anime=posterize,
+            bust_crop=bust_crop,
+        )
+        conv["characters"] = list_available_characters()
+        return jsonify(conv)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 
 
 @app.route("/api/upload-sfx", methods=["POST"])

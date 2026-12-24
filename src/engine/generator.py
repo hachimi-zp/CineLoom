@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Tuple
 import requests
 
 from ..config import PRESETS_DIR, SILHOUETTES_DIR, get_llm_config
-from .stage_builder import list_available_silhouettes
+from .stage_builder import list_available_characters, list_available_silhouettes
 from .svg_audit import normalize_svg_text
 
 
@@ -72,7 +72,9 @@ def sanitize_and_save_generated_svgs(project: Dict[str, Any]) -> List[str]:
 def build_director_prompt(topic: str, style_note: str = "") -> Tuple[str, str]:
     """构造带完整内置资产库与 CineLoom V5.0 Scene DSL 规范的系统提示词与用户提示词。"""
     existing_assets = [it["id"] for it in list_available_silhouettes()]
+    existing_chars = [it["id"] for it in list_available_characters()]
     assets_list_str = ", ".join(existing_assets) if existing_assets else "（暂无内置剪影，请全部在 generated_svgs 中生成）"
+    chars_list_str = ", ".join(existing_chars) if existing_chars else "（可通过 cineloom.py --import-character 导入）"
 
     system_prompt = f"""你是 CineLoom V5.0 半程序化电影剪影动画引擎的首席视觉导演与人文编剧。
 请严格按照以下铁律，仅输出一个合法的 JSON 对象（不要输出任何解释文字）：
@@ -95,10 +97,23 @@ def build_director_prompt(topic: str, style_note: str = "") -> Tuple[str, str]:
    - `lights`: `[{{"type": "radial_glow" | "beam_cone", "x", "y", "radius"|"w_top"/"w_bot"/"h", "color", "alpha", "flicker": true}}]`
    - `assets`: 可插拔剪影素材数组，每项包含 `src`、`x` (0~1920)、`y` (0~1080)、`width`、`height`、`anchor: "bottom-center"`、`layer: "mid" | "fore"`、`tint: "#070A10"`、`rim_light`、`motion` 以及可选的轨迹关键帧 `path: {{"from": {{"x": 380}}, "to": {{"x": 1100}}, "ease": "ease_in_out"}}` 或 `keyframes`
    - `post_fx`（顶层或分幕可选）: `{{"grain": 0.03, "dof": {{"bg_blur": 1.2, "fore_blur": 1.6}}}}`
-   - `transition`（分幕可选）: `"crossfade" | "light_leak" | "dip_black" | "horizontal_wipe"`；`subtitle_style`: `"cinema" | "karaoke" | "vertical_seal" | "kinetic_card"`
+   - `transition`（分幕可选）: `"crossfade" | "light_leak" | "diagonal_slash" | "dip_black" | "horizontal_wipe"`；`subtitle_style`: `"cinema" | "karaoke" | "vertical_seal" | "kinetic_card"`
    - `particles`: `[{{"type": "rain"|"snow"|"petals"|"bamboo_leaves"|"embers"|"dust"|"birds"|"smoke", "count": 120}}]`
    - `cues`: 关键词视觉脉冲数组，如 `[{{"on_keyword": "暴雨", "action": "lightning_flash"|"rain_surge"|"star_burst"|"camera_shake"|"glow_pulse", "duration": 1.2, "intensity": 1.1}}]`
+   - **V7.0 无眼三色扁平角色与 OP 级电影特效**：
+     - 扁平角色资产（`characters/*.svg`）设置 `"tint": "original"`、`"motion": {{"type": "character_breathe", "amp": 5, "speed": 1.4}}`、方向性 `"rim_light"`，引擎自动为 `hair_flow` 施加无缝发丝微风波浪、`ribbon`/`accessory` 施加次级惯性摆动与星芒微闪；
+     - `sunburst_rays`: 动态旋转放射光束底纹 `{{"count": 16, "color": "#F5BE68", "alpha": 0.16, "speed": 0.14}}`；
+     - `volumetric_beams`: 斜射丁达尔体积光束 + 光尘 `{{"count": 4, "angle_deg": 28, "color": "#F7D28B", "alpha": 0.14, "dust_count": 28}}`；
+     - `formula_write`: 数学公式/手稿逐字书写推导（伴随笔尖光晕火花）`{{"x": 1120, "y": 420, "parchment": true, "lines": ["..."], "caption": "...", "on_keyword": "..."}}`；
+     - `diagonal_split`: OP 刀锋斜切双阵营对决分屏（`left`/`right` 各自配置 `label`, `bg_top`, `bg_bottom`, `accent`, `caption`, `asset`）；
+   - **V6.5 高信息密度图解层（推荐每幕搭配 1~2 项以大幅提升画面信息量，均可绑定 `on_keyword` / `on_line` / `at`）**：
+     - `overlays`: 画内动态标注数组，支持 `type: "big_stat"`（大号数字滚动 `from`/`to`/`unit`/`label`）、`type: "callout"`（分栏金句 + 手绘 `emphasis: "underline"|"circle"|"strike"|"box"`）、`type: "scroll_card"`（古卷轴/档案卡展开 + `circle_word` 自动红圈圈重点词）
+     - `stroke_paths`: 动态路径描边数组（`points`, `dashed`, `arrow: true`, `brush_tip: true`, `end_marker: "cross"|"check"|"ring"`, `contours` 等高线）
+     - `crowd_sim`: 10~150 人群体阵营模拟（`count`, `stages: [{{"at"|"on_keyword", "layout": "scatter"|"grid"|"ring"|"split", "groups": [{{"count", "color": "gold"|"red"|"slate"|"cyan", "raise_hand": true, "label"}}], "highlight_delta": "+8"}}]`）
+     - `compare`: 多栏量化落差对比（`style: "bars"|"stacks"|"bowls"`, `items: [{{"label", "sub", "value": 0.9, "display_val", "color"}}]`）
+   - 剪影资产支持 `accent_color: "#F5C36A"` 给披风/旗帜/领巾局部点色；顶层支持 `hud: {{"minimal": true}}` 与无口播纯节拍模式 `audio_mode: "bgm_only"`（分幕写 `duration_sec`）
 3. 现有内置剪影资产（可直接复用）：{assets_list_str}
+   现有无眼三色扁平角色骨骼资产（支持原色+发丝波浪）：{chars_list_str}
 4. **专属 SVG 剪影生成**：如果本期人物/核心建筑/道具不在内置列表中，请直接创造 1~3 个专属纯黑单色矢量剪影（造型利落、电影剪影构图、`viewBox="0 0 400 480"`、仅用 `#000` 填充，可动部件如披风/烛火/车轮/旗帜可包入 `<g id="cloak|flame|wheel|flag">` 触发局部骨骼动画），放入顶层 `"generated_svgs": {{"silhouettes/custom_xxx.svg": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 480'>...</svg>"}}`，并在对应分幕的 `assets[].src` 和 `cover.hero_asset` 中引用它！
 5. 顶层必须包含 `title`、`brand_en`、`brand_zh`、`ep_meta`、`geo_tag`、`cover`（含 `theme`: sunset_stars|bamboo_rain|moon_night|golden_dawn, `eyebrow`, `title`, `sub`, `calligraphy`, `hero_asset`）、`scenes`（6 幕）和可选的 `generated_svgs`。"""
 

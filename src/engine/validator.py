@@ -32,6 +32,12 @@ VALID_SKY_PRESETS = {it["id"] for it in SKY_PRESETS_META}
 VALID_TRANSITIONS = {it["id"] for it in TRANSITION_OPTIONS}
 VALID_SUBTITLE_STYLES = {it["id"] for it in SUBTITLE_STYLE_OPTIONS}
 VALID_CUE_ACTIONS = {"lightning_flash", "rain_surge", "star_burst", "camera_shake", "glow_pulse"}
+VALID_OVERLAY_TYPES = {"big_stat", "callout", "scroll_card"}
+VALID_ACTOR_CHARACTERS = {"claude", "gpt", "gemini", "deepseek", "scholar"}
+VALID_ACTOR_POSES = {
+    "stand_lantern", "hold_book", "climb_pick", "hero_apple", "present",
+    "write_desk", "podium_speech", "bust_portrait",
+}
 
 
 @dataclass
@@ -68,18 +74,26 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
     if not isinstance(scenes, list) or not scenes:
         return ValidationReport(ok=False, char_count=0, est_duration_sec=0.0, scene_count=0, errors=["缺少非空的 scenes 数组"])
 
+    audio_mode = str(project.get("audio_mode", "")).strip().lower()
+    is_no_voice = audio_mode in ("bgm_only", "silent", "no_voice")
+    has_explicit_durs = all(float(sc.get("duration_sec") or 0) > 0 for sc in scenes if isinstance(sc, dict))
+
     flat_lines, _ = _collect_flat_lines(scenes)
-    if not flat_lines:
-        errors.append("所有分幕的 lines 均为空，无法配音与对轨")
+    if not flat_lines and not (is_no_voice or has_explicit_durs):
+        errors.append("所有分幕的 lines 均为空，无法配音与对轨（若制作无口播视觉短片，请设置 audio_mode='bgm_only' 或为每幕提供 duration_sec）")
 
     total_chars = sum(len(clean_for_count(ln)) for _, ln in flat_lines)
-    # 按 +14% 中文自然解说实测语速（约 4.8 字/秒）估算
-    est_dur = (total_chars / 4.8 + len(flat_lines) * 0.22 + 1.15) if flat_lines else 0.0
+    if is_no_voice or (not flat_lines and has_explicit_durs):
+        est_dur = sum(max(1.2, float(sc.get("duration_sec") or 5.5)) for sc in scenes if isinstance(sc, dict))
+    else:
+        # 按 +14% 中文自然解说实测语速（约 4.8 字/秒）估算
+        est_dur = (total_chars / 4.8 + len(flat_lines) * 0.22 + 1.15) if flat_lines else 0.0
 
-    if est_dur > 60.0:
-        warnings.append(f"预计总时长 {est_dur:.1f}s（{total_chars} 字），超过 60s 上限，建议精简至 170~205 字")
-    elif total_chars < 90:
-        warnings.append(f"全片字数偏短（{total_chars} 字，约 {est_dur:.1f}s），叙事节奏可能过急")
+    if not is_no_voice and flat_lines:
+        if est_dur > 60.0:
+            warnings.append(f"预计总时长 {est_dur:.1f}s（{total_chars} 字），超过 60s 上限，建议精简至 170~205 字")
+        elif total_chars < 90:
+            warnings.append(f"全片字数偏短（{total_chars} 字，约 {est_dur:.1f}s），叙事节奏可能过急")
 
     # 检查封面资产引用
     cover = project.get("cover") or {}
@@ -93,7 +107,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
     for idx, sc in enumerate(scenes):
         tag = f"第 {idx + 1} 幕 ({sc.get('chapter', '未命名')})"
         lines = sc.get("lines") or []
-        if not lines:
+        if not lines and not is_no_voice and not float(sc.get("duration_sec") or 0):
             warnings.append(f"{tag} 没有台词 lines")
 
         plain_scene_text = " ".join(strip_markers(str(x.get("text", x) if isinstance(x, dict) else x)) for x in lines)
@@ -155,8 +169,75 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                 if act and act not in VALID_CUE_ACTIONS:
                     warnings.append(f"{tag} cues[{c_idx}] 未知动作 action='{act}'")
                 kw = str(cue.get("on_keyword", "")).strip()
-                if kw and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
+                if kw and plain_scene_text and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
                     warnings.append(f"{tag} cues[{c_idx}] on_keyword=「{kw}」未在本幕台词中命中，将回退至默认进度")
+
+            # 检查 V6.5 高信息密度图解组件（overlays / stroke_paths / crowd_sim / compare）
+            for o_idx, ov in enumerate(comp.get("overlays") or []):
+                if not isinstance(ov, dict):
+                    continue
+                otp = str(ov.get("type", "callout"))
+                if otp not in VALID_OVERLAY_TYPES:
+                    warnings.append(f"{tag} overlays[{o_idx}] 未知类型 type='{otp}'")
+                kw = str(ov.get("on_keyword", "")).strip()
+                if kw and plain_scene_text and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
+                    warnings.append(f"{tag} overlays[{o_idx}] on_keyword=「{kw}」未在本幕台词中命中")
+
+            for p_idx, sp in enumerate(comp.get("stroke_paths") or []):
+                if not isinstance(sp, dict):
+                    continue
+                if len(sp.get("points") or []) < 2:
+                    errors.append(f"{tag} stroke_paths[{p_idx}] 至少需要 2 个坐标点 points")
+                kw = str(sp.get("on_keyword", "")).strip()
+                if kw and plain_scene_text and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
+                    warnings.append(f"{tag} stroke_paths[{p_idx}] on_keyword=「{kw}」未在本幕台词中命中")
+
+            crowd = comp.get("crowd_sim")
+            if isinstance(crowd, dict):
+                cnt = int(crowd.get("count", 50) or 50)
+                if cnt < 4 or cnt > 160:
+                    warnings.append(f"{tag} crowd_sim.count={cnt} 超出推荐范围 [4, 160]")
+                for s_i, stg in enumerate(crowd.get("stages") or []):
+                    kw = str((stg or {}).get("on_keyword", "")).strip()
+                    if kw and plain_scene_text and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
+                        warnings.append(f"{tag} crowd_sim.stages[{s_i}] on_keyword=「{kw}」未在本幕台词中命中")
+
+            # 检查 V7.0 纯矢量多姿态演员 actors
+            for ac_idx, actor in enumerate(comp.get("actors") or []):
+                if not isinstance(actor, dict):
+                    continue
+                ch = str(actor.get("character", "")).strip().lower()
+                if ch and ch not in VALID_ACTOR_CHARACTERS:
+                    warnings.append(f"{tag} actors[{ac_idx}] 未知角色 character='{ch}'")
+                ps = str(actor.get("pose", "")).strip().lower()
+                if ps and ps not in VALID_ACTOR_POSES:
+                    warnings.append(f"{tag} actors[{ac_idx}] 未知姿态 pose='{ps}'")
+
+            # 检查 V7.0 对角线刀锋分屏角色资产与公式手写触发词
+            ds = comp.get("diagonal_split")
+            if isinstance(ds, dict):
+                for side in ("left", "right"):
+                    sa = (ds.get(side) or {}).get("asset") if isinstance(ds.get(side), dict) else None
+                    if isinstance(sa, dict) and sa.get("src"):
+                        src = str(sa["src"]).strip()
+                        if not src.startswith(("data:", "http://", "https://")):
+                            resolved = resolve_asset_path(src)
+                            if resolved is None:
+                                missing_assets.append(src)
+                                errors.append(f"{tag} diagonal_split.{side}.asset 不存在: {src}")
+                            elif resolved.suffix.lower() == ".svg":
+                                audit = audit_svg_file(resolved)
+                                if not audit.ok:
+                                    errors.append(f"{tag} diagonal_split.{side} SVG 体检未通过 ({src}): {'; '.join(audit.errors)}")
+
+            fw_raw = comp.get("formula_write")
+            fw_list = fw_raw if isinstance(fw_raw, list) else ([fw_raw] if isinstance(fw_raw, dict) else [])
+            for f_idx, fw in enumerate(fw_list):
+                if not isinstance(fw, dict):
+                    continue
+                kw = str(fw.get("on_keyword", "")).strip()
+                if kw and plain_scene_text and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
+                    warnings.append(f"{tag} formula_write[{f_idx}] on_keyword=「{kw}」未在本幕台词中命中")
 
         # 检查 milestones 关键词命中
         for m_idx, m in enumerate((sc.get("params") or {}).get("milestones") or []):

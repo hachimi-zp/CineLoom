@@ -99,7 +99,60 @@ Reference for authoring `presets/<slug>.json`. Keep payloads lean and declarativ
 ```
 
 ## Safe Coordinate Ranges (16:9 Base Stage `1920x1080`)
-- Top HUD occupies `y < 140`; flip clock sits around `x: 104..380, y: 158..330`.
+- Top HUD occupies `y < 140`; flip clock sits around `x: 104..380, y: 158..330`. Set `"hud": {"minimal": true}` to hide corner chrome for uncluttered visual essays.
 - Right calligraphy occupies `x: 1560..1800, y: 180..720`.
 - Bottom subtitles occupy `y: 920..1020`.
 - Grounded foreground silhouettes (`anchor: "bottom-center"`) should use `y: 1085..1105` so their base bleeds cleanly past the bottom edge without floating.
+
+## V6.5 High-Information-Density Visual Essay Layers (Inside `composition`)
+Every item supports `on_keyword` / `on_line` / `at` triggering (and works in narrated OR `"audio_mode": "bgm_only"` explicit `duration_sec` mode):
+
+```json
+"overlays": [
+  { "type": "big_stat", "on_keyword": "投票", "x": 960, "y": 290, "from": 20, "to": 78, "unit": "人", "label": "赞成修桥", "color": "gold" },
+  { "type": "callout", "at": 0.15, "x": 960, "y": 230, "text": "划掉【费用平摊】", "emphasis": "strike", "emphasis_color": "red" },
+  { "type": "scroll_card", "at": 0.1, "theme": "parchment", "title": "《策略文献》", "lines": ["发展进步势力", "争取中间势力", "孤立顽固势力"], "circle_word": "争取", "seal": "原文" }
+],
+"stroke_paths": [
+  { "at": 0.12, "points": [[420, 620], [960, 560], [1480, 440]], "color": "gold", "dashed": true, "arrow": true, "brush_tip": true, "start_marker": "ring", "start_label": "低滩", "end_marker": "check", "end_label": "高岸", "contours": { "cx": 960, "cy": 540, "rings": 4 } }
+],
+"crowd_sim": {
+  "count": 100,
+  "stages": [
+    { "at": 0.0, "layout": "scatter", "groups": [{ "count": 100, "color": "slate" }] },
+    { "on_keyword": "表决", "layout": "grid", "groups": [{ "count": 20, "color": "gold", "raise_hand": true, "label": "20人 赞成" }, { "count": 10, "color": "red", "raise_hand": true, "label": "10人 反对" }, { "count": 70, "color": "slate", "label": "70人 观望" }] },
+    { "on_keyword": "改址", "layout": "grid", "highlight_delta": "+8", "groups": [{ "count": 28, "color": "gold", "raise_hand": true, "label": "28人 赞成" }, { "count": 2, "color": "red", "raise_hand": true, "label": "2人 反对" }, { "count": 70, "color": "slate", "label": "70人 观望" }] }
+  ]
+},
+"compare": {
+  "style": "bowls",
+  "at": 0.12,
+  "items": [
+    { "label": "年年有余", "sub": "出钱无压力", "value": 0.95, "display_val": "余钱", "color": "gold" },
+    { "label": "刚够温饱", "sub": "省一顿饭", "value": 0.58, "display_val": "口粮", "color": "cyan" },
+    { "label": "入不敷出", "sub": "出工不出钱", "value": 0.24, "display_val": "饭钱", "color": "red" }
+  ]
+}
+```
+Also set `"accent_color": "#EE5A52"` on any rigged SVG asset (`cloak`/`flag`/`sail`/`accent`/`scarf`) to apply faction accent coloring on top of a dark silhouette.
+
+## V7.0 Pure-Vector Articulated AI-Girl Actors, Story Primitives & OP FX (Inside `composition`)
+Drive multi-pose pure-vector characters (`claude`, `gpt`, `gemini`, `deepseek`, `scholar`) directly in JSON with ZERO bitmap stickers, plus procedural storytelling primitives (`fractal_tree`, `quill_manuscript`, `wave_zeros`, `portrait_parade`) and OP cinema FX (`diagonal_split`, `diagonal_slash`, `sunburst_rays`, `volumetric_beams`):
+
+```json
+"transition": "diagonal_slash",
+"actors": [
+  { "character": "claude", "pose": "stand_lantern", "x": 470, "y": 1030, "scale": 1.72, "facing": "right" },
+  { "character": "gpt", "pose": "climb_pick", "x": 1240, "y": 980, "scale": 1.55, "facing": "left" },
+  { "character": "scholar", "variant": "riemann", "pose": "write_desk", "x": 1240, "y": 710, "scale": 1.48 }
+],
+"fractal_tree": { "mode": "hero | climb_zoom", "x": 660, "y": 960, "scale": 1.25, "fruit_tags": [{"x": 360, "y": 310, "label": "IMO 金牌"}] },
+"quill_manuscript": { "x": 1040, "y": 465, "candle": true, "lines": ["ζ(s) = Σ 1 / nˢ", "= Πₚ (1 − p⁻ˢ)⁻¹"], "year_label": "1859", "sub_label": "Göttingen" },
+"wave_zeros": { "y": 355, "amp": 108, "color": "#F5C95F", "stat_text": "10^13", "stat_sub": "个零点被验证 · 无一例外" },
+"portrait_parade": { "items": ["euclid", "euler", "gauss", "riemann", "hilbert", "hardy", "turing"] },
+"diagonal_split": {
+  "slash_color": "#FFFDF8",
+  "left":  { "label": "GPT",    "bg_top": "#1A1636", "bg_bottom": "#483E7D", "accent": "#B7A9FF", "caption": "有人爬梯子，", "actor": { "character": "gpt", "pose": "present", "scale": 1.98 } },
+  "right": { "label": "Claude", "bg_top": "#2D160E", "bg_bottom": "#8A4121", "accent": "#F39D54", "caption": "有人另辟蹊径。", "actor": { "character": "claude", "pose": "hold_book", "scale": 1.98 } }
+}
+```

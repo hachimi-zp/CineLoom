@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Sequence, Set, Tuple
 
-from ..config import ASSETS_DIR, BASE_DIR, OUTPUT_DIR, SILHOUETTES_DIR, STAGE_DIR
+from ..config import ASSETS_DIR, BASE_DIR, CHARACTERS_DIR, OUTPUT_DIR, SILHOUETTES_DIR, STAGE_DIR
 
 if TYPE_CHECKING:
     from ..engine.timeline import TimedScene, TimedSubtitle
@@ -29,7 +29,7 @@ def _resolve_asset_path_local(src: str) -> Path | None:
     raw = str(src or "").strip()
     if not raw or raw.startswith(("data:", "http://", "https://")):
         return None
-    for cand in (Path(raw), SILHOUETTES_DIR / raw, ASSETS_DIR / raw, BASE_DIR / raw):
+    for cand in (Path(raw), CHARACTERS_DIR / raw, SILHOUETTES_DIR / raw, ASSETS_DIR / raw, BASE_DIR / raw):
         try:
             if cand.exists() and cand.is_file():
                 return cand.resolve()
@@ -98,7 +98,7 @@ def parse_only_scenes(spec: str | Sequence[int] | None, scene_count: int) -> Set
 def compute_stage_engine_fingerprint() -> str:
     """对舞台前端 JS/CSS 求稳定指纹；一旦升级前端渲染引擎，自动使旧分幕缓存失效。"""
     h = hashlib.sha256()
-    for name in ("stage.css", "core.js", "presets_classic.js", "hybrid_engine.js", "runtime.js"):
+    for name in ("stage.css", "core.js", "presets_classic.js", "infographic_engine.js", "actor_engine.js", "story_primitives.js", "cinema_fx.js", "hybrid_engine.js", "runtime.js"):
         p = STAGE_DIR / name
         h.update(name.encode("utf-8"))
         if p.exists():
@@ -150,6 +150,13 @@ def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
             src = str(a.get("src", "")).strip()
             if src:
                 asset_fps[src] = _asset_fingerprint(src)
+        ds = comp.get("diagonal_split")
+        if isinstance(ds, dict):
+            for side in ("left", "right"):
+                sa = (ds.get(side) or {}).get("asset") if isinstance(ds.get(side), dict) else None
+                if isinstance(sa, dict) and sa.get("src"):
+                    src = str(sa["src"]).strip()
+                    asset_fps[src] = _asset_fingerprint(src)
     return {
         "index": sc.index,
         "scene_id": sc.scene_id,

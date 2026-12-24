@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, SILHOUETTES_DIR, STAGE_DIR
+from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, CHARACTERS_DIR, SILHOUETTES_DIR, STAGE_DIR
 from .svg_rig import extract_svg_rig_spec
 from .timeline import TimedScene, TimedSubtitle
 
@@ -38,6 +38,7 @@ def resolve_asset_path(src: str) -> Path | None:
 
     candidates = [
         Path(raw),
+        CHARACTERS_DIR / raw,
         SILHOUETTES_DIR / raw,
         ASSETS_DIR / raw,
         BASE_DIR / raw,
@@ -68,26 +69,56 @@ def file_to_data_uri(path: Path) -> str:
 def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str, str], Dict[str, Any]]:
     inline_map: Dict[str, str] = {}
     inline_rigs: Dict[str, Any] = {}
+
+    def _register_asset(asset: Any) -> None:
+        if not isinstance(asset, dict):
+            return
+        src = str(asset.get("src", "")).strip()
+        if not src:
+            return
+        if src not in inline_map:
+            if src.startswith("data:"):
+                inline_map[src] = src
+            else:
+                resolved = resolve_asset_path(src)
+                if resolved:
+                    inline_map[src] = file_to_data_uri(resolved)
+                    if asset.get("rig") is not False and src not in inline_rigs:
+                        rig_spec = extract_svg_rig_spec(resolved)
+                        if rig_spec:
+                            inline_rigs[src] = rig_spec
+
     for sc in timed_scenes:
         comp = sc.composition or (sc.params or {}).get("composition")
         if not isinstance(comp, dict):
             continue
         for asset in comp.get("assets") or []:
-            src = str(asset.get("src", "")).strip()
-            if not src:
-                continue
-            if src not in inline_map:
-                if src.startswith("data:"):
-                    inline_map[src] = src
-                else:
-                    resolved = resolve_asset_path(src)
-                    if resolved:
-                        inline_map[src] = file_to_data_uri(resolved)
-                        if asset.get("rig") is not False and src not in inline_rigs:
-                            rig_spec = extract_svg_rig_spec(resolved)
-                            if rig_spec:
-                                inline_rigs[src] = rig_spec
+            _register_asset(asset)
+        ds = comp.get("diagonal_split")
+        if isinstance(ds, dict):
+            for side in ("left", "right"):
+                side_cfg = ds.get(side)
+                if isinstance(side_cfg, dict) and isinstance(side_cfg.get("asset"), dict):
+                    _register_asset(side_cfg["asset"])
     return inline_map, inline_rigs
+
+
+def list_available_characters() -> List[Dict[str, str]]:
+    """列出 assets/characters/ 下的所有无眼扁平矢量角色资产。"""
+    items: List[Dict[str, str]] = []
+    if not CHARACTERS_DIR.exists():
+        return items
+    for ext in ("*.svg", "*.png", "*.webp"):
+        for f in sorted(CHARACTERS_DIR.glob(ext)):
+            items.append(
+                {
+                    "id": f"characters/{f.name}",
+                    "name": f.stem,
+                    "filename": f.name,
+                    "ext": f.suffix.lower(),
+                }
+            )
+    return items
 
 
 def list_available_silhouettes() -> List[Dict[str, str]]:
@@ -190,6 +221,10 @@ def build_master_stage_html(
     css_text = _read_stage_file("stage.css")
     js_core = _read_stage_file("core.js")
     js_classic = _read_stage_file("presets_classic.js")
+    js_infographic = _read_stage_file("infographic_engine.js")
+    js_actor = _read_stage_file("actor_engine.js")
+    js_story = _read_stage_file("story_primitives.js")
+    js_cinema_fx = _read_stage_file("cinema_fx.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
@@ -261,6 +296,18 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_classic}
+</script>
+<script>
+{js_infographic}
+</script>
+<script>
+{js_actor}
+</script>
+<script>
+{js_story}
+</script>
+<script>
+{js_cinema_fx}
 </script>
 <script>
 {js_hybrid}

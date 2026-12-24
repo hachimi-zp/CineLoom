@@ -1,0 +1,430 @@
+{
+  "title": "思想实验01：给村里修座桥，如何把20票变成79票",
+  "brand_en": "THOUGHT LAB",
+  "brand_zh": "思想实验",
+  "ep_meta": "群体博弈与共识构建 · V6.5 高信息密度标杆",
+  "geo_tag": "CINELOOM V6.5 · HIGH-DENSITY VISUAL ESSAY",
+  "default_transition": "light_leak",
+  "subtitle_style": "cinema",
+  "post_fx": {
+    "grain": 0.028,
+    "dof": { "bg_blur": 1.0, "fore_blur": 1.4 }
+  },
+  "cover": {
+    "theme": "sunset_stars",
+    "eyebrow": "思想实验 · NO.01 · 群体博弈",
+    "title": "一百个人投票修一座桥\n如何把20张赞成票变成79张",
+    "sub": "拆解反对 · 看见中间派 · 把阻力变成助力",
+    "calligraphy": "争取共识",
+    "hero_asset": "silhouettes/arch_bridge.svg",
+    "bg_asset": "silhouettes/pagoda_tower.svg",
+    "hero_x": 60,
+    "hero_y": 820,
+    "hero_width": 520,
+    "hero_height": 260,
+    "god_rays": true,
+    "stars": true,
+    "rain": false
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "任务过河",
+      "mood": "dark",
+      "ambience": ["wind"],
+      "year": "",
+      "year_sub": "",
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.06 },
+        "sky": { "preset": "moonlit_night", "horizon": 640 },
+        "celestial": {
+          "type": "moon",
+          "x": 960,
+          "y": 390,
+          "radius": 90,
+          "stars": { "count": 130, "mode": "always", "alpha": 0.72 }
+        },
+        "backdrop": {
+          "clouds": { "count": 3, "color": "#1C2E48", "speed": 14, "alpha": 0.36 },
+          "hills": [
+            { "base_y": 640, "amp": 66, "freq": 0.0024, "phase": 0.6, "color": "#132033" }
+          ],
+          "water": { "y": 640, "style": "shimmer", "color_top": "#1B3348", "color_bot": "#08101C", "reflection_x": 960 }
+        },
+        "assets": [
+          {
+            "src": "silhouettes/pagoda_tower.svg",
+            "x": 1560,
+            "y": 670,
+            "width": 220,
+            "height": 300,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#101A28",
+            "rim_light": { "color": "#FFD278", "dx": -3, "dy": -2, "blur": 5, "alpha": 0.38 }
+          },
+          {
+            "src": "silhouettes/arch_bridge.svg",
+            "x": 960,
+            "y": 720,
+            "width": 1160,
+            "height": 340,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#142030",
+            "rim_light": { "color": "#FFD684", "dx": 0, "dy": -3, "blur": 6, "alpha": 0.44 },
+            "enter_at": 0.42,
+            "fade_in": 0.20
+          },
+          {
+            "src": "silhouettes/wooden_boat.svg",
+            "x": 760,
+            "y": 820,
+            "width": 400,
+            "height": 190,
+            "anchor": "bottom-center",
+            "layer": "mid",
+            "tint": "#0C131C",
+            "rim_light": { "color": "#F5C36A", "dx": 3, "dy": -2, "blur": 5, "alpha": 0.36 },
+            "motion": { "type": "bob", "amp": 8, "speed": 2.0 },
+            "path": { "from": { "x": 640, "y": 820 }, "to": { "x": 1120, "y": 820 }, "ease": "ease_in_out" }
+          }
+        ],
+        "overlays": [
+          {
+            "type": "callout",
+            "on_line": 0,
+            "x": 960,
+            "y": 210,
+            "size": 68,
+            "text": "我们的任务是【过河】",
+            "sub": "于是你提议，给村里修一座桥",
+            "accent": "gold",
+            "emphasis": "underline",
+            "emphasis_color": "gold"
+          }
+        ],
+        "particles": [
+          { "type": "birds", "count": 6, "y": 280, "color": "#DCE6F5", "intensity": 0.72 }
+        ]
+      },
+      "lines": [
+        "假如村里的共同任务是【过河】，你提议修一座桥，",
+        "选好桥址并提议【费用平摊】，让全村一百人投票表决。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "百人表决",
+      "mood": "tense",
+      "ambience": ["wind"],
+      "transition": "dip_black",
+      "composition": {
+        "camera": { "preset": "static" },
+        "sky": { "preset": "cyber_twilight", "horizon": 400 },
+        "backdrop": {
+          "ground": { "y": 400, "color_top": "#121B2B", "color_bot": "#070B14" }
+        },
+        "crowd_sim": {
+          "count": 100,
+          "bounds": { "x": 160, "y": 420, "w": 1600, "h": 450 },
+          "stages": [
+            {
+              "at": 0.0,
+              "layout": "scatter",
+              "groups": [{ "count": 100, "color": "slate" }]
+            },
+            {
+              "on_keyword": "反对",
+              "layout": "grid",
+              "transition_span": 0.16,
+              "groups": [
+                { "count": 20, "color": "gold", "raise_hand": true, "label": "20人 赞成" },
+                { "count": 10, "color": "red", "raise_hand": true, "label": "10人 反对" },
+                { "count": 70, "color": "slate", "label": "70人 没表态" }
+              ]
+            },
+            {
+              "on_keyword": "敌人",
+              "layout": "grid",
+              "transition_span": 0.15,
+              "highlight_delta": "+8 改址转赞成",
+              "groups": [
+                { "count": 28, "color": "gold", "raise_hand": true, "label": "28人 赞成" },
+                { "count": 2, "color": "red", "raise_hand": true, "label": "2人 反对" },
+                { "count": 70, "color": "slate", "label": "70人 观望" }
+              ]
+            }
+          ]
+        },
+        "overlays": [
+          {
+            "type": "callout",
+            "on_line": 0,
+            "x": 960,
+            "y": 195,
+            "size": 58,
+            "text": "10张反对票，等于【10个敌人】吗？",
+            "accent": "red",
+            "emphasis": "circle",
+            "emphasis_color": "red",
+            "emphasis_at": 0.35
+          }
+        ],
+        "cues": [
+          { "on_keyword": "反对", "action": "camera_shake", "duration": 0.7, "intensity": 0.65 }
+        ]
+      },
+      "lines": [
+        "结果只有二十人赞成、十人【反对】，七十人一言不发。",
+        "这十张反对票真是你的【敌人】吗？先拆开看理由。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "低滩与高岸",
+      "mood": "melancholy",
+      "ambience": ["rain"],
+      "transition": "light_leak",
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.05 },
+        "sky": { "preset": "bamboo_mist", "horizon": 620 },
+        "backdrop": {
+          "water": { "y": 540, "style": "waves", "color_top": "#1A323F", "color_bot": "#0A1620" }
+        },
+        "stroke_paths": [
+          {
+            "on_line": 0,
+            "draw_span": 0.34,
+            "points": [[360, 650], [720, 620], [1080, 650]],
+            "color": "red",
+            "width": 6,
+            "dashed": [14, 10],
+            "start_marker": "ring",
+            "start_label": "原定低滩",
+            "end_marker": "cross",
+            "end_label": "涨水即淹",
+            "contours": { "cx": 960, "cy": 580, "rings": 5, "color": "#7AC7D8", "alpha": 0.22 }
+          },
+          {
+            "on_keyword": "高岸",
+            "draw_span": 0.38,
+            "points": [[440, 470], [960, 420], [1500, 455]],
+            "color": "gold",
+            "width": 7,
+            "dashed": false,
+            "arrow": true,
+            "brush_tip": true,
+            "start_marker": "ring",
+            "start_label": "改址高岸",
+            "end_marker": "check",
+            "end_label": "8人转赞成"
+          }
+        ],
+        "overlays": [
+          {
+            "type": "callout",
+            "on_keyword": "高岸",
+            "x": 960,
+            "y": 215,
+            "size": 56,
+            "text": "桥，得修在【高岸】",
+            "sub": "提出不同意见的人，往往在帮你避坑",
+            "accent": "gold",
+            "emphasis": "box"
+          }
+        ],
+        "particles": [
+          { "type": "rain", "count": 90, "slant": 0.24, "intensity": 0.78 }
+        ]
+      },
+      "lines": [
+        "反对者里有八人提醒：原址低滩一涨水就会冲垮，",
+        "你听劝改到【高岸】，八张反对票立刻变成了赞成。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "三碗米的落差",
+      "mood": "tense",
+      "ambience": ["wind"],
+      "transition": "dip_black",
+      "composition": {
+        "camera": { "preset": "static" },
+        "sky": { "preset": "warm_study", "horizon": 680 },
+        "backdrop": {
+          "ground": { "y": 720, "color_top": "#1A130F", "color_bot": "#080608" }
+        },
+        "compare": {
+          "on_line": 0,
+          "style": "bowls",
+          "x": 220,
+          "y": 460,
+          "w": 1480,
+          "h": 340,
+          "items": [
+            { "label": "年年有余", "sub": "出的是余钱", "value": 0.96, "display_val": "余钱", "color": "gold" },
+            { "label": "刚够温饱", "sub": "紧衣缩食", "value": 0.56, "display_val": "口粮", "color": "cyan" },
+            { "label": "日子紧巴", "sub": "出的是饭钱", "value": 0.22, "display_val": "饭钱", "color": "red" }
+          ]
+        },
+        "overlays": [
+          {
+            "type": "callout",
+            "on_line": 0,
+            "x": 640,
+            "y": 215,
+            "size": 54,
+            "text": "划掉【费用平摊】",
+            "accent": "red",
+            "emphasis": "strike",
+            "emphasis_color": "red",
+            "emphasis_at": 0.25
+          },
+          {
+            "type": "callout",
+            "on_keyword": "出工",
+            "x": 1280,
+            "y": 215,
+            "size": 54,
+            "text": "出不了钱，可以【出工】",
+            "accent": "gold",
+            "emphasis": "underline",
+            "emphasis_color": "gold"
+          }
+        ]
+      },
+      "lines": [
+        "可七十人仍沉默，因为同样的桥钱，对穷户是【饭钱】。",
+        "划掉费用平摊，改成没钱可【出工】，五十人立刻站出。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "争取中间势力",
+      "mood": "climax",
+      "ambience": ["wind"],
+      "is_quote_climax": true,
+      "transition": "light_leak",
+      "composition": {
+        "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.06 },
+        "sky": { "preset": "golden_dawn", "horizon": 690 },
+        "celestial": {
+          "type": "sun",
+          "x": 960,
+          "y": 620,
+          "end_y": 500,
+          "radius": 92,
+          "god_rays": { "count": 16, "speed": 0.04, "alpha": 0.24, "color": "#FFE49C" }
+        },
+        "backdrop": {
+          "hills": [
+            { "base_y": 700, "amp": 54, "freq": 0.0023, "phase": 0.5, "color": "#241A1D" }
+          ],
+          "water": { "y": 690, "style": "shimmer", "color_top": "#352624", "color_bot": "#090D16", "reflection_x": 960 }
+        },
+        "overlays": [
+          {
+            "type": "scroll_card",
+            "on_line": 0,
+            "theme": "parchment",
+            "x": 960,
+            "y": 480,
+            "w": 860,
+            "h": 380,
+            "header": "策略核心 · 利益格局",
+            "title": "《把中间派变成同路人》",
+            "lines": [
+              "发展进步势力",
+              "争取中间势力",
+              "孤立顽固势力"
+            ],
+            "circle_word": "争取",
+            "circle_at": 0.36,
+            "seal": "要点",
+            "footer": "尊重利益 · 先保住碗里的米"
+          }
+        ],
+        "cues": [
+          { "on_keyword": "利益", "action": "glow_pulse", "duration": 1.6, "intensity": 1.1 }
+        ]
+      },
+      "lines": [
+        "所谓团结，从来不是空喊口号，而是先看见他人的【利益】。",
+        "保住大家碗里的米，摇摆的【中间派】才会与你同行。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "昨敌今友",
+      "mood": "calm",
+      "ambience": [],
+      "transition": "light_leak",
+      "params": {},
+      "composition": {
+        "camera": { "preset": "dolly_out", "zoom_from": 1.06, "zoom_to": 1.0 },
+        "sky": { "preset": "starlight_deep", "horizon": 830 },
+        "celestial": {
+          "type": "none",
+          "stars": { "count": 190, "mode": "always", "milky_way": true, "drift": true, "alpha": 0.88 }
+        },
+        "crowd_sim": {
+          "count": 100,
+          "bounds": { "x": 180, "y": 530, "w": 1560, "h": 315 },
+          "stages": [
+            {
+              "at": 0.0,
+              "layout": "grid",
+              "groups": [
+                { "count": 28, "color": "gold", "raise_hand": true },
+                { "count": 2, "color": "red", "raise_hand": true },
+                { "count": 70, "color": "slate" }
+              ]
+            },
+            {
+              "on_keyword": "七十九",
+              "layout": "grid",
+              "transition_span": 0.20,
+              "highlight_delta": "+51",
+              "groups": [
+                { "count": 79, "color": "gold", "raise_hand": true, "label": "79人 同行" },
+                { "count": 1, "color": "red", "label": "1" },
+                { "count": 20, "color": "slate", "label": "20 观望" }
+              ]
+            }
+          ]
+        },
+        "overlays": [
+          {
+            "type": "big_stat",
+            "on_line": 0,
+            "x": 960,
+            "y": 210,
+            "from": 20,
+            "to": 79,
+            "unit": "人",
+            "label": "一个人都没换，共识翻了四倍",
+            "color": "gold",
+            "size": 98,
+            "count_dur": 0.35
+          },
+          {
+            "type": "callout",
+            "on_keyword": "战友",
+            "x": 960,
+            "y": 388,
+            "size": 50,
+            "text": "昨天的对手，今天的【战友】",
+            "accent": "gold",
+            "emphasis": "underline",
+            "emphasis_color": "gold"
+          }
+        ]
+      },
+      "lines": [
+        "这百人一个没换，赞成票却从二十变成了【七十九】。",
+        "真正的破局，是把昨天的阻力，变成今天的【战友】。"
+      ]
+    }
+  ]
+}

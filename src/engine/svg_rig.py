@@ -22,7 +22,27 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-RIG_ROLES = ("cloak", "flag", "sail", "foliage", "flame", "exhaust", "wheel", "wing", "pendulum")
+RIG_ROLES = (
+    "cloak",
+    "flag",
+    "sail",
+    "foliage",
+    "flame",
+    "exhaust",
+    "wheel",
+    "wing",
+    "pendulum",
+    "accent",
+    "scarf",
+    # V7.0 无眼扁平角色骨骼分层角色
+    "hair_flow",
+    "hair_back",
+    "ribbon",
+    "accessory",
+    "prop",
+    "head",
+)
+_BACK_Z_ROLES = {"hair_flow", "hair_back"}
 _SVG_NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", _SVG_NS)
 
@@ -158,6 +178,9 @@ def extract_svg_rig_spec(svg_path: Path) -> Optional[Dict[str, Any]]:
             role = _match_rig_role(gid) if tag == "g" else None
             if role:
                 px, py = _estimate_group_pivot(child, vb, role)
+                z_order = (child.attrib.get("data-z") or "").strip().lower()
+                if z_order not in ("back", "front"):
+                    z_order = "back" if role in _BACK_Z_ROLES else "front"
                 part_svg = ET.Element(root.tag, dict(root.attrib))
                 if "viewBox" not in part_svg.attrib and "viewbox" not in part_svg.attrib:
                     part_svg.attrib["viewBox"] = f"{vb[0]} {vb[1]} {vb[2]} {vb[3]}"
@@ -166,6 +189,7 @@ def extract_svg_rig_spec(svg_path: Path) -> Optional[Dict[str, Any]]:
                     {
                         "id": gid,
                         "role": role,
+                        "z": z_order,
                         "pivot_x": px,
                         "pivot_y": py,
                         "uri": _svg_elem_to_data_uri(part_svg),

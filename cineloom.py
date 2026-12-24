@@ -32,6 +32,7 @@ from pathlib import Path
 from src.audio.soundscape import list_available_bgms, list_available_sfx
 from src.config import (
     CAMERA_PRESETS_META,
+    CHARACTERS_DIR,
     CLASSIC_SCENE_IDS,
     MOOD_OPTIONS,
     OUTPUT_DIR,
@@ -41,10 +42,11 @@ from src.config import (
     TRANSITION_OPTIONS,
 )
 from src.engine.batch import apply_series_kit, load_batch_script_paths, run_batch_queue
+from src.engine.character_svg import build_character_stylize_prompt, convert_image_to_character_svg
 from src.engine.generator import build_director_prompt, generate_project_with_llm
 from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
-from src.engine.stage_builder import list_available_silhouettes
+from src.engine.stage_builder import list_available_characters, list_available_silhouettes
 from src.engine.svg_audit import audit_silhouettes_dir
 from src.engine.validator import validate_project
 from src.renderer.scene_cache import clear_scene_cache
@@ -69,10 +71,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--snapshot", action="store_true", help="秒级拍出全片各幕关键帧与 3:4 封面（供看图自检构图，不压视频）")
     parser.add_argument("--json", action="store_true", help="以结构化 JSON 格式输出结果（便于 Agent 解析）")
 
-    # P2-2 图片一键剪影化入库
+    # P2-2 图片一键剪影化入库 & V7.0 无眼三色扁平角色转分层 SVG
     parser.add_argument("--silhouettize", type=str, default="", help="将本地 JPG/PNG/WebP 图片一键去底剪影化入库")
     parser.add_argument("--cutout-mode", type=str, default="silhouette", choices=["silhouette", "cutout"], help="剪影化模式：silhouette（纯黑剪影）| cutout（保色抠图）")
-    parser.add_argument("--out-asset", type=str, default="", help="配合 --silhouettize：输出到 assets/silhouettes/<name>.png 的名称")
+    parser.add_argument("--out-asset", type=str, default="", help="配合 --silhouettize / --import-character：输出资产名称")
+    parser.add_argument("--import-character", type=str, default="", help="V7.0：将无眼三色扁平图或二次元原图转为可动分层矢量 SVG 角色并入库")
+    parser.add_argument("--char-colors", type=int, default=3, help="配合 --import-character：色块量化数量（默认 3，范围 2~6）")
+    parser.add_argument("--posterize-anime", action="store_true", help="配合 --import-character：输入为全彩二次元原图时自动去眼压扁为三色版画风")
+    parser.add_argument("--bust-crop", action="store_true", help="配合 --import-character：全身立绘自动截取上半身胸像构图")
+    parser.add_argument("--char-palette", type=str, default="", help="配合 --posterize-anime：指定三色板 #ink,#cream,#hair（如 #1E1A36,#F4EFE6,#6972EB）")
+    parser.add_argument("--character-prompt", type=str, default="", help="输出「无眼三色扁平角色」标准重绘提示词（搭配图生图工具锁定发型与服装）")
 
     # P2-3 批量队列与系列母版
     parser.add_argument("--batch", nargs="+", default=None, help="批量渲染多个剧本 JSON 或目录（支持配合 --series-kit）")
@@ -132,6 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _handle_list_assets(as_json: bool) -> None:
     payload = {
         "silhouettes": list_available_silhouettes(),
+        "characters": list_available_characters(),
         "sfx": list_available_sfx(),
         "bgms": list_available_bgms(),
         "sky_presets": [x["id"] for x in SKY_PRESETS_META],
@@ -142,7 +151,18 @@ def _handle_list_assets(as_json: bool) -> None:
         "classic_scenes": CLASSIC_SCENE_IDS,
         "particles": ["rain", "snow", "petals", "bamboo_leaves", "embers", "dust", "birds", "smoke"],
         "cue_actions": ["lightning_flash", "rain_surge", "star_burst", "camera_shake", "glow_pulse"],
-        "svg_rig_roles": ["cloak", "flag", "sail", "foliage", "flame", "exhaust", "wheel", "wing", "pendulum"],
+        "svg_rig_roles": [
+            "cloak", "flag", "sail", "foliage", "flame", "exhaust", "wheel", "wing", "pendulum", "accent", "scarf",
+            "hair_flow", "hair_back", "ribbon", "accessory", "prop", "head",
+        ],
+        "cinema_fx": ["sunburst_rays", "volumetric_beams", "diagonal_split", "formula_write"],
+        "story_primitives": ["fractal_tree", "quill_manuscript", "wave_zeros", "portrait_parade"],
+        "vector_actors": ["claude", "gpt", "gemini", "deepseek", "scholar"],
+        "actor_poses": ["stand_lantern", "hold_book", "climb_pick", "hero_apple", "present", "write_desk", "podium_speech", "bust_portrait"],
+        "infographic_overlays": ["big_stat", "callout", "scroll_card"],
+        "callout_emphasis": ["underline", "circle", "strike", "box"],
+        "crowd_layouts": ["scatter", "grid", "ring", "split"],
+        "compare_styles": ["bars", "stacks", "bowls"],
     }
     if as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -150,6 +170,10 @@ def _handle_list_assets(as_json: bool) -> None:
     print(f"✦ 剪影资产 ({len(payload['silhouettes'])} 个, assets/silhouettes/):")
     for it in payload["silhouettes"]:
         print(f"  - {it['id']}")
+    if payload["characters"]:
+        print(f"✦ V7.0 扁平角色骨骼 ({len(payload['characters'])} 个, assets/characters/):")
+        for it in payload["characters"]:
+            print(f"  - {it['id']}")
     print(f"✦ 内置/自定义 Foley ({len(payload['sfx'])} 个): {', '.join(x['filename'] for x in payload['sfx'])}")
     print(f"✦ 天光预设: {', '.join(payload['sky_presets'])}")
     print(f"✦ 2.5D 运镜: {', '.join(payload['camera_presets'])}")
@@ -188,6 +212,36 @@ def main(argv: list[str] | None = None):
                 if it["errors"] or it["warnings"]:
                     print(f"  - {it['name']}: errors={it['errors']} warnings={it['warnings']}")
         sys.exit(0 if rep["ok"] else 2)
+
+    if args.character_prompt:
+        prompt_text = build_character_stylize_prompt(args.character_prompt, extra_traits=args.style_note)
+        if args.json:
+            print(json.dumps({"character": args.character_prompt, "prompt": prompt_text}, ensure_ascii=False, indent=2))
+        else:
+            print(prompt_text)
+        return
+
+    if args.import_character:
+        in_p = Path(args.import_character)
+        out_p = (CHARACTERS_DIR / f"{Path(args.out_asset).stem}.svg") if args.out_asset else None
+        pal = [x.strip() for x in args.char_palette.split(",") if x.strip()] if args.char_palette else None
+        res = convert_image_to_character_svg(
+            in_p,
+            out_path=out_p,
+            num_colors=args.char_colors,
+            character_name=args.out_asset,
+            posterize_anime=args.posterize_anime,
+            bust_crop=args.bust_crop,
+            target_palette=pal,
+        )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"[CineLoom V7.0 角色矢量化完成] {res['asset_id']} "
+                f"({res['width']}x{res['height']} · {res['file_kb']} KB · {res['path_count']} paths · rig={res['rig_layers']})"
+            )
+        return
 
     if args.silhouettize:
         in_p = Path(args.silhouettize)

@@ -12,6 +12,7 @@ load_dotenv(BASE_DIR / ".env")
 PRESETS_DIR = BASE_DIR / "presets"
 ASSETS_DIR = BASE_DIR / "assets"
 SILHOUETTES_DIR = ASSETS_DIR / "silhouettes"
+CHARACTERS_DIR = ASSETS_DIR / "characters"
 BGM_DIR = ASSETS_DIR / "bgm"
 SFX_DIR = ASSETS_DIR / "sfx"
 VOICE_UPLOAD_DIR = ASSETS_DIR / "voices"
@@ -19,10 +20,10 @@ OUTPUT_DIR = BASE_DIR / "output"
 WEB_DIR = BASE_DIR / "web"
 STAGE_DIR = WEB_DIR / "stage"
 
-for _d in (PRESETS_DIR, SILHOUETTES_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
+for _d in (PRESETS_DIR, SILHOUETTES_DIR, CHARACTERS_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "V6.0 · 半程序化 2.5D 多画幅电影引擎 + Agent Skill"
+APP_VERSION = "V7.0 · 无眼扁平角色矢量骨骼 + OP 电影特效 + 高信息密度引擎"
 
 ASPECT_DIMENSIONS = {
     "16:9": (1920, 1080),
@@ -75,6 +76,7 @@ SKY_PRESETS_META = [
 TRANSITION_OPTIONS = [
     {"id": "crossfade", "name": "电影叠化（Crossfade · 默认）"},
     {"id": "light_leak", "name": "暖金光晕转场（Light Leak）"},
+    {"id": "diagonal_slash", "name": "刀锋斜切转场（Diagonal Slash · OP 感）"},
     {"id": "dip_black", "name": "黑场呼吸（Dip to Black）"},
     {"id": "horizontal_wipe", "name": "横向擦除（Wipe）"},
     {"id": "none", "name": "硬切（Hard Cut）"},
