@@ -61,7 +61,12 @@ def _saturation(rgb: Sequence[float]) -> float:
     return (mx - mn) / max(1.0, mx)
 
 
-def _extract_foreground_mask(rgba: np.ndarray, bg_tol: float = 34.0, crop_watermark: bool = True) -> np.ndarray:
+def _extract_foreground_mask(
+    rgba: np.ndarray,
+    bg_tol: float = 34.0,
+    crop_watermark: bool = True,
+    punch_white_holes: bool = True,
+) -> np.ndarray:
     """智能提取角色前景掩膜（支持透明 PNG 与纯色背景 JPG，自动清理角落淡色水印）。"""
     h, w, _ = rgba.shape
     alpha = rgba[:, :, 3]
@@ -88,38 +93,46 @@ def _extract_foreground_mask(rgba: np.ndarray, bg_tol: float = 34.0, crop_waterm
         sub_sat = (np.max(sub_rgb, axis=2) - np.min(sub_rgb, axis=2)) / np.maximum(1.0, np.max(sub_rgb, axis=2))
         is_bg_cand[wm_y:, wm_x:] |= (sub_dist < 62.0) & (sub_sat < 0.14)
 
-    # 4) 从四边泛洪标记外部背景（保护角色内部的白色/米白衣领和发饰不被误抠）
+    # 4) 从四边泛洪标记外部背景（先对候选背景做 1px 收缩以封堵细描边抗锯齿断口，保护白裙/白翼不被误抠）
+    sealed_bg = _binary_erode(is_bg_cand, 1)
+    sealed_bg[0, :] = is_bg_cand[0, :]
+    sealed_bg[-1, :] = is_bg_cand[-1, :]
+    sealed_bg[:, 0] = is_bg_cand[:, 0]
+    sealed_bg[:, -1] = is_bg_cand[:, -1]
+
     visited = np.zeros((h, w), dtype=np.bool_)
     q: deque[Tuple[int, int]] = deque()
     for x in range(w):
-        if is_bg_cand[0, x] and not visited[0, x]:
+        if sealed_bg[0, x] and not visited[0, x]:
             visited[0, x] = True
             q.append((0, x))
-        if is_bg_cand[h - 1, x] and not visited[h - 1, x]:
+        if sealed_bg[h - 1, x] and not visited[h - 1, x]:
             visited[h - 1, x] = True
             q.append((h - 1, x))
     for y in range(h):
-        if is_bg_cand[y, 0] and not visited[y, 0]:
+        if sealed_bg[y, 0] and not visited[y, 0]:
             visited[y, 0] = True
             q.append((y, 0))
-        if is_bg_cand[y, w - 1] and not visited[y, w - 1]:
+        if sealed_bg[y, w - 1] and not visited[y, w - 1]:
             visited[y, w - 1] = True
             q.append((y, w - 1))
 
     while q:
         cy, cx = q.popleft()
         for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
-            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_bg_cand[ny, nx]:
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and sealed_bg[ny, nx]:
                 visited[ny, nx] = True
                 q.append((ny, nx))
 
-    fg = ~visited
+    outer_bg = _binary_dilate(visited, 1) & is_bg_cand
+    fg = ~outer_bg
 
-    # 5) 同时剔除角色发丝间较大的纯白透空背景洞（亮度与背景极接近且非米白）
-    pure_white_hole = (dist_bg <= min(16.0, bg_tol * 0.45)) & (
-        (np.max(rgb, axis=2) - np.min(rgb, axis=2)) < 12.0
-    )
-    fg = fg & (~pure_white_hole)
+    # 5) 仅对扁平版画模式按需剔除发丝间纯白透空背景洞；全彩立绘/白衣白翼角色必须保留内部纯白服饰！
+    if punch_white_holes:
+        pure_white_hole = (dist_bg <= min(16.0, bg_tol * 0.45)) & (
+            (np.max(rgb, axis=2) - np.min(rgb, axis=2)) < 12.0
+        )
+        fg = fg & (~pure_white_hole)
     return fg
 
 

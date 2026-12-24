@@ -80,12 +80,15 @@ def audit_svg_text(svg_text: str, name: str = "inline.svg") -> SvgAuditResult:
             warnings.append(f"viewBox 宽高比异常 ({ratio:.2f})，可能造成拉伸或留白过多")
 
     is_flat_character = (root.attrib.get("data-cineloom-style") or "").strip().lower() == "flat_character"
+    rig_engine = (root.attrib.get("data-rig-engine") or "").strip().lower()
+    is_vtracer_rig = rig_engine == "vtracer"
+    is_hd_layered = rig_engine == "hd_layered"
 
     shape_count = 0
     colored_vals: List[str] = []
     for node in root.iter():
         tag = node.tag.split("}")[-1].lower()
-        if tag in _GRAPHIC_TAGS:
+        if tag in _GRAPHIC_TAGS or (is_hd_layered and tag == "image"):
             shape_count += 1
         for attr in ("fill", "stroke"):
             val = (node.attrib.get(attr) or "").strip().lower()
@@ -93,7 +96,7 @@ def audit_svg_text(svg_text: str, name: str = "inline.svg") -> SvgAuditResult:
                 if val not in colored_vals:
                     colored_vals.append(val)
 
-    max_shapes = 260 if is_flat_character else 120
+    max_shapes = 1800 if is_vtracer_rig else (260 if is_flat_character else 120)
     if shape_count == 0:
         errors.append("未找到任何矢量图形元素（path/circle/rect 等）")
     elif shape_count > max_shapes:

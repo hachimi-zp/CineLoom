@@ -43,6 +43,14 @@ from src.config import (
 )
 from src.engine.batch import apply_series_kit, load_batch_script_paths, run_batch_queue
 from src.engine.character_svg import build_character_stylize_prompt, convert_image_to_character_svg
+from src.engine.vtracer_rig import (
+    has_vtracer,
+    import_character_pack_pose,
+    list_character_packs,
+    rig_image_with_vtracer,
+    rig_layers_folder_with_vtracer,
+    rig_turnaround_sheet_to_pack,
+)
 from src.engine.generator import build_director_prompt, generate_project_with_llm
 from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
@@ -81,6 +89,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bust-crop", action="store_true", help="配合 --import-character：全身立绘自动截取上半身胸像构图")
     parser.add_argument("--char-palette", type=str, default="", help="配合 --posterize-anime：指定三色板 #ink,#cream,#hair（如 #1E1A36,#F4EFE6,#6972EB）")
     parser.add_argument("--character-prompt", type=str, default="", help="输出「无眼三色扁平角色」标准重绘提示词（搭配图生图工具锁定发型与服装）")
+    # V7.1 分层骨骼自动绑定（高清 HD 分层 WebP-SVG + 扁平纯矢量 VTracer）+ 三视图角色包
+    parser.add_argument("--rig-vtracer", type=str, default="", help="V7.1：将二创图（或透明 PNG 分层目录）先发丝级抠图拆层补边再绑骨为可动 SVG")
+    parser.add_argument("--rig-sheet", type=str, default="", help="V7.1：将社区三视图 PNG 自动切分为正面/侧面/背面并批量绑骨为多视角角色包")
+    parser.add_argument("--rig-mode", type=str, default="hd", choices=["hd", "flat", "cel", "raw"], help="绑骨模式：hd（默认，全彩立绘原画清晰度无损分层）| flat（3~5色无眼扁平纯矢量 VTracer）| cel（全彩赛璐璐纯矢量）| raw（原图高细节纯矢量）")
+    parser.add_argument("--rig-colors", type=int, default=16, help="配合 flat/cel/raw 纯矢量模式：量化最大颜色数（flat 推荐 3~4，cel 推荐 14~20）")
+    parser.add_argument("--split-head", action="store_true", help="配合 --rig-vtracer / --rig-sheet：自动检测颈部并拆出可微倾点头 head 骨骼层")
+    parser.add_argument("--pack-char", type=str, default="", help="配合 --rig-vtracer / --rig-sheet：导入为 Multi-Pose 角色包 assets/character_packs/<char>/<pose>.svg")
+    parser.add_argument("--pack-pose", type=str, default="stand", help="配合 --pack-char：该图对应的姿态名（如 stand / front / side / back）")
 
     # P2-3 批量队列与系列母版
     parser.add_argument("--batch", nargs="+", default=None, help="批量渲染多个剧本 JSON 或目录（支持配合 --series-kit）")
@@ -141,6 +157,8 @@ def _handle_list_assets(as_json: bool) -> None:
     payload = {
         "silhouettes": list_available_silhouettes(),
         "characters": list_available_characters(),
+        "character_packs": list_character_packs(),
+        "vtracer_available": has_vtracer(),
         "sfx": list_available_sfx(),
         "bgms": list_available_bgms(),
         "sky_presets": [x["id"] for x in SKY_PRESETS_META],
@@ -212,6 +230,60 @@ def main(argv: list[str] | None = None):
                 if it["errors"] or it["warnings"]:
                     print(f"  - {it['name']}: errors={it['errors']} warnings={it['warnings']}")
         sys.exit(0 if rep["ok"] else 2)
+
+    if args.rig_sheet:
+        in_p = Path(args.rig_sheet)
+        char_id = args.pack_char or args.out_asset or in_p.stem
+        res = rig_turnaround_sheet_to_pack(
+            char_id,
+            in_p,
+            mode=args.rig_mode,
+            max_colors=args.rig_colors,
+            split_head=args.split_head,
+        )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            summary = ", ".join(
+                f"{vn}({v['file_kb']}KB/{v['path_count']}p)" for vn, v in res["views"].items()
+            )
+            print(f"[CineLoom V7.1 三视图角色包完成] {res['character']} → {res['pack_dir']} | {summary}")
+        return
+
+    if args.rig_vtracer:
+        in_p = Path(args.rig_vtracer)
+        if args.pack_char:
+            res = import_character_pack_pose(
+                args.pack_char,
+                args.pack_pose,
+                in_p,
+                mode=args.rig_mode,
+                max_colors=args.rig_colors,
+                split_head=args.split_head,
+                bust_crop=args.bust_crop,
+            )
+        elif in_p.is_dir():
+            out_p = CHARACTERS_DIR / f"{Path(args.out_asset or in_p.name).stem}.svg"
+            res = rig_layers_folder_with_vtracer(in_p, out_p, mode=args.rig_mode, max_colors=args.rig_colors)
+        else:
+            out_p = (CHARACTERS_DIR / f"{Path(args.out_asset).stem}.svg") if args.out_asset else None
+            res = rig_image_with_vtracer(
+                in_p,
+                out_svg=out_p,
+                mode=args.rig_mode,
+                max_colors=args.rig_colors,
+                split_head=args.split_head,
+                bust_crop=args.bust_crop,
+                character_name=args.out_asset,
+            )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"[CineLoom V7.1 VTracer 绑骨完成] {res.get('pack_asset_id') or res.get('asset_id') or res['path']} "
+                f"({res['width']}x{res['height']} · {res['file_kb']} KB · {res['path_count']} paths · layers={res['layer_path_counts']})"
+            )
+        return
 
     if args.character_prompt:
         prompt_text = build_character_stylize_prompt(args.character_prompt, extra_traits=args.style_note)

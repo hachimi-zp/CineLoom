@@ -322,9 +322,10 @@
       ctx.closePath();
       ctx.clip();
 
-      // 阵营专属渐变底色
-      const bg1 = sideCfg.bg_top || (isFirstHalf ? '#201B3B' : '#2E1712');
-      const bg2 = sideCfg.bg_bottom || (isFirstHalf ? '#4B4485' : '#853D20');
+      // 阵营专属渐变底色（兼容 bg: [top, bottom] 或 bg_top / bg_bottom）
+      const bgArr = Array.isArray(sideCfg.bg) ? sideCfg.bg : null;
+      const bg1 = sideCfg.bg_top || (bgArr && bgArr[0]) || (isFirstHalf ? '#201B3B' : '#2E1712');
+      const bg2 = sideCfg.bg_bottom || (bgArr && bgArr[1]) || (isFirstHalf ? '#4B4485' : '#853D20');
       const g = ctx.createLinearGradient(0, 0, W, H);
       g.addColorStop(0, bg1);
       g.addColorStop(1, bg2);
@@ -352,8 +353,46 @@
       }
       ctx.restore();
 
-      // 绘制本阵营纯矢量关节演员（优先 actor，向下兼容 asset）
-      if (sideCfg.actor && global.CineActorEngine) {
+      // 绘制本阵营演员（优先 Multi-Pose VTracer 骨骼角色包，次选内置纯矢量关节演员，兼容静态 asset）
+      if (sideCfg.actor && sideCfg.actor._pack_asset && sideCfg.actor._pack_asset.src && typeof drawAssetFn === 'function') {
+        const slideOffset = (1 - u) * (isFirstHalf ? -140 : 140);
+        const defX = isFirstHalf ? (vert ? 540 : 480) : (vert ? 540 : 1440);
+        const defY = isFirstHalf ? (vert ? 950 : 1030) : (vert ? 1740 : 1030);
+        const sc = sideCfg.actor.scale !== undefined ? Number(sideCfg.actor.scale) : 1.0;
+        const bodySpan = Math.max(0.5, Number(sideCfg.actor._pack_asset.body_span_ratio) || 0.90);
+        const feetPad = Math.max(0, Number(sideCfg.actor._pack_asset.feet_pad_ratio) || 0.025);
+        const scaleMode = sideCfg.actor.scale_mode || 'proportional';
+        const statureMul = scaleMode === 'uniform'
+          ? 1.0
+          : Math.max(0.68, Math.min(1.32, Number(sideCfg.actor._pack_asset.stature_scale) || 1.0));
+        const useHeightMode = sideCfg.actor.height !== undefined || sideCfg.actor.width === undefined;
+        const baseBodyH = sideCfg.actor.height !== undefined ? Number(sideCfg.actor.height) : Math.round(740 * sc);
+        const targetBodyH = Math.round(baseBodyH * statureMul);
+        const normSvgH = Math.round(targetBodyH / bodySpan);
+        const baseY = sideCfg.actor.y !== undefined ? Number(sideCfg.actor.y) : defY;
+        const packAsset = {
+          src: sideCfg.actor._pack_asset.src,
+          tint: 'original',
+          x: (sideCfg.actor.x !== undefined ? sideCfg.actor.x : defX) + slideOffset,
+          y: useHeightMode ? Math.round(baseY + normSvgH * feetPad) : baseY,
+          anchor: 'bottom-center',
+          flip_x: sideCfg.actor.facing === 'left',
+          rig: { amp: 1.15, speed: 1.05 },
+          rim_light: { color: sideCfg.actor._pack_asset.rim_color || rayCol, dx: isFirstHalf ? 5 : -5, dy: -3, blur: 8, alpha: 0.48 },
+          motion: { type: 'character_breathe', amp: 5, speed: 1.45 },
+        };
+        if (useHeightMode) {
+          packAsset.height = normSvgH;
+        } else {
+          packAsset.width = Number(sideCfg.actor.width);
+        }
+        if (vert) {
+          packAsset.vertical = useHeightMode
+            ? { x: 540 + slideOffset * 0.55, y: isFirstHalf ? 950 : 1730, height: Math.round(normSvgH * 0.88) }
+            : { x: 540 + slideOffset * 0.55, y: isFirstHalf ? 950 : 1730, width: Math.round(Math.min(580, packAsset.width * 0.9)) };
+        }
+        drawAssetFn(packAsset, isFirstHalf ? 0 : 1);
+      } else if (sideCfg.actor && global.CineActorEngine) {
         const slideOffset = (1 - u) * (isFirstHalf ? -140 : 140);
         const defX = isFirstHalf ? (vert ? 540 : 480) : (vert ? 540 : 1440);
         const defY = isFirstHalf ? (vert ? 960 : 1030) : (vert ? 1740 : 1045);
@@ -387,41 +426,60 @@
         drawAssetFn(cloned, isFirstHalf ? 0 : 1);
       }
 
-      // 阵营角标名牌（如 GEMINI / CLAUDE，避让顶栏与底部字幕）
+      // 阵营角标名牌（如 GEMINI / CLAUDE，动态测宽避让顶栏与画幅边缘）
       if (sideCfg.label) {
         const badgeA = C.easeOut(C.clamp((p - 0.12) / 0.16, 0, 1));
-        const bx = isFirstHalf ? (vert ? 72 : 84) : (vert ? W - 266 : W - 290);
-        const by = isFirstHalf ? (vert ? 220 : 138) : (vert ? H - 250 : H - 240);
-        const bw = 206;
-        const bh = 62;
+        const labelStr = String(sideCfg.label);
         ctx.save();
         ctx.globalAlpha = badgeA;
+        ctx.font = `800 30px ${FONT_SANS}`;
+        const labelW = ctx.measureText(labelStr).width;
+        const bw = Math.max(206, Math.round(labelW + 52));
+        const bh = 60;
+        const bx = isFirstHalf ? (vert ? 68 : 84) : (vert ? W - bw - 68 : W - bw - 84);
+        const by = isFirstHalf ? (vert ? 220 : 138) : (vert ? H - 250 : H - 240);
         ctx.fillStyle = 'rgba(12, 14, 22, 0.78)';
         ctx.beginPath();
         ctx.roundRect(bx, by, bw, bh, 8);
         ctx.fill();
         ctx.fillStyle = rayCol;
         ctx.fillRect(bx, by, 7, bh);
-        ctx.font = `800 32px ${FONT_SANS}`;
         ctx.fillStyle = '#F7F3EC';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(sideCfg.label), bx + bw * 0.5 + 3, by + bh * 0.5 + 1);
+        ctx.fillText(labelStr, bx + bw * 0.5 + 3, by + bh * 0.5 + 1);
         ctx.restore();
       }
 
-      // 阵营宣言短句（如 "有人爬梯子，" / "有人另辟蹊径。"）
+      // 阵营宣言短句（如 "有人爬梯子，" / "有人另辟蹊径。"，自动避让刀锋斜切线）
       if (sideCfg.caption) {
         const capA = C.easeOut(C.clamp((p - (isFirstHalf ? 0.24 : 0.42)) / 0.18, 0, 1));
-        const tx = isFirstHalf ? (vert ? W * 0.5 : W * 0.34) : (vert ? W * 0.5 : W * 0.67);
-        const ty = isFirstHalf ? (vert ? H * 0.21 : H * 0.77) : (vert ? H * 0.56 : H * 0.24);
+        const capStr = String(sideCfg.caption);
         ctx.save();
         ctx.globalAlpha = capA;
-        ctx.font = `700 ${Math.round(38 * fontScale())}px ${FONT_SERIF}`;
-        const tw = ctx.measureText(String(sideCfg.caption)).width;
+        ctx.font = `700 ${Math.round(36 * fontScale())}px ${FONT_SERIF}`;
+        const tw = ctx.measureText(capStr).width;
+        const halfPill = tw * 0.5 + 24;
+        const ty = sideCfg.caption_y !== undefined
+          ? mapY(sideCfg.caption_y)
+          : (isFirstHalf ? (vert ? H * 0.21 : H * 0.87) : (vert ? H * 0.56 : H * 0.145));
+        let tx = sideCfg.caption_x !== undefined
+          ? mapX(sideCfg.caption_x)
+          : (isFirstHalf ? (vert ? W * 0.5 : W * 0.25) : (vert ? W * 0.5 : W * 0.76));
+        if (!vert) {
+          // 按当前 y 处斜切线 x 坐标做安全避让（留 40px 呼吸距）
+          const bladeX = p1.x + ((ty - p1.y) / Math.max(1, p2.y - p1.y)) * (p2.x - p1.x);
+          if (isFirstHalf) {
+            tx = Math.min(tx, bladeX - halfPill - 42);
+            tx = Math.max(halfPill + 48, tx);
+          } else {
+            tx = Math.max(tx, bladeX + halfPill + 42);
+            tx = Math.min(W - halfPill - 48, tx);
+          }
+        }
         ctx.fillStyle = 'rgba(10, 12, 20, 0.76)';
         ctx.beginPath();
-        ctx.roundRect(tx - tw * 0.5 - 24, ty - 30, tw + 48, 60, 8);
+        ctx.roundRect(tx - halfPill, ty - 29, halfPill * 2, 58, 8);
         ctx.fill();
         ctx.strokeStyle = C.rgbaFromHex(rayCol, 0.72);
         ctx.lineWidth = 2;
@@ -429,7 +487,7 @@
         ctx.fillStyle = '#FFF9F0';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(sideCfg.caption), tx, ty + 1);
+        ctx.fillText(capStr, tx, ty + 1);
         ctx.restore();
       }
 

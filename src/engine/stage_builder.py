@@ -9,9 +9,10 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, CHARACTERS_DIR, SILHOUETTES_DIR, STAGE_DIR
+from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, CHARACTER_PACKS_DIR, CHARACTERS_DIR, SILHOUETTES_DIR, STAGE_DIR
 from .svg_rig import extract_svg_rig_spec
 from .timeline import TimedScene, TimedSubtitle
+from .vtracer_rig import resolve_character_pack_pose
 
 
 def format_highlighted_subtitle_html(raw_text: str) -> str:
@@ -62,8 +63,30 @@ def file_to_data_uri(path: Path) -> str:
         ".webp": "image/webp",
     }
     mime = mime_map.get(ext, "application/octet-stream")
-    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    raw_bytes = path.read_bytes()
+    if ext == ".svg":
+        raw_bytes = _ensure_svg_bytes_intrinsic_size(raw_bytes)
+    b64 = base64.b64encode(raw_bytes).decode("ascii")
     return f"data:{mime};base64,{b64}"
+
+
+def _ensure_svg_bytes_intrinsic_size(raw_bytes: bytes, target_long_edge: float = 1024.0) -> bytes:
+    """补全 SVG 显式 width/height（长边至少 1024px，严格维持 viewBox 纵横比），防止 Chrome 默认 300x150 光栅化发糊。"""
+    import xml.etree.ElementTree as ET
+
+    try:
+        root = ET.fromstring(raw_bytes)
+        vb_raw = root.attrib.get("viewBox") or root.attrib.get("viewbox") or ""
+        nums = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", vb_raw)]
+        if len(nums) >= 4 and nums[2] > 0 and nums[3] > 0:
+            vw, vh = nums[2], nums[3]
+            scale = max(1.0, float(target_long_edge) / max(vw, vh))
+            root.attrib["width"] = str(max(16, int(round(vw * scale))))
+            root.attrib["height"] = str(max(16, int(round(vh * scale))))
+            return ET.tostring(root, encoding="utf-8", xml_declaration=False)
+    except Exception:
+        pass
+    return raw_bytes
 
 
 def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str, str], Dict[str, Any]]:
@@ -88,18 +111,50 @@ def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str
                         if rig_spec:
                             inline_rigs[src] = rig_spec
 
+    def _register_actor_pack(actor: Any) -> None:
+        if not isinstance(actor, dict):
+            return
+        # 若剧本 actor 指定了 pack_dir 或本地 assets/character_packs/<character>/<pose>.svg 存在，自动绑定高还原 VTracer 骨骼包
+        found = resolve_character_pack_pose(
+            str(actor.get("character", "")),
+            str(actor.get("pose", "")),
+            pack_dir=str(actor.get("pack_dir", "")).strip() or None,
+        )
+        if not found:
+            return
+        asset_key, svg_path, pack_meta = found
+        if asset_key not in inline_map:
+            inline_map[asset_key] = file_to_data_uri(svg_path)
+            rig_spec = extract_svg_rig_spec(svg_path)
+            if rig_spec:
+                inline_rigs[asset_key] = rig_spec
+        stature = pack_meta.get("stature") if isinstance(pack_meta.get("stature"), dict) else {}
+        actor["_pack_asset"] = {
+            "src": asset_key,
+            "rim_color": pack_meta.get("rim_color", "#F5BE68"),
+            "body_span_ratio": float(stature.get("body_span_ratio", 0.90)),
+            "feet_pad_ratio": float(stature.get("feet_pad_ratio", 0.025)),
+            "stature_scale": float(pack_meta.get("stature_scale", stature.get("proportion_scale", 1.0))),
+            "body_type": str(pack_meta.get("body_type", stature.get("body_type", "standard"))),
+        }
+
     for sc in timed_scenes:
         comp = sc.composition or (sc.params or {}).get("composition")
         if not isinstance(comp, dict):
             continue
         for asset in comp.get("assets") or []:
             _register_asset(asset)
+        for actor in comp.get("actors") or []:
+            _register_actor_pack(actor)
         ds = comp.get("diagonal_split")
         if isinstance(ds, dict):
             for side in ("left", "right"):
                 side_cfg = ds.get(side)
-                if isinstance(side_cfg, dict) and isinstance(side_cfg.get("asset"), dict):
-                    _register_asset(side_cfg["asset"])
+                if isinstance(side_cfg, dict):
+                    if isinstance(side_cfg.get("asset"), dict):
+                        _register_asset(side_cfg["asset"])
+                    if isinstance(side_cfg.get("actor"), dict):
+                        _register_actor_pack(side_cfg["actor"])
     return inline_map, inline_rigs
 
 
@@ -164,6 +219,7 @@ def build_master_stage_html(
     geo_tag = str(project.get("geo_tag", ""))
     hud_opts = project.get("hud") or {}
 
+    inline_assets, inline_rigs = _collect_inline_assets(timed_scenes)
     scenes_payload = [
         {
             "index": s.index,
@@ -199,7 +255,6 @@ def build_master_stage_html(
         }
         for sb in subtitles
     ]
-    inline_assets, inline_rigs = _collect_inline_assets(timed_scenes)
 
     stage_config = {
         "aspect": norm_aspect,

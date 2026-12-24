@@ -59,29 +59,33 @@
   }
 
   function mapAssetBox(asset) {
+    const hasExplicitH = asset.height !== undefined && Number(asset.height) > 0;
+    const hasExplicitW = asset.width !== undefined && Number(asset.width) > 0;
     if (!isVertical()) {
       return {
         x: asset.x !== undefined ? asset.x : C.W * 0.5,
         y: asset.y !== undefined ? asset.y : C.H * 0.82,
-        w: asset.width || 360,
-        h: asset.height || 0,
+        w: hasExplicitW ? Number(asset.width) : (hasExplicitH ? 0 : 360),
+        h: hasExplicitH ? Number(asset.height) : 0,
       };
     }
     if (asset.vertical && typeof asset.vertical === 'object') {
       const v = asset.vertical;
+      const vHasH = v.height !== undefined && Number(v.height) > 0;
+      const vHasW = v.width !== undefined && Number(v.width) > 0;
       return {
         x: v.x !== undefined ? v.x : mapX(asset.x || 960),
         y: v.y !== undefined ? v.y : mapY(asset.y || 860),
-        w: v.width || Math.round((asset.width || 360) * 0.9),
-        h: v.height || Math.round((asset.height || 0) * 0.9),
+        w: vHasW ? Number(v.width) : (vHasH ? 0 : (hasExplicitW ? Math.round(Number(asset.width) * 0.9) : (hasExplicitH ? 0 : 324))),
+        h: vHasH ? Number(v.height) : (hasExplicitH ? Math.round(Number(asset.height) * 0.9) : 0),
       };
     }
     const scale = asset.layer === 'fore' ? 0.88 : 0.82;
     return {
       x: mapX(asset.x !== undefined ? asset.x : 960),
       y: mapY(asset.y !== undefined ? asset.y : 860),
-      w: Math.round((asset.width || 360) * scale),
-      h: asset.height ? Math.round(asset.height * scale) : 0,
+      w: hasExplicitW ? Math.round(Number(asset.width) * scale) : (hasExplicitH ? 0 : Math.round(360 * scale)),
+      h: hasExplicitH ? Math.round(Number(asset.height) * scale) : 0,
     };
   }
 
@@ -194,10 +198,18 @@
           if (a && a.src) needed.add(String(a.src));
         });
       }
+      if (comp && Array.isArray(comp.actors)) {
+        comp.actors.forEach((ac) => {
+          if (ac && ac._pack_asset && ac._pack_asset.src) needed.add(String(ac._pack_asset.src));
+        });
+      }
       if (comp && comp.diagonal_split && typeof comp.diagonal_split === 'object') {
         ['left', 'right'].forEach((side) => {
-          const sa = comp.diagonal_split[side] && comp.diagonal_split[side].asset;
+          const sObj = comp.diagonal_split[side];
+          const sa = sObj && sObj.asset;
           if (sa && sa.src) needed.add(String(sa.src));
+          const sac = sObj && sObj.actor;
+          if (sac && sac._pack_asset && sac._pack_asset.src) needed.add(String(sac._pack_asset.src));
         });
       }
     });
@@ -244,7 +256,7 @@
     const pad = rimPad + (effBlur > 0.15 ? Math.ceil(effBlur * 3) : 0);
     const iw = Math.max(16, img.naturalWidth || img.width || 400);
     const ih = Math.max(16, img.naturalHeight || img.height || 400);
-    const scale = Math.min(1, 1024 / Math.max(iw, ih));
+    const scale = Math.min(1, 1536 / Math.max(iw, ih));
     const dw = Math.round(iw * scale);
     const dh = Math.round(ih * scale);
 
@@ -835,7 +847,19 @@
       ctx.translate(0, lift);
       ctx.rotate(Math.sin(t * 1.5 * spd + ph) * 0.022 * amp);
     } else if (role === 'head') {
-      ctx.rotate(Math.sin(t * 1.35 * spd + ph) * 0.014 * amp);
+      ctx.rotate(Math.sin(t * 1.45 * spd + ph) * 0.032 * amp);
+    } else if (role === 'hair_front') {
+      const swayF = Math.sin(t * 2.4 * spd + ph) * 0.028 * amp;
+      ctx.transform(1, 0, swayF * 0.9, 1, 0, 0);
+      ctx.rotate(swayF * 0.45);
+    } else if (role === 'arm_left') {
+      ctx.rotate(Math.sin(t * 1.9 * spd + ph) * 0.065 * amp);
+    } else if (role === 'arm_right') {
+      ctx.rotate(-Math.sin(t * 1.9 * spd + ph + 0.5) * 0.065 * amp);
+    } else if (role === 'tail') {
+      const tw = Math.sin(t * 2.1 * spd + ph) * 0.08 * amp;
+      ctx.transform(1, 0, tw * 1.1, 1, 0, 0);
+      ctx.rotate(tw * 0.5);
     } else if (role === 'foliage') {
       const sway = Math.sin(t * 1.9 * spd + ph) * 0.05 * amp;
       ctx.rotate(sway);
@@ -889,8 +913,17 @@
 
     const box = mapAssetBox(asset);
     const pathTf = evaluateAssetPath(asset, p, box);
-    const w = box.w;
-    const h = box.h || Math.round(w * (canvasImg._dh / Math.max(1, canvasImg._dw)));
+    const aspect = canvasImg._dw / Math.max(1, canvasImg._dh);
+    let w = box.w;
+    let h = box.h;
+    if (h > 0 && !w) {
+      w = Math.round(h * aspect);
+    } else if (w > 0 && !h) {
+      h = Math.round(w / Math.max(0.05, aspect));
+    } else if (!w && !h) {
+      w = 360;
+      h = Math.round(w / Math.max(0.05, aspect));
+    }
     let x = pathTf.x;
     let y = pathTf.y;
     let rot = pathTf.rotDeg * (Math.PI / 180);
@@ -1211,8 +1244,44 @@
       if (comp.wave_zeros && global.CineStoryPrimitives) {
         global.CineStoryPrimitives.renderWaveZeros(ctx, comp.wave_zeros, t, p);
       }
-      if (comp.actors && global.CineActorEngine) {
-        global.CineActorEngine.renderActors(ctx, comp, t, p);
+      if (comp.actors) {
+        comp.actors.forEach((ac, ai) => {
+          if (ac && ac._pack_asset && ac._pack_asset.src && rawImageMap.has(ac._pack_asset.src)) {
+            const scale = ac.scale !== undefined ? Number(ac.scale) : 1.0;
+            const bodySpan = Math.max(0.5, Number(ac._pack_asset.body_span_ratio) || 0.90);
+            const feetPad = Math.max(0, Number(ac._pack_asset.feet_pad_ratio) || 0.025);
+            const scaleMode = ac.scale_mode || 'proportional';
+            const statureMul = scaleMode === 'uniform'
+              ? 1.0
+              : Math.max(0.68, Math.min(1.32, Number(ac._pack_asset.stature_scale) || 1.0));
+            // 默认 proportional 模式按头身比自动还原体格：成女自然高挑、少女自然娇小、同台脸宽/肩宽完全一致；
+            // 如需强行拉平身高，可设 actor.scale_mode = "uniform"
+            const useHeightMode = ac.height !== undefined || ac.width === undefined;
+            const baseBodyH = ac.height !== undefined ? Number(ac.height) : Math.round(740 * scale);
+            const targetBodyH = Math.round(baseBodyH * statureMul);
+            const normSvgH = Math.round(targetBodyH / bodySpan);
+            const baseFloorY = ac.y !== undefined ? Number(ac.y) : 1020;
+            const packAsset = {
+              src: ac._pack_asset.src,
+              tint: 'original',
+              x: ac.x !== undefined ? ac.x : 960,
+              y: useHeightMode ? Math.round(baseFloorY + normSvgH * feetPad) : baseFloorY,
+              anchor: 'bottom-center',
+              flip_x: ac.facing === 'left',
+              rig: { amp: (ac.anim && ac.anim.wind) || 1.0, speed: 1.0 },
+              rim_light: ac.rim_glow === false ? null : { color: ac._pack_asset.rim_color || '#F5BE68', dx: 4, dy: -3, blur: 7, alpha: 0.44 },
+              motion: { type: 'character_breathe', amp: 4.5, speed: 1.45, phase: ac.phase || ai },
+            };
+            if (useHeightMode) {
+              packAsset.height = normSvgH;
+            } else {
+              packAsset.width = Number(ac.width);
+            }
+            renderSingleAsset(ctx, packAsset, 100 + ai, t, p, outBoxes, 0);
+          } else if (global.CineActorEngine) {
+            global.CineActorEngine.renderActor(ctx, ac, t, p);
+          }
+        });
       }
       renderLights(ctx, comp, t, cueState);
     });

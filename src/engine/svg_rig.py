@@ -34,15 +34,19 @@ RIG_ROLES = (
     "pendulum",
     "accent",
     "scarf",
-    # V7.0 无眼扁平角色骨骼分层角色
+    # V7.0 / V7.1 扁平与 VTracer 角色骨骼分层角色
     "hair_flow",
     "hair_back",
+    "hair_front",
     "ribbon",
     "accessory",
     "prop",
     "head",
+    "arm_left",
+    "arm_right",
+    "tail",
 )
-_BACK_Z_ROLES = {"hair_flow", "hair_back"}
+_BACK_Z_ROLES = {"hair_flow", "hair_back", "tail"}
 _SVG_NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", _SVG_NS)
 
@@ -129,6 +133,22 @@ def _estimate_group_pivot(elem: ET.Element, vb: Tuple[float, float, float, float
     return round(nx, 4), round(ny, 4)
 
 
+def _ensure_svg_intrinsic_size(
+    elem: ET.Element,
+    vb: Tuple[float, float, float, float],
+    target_long_edge: float = 1024.0,
+) -> None:
+    """确保 SVG 根节点具备显式整数 width/height（且长边不低于 target_long_edge），
+    避免 Chromium 在无 width/height 属性时退回默认 300x150 导致高细节 SVG 发糊或裁切变形。"""
+    vw = max(1.0, float(vb[2]))
+    vh = max(1.0, float(vb[3]))
+    if "viewBox" not in elem.attrib and "viewbox" not in elem.attrib:
+        elem.attrib["viewBox"] = f"{vb[0]:g} {vb[1]:g} {vw:g} {vh:g}"
+    scale = max(1.0, float(target_long_edge) / max(vw, vh))
+    elem.attrib["width"] = str(max(16, int(round(vw * scale))))
+    elem.attrib["height"] = str(max(16, int(round(vh * scale))))
+
+
 def _svg_elem_to_data_uri(elem: ET.Element) -> str:
     raw = ET.tostring(elem, encoding="utf-8", xml_declaration=False)
     b64 = base64.b64encode(raw).decode("ascii")
@@ -182,8 +202,7 @@ def extract_svg_rig_spec(svg_path: Path) -> Optional[Dict[str, Any]]:
                 if z_order not in ("back", "front"):
                     z_order = "back" if role in _BACK_Z_ROLES else "front"
                 part_svg = ET.Element(root.tag, dict(root.attrib))
-                if "viewBox" not in part_svg.attrib and "viewbox" not in part_svg.attrib:
-                    part_svg.attrib["viewBox"] = f"{vb[0]} {vb[1]} {vb[2]} {vb[3]}"
+                _ensure_svg_intrinsic_size(part_svg, vb)
                 part_svg.append(copy.deepcopy(child))
                 parts_payload.append(
                     {
@@ -203,6 +222,7 @@ def extract_svg_rig_spec(svg_path: Path) -> Optional[Dict[str, Any]]:
     if not parts_payload:
         return None
 
+    _ensure_svg_intrinsic_size(base_root, vb)
     return {
         "base": _svg_elem_to_data_uri(base_root),
         "parts": parts_payload,
