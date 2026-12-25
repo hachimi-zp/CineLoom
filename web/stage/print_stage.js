@@ -215,7 +215,8 @@
       const a=tall?[0,H*.60]:[W*.295,H], b=tall?[W,H*.40]:[W*.704,0];
       wash('#331d22','#914225');rays(W*.8,H*.74,'#f7ab54');stars(70);
       const h=tall?888:974;
-      pose(1,W*(tall?.54:.70)+55*(1-enter),H+28,h*(1+.038*p),.64,1);
+      const rightX = tall ? .54 : (cfg.right_x ?? .70);
+      pose(1,W*rightX+55*(1-enter),H+28,h*(1+.038*p),.64,1);
       g.save();
       polygon(null,[[0,0],[b[0],0],b,a,[0,a[1]]]);g.clip();
       wash('#272040','#615590');rays(W*.2,H*.3,'#beb6ff');stars(76);
@@ -234,7 +235,7 @@
       wash('#14112000','#110c1cd9',.69);
       const names=cfg.names||[], lines=cfg.lines||[];
       type(names[0],W*.09,85,38,'#ede4ff',3);
-      type(names[1],W*.87,H*(tall?.57:.10),38,'#ffc185',3);
+      type(names[1],W*(tall ? .87 : (cfg.right_label_x ?? .87)),H*(tall?.57:.10),38,'#ffc185',3);
       for(let i=0;i<2;i++) {
         g.save();g.globalAlpha=C.clamp((p-.045-i*.33)*8,0,1);
         const x=tall?W*.5:W*(i?.74:.207), y=tall?H*(i?.849:.411):H*.851;

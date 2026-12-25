@@ -133,7 +133,7 @@ CineLoom/
 
 ## 5. Strict Guardrails for Agents
 
-1. **No AI-Girl / Third-Party Fan Art in Git**: Do **NOT** commit third-party community character sheets, generated AI-girl PNG/JPG/SVG illustrations, or rendered `.mp4` videos into the repository. Keep custom character packs in local untracked folders (`pack_dir` outside git or gitignored `output/`). Only clean, reusable non-character editorial assets belong in `assets/editorial/`.
+1. **Character artwork**: Keep drafts, third-party reference sheets and rendered videos out of Git. Only commit explicitly approved character illustrations with attribution, source links and per-file usage terms alongside the files. See [the approved gallery](assets/character_packs/zipzippipe/README.md). Keep the default ignore rule for local character packs.
 2. **Zero Hardcoded Local Paths**: Never commit absolute paths (`/Users/...`) into `presets/`, `src/`, or `tests/`. Use repo-relative asset IDs (`editorial/...`, `silhouettes/...`, `characters/...`).
 3. **Preserve All Built-in Preset Validation**: `tests/test_skill_and_validator.py` validates every JSON in `presets/`. Any new or edited preset MUST pass `validate_project` with zero errors.
 4. **Visual Self-Check Before Final Render**: When modifying Canvas2D rendering (`web/stage/*.js`), run `--snapshot` and visually inspect the generated frames before committing.
