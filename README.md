@@ -37,7 +37,10 @@ python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --aspect both
 
 ## 角色立绘
 
-[角色图集与逐图许可](assets/character_packs/zipzippipe/README.md) 收录 11 张透明全身立绘。角色设计来自 ZipZipPipe，DeepSeek 原型来自上善无形。以下为 CineLoom 重绘的静态插画，未绑定动作。
+仓库提供 **13 位角色、22 张透明插画**。角色设计参考 ZipZipPipe，DeepSeek 原型来自上善无形。
+
+- [Claude 和 GPT](assets/character_packs/pearl/README.md) 共 11 张插画。[《最后一颗明珠》分层动画版](presets/last_pearl_motion.json) 包含 6 种动作的图层和关节配置，保留剪辑拍点，不含配乐。
+- [其余 11 位角色](assets/character_packs/zipzippipe/README.md) 各有一张静态全身立绘，尚未绑定动作。
 
 | DeepSeek | Gemini | Grok | GLM |
 | --- | --- | --- | --- |
@@ -145,4 +148,4 @@ python -m unittest discover -s tests -v
 
 ## 许可
 
-项目代码采用 [MIT 许可](LICENSE)。角色立绘的使用和再分发请遵循[逐图署名与许可说明](assets/character_packs/zipzippipe/README.md)，部分素材仅限非商业用途。
+项目代码采用 [MIT 许可](LICENSE)。角色立绘的使用和再分发请遵循各自的署名与许可说明（[Claude 和 GPT](assets/character_packs/pearl/README.md)、[其他角色](assets/character_packs/zipzippipe/README.md)），部分素材仅限非商业用途。

@@ -1,0 +1,743 @@
+{
+  "title": "最后一颗明珠 · 星夜剪影（无配乐）",
+  "brand_en": "CINELOOM",
+  "brand_zh": "影织 V8.0",
+  "ep_meta": "THE LAST PEARL",
+  "audio_mode": "beat_sync",
+  "bpm": 133.33,
+  "drop_beat": 36,
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0.015,
+    "warm_haze": 0.03
+  },
+  "cover": {
+    "theme": "print_stage",
+    "eyebrow": "Claude × 黎曼猜想",
+    "title": "最后一颗明珠",
+    "sub": "THE LAST PEARL",
+    "hero_asset": "character_packs/pearl/orb.png"
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "01 · 最后一颗明珠",
+      "beats": 2,
+      "transition": "none",
+      "composition": {
+        "print_stage": {
+          "layout": "title",
+          "eyebrow": "Claude × 黎曼猜想",
+          "title": "最后一颗明珠",
+          "english": "THE LAST PEARL",
+          "formula": "Re(s) = ½"
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/orb.png",
+            "rig": false,
+            "tint": "original"
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "02 · 1859 手稿",
+      "beats": 6,
+      "transition": "crossfade",
+      "composition": {
+        "camera": {
+          "preset": "dolly_in",
+          "zoom_from": 1.0,
+          "zoom_to": 1.05
+        },
+        "sky": {
+          "colors": [
+            "#24140D",
+            "#3B2216",
+            "#26150E"
+          ],
+          "horizon": 1080
+        },
+        "quill_manuscript": {
+          "x": 1080,
+          "y": 390,
+          "w": 1410,
+          "h": 748,
+          "tilt_deg": -12,
+          "candle": true,
+          "quill_src": "editorial/quill_pen.png",
+          "quill_size": 664,
+          "quill_nib_x": 0.025,
+          "quill_nib_y": 0.972,
+          "font_size": 86,
+          "start_p": 0.04,
+          "end_p": 0.71,
+          "lines": [
+            "ζ(s) = Σ 1/nˢ",
+            "= Πₚ (1 − p⁻ˢ)⁻¹"
+          ],
+          "year_label": "1859",
+          "sub_label": "Göttingen"
+        },
+        "particles": [
+          {
+            "type": "embers",
+            "count": 20,
+            "color": "#F5B864",
+            "intensity": 0.45
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "03 · 黎曼批注",
+      "beats": 7,
+      "transition": "crossfade",
+      "composition": {
+        "camera": {
+          "preset": "dolly_in",
+          "zoom_from": 1,
+          "zoom_to": 1.1
+        },
+        "background_image": {
+          "src": "editorial/riemann_window.jpg",
+          "scale": 1.03,
+          "vertical": {
+            "focus_x": 0.651
+          }
+        },
+        "lights": [
+          {
+            "type": "radial",
+            "x": 606,
+            "y": 492,
+            "radius": 240,
+            "color": "#FFD478",
+            "alpha": 0.28,
+            "flicker": true
+          }
+        ],
+        "editorial_quote": {
+          "epigraph": "»sehr wahrscheinlich«",
+          "lines": [
+            "“所有非平凡零点，很可能都在 Re(s) = ½ 上。”"
+          ],
+          "attribution": "— 黎曼，1859（意译）",
+          "start_p": 0.06,
+          "end_p": 0.62,
+          "y": 855,
+          "scrim_h": 525,
+          "font_size": 51,
+          "vertical": {
+            "y": 884,
+            "scrim_h": 875,
+            "font_size": 61,
+            "lines": [
+              "“所有非平凡零点，",
+              "很可能都在 Re(s) = ½ 上。”"
+            ],
+            "epigraph_size": 48
+          }
+        },
+        "particles": [
+          {
+            "type": "dust",
+            "count": 18,
+            "color": "#FFE4A6",
+            "intensity": 0.42
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "04 · 希尔伯特之问",
+      "beats": 9,
+      "transition": "crossfade",
+      "composition": {
+        "camera": {
+          "preset": "dolly_in",
+          "zoom_from": 1,
+          "zoom_to": 1.1
+        },
+        "background_image": {
+          "src": "editorial/hilbert_podium.jpg",
+          "scale": 1.03,
+          "vertical": {
+            "focus_x": 0.701
+          }
+        },
+        "volumetric_beams": {
+          "count": 3,
+          "angle_deg": 32,
+          "color": "#FFE4A6",
+          "alpha": 0.1,
+          "dust_count": 26
+        },
+        "editorial_quote": {
+          "lines": [
+            "“如果我沉睡一千年后醒来，我的第一个问题是：",
+            "【黎曼猜想被证明了吗？】”"
+          ],
+          "attribution": "— 希尔伯特（传述）",
+          "start_p": 0.06,
+          "end_p": 0.62,
+          "y": 786,
+          "font_size": 51,
+          "vertical": {
+            "y": 884,
+            "scrim_h": 875,
+            "font_size": 61,
+            "lines": [
+              "“如果我沉睡一千年后醒来，",
+              "我的第一个问题是：",
+              "【黎曼猜想被证明了吗？】”"
+            ]
+          },
+          "scrim_h": 525
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "05 · 1900",
+      "beats": 2,
+      "transition": "none",
+      "composition": {
+        "sky": {
+          "colors": [
+            "#101424",
+            "#151B30"
+          ],
+          "horizon": 1080
+        },
+        "sunburst_rays": {
+          "count": 22,
+          "color": "#39446B",
+          "alpha": 0.25,
+          "speed": 0.16,
+          "core_glow": false
+        },
+        "flash_card": {
+          "hero": "1900",
+          "sub": "希尔伯特 23 问 · 第 8 题",
+          "hero_size": 181,
+          "sub_size": 54,
+          "bottom_size": 88,
+          "hard_cut": true
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "06 · 2000",
+      "beats": 2,
+      "transition": "none",
+      "composition": {
+        "sky": {
+          "colors": [
+            "#151124",
+            "#1F1733"
+          ],
+          "horizon": 1080
+        },
+        "sunburst_rays": {
+          "count": 22,
+          "color": "#4A3668",
+          "alpha": 0.25,
+          "speed": -0.16,
+          "core_glow": false
+        },
+        "flash_card": {
+          "hero": "2000",
+          "sub": "克雷千禧年大奖难题",
+          "bottom_highlight": "$1,000,000",
+          "hero_size": 181,
+          "sub_size": 54,
+          "bottom_size": 88,
+          "hard_cut": true
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "07 · 十万亿零点",
+      "beats": 2,
+      "transition": "none",
+      "composition": {
+        "sky": {
+          "colors": [
+            "#0B0E18",
+            "#0F1322"
+          ],
+          "horizon": 1080
+        },
+        "wave_zeros": {
+          "y": 330,
+          "amp": 115,
+          "color": "#F5C95F",
+          "stat_text": "10^13",
+          "stat_sub": "个零点被验证 · 无一例外"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "08 · 验证与证明",
+      "beats": 1,
+      "transition": "none",
+      "composition": {
+        "sky": {
+          "colors": [
+            "#0A0D14",
+            "#0D111A"
+          ],
+          "horizon": 1080
+        },
+        "flash_card": {
+          "minimal_line": "验证 ≠ 证明",
+          "font_size": 111,
+          "sub_color": "#fa6050",
+          "hard_cut": true
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "09 · 无人登顶",
+      "beats": 1,
+      "transition": "none",
+      "composition": {
+        "sky": {
+          "colors": [
+            "#0A0D14",
+            "#0D111A"
+          ],
+          "horizon": 1080
+        },
+        "flash_card": {
+          "minimal_line": "167 年，无人登顶。",
+          "font_size": 80,
+          "hard_cut": true
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "10 · 人类数学之树",
+      "beats": 4,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "dolly_out",
+          "zoom_from": 1.07,
+          "zoom_to": 1.0
+        },
+        "sky": {
+          "colors": [
+            "#10152B",
+            "#1E1E3F",
+            "#2D274E"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 180,
+            "mode": "always",
+            "alpha": 0.85
+          }
+        },
+        "fractal_tree": {
+          "mode": "hero",
+          "x": 960,
+          "y": 944,
+          "scale": 1.288,
+          "grow": true,
+          "grow_dur": 0.2,
+          "road": true,
+          "pearl": true,
+          "stylized_clouds": true,
+          "title": "人类数学之树",
+          "title_en": "THE TREE OF MATHEMATICS",
+          "sub": "2500 年 · 每一根枝条都是一个定理",
+          "title_y": 783,
+          "seed": 1983
+        },
+        "particles": [
+          {
+            "type": "dust",
+            "count": 40,
+            "color": "#FFE4A6",
+            "intensity": 0.72
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "11 · 群星闪耀",
+      "beats": 14,
+      "transition": "none",
+      "composition": {
+        "portrait_parade": {
+          "bottom_bar": "flush",
+          "items": [
+            {
+              "variant": "euclid",
+              "year": "公元前 300",
+              "name": "欧几里得",
+              "formula": "素数有无穷多个",
+              "bg": "#2B263B",
+              "band_color": "rgba(196,121,78,0.52)",
+              "side": "left",
+              "src": "editorial/scholars/euclid.png",
+              "height": 1080,
+              "vertical_height": 1260
+            },
+            {
+              "variant": "euler",
+              "year": "1737",
+              "name": "欧拉",
+              "formula": "ζ(s) = Πₚ (1 − p⁻ˢ)⁻¹",
+              "bg": "#153048",
+              "band_color": "rgba(62,138,144,0.48)",
+              "side": "right",
+              "src": "editorial/scholars/euler.png",
+              "height": 1080,
+              "vertical_height": 1260
+            },
+            {
+              "variant": "gauss",
+              "year": "1792",
+              "name": "高斯",
+              "formula": "π(x) ≈ x / ln x",
+              "bg": "#142724",
+              "band_color": "rgba(56,112,92,0.52)",
+              "side": "left",
+              "src": "editorial/scholars/gauss.png",
+              "height": 1080,
+              "vertical_height": 1260
+            },
+            {
+              "variant": "riemann",
+              "year": "1859",
+              "name": "黎曼",
+              "formula": "ζ(s) = 0 ⟹ Re(s) = 1/2 ?",
+              "bg": "#1B1A36",
+              "band_color": "rgba(102,78,136,0.50)",
+              "side": "right",
+              "src": "editorial/scholars/riemann.png",
+              "height": 1080,
+              "vertical_height": 1260
+            },
+            {
+              "variant": "hilbert",
+              "year": "1900",
+              "name": "希尔伯特",
+              "formula": "第 8 问题",
+              "bg": "#2C1D24",
+              "band_color": "rgba(148,76,72,0.52)",
+              "side": "left",
+              "src": "editorial/scholars/hilbert.png",
+              "height": 1080,
+              "vertical_height": 1260
+            },
+            {
+              "variant": "hardy",
+              "year": "1914",
+              "name": "哈代",
+              "formula": "临界线上有无穷多个零点",
+              "bg": "#1E281C",
+              "band_color": "rgba(104,120,62,0.50)",
+              "side": "right",
+              "src": "editorial/scholars/hardy.png",
+              "height": 1080,
+              "vertical_height": 1260
+            },
+            {
+              "variant": "turing",
+              "year": "1950",
+              "name": "图灵",
+              "formula": "用机器计算零点",
+              "bg": "#131F36",
+              "band_color": "rgba(56,82,126,0.52)",
+              "side": "left",
+              "src": "editorial/scholars/turing_scene.png",
+              "height": 1080,
+              "vertical_height": 1190,
+              "vertical_x": 0.724
+            }
+          ],
+          "cut_fractions": [
+            0.0,
+            0.1326498,
+            0.2872477,
+            0.4309516,
+            0.5690484,
+            0.7181993,
+            0.8619032,
+            1.0
+          ]
+        },
+        "particles": [
+          {
+            "type": "dust",
+            "count": 28,
+            "color": "#FFE4A6",
+            "intensity": 0.55
+          }
+        ]
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "12 · 梯子上的果实",
+      "beats": 4,
+      "transition": "none",
+      "composition": {
+        "print_stage": {
+          "layout": "orchard",
+          "tags": [
+            "IMO 金牌",
+            "竞赛题",
+            "Erdős 问题"
+          ]
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/reach.png",
+            "rig": false,
+            "tint": "original"
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "【GPT】",
+            "在梯子上，摘取低垂的果实"
+          ],
+          "align": "left",
+          "x": 101,
+          "y": 852,
+          "font_size": 48,
+          "end_p": 0.53,
+          "scrim_h": 420,
+          "vertical": {
+            "align": "center",
+            "font_size": 66,
+            "y": 960,
+            "scrim_h": 775
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "13 · 指尖",
+      "composition": {
+        "print_stage": {
+          "layout": "macro",
+          "title": "+1"
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/apple.png",
+            "rig": false,
+            "tint": "original"
+          }
+        ]
+      },
+      "beats": 2,
+      "transition": "none"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "14 · 金果在手",
+      "beats": 2,
+      "transition": "none",
+      "composition": {
+        "print_stage": {
+          "layout": "victory",
+          "title": "“看，又一个！”"
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/apple.png",
+            "rig": false,
+            "tint": "original"
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "“看，又一个！”"
+          ],
+          "font_size": 63,
+          "y": 923,
+          "typewriter": false,
+          "vertical": {
+            "lines": []
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "15 · 树顶那一颗",
+      "beats": 4,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "crane_up",
+          "zoom_from": 1.0,
+          "zoom_to": 1.08
+        },
+        "sky": {
+          "colors": [
+            "#0D1226",
+            "#181D3A"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 160,
+            "mode": "always",
+            "alpha": 0.82
+          }
+        },
+        "fractal_tree": {
+          "mode": "climb_zoom",
+          "rush": 0.68
+        },
+        "editorial_quote": {
+          "lines": [
+            "但树顶那一颗，",
+            "【梯子永远够不到。】"
+          ],
+          "start_p": 0.08,
+          "end_p": 0.52,
+          "y": 845,
+          "scrim_h": 460,
+          "font_size": 60,
+          "vertical": {
+            "scrim_h": 870,
+            "font_size": 74,
+            "y": 931
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "16 · 双子分途",
+      "beats": 4,
+      "transition": "none",
+      "composition": {
+        "print_stage": {
+          "layout": "split",
+          "lines": [
+            "有人爬梯子，",
+            "有人另辟蹊径。"
+          ],
+          "names": [
+            "GPT",
+            "Claude"
+          ],
+          "fade": true,
+          "right_x": 0.765,
+          "right_label_x": 0.724
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/present.png",
+            "rig": false,
+            "tint": "original"
+          },
+          {
+            "src": "character_packs/pearl/book_wide.png",
+            "rig": false,
+            "tint": "original"
+          }
+        ]
+      }
+    }
+  ],
+  "beat_times": [
+    0,
+    0.56,
+    1.12,
+    1.5783,
+    2.0367,
+    2.495,
+    2.9533,
+    3.4117,
+    3.87,
+    4.32,
+    4.77,
+    5.22,
+    5.67,
+    6.12,
+    6.57,
+    7.02,
+    7.4544,
+    7.8889,
+    8.3233,
+    8.7578,
+    9.1922,
+    9.6267,
+    10.0611,
+    10.4956,
+    10.93,
+    11.379,
+    11.828,
+    12.276,
+    12.724,
+    13.1725,
+    13.621,
+    14.07,
+    14.517,
+    14.9825,
+    15.448,
+    15.9135,
+    16.379,
+    16.8249,
+    17.2707,
+    17.7166,
+    18.1624,
+    18.6083,
+    19.0541,
+    19.5,
+    19.9459,
+    20.3917,
+    20.8376,
+    21.2834,
+    21.7293,
+    22.1751,
+    22.621,
+    23.0777,
+    23.5345,
+    23.9913,
+    24.448,
+    24.879,
+    25.31,
+    25.741,
+    26.172,
+    26.629,
+    27.086,
+    27.543,
+    28.0,
+    28.5,
+    29.0,
+    29.5,
+    30.0
+  ],
+  "bgm_id": "none"
+}

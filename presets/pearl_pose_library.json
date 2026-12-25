@@ -1,0 +1,353 @@
+{
+  "title": "角色库 · Claude 和 GPT（无配乐）",
+  "audio_mode": "silent",
+  "hud": {
+    "minimal": true
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "Claude · 站立",
+      "duration_sec": 2,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "static"
+        },
+        "sky": {
+          "colors": [
+            "#161525",
+            "#573331",
+            "#1d1421"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 74,
+            "mode": "always",
+            "alpha": 0.65
+          }
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/claude_stand.png",
+            "tint": "original",
+            "rig": false,
+            "x": 960,
+            "y": 1030,
+            "height": 977,
+            "vertical": {
+              "x": 540,
+              "y": 1718,
+              "height": 1515
+            }
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "Claude  ·  站立"
+          ],
+          "font_size": 46,
+          "typewriter": false,
+          "y": 960,
+          "scrim_h": 286,
+          "vertical": {
+            "y": 975,
+            "scrim_h": 754,
+            "font_size": 60
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "Claude · 思考",
+      "duration_sec": 2,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "static"
+        },
+        "sky": {
+          "colors": [
+            "#161525",
+            "#573331",
+            "#1d1421"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 74,
+            "mode": "always",
+            "alpha": 0.65
+          }
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/claude_think.png",
+            "tint": "original",
+            "rig": false,
+            "x": 960,
+            "y": 1082,
+            "height": 1040,
+            "vertical": {
+              "x": 540,
+              "y": 1327,
+              "height": 673
+            }
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "Claude  ·  思考"
+          ],
+          "font_size": 46,
+          "typewriter": false,
+          "y": 960,
+          "scrim_h": 286,
+          "vertical": {
+            "y": 975,
+            "scrim_h": 754,
+            "font_size": 60
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "Claude · 指向讲解",
+      "duration_sec": 2,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "static"
+        },
+        "sky": {
+          "colors": [
+            "#161525",
+            "#573331",
+            "#1d1421"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 74,
+            "mode": "always",
+            "alpha": 0.65
+          }
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/claude_point.png",
+            "tint": "original",
+            "rig": false,
+            "x": 960,
+            "y": 1082,
+            "height": 1040,
+            "vertical": {
+              "x": 540,
+              "y": 1306,
+              "height": 632
+            }
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "Claude  ·  指向讲解"
+          ],
+          "font_size": 46,
+          "typewriter": false,
+          "y": 960,
+          "scrim_h": 286,
+          "vertical": {
+            "y": 975,
+            "scrim_h": 754,
+            "font_size": 60
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "GPT · 站立",
+      "duration_sec": 2,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "static"
+        },
+        "sky": {
+          "colors": [
+            "#100e29",
+            "#42385f",
+            "#1f1739"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 74,
+            "mode": "always",
+            "alpha": 0.65
+          }
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/gpt_stand.png",
+            "tint": "original",
+            "rig": false,
+            "x": 960,
+            "y": 1030,
+            "height": 977,
+            "vertical": {
+              "x": 540,
+              "y": 1718,
+              "height": 1515
+            }
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "GPT  ·  站立"
+          ],
+          "font_size": 46,
+          "typewriter": false,
+          "y": 960,
+          "scrim_h": 286,
+          "vertical": {
+            "y": 975,
+            "scrim_h": 754,
+            "font_size": 60
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "GPT · 思考",
+      "duration_sec": 2,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "static"
+        },
+        "sky": {
+          "colors": [
+            "#100e29",
+            "#42385f",
+            "#1f1739"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 74,
+            "mode": "always",
+            "alpha": 0.65
+          }
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/gpt_think.png",
+            "tint": "original",
+            "rig": false,
+            "x": 960,
+            "y": 1082,
+            "height": 1040,
+            "vertical": {
+              "x": 540,
+              "y": 1327,
+              "height": 673
+            }
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "GPT  ·  思考"
+          ],
+          "font_size": 46,
+          "typewriter": false,
+          "y": 960,
+          "scrim_h": 286,
+          "vertical": {
+            "y": 975,
+            "scrim_h": 754,
+            "font_size": 60
+          }
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "GPT · 指向讲解",
+      "duration_sec": 2,
+      "transition": "none",
+      "composition": {
+        "camera": {
+          "preset": "static"
+        },
+        "sky": {
+          "colors": [
+            "#100e29",
+            "#42385f",
+            "#1f1739"
+          ],
+          "horizon": 1080
+        },
+        "celestial": {
+          "type": "none",
+          "stars": {
+            "count": 74,
+            "mode": "always",
+            "alpha": 0.65
+          }
+        },
+        "assets": [
+          {
+            "src": "character_packs/pearl/gpt_point.png",
+            "tint": "original",
+            "rig": false,
+            "x": 960,
+            "y": 1082,
+            "height": 1040,
+            "vertical": {
+              "x": 540,
+              "y": 1327,
+              "height": 673
+            }
+          }
+        ],
+        "editorial_quote": {
+          "lines": [
+            "GPT  ·  指向讲解"
+          ],
+          "font_size": 46,
+          "typewriter": false,
+          "y": 960,
+          "scrim_h": 286,
+          "vertical": {
+            "y": 975,
+            "scrim_h": 754,
+            "font_size": 60
+          }
+        }
+      }
+    }
+  ],
+  "cover": {
+    "theme": "print_stage",
+    "eyebrow": "Claude × GPT",
+    "hero_asset": "character_packs/pearl/claude_stand.png",
+    "title": "角色库",
+    "sub": "CINELOOM"
+  },
+  "bgm_id": "none"
+}
