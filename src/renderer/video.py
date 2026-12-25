@@ -139,6 +139,8 @@ async def _render_frame_slice_to_video_only(
     port = _find_free_port()
     profile = out_chunk_mp4.parent / f"_cdp_w{worker_id}_{port}"
     profile.mkdir(parents=True, exist_ok=True)
+    stage_file = profile / "stage.html"
+    stage_file.write_text(stage_html, encoding="utf-8")
     log_path = out_chunk_mp4.parent / f"_ff_w{worker_id}_{port}.log"
 
     ff_cmd = [
@@ -166,7 +168,7 @@ async def _render_frame_slice_to_video_only(
             f"--remote-debugging-port={port}",
             f"--user-data-dir={profile}",
             f"--window-size={width},{height}",
-            "about:blank",
+            stage_file.as_uri(),
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -211,13 +213,14 @@ async def _render_frame_slice_to_video_only(
                     "Emulation.setDeviceMetricsOverride",
                     {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
                 )
-                fid = (await cdp("Page.getFrameTree"))["frameTree"]["frame"]["id"]
-                await cdp("Page.setDocumentContent", {"frameId": fid, "html": stage_html})
-                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
                 await cdp(
                     "Runtime.evaluate",
-                    {"expression": "window.__assetsReady || Promise.resolve()", "awaitPromise": True},
+                    {
+                        "expression": "new Promise(r => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true)); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true)); } }, 20); })",
+                        "awaitPromise": True,
+                    },
                 )
+                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
 
                 for fi in range(frame_start, frame_end):
                     t_sec = fi / fps
@@ -277,6 +280,8 @@ async def _render_single_worker_direct_async(
     port = _find_free_port()
     profile = out_mp4.parent / f"_cdp_{port}"
     profile.mkdir(parents=True, exist_ok=True)
+    stage_file = profile / "stage.html"
+    stage_file.write_text(stage_html, encoding="utf-8")
     log_path = out_mp4.parent / f"_ff_{port}.log"
 
     has_voice = bool(voice_audio and voice_audio.exists())
@@ -310,7 +315,7 @@ async def _render_single_worker_direct_async(
         [
             exe, "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
             "--hide-scrollbars", f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
-            f"--window-size={width},{height}", "about:blank",
+            f"--window-size={width},{height}", stage_file.as_uri(),
         ],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
@@ -350,10 +355,14 @@ async def _render_single_worker_direct_async(
                             return msg.get("result", {})
 
                 await cdp("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False})
-                fid = (await cdp("Page.getFrameTree"))["frameTree"]["frame"]["id"]
-                await cdp("Page.setDocumentContent", {"frameId": fid, "html": stage_html})
+                await cdp(
+                    "Runtime.evaluate",
+                    {
+                        "expression": "new Promise(r => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true)); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true)); } }, 20); })",
+                        "awaitPromise": True,
+                    },
+                )
                 await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
-                await cdp("Runtime.evaluate", {"expression": "window.__assetsReady || Promise.resolve()", "awaitPromise": True})
 
                 for fi in range(total_frames):
                     t_sec = fi / fps

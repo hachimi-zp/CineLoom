@@ -203,6 +203,17 @@
           if (ac && ac._pack_asset && ac._pack_asset.src) needed.add(String(ac._pack_asset.src));
         });
       }
+      if (comp && comp.background_image && comp.background_image.src) {
+        needed.add(String(comp.background_image.src));
+      }
+      if (comp && comp.quill_manuscript && comp.quill_manuscript.quill_src) {
+        needed.add(String(comp.quill_manuscript.quill_src));
+      }
+      if (comp && comp.portrait_parade && Array.isArray(comp.portrait_parade.items)) {
+        comp.portrait_parade.items.forEach((it) => {
+          if (it && typeof it === 'object' && it.src) needed.add(String(it.src));
+        });
+      }
       if (comp && comp.diagonal_split && typeof comp.diagonal_split === 'object') {
         ['left', 'right'].forEach((side) => {
           const sObj = comp.diagonal_split[side];
@@ -1168,11 +1179,16 @@
     const bgBlur = Math.max(0, Number(dofCfg.bg_blur !== undefined ? dofCfg.bg_blur : postFx.bg_blur) || 0);
     const foreBlur = Math.max(0, Number(dofCfg.fore_blur !== undefined ? dofCfg.fore_blur : postFx.fore_blur) || 0);
 
-    // V7.0 历史群像快切模式（欧几里得 → 欧拉 → 高斯 → 黎曼 → 希尔伯特 → 哈代 → 图灵）
+    const getAssetImg = (src) => rawImageMap.get(src) || null;
+
+    // V7.0 / V8.0 历史群像快切模式（欧几里得 → 欧拉 → 高斯 → 黎曼 → 希尔伯特 → 哈代 → 图灵）
     if (comp.portrait_parade && global.CineStoryPrimitives) {
-      global.CineStoryPrimitives.renderPortraitParade(ctx, comp.portrait_parade, t, p);
+      global.CineStoryPrimitives.renderPortraitParade(ctx, comp.portrait_parade, t, p, getAssetImg);
       if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
       if (global.CineInfographicEngine) global.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
+      if (comp.editorial_quote && global.CineCinemaFx) {
+        global.CineCinemaFx.renderEditorialQuote(ctx, comp.editorial_quote, t, p);
+      }
       if (comp.post_fx !== false && globalPostFx !== false && postFx.grain > 0.002 && C.drawFilmGrain) {
         C.drawFilmGrain(ctx, frameIdx !== undefined ? frameIdx : Math.round(t * 30), postFx.grain);
       }
@@ -1187,14 +1203,34 @@
       if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
       if (comp.formula_write) global.CineCinemaFx.renderFormulaWrite(ctx, comp.formula_write, t, p);
       if (global.CineInfographicEngine) global.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
+      if (comp.editorial_quote && global.CineCinemaFx) {
+        global.CineCinemaFx.renderEditorialQuote(ctx, comp.editorial_quote, t, p);
+      }
       if (comp.post_fx !== false && globalPostFx !== false && postFx.grain > 0.002 && C.drawFilmGrain) {
         C.drawFilmGrain(ctx, frameIdx !== undefined ? frameIdx : Math.round(t * 30), postFx.grain);
       }
       return;
     }
 
-    // 2.5D 视差层级由远及近绘制（背景 DOF 采用高速低分双线性光学柔焦，前景 DOF 预烘焙至资产缓存）
-    if (bgBlur > 0.15) {
+    // V8.0 全幅版画插画背景（支持 Ken Burns 缓推、烛火暖光脉冲与 2.5D 视差！）
+    if (comp.background_image && comp.background_image.src && rawImageMap.has(comp.background_image.src)) {
+      const bgImg = rawImageMap.get(comp.background_image.src);
+      const bi = comp.background_image;
+      withParallax(ctx, cam, 0.92, () => {
+        const iw = Math.max(16, bgImg.naturalWidth || bgImg.width);
+        const ih = Math.max(16, bgImg.naturalHeight || bgImg.height);
+        const coverSc = Math.max(C.W / iw, C.H / ih) * (bi.scale || 1.0);
+        const dw = iw * coverSc;
+        const dh = ih * coverSc;
+        const dx = (C.W - dw) * 0.5 + (bi.offset_x || 0);
+        const dy = (C.H - dh) * 0.5 + (bi.offset_y || 0);
+        ctx.drawImage(bgImg, dx, dy, dw, dh);
+        if (bi.darken) {
+          ctx.fillStyle = `rgba(6, 9, 16, ${C.clamp(Number(bi.darken), 0, 0.85).toFixed(3)})`;
+          ctx.fillRect(-160, -160, C.W + 320, C.H + 320);
+        }
+      });
+    } else if (bgBlur > 0.15) {
       const buf = getBgDofBuffer(bgBlur);
       const bctx = buf.ctx;
       bctx.save();
@@ -1239,7 +1275,7 @@
       renderTerrainAndWindow(ctx, comp, t, skyState, cueState);
       renderAssetsByLayer(ctx, comp, t, p, 'mid', outBoxes, 0);
       if (comp.quill_manuscript && global.CineStoryPrimitives) {
-        global.CineStoryPrimitives.renderQuillManuscript(ctx, comp.quill_manuscript, t, p);
+        global.CineStoryPrimitives.renderQuillManuscript(ctx, comp.quill_manuscript, t, p, getAssetImg);
       }
       if (comp.wave_zeros && global.CineStoryPrimitives) {
         global.CineStoryPrimitives.renderWaveZeros(ctx, comp.wave_zeros, t, p);
@@ -1294,12 +1330,18 @@
       renderParticles(ctx, comp, t, p, skyState, cueState);
     });
 
-    // V7.0 斜射丁达尔体积光束 + 手写数学公式推导
+    // V7.0 斜射丁达尔体积光束 + 手写数学公式推导 + V8.0 书卷引语 & 极简闪切年份卡
     if (comp.volumetric_beams && global.CineCinemaFx) {
       global.CineCinemaFx.renderVolumetricBeams(ctx, comp.volumetric_beams, t, p, cueState);
     }
     if (comp.formula_write && global.CineCinemaFx) {
       global.CineCinemaFx.renderFormulaWrite(ctx, comp.formula_write, t, p);
+    }
+    if (comp.flash_card && global.CineCinemaFx) {
+      global.CineCinemaFx.renderFlashTitleCard(ctx, comp.flash_card, t, p);
+    }
+    if (comp.editorial_quote && global.CineCinemaFx) {
+      global.CineCinemaFx.renderEditorialQuote(ctx, comp.editorial_quote, t, p);
     }
 
     // 可选电影暖色大气辉光

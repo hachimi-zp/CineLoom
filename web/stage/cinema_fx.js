@@ -453,20 +453,21 @@
 
       // 阵营宣言短句（如 "有人爬梯子，" / "有人另辟蹊径。"，自动避让刀锋斜切线）
       if (sideCfg.caption) {
-        const capA = C.easeOut(C.clamp((p - (isFirstHalf ? 0.24 : 0.42)) / 0.18, 0, 1));
+        const capDelay = sideCfg.caption_at !== undefined ? Number(sideCfg.caption_at) : (isFirstHalf ? 0.24 : 0.42);
+        const capA = C.easeOut(C.clamp((p - capDelay) / 0.18, 0, 1));
         const capStr = String(sideCfg.caption);
         ctx.save();
         ctx.globalAlpha = capA;
-        ctx.font = `700 ${Math.round(36 * fontScale())}px ${FONT_SERIF}`;
+        ctx.font = `700 ${Math.round((sideCfg.caption_size || 38) * fontScale())}px ${FONT_SERIF}`;
         const tw = ctx.measureText(capStr).width;
-        const halfPill = tw * 0.5 + 24;
+        const halfPill = tw * 0.5 + 26;
         const ty = sideCfg.caption_y !== undefined
           ? mapY(sideCfg.caption_y)
-          : (isFirstHalf ? (vert ? H * 0.21 : H * 0.87) : (vert ? H * 0.56 : H * 0.145));
+          : (isFirstHalf ? (vert ? H * 0.21 : H * 0.85) : (vert ? H * 0.56 : H * 0.15));
         let tx = sideCfg.caption_x !== undefined
           ? mapX(sideCfg.caption_x)
           : (isFirstHalf ? (vert ? W * 0.5 : W * 0.25) : (vert ? W * 0.5 : W * 0.76));
-        if (!vert) {
+        if (!vert && sideCfg.caption_x === undefined) {
           // 按当前 y 处斜切线 x 坐标做安全避让（留 40px 呼吸距）
           const bladeX = p1.x + ((ty - p1.y) / Math.max(1, p2.y - p1.y)) * (p2.x - p1.x);
           if (isFirstHalf) {
@@ -477,9 +478,9 @@
             tx = Math.min(W - halfPill - 48, tx);
           }
         }
-        ctx.fillStyle = 'rgba(10, 12, 20, 0.76)';
+        ctx.fillStyle = 'rgba(10, 12, 20, 0.78)';
         ctx.beginPath();
-        ctx.roundRect(tx - halfPill, ty - 29, halfPill * 2, 58, 8);
+        ctx.roundRect(tx - halfPill, ty - 31, halfPill * 2, 62, 9);
         ctx.fill();
         ctx.strokeStyle = C.rgbaFromHex(rayCol, 0.72);
         ctx.lineWidth = 2;
@@ -538,10 +539,182 @@
     return true;
   }
 
+  // -------------------------------------------------------------------
+  // 5. V8.0 书卷电影级底部渐变引语打字机字幕 (editorial_quote)
+  // -------------------------------------------------------------------
+  function renderEditorialQuote(ctx, cfg, t, p) {
+    if (!cfg || typeof cfg !== 'object') return;
+    const W = C.W, H = C.H;
+    const fs = fontScale();
+    const lines = Array.isArray(cfg.lines) ? cfg.lines.map(String) : (cfg.text ? [String(cfg.text)] : []);
+    if (!lines.length && !cfg.epigraph) return;
+
+    const startP = cfg.start_p !== undefined ? Number(cfg.start_p) : 0.04;
+    const endP = cfg.end_p !== undefined ? Number(cfg.end_p) : 0.72;
+    const u = endP > startP ? C.clamp((p - startP) / (endP - startP), 0, 1) : 1;
+    const fadeIn = C.easeOut(C.clamp((p - Math.max(0, startP - 0.04)) / 0.14, 0, 1));
+    if (fadeIn <= 0.01) return;
+
+    ctx.save();
+    ctx.globalAlpha = fadeIn;
+
+    // 底部柔和电影渐变暗衬（绝非生硬黑盒与粗黑描边）
+    if (cfg.scrim !== false) {
+      const scrimH = cfg.scrim_h || Math.round(H * 0.34);
+      const sg = ctx.createLinearGradient(0, H - scrimH, 0, H);
+      sg.addColorStop(0, 'rgba(8, 10, 18, 0)');
+      sg.addColorStop(0.42, 'rgba(8, 10, 18, 0.62)');
+      sg.addColorStop(1, 'rgba(6, 8, 14, 0.90)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, H - scrimH, W, scrimH);
+    }
+
+    const baseY = cfg.y !== undefined ? mapY(cfg.y) : (isVertical() ? H * 0.78 : H * 0.825);
+    const fontSize = Math.round((cfg.font_size || 46) * fs);
+    const lineGap = Math.round(fontSize * 1.48);
+    const baseColor = cfg.color || '#F7F2E8';
+    const kwColor = cfg.accent || '#F2B84B';
+
+    // 上方斜体金字引子（如 »sehr wahrscheinlich«）
+    if (cfg.epigraph) {
+      const epA = C.easeOut(C.clamp((p - Math.max(0, startP - 0.02)) / 0.16, 0, 1));
+      ctx.save();
+      ctx.globalAlpha = fadeIn * epA;
+      ctx.font = `italic 600 ${Math.round((cfg.epigraph_size || 34) * fs)}px ${FONT_SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(6, 8, 14, 0.85)';
+      ctx.fillText(String(cfg.epigraph), W * 0.5 + 2, baseY - lineGap * 0.96 + 3);
+      ctx.fillStyle = kwColor;
+      ctx.fillText(String(cfg.epigraph), W * 0.5, baseY - lineGap * 0.96);
+      ctx.restore();
+    }
+
+    // 解析含【关键词】的逐字打字机显示
+    const parsedLines = lines.map((raw) => {
+      const tokens = [];
+      String(raw).split(/(【[^】]+】)/).forEach((seg) => {
+        if (!seg) return;
+        const isKw = seg.startsWith('【') && seg.endsWith('】');
+        const body = isKw ? seg.slice(1, -1) : seg;
+        for (const ch of Array.from(body)) {
+          tokens.push({ ch, isKw });
+        }
+      });
+      return tokens;
+    });
+    const totalChars = Math.max(1, parsedLines.reduce((acc, a) => acc + a.length, 0));
+    let showBudget = cfg.typewriter === false ? totalChars : Math.round(totalChars * C.easeInOut(u));
+
+    ctx.font = `600 ${fontSize}px ${FONT_SERIF}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const alignMode = cfg.align || 'center';
+
+    parsedLines.forEach((toks, li) => {
+      const ly = baseY + li * lineGap;
+      const fullStr = toks.map((tk) => tk.ch).join('');
+      const fullW = ctx.measureText(fullStr).width;
+      let curX = alignMode === 'left' ? mapX(cfg.x || 140) : (W * 0.5 - fullW * 0.5);
+      if (showBudget <= 0) return;
+
+      const take = Math.min(toks.length, showBudget);
+      showBudget -= take;
+      for (let ci = 0; ci < take; ci++) {
+        const tk = toks[ci];
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillText(tk.ch, curX + 2, ly + 3);
+        ctx.fillStyle = tk.isKw ? kwColor : baseColor;
+        ctx.fillText(tk.ch, curX, ly);
+        curX += ctx.measureText(tk.ch).width;
+      }
+    });
+
+    // 右下角优雅署名（如 — 黎曼，1859）
+    if (cfg.attribution) {
+      const attrStart = Math.max(0.55, endP - 0.12);
+      const attrA = C.easeOut(C.clamp((p - attrStart) / 0.18, 0, 1));
+      if (attrA > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = fadeIn * attrA;
+        ctx.font = `500 ${Math.round(28 * fs)}px ${FONT_SERIF}`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(232, 224, 210, 0.76)';
+        const attrY = baseY + (lines.length - 1) * lineGap + lineGap * 0.86;
+        ctx.fillText(String(cfg.attribution), W - (isVertical() ? 72 : 168), attrY);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------
+  // 6. V8.0 踩点极简年份/金句闪切卡 (flash_card) — 复刻 00:11 / 00:12 / 00:14
+  // -------------------------------------------------------------------
+  function renderFlashTitleCard(ctx, cfg, t, p) {
+    if (!cfg || typeof cfg !== 'object') return;
+    const W = C.W, H = C.H;
+    const fs = fontScale();
+    const enterU = C.easeOut(C.clamp(p / 0.18, 0, 1));
+    const popScale = 0.92 + 0.08 * enterU;
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(popScale, popScale);
+    ctx.globalAlpha = enterU;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const gold = cfg.color || '#F2B84B';
+    const subCol = cfg.sub_color || '#F4EFE4';
+
+    if (cfg.minimal_line) {
+      // 极简静默金句（如 "167 年，无人登顶。"）
+      ctx.font = `600 ${Math.round((cfg.font_size || 58) * fs)}px ${FONT_SERIF}`;
+      ctx.fillStyle = subCol;
+      ctx.fillText(String(cfg.minimal_line), 0, 0);
+      ctx.restore();
+      return;
+    }
+
+    const hasHero = !!cfg.hero;
+    const hasSub = !!cfg.sub;
+    const hasBottom = !!cfg.bottom_highlight;
+    const yOffset = hasBottom ? -78 : (hasSub ? -36 : 0);
+
+    if (hasHero) {
+      ctx.font = `900 ${Math.round((cfg.hero_size || 136) * fs)}px "Georgia", ${FONT_SERIF}`;
+      ctx.fillStyle = C.rgbaFromHex(gold, 0.22);
+      ctx.fillText(String(cfg.hero), 0, yOffset + 4);
+      ctx.fillStyle = gold;
+      ctx.fillText(String(cfg.hero), 0, yOffset);
+    }
+    if (hasSub) {
+      ctx.font = `600 ${Math.round((cfg.sub_size || 44) * fs)}px ${FONT_SERIF}`;
+      ctx.fillStyle = subCol;
+      ctx.fillText(String(cfg.sub), 0, yOffset + (hasHero ? 110 : 0));
+    }
+    if (hasBottom) {
+      const botU = C.easeOut(C.clamp((p - 0.14) / 0.20, 0, 1));
+      ctx.globalAlpha = enterU * botU;
+      ctx.font = `900 ${Math.round((cfg.bottom_size || 72) * fs)}px "Georgia", ${FONT_SERIF}`;
+      ctx.fillStyle = gold;
+      ctx.fillText(String(cfg.bottom_highlight), 0, yOffset + 198);
+    }
+
+    ctx.restore();
+  }
+
   global.CineCinemaFx = {
     renderSunburstRays,
     renderVolumetricBeams,
     renderFormulaWrite,
     renderDiagonalSplit,
+    renderEditorialQuote,
+    renderFlashTitleCard,
   };
 })(window);

@@ -29,6 +29,7 @@ import json
 import sys
 from pathlib import Path
 
+from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import list_available_bgms, list_available_sfx
 from src.config import (
     CAMERA_PRESETS_META,
@@ -54,7 +55,7 @@ from src.engine.vtracer_rig import (
 from src.engine.generator import build_director_prompt, generate_project_with_llm
 from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
-from src.engine.stage_builder import list_available_characters, list_available_silhouettes
+from src.engine.stage_builder import list_available_characters, list_available_editorial_assets, list_available_silhouettes
 from src.engine.svg_audit import audit_silhouettes_dir
 from src.engine.validator import validate_project
 from src.renderer.scene_cache import clear_scene_cache
@@ -144,7 +145,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["auto", "native", "whisper_api", "whisper_local", "vad", "proportional"],
         help="时间轴对齐模式（默认 auto：原生词边界 → Whisper 强制对齐 → NumPy VAD 气口吸附）",
     )
-    parser.add_argument("--bgm-file", type=str, default="", help="自定义 BGM 路径、soundscape（默认）或 none（纯人声）")
+    parser.add_argument("--bgm-file", type=str, default="", help="自定义 BGM 路径、soundscape（默认）、beat_sync（V8.0 高燃电音卡拍）或 none（纯人声）")
+    parser.add_argument("--detect-beats", type=str, default="", help="V8.0：检测本地 MP3/WAV 音频的 BPM 与鼓点拍点时间戳后退出")
     parser.add_argument("--bgm-start", type=float, default=0.0, help="自定义 BGM 截取起点（秒）")
     parser.add_argument("--bgm-volume", type=float, default=0.22, help="BGM 音量")
     parser.add_argument("--fps", type=int, default=30, help="输出帧率（30 / 24）")
@@ -158,6 +160,7 @@ def _handle_list_assets(as_json: bool) -> None:
         "silhouettes": list_available_silhouettes(),
         "characters": list_available_characters(),
         "character_packs": list_character_packs(),
+        "editorial_assets": list_available_editorial_assets(),
         "vtracer_available": has_vtracer(),
         "sfx": list_available_sfx(),
         "bgms": list_available_bgms(),
@@ -173,8 +176,8 @@ def _handle_list_assets(as_json: bool) -> None:
             "cloak", "flag", "sail", "foliage", "flame", "exhaust", "wheel", "wing", "pendulum", "accent", "scarf",
             "hair_flow", "hair_back", "ribbon", "accessory", "prop", "head",
         ],
-        "cinema_fx": ["sunburst_rays", "volumetric_beams", "diagonal_split", "formula_write"],
-        "story_primitives": ["fractal_tree", "quill_manuscript", "wave_zeros", "portrait_parade"],
+        "cinema_fx": ["sunburst_rays", "volumetric_beams", "diagonal_split", "formula_write", "editorial_quote", "flash_card"],
+        "story_primitives": ["fractal_tree", "quill_manuscript", "wave_zeros", "portrait_parade", "background_image"],
         "vector_actors": ["claude", "gpt", "gemini", "deepseek", "scholar"],
         "actor_poses": ["stand_lantern", "hold_book", "climb_pick", "hero_apple", "present", "write_desk", "podium_speech", "bust_portrait"],
         "infographic_overlays": ["big_stat", "callout", "scroll_card"],
@@ -215,6 +218,18 @@ def main(argv: list[str] | None = None):
 
     if args.list_assets:
         _handle_list_assets(args.json)
+        return
+
+    if args.detect_beats:
+        info = detect_audio_beats(Path(args.detect_beats))
+        if args.json:
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"[CineLoom V8.0 节拍检测] BPM={info['bpm']} · 拍距={info['beat_period']}s · "
+                f"总时长={info['duration_sec']}s · 共 {len(info['beat_times'])} 拍"
+            )
+            print(f"  前 16 拍时间戳: {info['beat_times'][:16]}")
         return
 
     if args.audit_svg:

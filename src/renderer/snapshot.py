@@ -43,6 +43,8 @@ async def _capture_shots_async(
     exe = find_browser_executable()
     port = _free_port()
     tmp_profile = Path(tempfile.mkdtemp(prefix="cineloom_snap_"))
+    stage_file = tmp_profile / "stage.html"
+    stage_file.write_text(stage_html, encoding="utf-8")
 
     browser = subprocess.Popen(
         [
@@ -55,7 +57,7 @@ async def _capture_shots_async(
             f"--remote-debugging-port={port}",
             f"--user-data-dir={tmp_profile}",
             f"--window-size={width},{height}",
-            "about:blank",
+            stage_file.as_uri(),
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -98,13 +100,14 @@ async def _capture_shots_async(
                     "Emulation.setDeviceMetricsOverride",
                     {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
                 )
-                fid = (await cdp("Page.getFrameTree"))["frameTree"]["frame"]["id"]
-                await cdp("Page.setDocumentContent", {"frameId": fid, "html": stage_html})
-                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
                 await cdp(
                     "Runtime.evaluate",
-                    {"expression": "window.__assetsReady || Promise.resolve()", "awaitPromise": True},
+                    {
+                        "expression": "new Promise(r => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true)); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true)); } }, 20); })",
+                        "awaitPromise": True,
+                    },
                 )
+                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
 
                 for t_sec, out_jpg in shots:
                     fi = int(round(t_sec * 30))

@@ -98,32 +98,46 @@
 
     ctx.save();
     if (mode === 'climb_zoom') {
-      // 复刻 00:26-00:27：极强纵深透视金光树干直冲树顶明珠，梯子在下方显得无比渺小
+      // 复刻 00:26-00:27：极强纵深透视金光树干直冲树顶明珠，顶部紫色云带 + 渺小斜梯
       const cx = W * 0.5;
-      const topY = isVertical() ? H * 0.22 : H * 0.14;
-      const zoomShift = C.easeInOut(p) * 38;
+      const topY = isVertical() ? H * 0.18 : H * 0.10;
+      const zoomShift = C.easeInOut(p) * 44;
 
       // 两侧透视色带
       const bands = [
-        ['#1A2E3A', 0.22],
-        ['#263C34', 0.44],
-        ['#4D2A24', 0.68],
+        ['#18283A', 0.18],
+        ['#223B36', 0.42],
+        ['#4F2A22', 0.66],
       ];
-      bands.forEach(([bcol, frac], bi) => {
+      bands.forEach(([bcol, frac]) => {
         ctx.fillStyle = bcol;
-        ctx.globalAlpha = 0.52;
+        ctx.globalAlpha = 0.58;
         ctx.beginPath();
         ctx.moveTo(cx, topY);
-        ctx.lineTo(0, H * (0.35 + frac * 0.65));
-        ctx.lineTo(0, H * (0.55 + frac * 0.65));
+        ctx.lineTo(0, H * (0.30 + frac * 0.68));
+        ctx.lineTo(0, H * (0.52 + frac * 0.68));
         ctx.closePath();
         ctx.fill();
         ctx.beginPath();
         ctx.moveTo(cx, topY);
-        ctx.lineTo(W, H * (0.35 + frac * 0.65));
-        ctx.lineTo(W, H * (0.55 + frac * 0.65));
+        ctx.lineTo(W, H * (0.30 + frac * 0.68));
+        ctx.lineTo(W, H * (0.52 + frac * 0.68));
         ctx.closePath();
         ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 顶部两侧柔和暗紫云层剪影（营造云端之上的苍穹感）
+      const cloudCol = '#2C264A';
+      ctx.fillStyle = cloudCol;
+      ctx.globalAlpha = 0.72;
+      [
+        [W * 0.12, topY + 26, 210, 42],
+        [W * 0.28, topY + 12, 165, 34],
+        [W * 0.72, topY + 16, 175, 36],
+        [W * 0.88, topY + 30, 220, 44],
+      ].forEach(([clx, cly, rx, ry]) => {
+        ctx.beginPath(); ctx.ellipse(clx, cly, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
       });
       ctx.globalAlpha = 1;
 
@@ -141,49 +155,53 @@
       ctx.closePath();
       ctx.fill();
 
-      // 沿透视树干向两侧舒展的繁茂曲枝与金色果实（自然苍劲弧线，绝非鱼骨直线！）
+      // 沿透视树干向两侧舒展的繁茂有机曲枝与金色果实群（苍劲弧线 + 多级分叉 + 丰盈金果！）
       const rng = C.mkRng(202607);
-      for (let i = 0; i < 12; i++) {
-        const u = i / 11;
-        const by = C.lerp(H * 0.88, topY + 54, Math.pow(u, 0.82)) + zoomShift * (1 - u);
-        const span = C.lerp(W * 0.48, 86, u);
-        const bw = C.lerp(13, 2.2, u);
+      for (let i = 0; i < 11; i++) {
+        const u = i / 10;
+        const by = C.lerp(H * 0.90, topY + 58, Math.pow(u, 0.80)) + zoomShift * (1 - u);
+        const span = C.lerp(W * 0.47, 94, u);
+        const bw = C.lerp(13.5, 2.4, u);
         [-1, 1].forEach((dir) => {
-          const sx = cx + dir * C.lerp(56, 5, u);
-          const c1x = sx + dir * span * 0.34;
-          const c1y = by - span * (0.04 + rng() * 0.12);
+          const sx = cx + dir * C.lerp(62, 6, u);
+          // 弯曲向上盘曲的主枝（大幅弧度而非直棍）
+          const c1x = sx + dir * span * 0.36;
+          const c1y = by + span * (0.06 - rng() * 0.05);
+          const c2x = sx + dir * span * 0.70;
+          const c2y = by - span * (0.14 + rng() * 0.08);
           const ex = sx + dir * span;
-          const ey = by - span * (0.24 + rng() * 0.14);
+          const ey = by - span * (0.18 + rng() * 0.12);
           ctx.strokeStyle = gold;
           ctx.lineWidth = bw;
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(sx, by);
-          ctx.quadraticCurveTo(c1x, c1y, ex, ey);
+          ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
           ctx.stroke();
 
-          // 衍生二次分叉枝条 + 密集金果群
-          for (let k = 1; k <= 4; k++) {
-            const ku = k / 4;
-            const bx = C.lerp(sx, ex, 0.25 + ku * 0.72);
-            const by2 = C.lerp(by, ey, 0.25 + ku * 0.72);
-            const subLen = span * (0.18 + rng() * 0.14) * (1 - ku * 0.35);
-            const subAng = dir > 0 ? (-0.75 + (rng() - 0.5) * 0.8) : (-2.39 + (rng() - 0.5) * 0.8);
+          // 衍生上下交错二次与三次曲叉 + 密集金果圆珠群
+          for (let k = 1; k <= 5; k++) {
+            const ku = k / 5;
+            const bx = C.lerp(sx, ex, 0.18 + ku * 0.78);
+            const by2 = C.lerp(by, ey, 0.18 + ku * 0.78) + Math.sin(ku * Math.PI) * 14;
+            const subLen = span * (0.14 + rng() * 0.12) * (1 - ku * 0.32);
+            const upOrDown = (k % 2 === 0 ? -1 : 1);
+            const subAng = dir > 0
+              ? (-0.55 + upOrDown * (0.35 + rng() * 0.35))
+              : (-2.59 - upOrDown * (0.35 + rng() * 0.35));
             const fx = bx + Math.cos(subAng) * subLen;
             const fy = by2 + Math.sin(subAng) * subLen;
             ctx.strokeStyle = gold;
-            ctx.lineWidth = Math.max(1.2, bw * 0.45);
+            ctx.lineWidth = Math.max(1.3, bw * 0.42);
             ctx.beginPath();
             ctx.moveTo(bx, by2);
-            ctx.quadraticCurveTo((bx + fx) * 0.5, (by2 + fy) * 0.5 - 8, fx, fy);
+            ctx.quadraticCurveTo((bx + fx) * 0.5, (by2 + fy) * 0.5 - 10 * upOrDown, fx, fy);
             ctx.stroke();
             ctx.fillStyle = fruitCol;
-            ctx.beginPath();
-            ctx.arc(fx, fy, C.lerp(9.5, 2.8, u), 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(bx + dir * 10, by2 - 12, C.lerp(6.5, 2.0, u), 0, Math.PI * 2);
-            ctx.fill();
+            const fr = C.lerp(10.5, 3.0, u);
+            ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(fx + dir * fr * 1.4, fy - fr * 0.9, fr * 0.68, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc((bx + fx) * 0.5, (by2 + fy) * 0.5 - fr, fr * 0.58, 0, Math.PI * 2); ctx.fill();
           }
         });
       }
@@ -269,6 +287,65 @@
         ctx.beginPath(); ctx.arc(rootX, py, 8 * scale, 0, Math.PI * 2); ctx.fill();
       }
 
+      // 可选风格化蓝紫斜云带（复刻 00:15 数学之树背景层次）
+      if (cfg.stylized_clouds) {
+        ctx.save();
+        ctx.fillStyle = '#332C58';
+        ctx.globalAlpha = 0.56;
+        [
+          [W * 0.08, H * 0.22, 340, 38, -0.14],
+          [W * 0.86, H * 0.28, 360, 40, -0.12],
+          [W * 0.18, H * 0.52, 380, 44, -0.10],
+          [W * 0.82, H * 0.58, 340, 42, -0.12],
+        ].forEach(([cx0, cy0, rx, ry, rot]) => {
+          ctx.save();
+          ctx.translate(cx0 + Math.sin(t * 0.35 + cy0) * 14, cy0);
+          ctx.rotate(rot);
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      // 可选居中标题排印（柔和暗光底衬确保与金色树干交叠处 100% 清晰锐利）
+      if (cfg.title) {
+        const tA = C.easeOut(C.clamp((p - 0.10) / 0.24, 0, 1));
+        const ty = mapY(cfg.title_y !== undefined ? cfg.title_y : 725);
+        ctx.save();
+        ctx.globalAlpha = tA;
+        const backShade = ctx.createRadialGradient(rootX, ty + 46, 20, rootX, ty + 46, 460);
+        backShade.addColorStop(0, 'rgba(12, 15, 30, 0.72)');
+        backShade.addColorStop(0.55, 'rgba(12, 15, 30, 0.34)');
+        backShade.addColorStop(1, 'rgba(12, 15, 30, 0)');
+        ctx.fillStyle = backShade;
+        ctx.beginPath();
+        ctx.ellipse(rootX, ty + 46, 460, 155, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(8, 10, 20, 0.85)';
+        ctx.font = `900 ${Math.round(80 * fScale())}px ${FONT_SERIF}`;
+        ctx.fillText(String(cfg.title), rootX + 3, ty + 4);
+        ctx.fillStyle = '#FAF4E8';
+        ctx.fillText(String(cfg.title), rootX, ty);
+        if (cfg.title_en) {
+          ctx.font = `600 ${Math.round(24 * fScale())}px "Georgia", serif`;
+          ctx.fillStyle = 'rgba(8, 10, 20, 0.82)';
+          ctx.fillText(String(cfg.title_en), rootX + 2, ty + 64);
+          ctx.fillStyle = '#EAB854';
+          ctx.fillText(String(cfg.title_en), rootX, ty + 62);
+        }
+        if (cfg.sub) {
+          ctx.font = `500 ${Math.round(28 * fScale())}px ${FONT_SERIF}`;
+          ctx.fillStyle = 'rgba(8, 10, 20, 0.82)';
+          ctx.fillText(String(cfg.sub), rootX + 2, ty + 116);
+          ctx.fillStyle = 'rgba(240, 234, 222, 0.92)';
+          ctx.fillText(String(cfg.sub), rootX, ty + 114);
+        }
+        ctx.restore();
+      }
+
       // 可选低垂果实标签气泡（如 IMO 金牌 / 竞赛题）
       if (Array.isArray(cfg.fruit_tags)) {
         cfg.fruit_tags.forEach((tag, ti) => {
@@ -338,7 +415,7 @@
     ctx.restore();
   }
 
-  function renderQuillManuscript(ctx, cfg, t, p) {
+  function renderQuillManuscript(ctx, cfg, t, p, getAssetImgFn) {
     if (!cfg || cfg === false) return;
     const W = C.W, H = C.H;
     const cx = mapX(cfg.x !== undefined ? cfg.x : 1020);
@@ -441,8 +518,26 @@
       if (take < ln.length || u < 0.98) writingNow = true;
     });
 
-    // 羽毛笔真实跟随笔尖书写！
-    drawFeatheredQuill(ctx, tipX, tipY, t, writingNow);
+    // 羽毛笔真实跟随笔尖书写（优先使用高清扁平矢量羽毛笔插画 asset，回退内置矢量羽毛笔！）
+    const quillImg = (cfg.quill_src && typeof getAssetImgFn === 'function') ? getAssetImgFn(cfg.quill_src) : null;
+    if (quillImg) {
+      const jitter = writingNow ? Math.sin(t * 28) * 3.0 : 0;
+      const sway = writingNow ? Math.sin(t * 15) * 0.045 : Math.sin(t * 2.1) * 0.018;
+      const qSize = Math.round((cfg.quill_size || 460) * fScale());
+      const aspect = (quillImg.naturalWidth || quillImg.width || 1) / Math.max(1, quillImg.naturalHeight || quillImg.height || 1);
+      const qw = qSize * aspect;
+      const qh = qSize;
+      // 生成的羽毛笔笔尖位于左下 (0.16, 0.88)，精准对齐当前正在书写的墨迹笔尖 (tipX, tipY)！
+      const anchorX = cfg.quill_nib_x !== undefined ? Number(cfg.quill_nib_x) : 0.165;
+      const anchorY = cfg.quill_nib_y !== undefined ? Number(cfg.quill_nib_y) : 0.875;
+      ctx.save();
+      ctx.translate(tipX + jitter, tipY);
+      ctx.rotate(sway);
+      ctx.drawImage(quillImg, -qw * anchorX, -qh * anchorY, qw, qh);
+      ctx.restore();
+    } else {
+      drawFeatheredQuill(ctx, tipX, tipY, t, writingNow);
+    }
     ctx.restore();
 
     // 下方年代水印（如 1859 · Göttingen）
@@ -567,12 +662,11 @@
   }
 
   // -------------------------------------------------------------------
-  // 4. 历史人物群像快切 (portrait_parade) — 复刻 00:16-00:22
+  // 4. 历史人物群像快切 (portrait_parade) — 复刻 00:16-00:22（支持定制扁平插画资产 + 鼓点脉冲）
   // -------------------------------------------------------------------
-  function renderPortraitParade(ctx, cfg, t, p) {
+  function renderPortraitParade(ctx, cfg, t, p, getAssetImgFn) {
     if (!cfg || !Array.isArray(cfg.items) || !cfg.items.length) return;
     const A = global.CineActorEngine;
-    if (!A) return;
     const W = C.W, H = C.H;
     const items = cfg.items;
     const total = items.length;
@@ -580,18 +674,20 @@
     const localP = C.clamp(p * total - rawIdx, 0, 1);
     const it = items[rawIdx];
     const variantKey = typeof it === 'string' ? it : (it.variant || 'riemann');
-    const v = Object.assign({}, A.SCHOLAR_VARIANTS[variantKey] || A.SCHOLAR_VARIANTS.riemann, typeof it === 'object' ? it : {});
+    const baseSpec = (A && A.SCHOLAR_VARIANTS && A.SCHOLAR_VARIANTS[variantKey]) || {};
+    const v = Object.assign({}, baseSpec, typeof it === 'object' ? it : {});
 
-    const enterU = C.easeOut(C.clamp(localP / 0.24, 0, 1));
-    const sideRight = rawIdx % 2 === 1;
+    const enterU = C.easeOut(C.clamp(localP / 0.22, 0, 1));
+    const beatScale = 1.0 + (1 - enterU) * 0.045;
+    const sideRight = v.side ? (v.side === 'right') : (rawIdx % 2 === 1);
 
     ctx.save();
     // 1) 人物专属复古斜切双色带背景（复刻 00:16-00:22 每位数学家不同莫兰迪配色）
     ctx.fillStyle = v.bg || '#1C2B42';
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = C.rgbaFromHex(v.coat || '#B57446', 0.42);
+    ctx.fillStyle = v.band_color || C.rgbaFromHex(v.coat || '#B57446', 0.45);
     ctx.beginPath();
-    ctx.moveTo(0, H * 0.44);
+    ctx.moveTo(0, H * 0.42);
     ctx.lineTo(W, H * 0.62);
     ctx.lineTo(W, H);
     ctx.lineTo(0, H);
@@ -599,55 +695,74 @@
     ctx.fill();
 
     // 2) 背景金色数学之树（自动错位到人物另一侧，形成经典电影构图！）
-    const treeX = isVertical() ? W * 0.5 : (sideRight ? W * 0.28 : W * 0.72);
+    const treeX = isVertical() ? W * 0.5 : (sideRight ? W * 0.26 : W * 0.74);
     const treeY = isVertical() ? H * 0.44 : H * 0.72;
-    drawGoldenTreeStructure(ctx, treeX, treeY, isVertical() ? 120 : 145, isVertical() ? 16 : 19, 1.0, t, '#F2C15A', '#FFE394', 185907);
+    drawGoldenTreeStructure(ctx, treeX, treeY, isVertical() ? 120 : 148, isVertical() ? 16 : 20, 1.0, t, '#F2C15A', '#FFE394', 185907);
     // 树下金光大道
-    ctx.fillStyle = 'rgba(242, 193, 90, 0.85)';
+    ctx.fillStyle = 'rgba(242, 193, 90, 0.88)';
     ctx.beginPath();
-    ctx.moveTo(treeX - 12, treeY - 4);
-    ctx.lineTo(treeX + 12, treeY - 4);
-    ctx.lineTo(treeX + 180, H);
-    ctx.lineTo(treeX - 180, H);
+    ctx.moveTo(treeX - 13, treeY - 4);
+    ctx.lineTo(treeX + 13, treeY - 4);
+    ctx.lineTo(treeX + 185, H);
+    ctx.lineTo(treeX - 185, H);
     ctx.closePath();
     ctx.fill();
 
-    // 3) 历史人物无眼三色扁平肖像（丝滑滑入）
+    // 3) 历史人物无眼三色扁平肖像（优先渲染高质量定制扁平插画资产，无资产时无缝回退矢量学者！）
     const slideX = (1 - enterU) * (sideRight ? 110 : -110);
-    const px = isVertical() ? W * 0.5 + slideX * 0.5 : (sideRight ? W * 0.68 : W * 0.34) + slideX;
-    const py = isVertical() ? H * 0.66 : H * 0.62;
-    ctx.save();
-    ctx.globalAlpha = C.clamp(enterU * 1.2, 0, 1);
-    ctx.translate(px, py);
-    A.drawScholarHeadAndShoulders(ctx, v, t, isVertical() ? 2.15 : 2.35, true);
-    ctx.restore();
+    const portraitImg = (v.src && typeof getAssetImgFn === 'function') ? getAssetImgFn(v.src) : null;
+    if (portraitImg) {
+      const targetH = Math.round((v.height || (isVertical() ? 860 : 860)) * beatScale);
+      const asp = (portraitImg.naturalWidth || portraitImg.width || 1) / Math.max(1, portraitImg.naturalHeight || portraitImg.height || 1);
+      const targetW = Math.round(targetH * asp);
+      const px = isVertical() ? W * 0.5 + slideX * 0.5 : (sideRight ? W * 0.64 : W * 0.36) + slideX;
+      const py = isVertical() ? H * 0.86 : H * 1.02;
+      ctx.save();
+      ctx.globalAlpha = C.clamp(enterU * 1.25, 0, 1);
+      ctx.drawImage(portraitImg, px - targetW * 0.5, py - targetH, targetW, targetH);
+      ctx.restore();
+    } else if (A) {
+      const px = isVertical() ? W * 0.5 + slideX * 0.5 : (sideRight ? W * 0.68 : W * 0.34) + slideX;
+      const py = isVertical() ? H * 0.66 : H * 0.62;
+      ctx.save();
+      ctx.globalAlpha = C.clamp(enterU * 1.2, 0, 1);
+      ctx.translate(px, py);
+      ctx.scale(beatScale, beatScale);
+      A.drawScholarHeadAndShoulders(ctx, v, t, isVertical() ? 2.15 : 2.35, true);
+      ctx.restore();
+    }
 
-    // 4) 底部极简信息栏（置于字幕安全区正上方，绝不与字幕重叠！）
-    const barY = isVertical() ? H - 410 : H - 266;
-    ctx.fillStyle = 'rgba(8, 10, 16, 0.58)';
-    ctx.fillRect(0, barY - 36, W, 98);
+    // 4) 底部极简信息栏（无旁白 OP 模式贴底优雅排版；有旁白模式自动避让字幕区）
+    const compactBottom = cfg.bottom_bar === 'flush';
+    const barY = isVertical() ? H - 410 : (compactBottom ? H - 110 : H - 266);
+    const gradBar = ctx.createLinearGradient(0, barY - 72, 0, H);
+    gradBar.addColorStop(0, 'rgba(8, 10, 18, 0)');
+    gradBar.addColorStop(0.35, 'rgba(8, 10, 18, 0.70)');
+    gradBar.addColorStop(1, 'rgba(6, 8, 14, 0.88)');
+    ctx.fillStyle = gradBar;
+    ctx.fillRect(0, barY - 72, W, H - (barY - 72));
 
     ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.round(38 * fScale())}px ${FONT_SERIF}`;
+    ctx.font = `700 ${Math.round(42 * fScale())}px ${FONT_SERIF}`;
     ctx.fillStyle = '#F5C95F';
     ctx.textAlign = 'left';
-    ctx.fillText(String(v.year || ''), isVertical() ? 56 : 96, barY);
+    ctx.fillText(String(v.year || ''), isVertical() ? 56 : 110, barY - 22);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#F7EFE0';
-    ctx.fillText(String(v.name || ''), W - (isVertical() ? 56 : 96), barY);
+    ctx.fillText(String(v.name || ''), W - (isVertical() ? 56 : 110), barY - 22);
 
     ctx.textAlign = 'center';
-    ctx.font = `600 ${Math.round(34 * fScale())}px ${FONT_MATH}`;
+    ctx.font = `600 ${Math.round(36 * fScale())}px ${FONT_MATH}`;
     ctx.fillStyle = '#F5E7CE';
-    ctx.fillText(String(v.formula || ''), W * 0.5, barY + 4);
+    ctx.fillText(String(v.formula || ''), W * 0.5, barY + 12);
 
     // 进度圆点指示器
-    const dotY = barY + 48;
+    const dotY = barY + 58;
     const dotGap = 24;
     const startX = W * 0.5 - ((total - 1) * dotGap) * 0.5;
     for (let i = 0; i < total; i++) {
-      ctx.fillStyle = i === rawIdx ? '#F5C95F' : (i < rawIdx ? 'rgba(245,201,95,0.5)' : 'rgba(255,255,255,0.24)');
+      ctx.fillStyle = i === rawIdx ? '#F5C95F' : (i < rawIdx ? 'rgba(245,201,95,0.5)' : 'rgba(255,255,255,0.26)');
       ctx.beginPath();
       ctx.arc(startX + i * dotGap, dotY, i === rawIdx ? 6.5 : 4.2, 0, Math.PI * 2);
       ctx.fill();

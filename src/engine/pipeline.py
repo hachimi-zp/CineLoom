@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+from ..audio.beat_sync import detect_audio_beats, synth_pv_electronic_bgm
 from ..audio.soundscape import synth_cinematic_soundscape
 from ..config import ASPECT_DIMENSIONS, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
@@ -78,6 +79,18 @@ def run_cineloom_pipeline(
     tmp_dir = run_dir / "_tmp"
     tmp_dir.mkdir(exist_ok=True)
 
+    bgm_mode = (custom_bgm or "").strip()
+    audio_mode = str(project.get("audio_mode", "")).strip().lower()
+
+    # 若剧本为 beat_sync 且用户提供了外置 BGM 但未显式写 bpm，先自动检测真实 BPM 再建时间轴
+    pre_bgm_path: Path | None = None
+    if bgm_mode and bgm_mode.lower() not in ("none", "soundscape", "beat_sync"):
+        pre_bgm_path = _resolve_custom_bgm_path(bgm_mode)
+        if pre_bgm_path and audio_mode == "beat_sync" and not float(project.get("bpm") or 0.0):
+            beat_info = detect_audio_beats(pre_bgm_path)
+            project = dict(project)
+            project["bpm"] = beat_info["bpm"]
+
     notify(6, f"正在合成/加载连贯配音（provider={tts_provider}, align={align_mode}）…")
     bundle = build_voice_and_timeline(
         project=project,
@@ -99,19 +112,30 @@ def run_cineloom_pipeline(
 
     soundscape_wav: Path | None = None
     eff_bgm_start = 0.0
-    bgm_mode = (custom_bgm or "").strip()
+    eff_bgm_volume = bgm_volume
+    eff_duck_bgm = duck_bgm
 
     if bgm_mode.lower() == "none":
         notify(26, "纯人声模式（无 BGM，便于发布页挂载平台官方热歌）…")
         soundscape_wav = None
-    elif bgm_mode and bgm_mode.lower() != "soundscape":
-        bp = _resolve_custom_bgm_path(bgm_mode)
-        assert bp is not None
-        if bp.suffix.lower() in (".ncm", ".qmc0", ".qmc3", ".mgg", ".kgm"):
-            raise ValueError(f"不支持加密音频格式 {bp.suffix}，请使用 .mp3/.wav/.flac/.m4a/.mp4，或用 none 导出纯人声")
-        notify(26, f"加载自定义 BGM：{bp.name}（起点 {bgm_start_sec:.1f}s）…")
-        soundscape_wav = bp
+    elif pre_bgm_path is not None:
+        if pre_bgm_path.suffix.lower() in (".ncm", ".qmc0", ".qmc3", ".mgg", ".kgm"):
+            raise ValueError(f"不支持加密音频格式 {pre_bgm_path.suffix}，请使用 .mp3/.wav/.flac/.m4a/.mp4，或用 none 导出纯人声")
+        notify(26, f"加载自定义 BGM：{pre_bgm_path.name}（起点 {bgm_start_sec:.1f}s）…")
+        soundscape_wav = pre_bgm_path
         eff_bgm_start = bgm_start_sec
+        if bundle.voice_audio is None:
+            eff_bgm_volume = max(eff_bgm_volume, 0.85)
+            eff_duck_bgm = False
+    elif bgm_mode.lower() == "beat_sync" or audio_mode == "beat_sync":
+        bpm_val = float(project.get("bpm") or 124.0)
+        drop_beat = int(project.get("drop_beat") or 32)
+        notify(26, f"合成 {bpm_val:.1f} BPM 无版权高燃电子卡拍 BGM（Drop @ Beat {drop_beat}）…")
+        soundscape_wav = tmp_dir / "beat_sync_bgm.wav"
+        synth_pv_electronic_bgm(soundscape_wav, bpm=bpm_val, total_dur=bundle.total_dur + 0.1, drop_beat=drop_beat)
+        if bundle.voice_audio is None:
+            eff_bgm_volume = max(eff_bgm_volume, 0.88)
+            eff_duck_bgm = False
     else:
         notify(26, "合成情绪驱动电影音景（弦乐 + Foley/环境音 + 雷闪/翻页同步音效）…")
         soundscape_wav = synth_cinematic_soundscape(bundle.timed_scenes, bundle.total_dur, tmp_dir / "soundscape.wav")
@@ -179,14 +203,14 @@ def run_cineloom_pipeline(
                 soundscape_wav=soundscape_wav,
                 out_mp4=out_mp4,
                 fps=fps,
-                bgm_volume=bgm_volume,
+                bgm_volume=eff_bgm_volume,
                 bgm_start_sec=eff_bgm_start,
                 width=w,
                 height=h,
                 workers=eff_workers,
                 quote_ranges=bundle.quote_ranges,
                 progress_cb=_vid_cb,
-                duck_bgm=duck_bgm,
+                duck_bgm=eff_duck_bgm,
                 normalize_loudness=normalize_loudness,
                 scene_cache_entries=entries,
                 force_scenes=force_scenes,

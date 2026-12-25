@@ -87,6 +87,22 @@
 
 ---
 
+## V8.0 & V7.1 最新能力（节拍卡点 OP + 版画书卷引擎 + 高清头身比自动绑骨）
+
+- **V8.0 BGM 节拍卡点引擎（`src/audio/beat_sync.py` + `audio_mode: "beat_sync"`）**：
+  - 支持 `--detect-beats <audio>` 自动估算任意本地 MP3/WAV 的 BPM 与鼓点拍点（纯 NumPy 频谱通量，零 librosa 依赖）；
+  - 内置无版权高燃旋律电音 OP 合成器（`synth_pv_electronic_bgm`，默认 124 BPM，支持自定义 `drop_beat` 爆发点），剧本分幕直接按 `"beats": 2 / 4 / 6` 毫秒级锁拍切镜。
+- **V8.0 版画书卷视觉原语 & 内置历史版画库（`assets/editorial/`）**：
+  - 开箱附带无眼三色扁平版画资产库（黎曼窗景、希尔伯特讲台、真实羽毛笔与欧几里得/欧拉/高斯/黎曼/希尔伯特/哈代/图灵+Bombe 机 7 位历史学者肖像），配合旗舰模板 [`presets/last_pearl_v80_beat_sync.json`](presets/last_pearl_v80_beat_sync.json) 即开即用；
+  - 新增 `background_image`（全幅插画 Ken Burns 缓推）、`quill_manuscript.quill_src`（真实羽毛笔尖跟随公式笔画书写）、`editorial_quote`（书卷细宋体渐变暗衬逐字显现+署名）、`flash_card`（踩点年份/静默金句卡）以及支持定制肖像 `src` 的 `portrait_parade`。
+- **V7.1 高清分层抠图自动绑骨 + 三视图切分 + 头身比自动缩放（`src/engine/vtracer_rig.py`）**：
+  - `--rig-sheet` / `--rig-vtracer` 支持默认 `hd`（1440px 原画锐度分层 WebP-SVG + 发丝白洞精准剔除 + 2px 抗白边去污 + 16px 向内防撕裂补边）与 `flat`/`cel`/`raw`（Rust VTracer 纯矢量）；
+  - 入包时自动测量头冠→鞋底与脸部头身比（区分 `adult` 成女 / `teen` 少女 / `chibi`），多角色同台默认按体格比例自然高矮并齐地平线，正/侧/背三视角锁定同一身高。
+- **大体积多资产并行渲染稳态优化**：`video.py` 与 `snapshot.py` 统一改为 `file://` 本地文件载入舞台，彻底消除 macOS 多路并发 WebSocket `ENOBUFS` 缓冲溢出。
+- **Agent 接手开发文档**：仓库根目录已提供 [`AGENTS.md`](AGENTS.md)，适配 Codex / Claude Code / Antigravity 等编程 Agent 快速接手架构、命令与红线规范。
+
+---
+
 ## V7.0 核心能力（纯矢量多姿态 AI 娘演员引擎 + OP 电影特效 + 高信息密度融合）
 
 - **纯矢量多姿态关节动画演员引擎（`web/stage/actor_engine.js` · 彻底告别静态贴图）**：
@@ -188,6 +204,13 @@ python cineloom.py --script presets/vangogh_starry_night.json --snapshot --aspec
 # 6) 一句话 AI 导演生成 / 零 API 导出完整 Prompt
 python cineloom.py --generate "爱因斯坦 1905 奇迹年" --aspect both
 python cineloom.py --dump-prompt "梵高在圣雷米疗养院画下《星空》"
+
+# 7) V8.0 卡拍版画 OP 渲染与外部 BGM 节拍检测
+python cineloom.py --script presets/last_pearl_v80_beat_sync.json --aspect 16:9
+python cineloom.py --detect-beats /path/to/bgm.mp3 --json
+
+# 8) V7.1 本地三视图自动切分绑骨（HD 分层骨骼 + 头身比体格自动测量）
+python cineloom.py --rig-sheet /path/to/3view_sheet.png --pack-char mychar --rig-mode hd
 ```
 
 ### 常用命令行参数
@@ -220,14 +243,17 @@ CineLoom/
 ├── .agents/skills/cineloom-director/  # 标准 Agent Skill（SKILL.md + V6 DSL/SVG 骨骼速查）
 ├── .github/workflows/ci.yml           # GitHub Actions CI（单测 + 全预设校验 + SVG 体检）
 ├── pyproject.toml                     # PEP 621 打包入口（cineloom / cineloom-studio）
-├── cineloom.py                        # V6.0 统一命令行主入口（增量缓存/剪影化/批量队列/体检）
+├── AGENTS.md                          # Codex / AI 编程助手接手指南（架构、命令、DSL 协议与规范）
+├── cineloom.py                        # V8.0 统一命令行主入口（卡拍/绑骨/增量缓存/剪影化/批量队列/体检）
 ├── app.py                             # V6.0 本地 Web 导演台后端（Flask, 5188）
 ├── start_studio.sh / 启动工作台.bat    # macOS/Linux 与 Windows 一键启动脚本
 ├── assets/
+│   ├── editorial/                     # V8.0 无眼三色扁平版画库（黎曼窗景、希尔伯特讲台、羽毛笔与 7 位历史学者）
 │   ├── characters/                    # V7.0 纯矢量萌系分层骨骼角色 SVG（claude / gpt / gemini / deepseek）
 │   ├── silhouettes/                   # 32 款跨题材电影剪影资产库（含 14 款分层骨骼 SVG）
 │   └── sfx/                           # 开箱内置 5 套零版权 Foley 采样（rain/wind/thunder/clock/boom）
 ├── presets/
+│   ├── last_pearl_v80_beat_sync.json  # V8.0 旗舰模板：124 BPM 版画卡拍 OP（内置历史学者版画，可插拔角色包）
 │   ├── ai_girls_riemann_op.json       # V7.0 旗舰样片：《最后一颗明珠》9 幕纯矢量多姿态 AI 娘复刻
 │   ├── thought_experiment_bridge.json # 高信息密度思想实验：百人修桥博弈（V6.5 全特性标杆）
 │   ├── sushi_dingfengbo_hybrid.json   # 古风名言：苏轼《定风波》

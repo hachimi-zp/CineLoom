@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, CHARACTER_PACKS_DIR, CHARACTERS_DIR, SILHOUETTES_DIR, STAGE_DIR
+from ..config import ASPECT_DIMENSIONS, ASSETS_DIR, BASE_DIR, CHARACTER_PACKS_DIR, CHARACTERS_DIR, EDITORIAL_DIR, SILHOUETTES_DIR, STAGE_DIR
 from .svg_rig import extract_svg_rig_spec
 from .timeline import TimedScene, TimedSubtitle
 from .vtracer_rig import resolve_character_pack_pose
@@ -39,6 +39,7 @@ def resolve_asset_path(src: str) -> Path | None:
 
     candidates = [
         Path(raw),
+        EDITORIAL_DIR / raw,
         CHARACTERS_DIR / raw,
         SILHOUETTES_DIR / raw,
         ASSETS_DIR / raw,
@@ -146,6 +147,17 @@ def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str
             _register_asset(asset)
         for actor in comp.get("actors") or []:
             _register_actor_pack(actor)
+        bg_img = comp.get("background_image")
+        if isinstance(bg_img, dict) and bg_img.get("src"):
+            _register_asset({"src": bg_img["src"], "rig": False})
+        qm = comp.get("quill_manuscript")
+        if isinstance(qm, dict) and qm.get("quill_src"):
+            _register_asset({"src": qm["quill_src"], "rig": False})
+        pp = comp.get("portrait_parade")
+        if isinstance(pp, dict) and isinstance(pp.get("items"), list):
+            for it in pp["items"]:
+                if isinstance(it, dict) and it.get("src"):
+                    _register_asset({"src": it["src"], "rig": False})
         ds = comp.get("diagonal_split")
         if isinstance(ds, dict):
             for side in ("left", "right"):
@@ -173,6 +185,26 @@ def list_available_characters() -> List[Dict[str, str]]:
                     "ext": f.suffix.lower(),
                 }
             )
+    return items
+
+
+def list_available_editorial_assets() -> List[Dict[str, str]]:
+    """列出 assets/editorial/ 下的 V8.0 版画场景、羽毛笔与历史人物肖像资产。"""
+    items: List[Dict[str, str]] = []
+    if not EDITORIAL_DIR.exists():
+        return items
+    for f in sorted(EDITORIAL_DIR.rglob("*")):
+        if not f.is_file() or f.suffix.lower() not in (".svg", ".png", ".jpg", ".jpeg", ".webp"):
+            continue
+        rel = f.relative_to(ASSETS_DIR).as_posix()
+        items.append(
+            {
+                "id": rel,
+                "name": f.stem,
+                "filename": f.name,
+                "ext": f.suffix.lower(),
+            }
+        )
     return items
 
 

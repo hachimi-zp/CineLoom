@@ -75,16 +75,29 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         return ValidationReport(ok=False, char_count=0, est_duration_sec=0.0, scene_count=0, errors=["缺少非空的 scenes 数组"])
 
     audio_mode = str(project.get("audio_mode", "")).strip().lower()
-    is_no_voice = audio_mode in ("bgm_only", "silent", "no_voice")
-    has_explicit_durs = all(float(sc.get("duration_sec") or 0) > 0 for sc in scenes if isinstance(sc, dict))
+    bpm = float(project.get("bpm") or 0.0)
+    beat_period = (60.0 / bpm) if bpm > 0 else 0.0
+    is_no_voice = audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice")
+    has_explicit_durs = all(
+        (float(sc.get("duration_sec") or 0) > 0 or (sc.get("beats") is not None and beat_period > 0))
+        for sc in scenes
+        if isinstance(sc, dict)
+    )
 
     flat_lines, _ = _collect_flat_lines(scenes)
     if not flat_lines and not (is_no_voice or has_explicit_durs):
-        errors.append("所有分幕的 lines 均为空，无法配音与对轨（若制作无口播视觉短片，请设置 audio_mode='bgm_only' 或为每幕提供 duration_sec）")
+        errors.append("所有分幕的 lines 均为空，无法配音与对轨（若制作无口播视觉短片，请设置 audio_mode='bgm_only'/'beat_sync' 或为每幕提供 duration_sec/beats）")
 
     total_chars = sum(len(clean_for_count(ln)) for _, ln in flat_lines)
     if is_no_voice or (not flat_lines and has_explicit_durs):
-        est_dur = sum(max(1.2, float(sc.get("duration_sec") or 5.5)) for sc in scenes if isinstance(sc, dict))
+        est_dur = 0.0
+        for sc in scenes:
+            if not isinstance(sc, dict):
+                continue
+            if sc.get("beats") is not None and beat_period > 0:
+                est_dur += max(0.35, float(sc["beats"]) * beat_period)
+            else:
+                est_dur += max(0.5, float(sc.get("duration_sec") or 5.5))
     else:
         # 按 +14% 中文自然解说实测语速（约 4.8 字/秒）估算
         est_dur = (total_chars / 4.8 + len(flat_lines) * 0.22 + 1.15) if flat_lines else 0.0
@@ -202,16 +215,40 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     if kw and plain_scene_text and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
                         warnings.append(f"{tag} crowd_sim.stages[{s_i}] on_keyword=「{kw}」未在本幕台词中命中")
 
-            # 检查 V7.0 纯矢量多姿态演员 actors
+            # 检查 V7.0 / V7.1 演员 actors（使用 pack_dir 时允许任意自定义姿态如 front/side/back）
             for ac_idx, actor in enumerate(comp.get("actors") or []):
                 if not isinstance(actor, dict):
                     continue
                 ch = str(actor.get("character", "")).strip().lower()
-                if ch and ch not in VALID_ACTOR_CHARACTERS:
+                if ch and ch not in VALID_ACTOR_CHARACTERS and not actor.get("pack_dir"):
                     warnings.append(f"{tag} actors[{ac_idx}] 未知角色 character='{ch}'")
                 ps = str(actor.get("pose", "")).strip().lower()
-                if ps and ps not in VALID_ACTOR_POSES:
+                if ps and ps not in VALID_ACTOR_POSES and not actor.get("pack_dir"):
                     warnings.append(f"{tag} actors[{ac_idx}] 未知姿态 pose='{ps}'")
+
+            # 检查 V8.0 定制版画背景、羽毛笔贴图与肖像群像资产引用
+            bg_img = comp.get("background_image")
+            if isinstance(bg_img, dict) and bg_img.get("src"):
+                bsrc = str(bg_img["src"]).strip()
+                if not bsrc.startswith(("data:", "http://", "https://")) and resolve_asset_path(bsrc) is None:
+                    missing_assets.append(bsrc)
+                    errors.append(f"{tag} background_image.src 不存在: {bsrc}")
+
+            qm = comp.get("quill_manuscript")
+            if isinstance(qm, dict) and qm.get("quill_src"):
+                qsrc = str(qm["quill_src"]).strip()
+                if not qsrc.startswith(("data:", "http://", "https://")) and resolve_asset_path(qsrc) is None:
+                    missing_assets.append(qsrc)
+                    errors.append(f"{tag} quill_manuscript.quill_src 不存在: {qsrc}")
+
+            pp = comp.get("portrait_parade")
+            if isinstance(pp, dict) and isinstance(pp.get("items"), list):
+                for pi, it in enumerate(pp["items"]):
+                    if isinstance(it, dict) and it.get("src"):
+                        psrc = str(it["src"]).strip()
+                        if not psrc.startswith(("data:", "http://", "https://")) and resolve_asset_path(psrc) is None:
+                            missing_assets.append(psrc)
+                            errors.append(f"{tag} portrait_parade.items[{pi}].src 不存在: {psrc}")
 
             # 检查 V7.0 对角线刀锋分屏角色资产与公式手写触发词
             ds = comp.get("diagonal_split")
