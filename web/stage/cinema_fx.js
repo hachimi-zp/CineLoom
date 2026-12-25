@@ -39,7 +39,7 @@
     const cy = cfg.cy !== undefined ? mapY(cfg.cy) : C.H * 0.5;
     const speed = cfg.speed !== undefined ? Number(cfg.speed) : 0.14;
     const baseAlpha = cfg.alpha !== undefined ? Number(cfg.alpha) : 0.16;
-    const pulse = 1.0 + Math.sin(t * 2.6) * 0.12 + (cueState && cueState.glowBoost ? cueState.glowBoost * 0.45 : 0);
+    const pulse = 1.0 + .23 * global.CinePrint.pulse(t) + Math.sin(t * 2.6) * 0.12 + (cueState && cueState.glowBoost ? cueState.glowBoost * 0.45 : 0);
     const alpha = C.clamp(baseAlpha * pulse, 0.02, 0.65);
     const color = cfg.color || '#F5BE68';
     const maxR = Math.hypot(C.W, C.H) * 1.05;
@@ -543,6 +543,7 @@
   // 5. V8.0 书卷电影级底部渐变引语打字机字幕 (editorial_quote)
   // -------------------------------------------------------------------
   function renderEditorialQuote(ctx, cfg, t, p) {
+    if (isVertical() && cfg?.vertical) cfg = {...cfg, ...cfg.vertical};
     if (!cfg || typeof cfg !== 'object') return;
     const W = C.W, H = C.H;
     const fs = fontScale();
@@ -665,7 +666,7 @@
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(popScale, popScale);
-    ctx.globalAlpha = enterU;
+    ctx.globalAlpha = cfg.hard_cut ? 1 : enterU;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -696,14 +697,14 @@
     if (hasSub) {
       ctx.font = `600 ${Math.round((cfg.sub_size || 44) * fs)}px ${FONT_SERIF}`;
       ctx.fillStyle = subCol;
-      ctx.fillText(String(cfg.sub), 0, yOffset + (hasHero ? 110 : 0));
+      ctx.fillText(String(cfg.sub), 0, yOffset + (hasHero ? Math.max(110, (cfg.hero_size || 136) * .79) : 0));
     }
     if (hasBottom) {
       const botU = C.easeOut(C.clamp((p - 0.14) / 0.20, 0, 1));
       ctx.globalAlpha = enterU * botU;
       ctx.font = `900 ${Math.round((cfg.bottom_size || 72) * fs)}px "Georgia", ${FONT_SERIF}`;
       ctx.fillStyle = gold;
-      ctx.fillText(String(cfg.bottom_highlight), 0, yOffset + 198);
+      ctx.fillText(String(cfg.bottom_highlight), 0, yOffset + Math.max(198, (cfg.hero_size || 136) * 1.34));
     }
 
     ctx.restore();

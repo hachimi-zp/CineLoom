@@ -19,23 +19,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Sequence, Set, Tuple
 
-from ..config import ASSETS_DIR, BASE_DIR, CHARACTERS_DIR, OUTPUT_DIR, SILHOUETTES_DIR, STAGE_DIR
+from ..config import OUTPUT_DIR, STAGE_DIR
 
 if TYPE_CHECKING:
     from ..engine.timeline import TimedScene, TimedSubtitle
 
-
-def _resolve_asset_path_local(src: str) -> Path | None:
-    raw = str(src or "").strip()
-    if not raw or raw.startswith(("data:", "http://", "https://")):
-        return None
-    for cand in (Path(raw), CHARACTERS_DIR / raw, SILHOUETTES_DIR / raw, ASSETS_DIR / raw, BASE_DIR / raw):
-        try:
-            if cand.exists() and cand.is_file():
-                return cand.resolve()
-        except OSError:
-            continue
-    return None
 
 CACHE_ROOT_DIR = OUTPUT_DIR / "_scene_cache"
 
@@ -98,10 +86,9 @@ def parse_only_scenes(spec: str | Sequence[int] | None, scene_count: int) -> Set
 def compute_stage_engine_fingerprint() -> str:
     """对舞台前端 JS/CSS 求稳定指纹；一旦升级前端渲染引擎，自动使旧分幕缓存失效。"""
     h = hashlib.sha256()
-    for name in ("stage.css", "core.js", "presets_classic.js", "infographic_engine.js", "actor_engine.js", "story_primitives.js", "cinema_fx.js", "hybrid_engine.js", "runtime.js"):
-        p = STAGE_DIR / name
-        h.update(name.encode("utf-8"))
-        if p.exists():
+    for p in sorted(STAGE_DIR.iterdir()):
+        if p.suffix in (".js", ".css") and p.is_file():
+            h.update(p.name.encode("utf-8"))
             h.update(p.read_bytes())
     return h.hexdigest()[:16]
 
@@ -135,28 +122,33 @@ def _asset_fingerprint(src: str) -> str:
         return ""
     if src.startswith("data:"):
         return hashlib.sha256(src.encode("utf-8")).hexdigest()[:12]
-    resolved = _resolve_asset_path_local(src)
+    from ..engine.stage_builder import resolve_asset_path
+
+    resolved = resolve_asset_path(src)
     if not resolved or not resolved.exists():
         return f"missing:{src}"
-    st = resolved.stat()
-    return f"{resolved.name}:{st.st_size}:{st.st_mtime_ns}"
+    return hashlib.sha256(resolved.read_bytes()).hexdigest()
 
 
 def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
-    comp = sc.composition or (sc.params or {}).get("composition")
-    asset_fps: Dict[str, str] = {}
-    if isinstance(comp, dict):
-        for a in comp.get("assets") or []:
-            src = str(a.get("src", "")).strip()
-            if src:
+    # Engine package initialization also imports the renderer.
+    from ..engine.stage_builder import iter_scene_assets
+    from ..engine.vtracer_rig import resolve_character_pack_pose
+
+    asset_fps: Dict[str, Any] = {}
+    for kind, obj in iter_scene_assets(sc):
+        if kind == "actor":
+            pack = resolve_character_pack_pose(
+                str(obj.get("character", "")), str(obj.get("pose", "")),
+                pack_dir=str(obj.get("pack_dir", "")).strip() or None,
+            )
+            if pack:
+                key, path, metadata = pack
+                asset_fps[key] = [_asset_fingerprint(str(path)), metadata]
+        else:
+            src = str(obj.get("src", "")).strip()
+            if src and src not in asset_fps:
                 asset_fps[src] = _asset_fingerprint(src)
-        ds = comp.get("diagonal_split")
-        if isinstance(ds, dict):
-            for side in ("left", "right"):
-                sa = (ds.get(side) or {}).get("asset") if isinstance(ds.get(side), dict) else None
-                if isinstance(sa, dict) and sa.get("src"):
-                    src = str(sa["src"]).strip()
-                    asset_fps[src] = _asset_fingerprint(src)
     return {
         "index": sc.index,
         "scene_id": sc.scene_id,
@@ -197,6 +189,8 @@ def compute_scene_cache_entries(
 
     global_sig = {
         "engine_fp": engine_fp,
+        "bpm": project.get("bpm", 0),
+        "beat_times": project.get("beat_times", []),
         "aspect": aspect,
         "width": width,
         "height": height,

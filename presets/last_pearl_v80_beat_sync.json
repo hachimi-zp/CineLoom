@@ -108,7 +108,8 @@
         "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.055 },
         "background_image": {
           "src": "editorial/riemann_window.jpg",
-          "scale": 1.03
+          "scale": 1.03,
+          "vertical": {"focus_x": 0.651}
         },
         "lights": [
           { "type": "radial", "x": 606, "y": 492, "radius": 240, "color": "#FFD478", "alpha": 0.28, "flicker": true }
@@ -121,7 +122,8 @@
           "end_p": 0.72,
           "y": 898,
           "scrim_h": 430,
-          "font_size": 44
+          "font_size": 44,
+          "vertical": {"y": 884, "scrim_h": 875, "font_size": 61, "lines": ["“所有非平凡零点，", "很可能都在 Re(s) = ½ 上。”"]}
         },
         "particles": [
           { "type": "dust", "count": 18, "color": "#FFE4A6", "intensity": 0.42 }
@@ -137,7 +139,8 @@
         "camera": { "preset": "dolly_in", "zoom_from": 1.0, "zoom_to": 1.055 },
         "background_image": {
           "src": "editorial/hilbert_podium.jpg",
-          "scale": 1.03
+          "scale": 1.03,
+          "vertical": {"focus_x": 0.701}
         },
         "volumetric_beams": {
           "count": 3,
@@ -152,7 +155,8 @@
           "start_p": 0.06,
           "end_p": 0.74,
           "y": 840,
-          "font_size": 44
+          "font_size": 44,
+          "vertical": {"y": 884, "scrim_h": 875, "font_size": 61, "lines": ["“如果我沉睡一千年后醒来，", "我的第一个问题是，", "【黎曼猜想被证明了吗？】”"]}
         }
       }
     },

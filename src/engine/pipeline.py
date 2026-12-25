@@ -80,16 +80,27 @@ def run_cineloom_pipeline(
     tmp_dir.mkdir(exist_ok=True)
 
     bgm_mode = (custom_bgm or "").strip()
+    if not bgm_mode and project.get("bgm_id"):
+        bgm_mode = str(project["bgm_id"])
+        if bgm_mode not in ("none", "soundscape", "beat_sync"):
+            track = BGM_DIR / bgm_mode
+            if Path(bgm_mode).name != bgm_mode or track.is_symlink() or not track.is_file():
+                raise ValueError("请在本地配乐目录中选择有效的 bgm_id")
+            bgm_mode = str(track.resolve())
+        bgm_start_sec = max(0.0, float(project.get("bgm_start") or bgm_start_sec))
     audio_mode = str(project.get("audio_mode", "")).strip().lower()
 
     # 若剧本为 beat_sync 且用户提供了外置 BGM 但未显式写 bpm，先自动检测真实 BPM 再建时间轴
     pre_bgm_path: Path | None = None
     if bgm_mode and bgm_mode.lower() not in ("none", "soundscape", "beat_sync"):
         pre_bgm_path = _resolve_custom_bgm_path(bgm_mode)
-        if pre_bgm_path and audio_mode == "beat_sync" and not float(project.get("bpm") or 0.0):
+        if pre_bgm_path and audio_mode == "beat_sync" and not project.get("beat_times") and not float(project.get("bpm") or 0.0):
             beat_info = detect_audio_beats(pre_bgm_path)
             project = dict(project)
             project["bpm"] = beat_info["bpm"]
+            markers = [round(t - bgm_start_sec, 4) for t in beat_info["beat_times"] if t >= bgm_start_sec]
+            if len(markers) >= 2:
+                project["beat_times"] = markers
 
     notify(6, f"正在合成/加载连贯配音（provider={tts_provider}, align={align_mode}）…")
     bundle = build_voice_and_timeline(

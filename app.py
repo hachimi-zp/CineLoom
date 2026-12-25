@@ -1,4 +1,4 @@
-"""CineLoom · 影织 V5.0 — 半程序化 2.5D 多画幅电影动画 Web 导演台后端（Flask）。"""
+"""CineLoom · 影织 — 半程序化 2.5D 多画幅电影动画 Web 导演台后端（Flask）。"""
 
 from __future__ import annotations
 
@@ -11,8 +11,9 @@ import webbrowser
 from pathlib import Path
 from typing import Any, Dict, List
 
-from flask import Flask, jsonify, request, send_file, send_from_directory
+from flask import Flask, jsonify, request, send_file, send_from_directory, url_for
 
+from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import extract_audio_from_video, list_available_bgms, list_available_sfx
 from src.config import (
     ALIGN_MODES,
@@ -48,7 +49,7 @@ from src.engine.generator import (
 from src.engine.character_svg import convert_image_to_character_svg
 from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
-from src.engine.stage_builder import build_master_stage_html, list_available_characters, list_available_silhouettes
+from src.engine.stage_builder import build_master_stage_html, list_available_editorial_assets, list_available_characters, list_available_silhouettes
 from src.engine.svg_audit import audit_silhouettes_dir
 from src.engine.timeline import build_preview_timeline, build_voice_and_timeline
 from src.engine.validator import validate_project
@@ -139,6 +140,7 @@ def api_meta():
             "presets": _load_presets(),
             "silhouettes": list_available_silhouettes(),
             "characters": list_available_characters(),
+            "editorial": list_available_editorial_assets(),
             "voices": EDGE_VOICES,
             "seed_styles": [{"id": k, "name": k} for k in SEED_AUDIO_STYLES],
             "align_modes": ALIGN_MODES,
@@ -149,7 +151,7 @@ def api_meta():
             "moods": MOOD_OPTIONS,
             "classic_scenes": CLASSIC_SCENE_IDS,
             "bgms": list_available_bgms(),
-            "sfx_files": list_available_sfx(),
+            "sfx_files": list_available_sfx(ensure_builtin=False),
             "uploaded_voices": _list_uploaded_voices(),
             "llm_configured": bool(llm_cfg["api_key"]),
             "llm_model": llm_cfg["model"],
@@ -164,7 +166,10 @@ def api_preview_stage():
     aspect = str(body.get("aspect", "16:9"))
     if not project.get("scenes"):
         return jsonify({"error": "剧本中缺少 scenes"}), 400
-    total_dur, timed_scenes, subtitles = build_preview_timeline(project)
+    try:
+        total_dur, timed_scenes, subtitles = build_preview_timeline(project)
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
     stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=30, aspect=aspect)
     return jsonify(
         {
@@ -219,12 +224,17 @@ def api_preview_audio():
             custom_audio=custom_audio_path,
             align_mode=str(body.get("align_mode", "auto")),
         )
-        assert bundle.voice_audio is not None
+        if bundle.voice_audio is None:
+            track = _uploaded_track(body.get("bgm_id"))
+            if track is None:
+                return jsonify({"error": "无口播预览需要选择已上传的配乐。静音预览请直接点播放。"}), 400
+            audio_url = url_for("api_bgm", name=track.name)
+        else:
+            rel = bundle.voice_audio.resolve().relative_to(OUTPUT_DIR.resolve())
+            audio_url = "/files/" + rel.as_posix()
         stage_html = build_master_stage_html(
             project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=30, aspect=aspect
         )
-        rel = bundle.voice_audio.resolve().relative_to(OUTPUT_DIR.resolve())
-        audio_url = "/files/" + str(rel).replace("\\", "/")
         return jsonify(
             {
                 "ok": True,
@@ -427,7 +437,7 @@ def api_upload_sfx():
     stem = _safe_stem(slot or (f.filename or ""), "custom_sfx")
     dest = SFX_DIR / f"{stem}{ext}"
     f.save(str(dest))
-    return jsonify({"ok": True, "sfx_id": stem, "sfx_files": list_available_sfx()})
+    return jsonify({"ok": True, "sfx_id": stem, "sfx_files": list_available_sfx(ensure_builtin=False)})
 
 
 @app.route("/api/upload-voice", methods=["POST"])
@@ -442,6 +452,38 @@ def api_upload_voice():
     dest = VOICE_UPLOAD_DIR / f"{stem}{ext}"
     f.save(str(dest))
     return jsonify({"ok": True, "voice_file": dest.name, "uploaded_voices": _list_uploaded_voices()})
+
+
+def _uploaded_track(name):
+    if not isinstance(name, str) or not name or Path(name).name != name:
+        return None
+    path = BGM_DIR / name
+    if path.suffix.lower() not in {".mp3", ".wav", ".flac", ".m4a", ".aac"}:
+        return None
+    if path.is_symlink() or not path.is_file():
+        return None
+    return path
+
+
+@app.get("/api/bgm/<name>")
+def api_bgm(name):
+    path = _uploaded_track(name)
+    if path is None:
+        return jsonify({"error": "找不到已上传的配乐"}), 404
+    return send_file(path, conditional=True)
+
+
+@app.post("/api/detect_beats")
+def api_detect_beats():
+    body = request.get_json(silent=True) or {}
+    path = _uploaded_track(body.get("bgm_id"))
+    if path is None:
+        return jsonify({"error": "请先上传或选择本地配乐"}), 400
+    try:
+        info = detect_audio_beats(path)
+    except Exception:
+        return jsonify({"error": "无法分析该音频，请检查文件格式"}), 422
+    return jsonify(info)
 
 
 @app.route("/api/upload-bgm", methods=["POST"])

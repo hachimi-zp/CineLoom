@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CineLoom · 影织 V6.5 导演台</title>
+<title>CineLoom · 影织导演台</title>
 <style>
   :root {
     --bg: #0A0D13;
@@ -196,7 +196,7 @@
   <div class="brand">
     <div class="logo">影</div>
     <div>
-      <h1>CineLoom · 影织 V6.5 导演台</h1>
+      <h1>CineLoom · 影织导演台</h1>
       <p id="verLabel">高信息密度 2.5D 电影与图解引擎 · Web 导演台 + Agent Skill</p>
     </div>
   </div>
@@ -248,7 +248,18 @@
       </div>
       <div class="row-2" style="margin-top:4px;">
         <label class="inline-check" title="勾选后隐藏四角取景框与品牌/帧号 HUD，让信息图与大字成为绝对主角"><input type="checkbox" id="projMinimalHud" onchange="syncProjectMeta()"> 极简无 HUD 画布</label>
-        <label class="inline-check" title="无口播模式：按各幕 duration_sec 由 BGM/音景驱动"><input type="checkbox" id="projBgmOnly" onchange="syncProjectMeta()"> 无口播纯 BGM 节拍</label>
+      </div>
+      <div class="row-2">
+        <div><label for="audioMode">声音模式</label>
+          <select id="audioMode" onchange="changeTimingMode()">
+            <option value="">口播</option><option value="bgm_only">无口播</option>
+            <option value="beat_sync">按拍切镜</option><option value="silent">静音</option>
+            <option value="no_voice">无配音</option>
+          </select>
+        </div>
+        <div><label for="projectBpm">速度 BPM</label>
+          <input id="projectBpm" type="number" min="1" step="0.01" onchange="setTempo(this)">
+        </div>
       </div>
       <div id="validateBanner" style="display:none; margin-top:8px; font-size:11.5px; padding:7px 9px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);"></div>
     </div>
@@ -286,7 +297,7 @@
 
       <div id="scrubberBar" class="scrubber-bar">
         <button id="playBtn" class="btn btn-sm btn-gold" onclick="togglePlay()">▶ 播放</button>
-        <button id="audioPreviewBtn" class="btn btn-sm btn-cyan" onclick="syncAudioPreview()" title="合成/载入当前配音并与舞台画面 1:1 音画同步试听">🔊 同步配音试听</button>
+        <button id="audioPreviewBtn" class="btn btn-sm btn-cyan" onclick="syncAudioPreview()" title="合成/载入当前配音并与舞台画面 1:1 音画同步试听">🔊 音画同步试听</button>
         <div class="scrubber-track">
           <input id="timeSlider" type="range" min="0" max="50" step="0.05" value="0.5" oninput="onScrub(this.value)">
           <div id="cueTrack" class="cue-track" title="青/金/红竖标为本片关键词踩点事件，点击即可跳转"></div>
@@ -308,6 +319,17 @@
         </div>
       </div>
 
+      <div class="row-3">
+        <div><label for="sceneBeats">本幕拍数</label>
+          <input id="sceneBeats" type="number" min="0.25" step="0.25" placeholder="按时长" onchange="setSceneBeats(this)">
+        </div>
+        <div><label for="editorialBg">插画背景</label>
+          <select id="editorialBg" onchange="setEditorial(this.value)"></select>
+        </div>
+        <div><label for="focusX">竖屏焦点（左右）</label>
+          <input id="focusX" type="range" min="0" max="1" step="0.01" oninput="focusBackground(this.value)">
+        </div>
+      </div>
       <div class="row-3">
         <div>
           <label>章节名</label>
@@ -389,7 +411,7 @@
         <div id="cueKwSuggest" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div id="cueTagsBox" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"></div>
         <div class="cue-builder" style="background:rgba(230,170,78,0.06);border-color:rgba(230,170,78,0.3);">
-          <span style="font-size:11px;color:var(--gold);font-weight:700;">✦ V6.5 图解:</span>
+          <span style="font-size:11px;color:var(--gold);font-weight:700;">✦ 图解</span>
           <button class="btn btn-sm" onclick="quickAddInfographic('big_stat')">+ 滚动大数</button>
           <button class="btn btn-sm" onclick="quickAddInfographic('callout')">+ 红圈标注</button>
           <button class="btn btn-sm" onclick="quickAddInfographic('scroll_card')">+ 文献卷轴</button>
@@ -434,7 +456,7 @@
     <div class="panel">
       <div class="panel-h">
         <span>多画幅并行导出 · 配音 · 对齐</span>
-        <span class="badge badge-cyan">V6.0</span>
+        <span class="badge badge-cyan">1080p</span>
       </div>
 
       <div class="row-2">
@@ -490,13 +512,17 @@
 
       <label>背景音乐 / 情绪音景 &amp; 真实 Foley 采样</label>
       <div style="display:flex; gap:6px;">
-        <select id="bgmSelect" style="flex:1;"></select>
+        <select id="bgmSelect" onchange="updateTrack()" style="flex:1;"></select>
         <label class="btn btn-sm" style="margin:0; cursor:pointer;">
           传 BGM
           <input type="file" accept=".mp3,.wav,.flac,.m4a,.mp4,.mov,.mkv" style="display:none" onchange="uploadBgm(this)">
         </label>
       </div>
       <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
+        <button type="button" class="btn btn-sm" onclick="detectBeats(this)">检测并应用拍点</button>
+        <small id="beatReadout" role="status"></small>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:6px;">
         <select id="sfxSlotSelect" style="flex:1;">
           <option value="rain">替换 Foley 槽：雨声 (rain)</option>
           <option value="wind">替换 Foley 槽：风声 (wind)</option>
@@ -517,7 +543,7 @@
         </div>
         <div>
           <label>起点(秒)</label>
-          <input type="number" id="bgmStart" value="0" step="1" min="0">
+          <input type="number" id="bgmStart" onchange="updateTrack()" value="0" step="0.01" min="0">
         </div>
         <div>
           <label>帧率 FPS</label>
@@ -664,12 +690,16 @@ async function init() {
   fillSelect('edSubStyle', [{ id: '', name: '跟随全局默认' }].concat(META.subtitle_styles || []));
   fillSelect('kitSubStyle', [{ id: '', name: '保持各剧本默认' }].concat(META.subtitle_styles || []));
   fillSelect('bgmSelect', META.bgms);
+  fillSelect('editorialBg', [{id:'',name:'使用原有天光'}, ...(META.editorial || [])]);
   refreshVoiceDropdown(META.uploaded_voices || []);
   renderAssetGrid(META.silhouettes || []);
   renderSfxStatus(META.sfx_files || []);
 
   if (META.presets && META.presets.length) {
-    loadPreset(0);
+    const selected = META.presets.findIndex(item => item._filename.endsWith('.local.json'));
+    const initial = Math.max(0, selected);
+    document.getElementById('presetSelect').value = String(initial);
+    loadPreset(initial);
   }
   loadHistory();
   window.addEventListener('resize', () => { scaleIframe(); syncDragOverlay(); });
@@ -701,7 +731,7 @@ function fillSelect(id, items) {
 function renderSfxStatus(list) {
   const el = document.getElementById('sfxStatus');
   if (!list.length) {
-    el.textContent = '当前使用零版权内置 NumPy 合成环境音（可上传真实雨/风/雷采样覆盖）';
+    el.textContent = '尚未加载环境音采样';
   } else {
     el.textContent = '已启用真实 Foley 采样: ' + list.map(x => x.filename).join(', ');
   }
@@ -738,7 +768,13 @@ function hydrateProjectUI() {
   const dof = pfx.dof || {};
   document.getElementById('projDof').checked = !!(dof.bg_blur > 0 || dof.fore_blur > 0 || pfx.bg_blur > 0 || pfx.fore_blur > 0);
   document.getElementById('projMinimalHud').checked = !!(PROJECT.hud && PROJECT.hud.minimal);
-  document.getElementById('projBgmOnly').checked = PROJECT.audio_mode === 'bgm_only';
+  document.getElementById('audioMode').value = PROJECT.audio_mode || '';
+  document.getElementById('projectBpm').value = PROJECT.bpm || '';
+  const bgm = document.getElementById('bgmSelect');
+  const preferred = PROJECT.bgm_id || (PROJECT.audio_mode === 'beat_sync' ? 'none' : 'soundscape');
+  bgm.value = Array.from(bgm.options).some(o => o.value === preferred) ? preferred : 'none';
+  document.getElementById('bgmStart').value = PROJECT.bgm_start || 0;
+  showBeatCount();
   document.getElementById('validateBanner').style.display = 'none';
   resetAudioPreview();
   renderSceneList();
@@ -746,6 +782,90 @@ function hydrateProjectUI() {
   updatePaceBadge();
 }
 
+function updateTrack() {
+  resetAudioPreview();
+  const track = document.getElementById('bgmSelect').value;
+  const start = Math.max(0, Number(document.getElementById('bgmStart').value));
+  if (track !== PROJECT.bgm_id || start !== (PROJECT.bgm_start || 0)) {
+    delete PROJECT.beat_times;
+    PROJECT.bgm_id = track;
+    PROJECT.bgm_start = start;
+    showBeatCount();
+    schedulePreview();
+  }
+}
+function showBeatCount() {
+  document.getElementById('beatReadout').textContent = PROJECT.beat_times?.length
+    ? PROJECT.beat_times.length + ' 个时间标记 · 手调 BPM 可清除' : (PROJECT.bpm ? '固定速度' : '');
+}
+function changeTimingMode() {
+  const mode = document.getElementById('audioMode').value;
+  if (mode) PROJECT.audio_mode = mode;
+  else delete PROJECT.audio_mode;
+  if (mode === 'beat_sync' && document.getElementById('bgmSelect').value === 'soundscape') {
+    document.getElementById('bgmSelect').value = 'none';
+    PROJECT.bgm_id = 'none';
+  }
+  if (mode === 'beat_sync' && !PROJECT.bpm) {
+    PROJECT.bpm = 120;
+    document.getElementById('projectBpm').value = 120;
+  }
+  showBeatCount();
+  resetAudioPreview();
+  schedulePreview();
+}
+function setTempo(input) {
+  if (Number(input.value) > 0) PROJECT.bpm = Number(input.value);
+  else if (!input.value) delete PROJECT.bpm;
+  else { input.value = PROJECT.bpm || ''; return; }
+  delete PROJECT.beat_times;
+  showBeatCount();
+  schedulePreview();
+}
+function setSceneBeats(input) {
+  const sc = PROJECT.scenes[CURRENT_IDX];
+  if (Number(input.value) > 0) sc.beats = Number(input.value);
+  else delete sc.beats;
+  renderSceneList();
+  schedulePreview();
+}
+function setEditorial(src) {
+  const comp = PROJECT.scenes[CURRENT_IDX].composition;
+  if (src) comp.background_image = {...comp.background_image,src};
+  else delete comp.background_image;
+  hydrateSceneEditor();
+  schedulePreview();
+}
+function focusBackground(value) {
+  const bg = PROJECT.scenes[CURRENT_IDX].composition.background_image;
+  bg.vertical = {...bg.vertical,focus_x:Number(value)};
+  schedulePreview();
+}
+async function detectBeats(button) {
+  const project = PROJECT;
+  const bgm_id = document.getElementById('bgmSelect').value;
+  const status = document.getElementById('beatReadout');
+  button.disabled = true;
+  status.textContent = '正在分析配乐…';
+  try {
+    const res = await fetch('/api/detect_beats', {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bgm_id})
+    });
+    const data = await res.json();
+    if (PROJECT !== project || bgm_id !== document.getElementById('bgmSelect').value) return showBeatCount();
+    if (!res.ok) throw new Error(data.error);
+    const start = Number(document.getElementById('bgmStart').value);
+    const grid = data.beat_times.filter(t=>t>=start).map(t=>Number((t-start).toFixed(4)));
+    if (grid.length < 2) throw new Error('起点后剩余拍点不足');
+    PROJECT.bgm_id = bgm_id;
+    PROJECT.bgm_start = start;
+    PROJECT.beat_times = grid;
+    document.getElementById('projectBpm').value = PROJECT.bpm = data.bpm;
+    document.getElementById('audioMode').value = 'beat_sync';
+    changeTimingMode();
+  } catch(e) {status.textContent = e.message;}
+  finally {button.disabled = false;}
+}
 function syncProjectMeta() {
   PROJECT.title = document.getElementById('projTitle').value;
   PROJECT.brand_en = document.getElementById('projBrandEn').value;
@@ -756,15 +876,10 @@ function syncProjectMeta() {
   const grainOn = document.getElementById('projGrain').checked;
   const dofOn = document.getElementById('projDof').checked;
   PROJECT.post_fx = Object.assign({}, typeof PROJECT.post_fx === 'object' ? PROJECT.post_fx : {}, {
-    grain: grainOn ? 0.03 : 0,
+    grain: grainOn ? (PROJECT.post_fx?.grain || 0.03) : 0,
     dof: dofOn ? { bg_blur: 1.3, fore_blur: 1.8 } : { bg_blur: 0, fore_blur: 0 },
   });
   PROJECT.hud = Object.assign({}, PROJECT.hud || {}, { minimal: document.getElementById('projMinimalHud').checked });
-  if (document.getElementById('projBgmOnly').checked) {
-    PROJECT.audio_mode = 'bgm_only';
-  } else {
-    delete PROJECT.audio_mode;
-  }
   schedulePreview();
 }
 
@@ -791,6 +906,11 @@ function updatePaceBadge() {
   }, 0);
   const est = Math.round(chars / 4.4 + 2);
   const badge = document.getElementById('paceBadge');
+  if (!chars || ['bgm_only','beat_sync','no_voice','silent'].includes(PROJECT.audio_mode)) {
+    badge.textContent = PROJECT.scenes.length + ' 幕 · ' + STAGE_META.total_dur.toFixed(2) + 's';
+    badge.className = 'badge badge-ok';
+    return;
+  }
   badge.textContent = `${chars} 字 · 约 ${est}s`;
   badge.className = 'badge ' + (est <= 58 ? 'badge-ok' : 'badge-warn');
 }
@@ -802,12 +922,14 @@ function renderSceneList() {
     const card = document.createElement('div');
     card.className = 'scene-item' + (idx === CURRENT_IDX ? ' active' : '');
     const isHybrid = !!sc.composition;
-    const modeTag = isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id;
+    const layout = sc.composition?.print_stage?.layout;
+    const printNames = {title:'片头', orchard:'树下', macro:'特写', victory:'近景', split:'分屏'};
+    const modeTag = printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
     const camTag = isHybrid && sc.composition.camera && sc.composition.camera.preset ? sc.composition.camera.preset : '';
     card.innerHTML = `
       <div class="scene-top">
         <span>#${String(idx + 1).padStart(2, '0')} ${sc.chapter || '未命名'}</span>
-        <span>${sc.year || ''}</span>
+        <span>${sc.beats ? Number(sc.beats) + ' 拍' : (sc.year || '')}</span>
       </div>
       <div class="scene-lines">${(sc.lines || []).join(' ')}</div>
       <div class="scene-tags">
@@ -835,6 +957,13 @@ function hydrateSceneEditor() {
 
   document.getElementById('editorTitle').textContent = `编辑第 ${CURRENT_IDX + 1} 幕 · ${sc.chapter || ''}`;
   document.getElementById('edChapter').value = sc.chapter || '';
+  document.getElementById('sceneBeats').value = sc.beats ?? '';
+  const bg = sc.composition?.background_image;
+  const picker = document.getElementById('editorialBg');
+  picker.value = bg?.src || '';
+  picker.disabled = !isHybrid || !!(sc.composition?.print_stage || sc.composition?.portrait_parade || sc.composition?.diagonal_split);
+  document.getElementById('focusX').value = bg?.vertical?.focus_x ?? bg?.focus_x ?? .5;
+  document.getElementById('focusX').disabled = picker.disabled || !bg;
   document.getElementById('edYear').value = sc.year || '';
   document.getElementById('edYearSub').value = sc.year_sub || '';
   document.getElementById('edMood').value = sc.mood || 'dark';
@@ -1201,6 +1330,10 @@ function addAssetToCurrentScene(assetId) {
 function renderAssetLayersList(sc) {
   const box = document.getElementById('assetLayersList');
   const assets = (sc.composition && sc.composition.assets) || [];
+  if (sc.composition?.print_stage) {
+    box.textContent = '插画分镜 · ' + assets.map(a => a.src.split('/').pop()).join(' / ') + ' · 构图由分镜控制，可在 JSON 中替换角色图。';
+    return;
+  }
   if (!assets.length) {
     box.innerHTML = '<div style="font-size:12px;color:var(--muted);">暂无剪影资产，可点击右侧任意 SVG/PNG 插入。</div>';
     return;
@@ -1324,6 +1457,7 @@ async function refreshPreview() {
   const data = await res.json();
   if (data.error) return;
   STAGE_META = { total_dur: data.total_dur || 30, scenes: data.scenes || [] };
+  updatePaceBadge();
   const slider = document.getElementById('timeSlider');
   slider.max = STAGE_META.total_dur.toFixed(2);
   if (CURRENT_T > STAGE_META.total_dur) CURRENT_T = 0.5;
@@ -1380,13 +1514,14 @@ async function syncAudioPreview() {
   btn.disabled = true;
   note.style.display = 'block';
   note.style.color = 'var(--gold)';
-  note.textContent = '正在合成/加载配音并执行强制对轨，马上开启 1:1 音画同步预览…';
+  note.textContent = '正在加载音轨并同步画面…';
   try {
     const res = await fetch('/api/preview-audio', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         project: PROJECT,
         aspect: PREVIEW_MODE,
+        bgm_id: document.getElementById('bgmSelect').value,
         tts_provider: document.getElementById('ttsProvider').value,
         voice: document.getElementById('edgeVoice').value,
         rate: document.getElementById('voiceRate').value,
@@ -1409,6 +1544,7 @@ async function syncAudioPreview() {
     renderCueTimelineTrack();
 
     const aud = document.getElementById('previewAudio');
+    aud.dataset.offset = data.audio_url.startsWith('/api/bgm/') ? document.getElementById('bgmStart').value : 0;
     aud.src = data.audio_url;
     AUDIO_SYNC_ACTIVE = true;
 
@@ -1558,7 +1694,7 @@ function seekStage(tSec) {
 function jumpToScene(idx) {
   if (PREVIEW_MODE === 'cover') return;
   const sc = (STAGE_META.scenes || [])[idx];
-  if (sc) seekStage(sc.start + Math.min(1.2, (sc.end - sc.start) * 0.42));
+  if (sc) onScrub(sc.start + Math.min(1.2, (sc.end - sc.start) * 0.42));
 }
 
 function onScrub(val) {
@@ -1566,7 +1702,7 @@ function onScrub(val) {
   const t = parseFloat(val);
   const aud = document.getElementById('previewAudio');
   if (AUDIO_SYNC_ACTIVE && aud && aud.src) {
-    try { aud.currentTime = Math.max(0, Math.min(aud.duration || t, t)); } catch (e) {}
+    try { aud.currentTime = t + Number(aud.dataset.offset || 0); } catch (e) {}
   }
   seekStage(t);
 }
@@ -1585,7 +1721,7 @@ function togglePlay() {
     document.getElementById('dragOverlay').classList.remove('active');
     if (AUDIO_SYNC_ACTIVE && aud && aud.src) {
       try {
-        aud.currentTime = Math.min(CURRENT_T, aud.duration || CURRENT_T);
+        aud.currentTime = CURRENT_T + Number(aud.dataset.offset || 0);
         aud.play().catch(() => {});
       } catch (e) {}
     }
@@ -1594,14 +1730,14 @@ function togglePlay() {
       const dt = (now - lastTs) / 1000;
       lastTs = now;
       if (AUDIO_SYNC_ACTIVE && aud && aud.src && !aud.paused && !aud.ended) {
-        CURRENT_T = aud.currentTime;
+        CURRENT_T = Math.max(0, aud.currentTime - Number(aud.dataset.offset || 0));
       } else {
         CURRENT_T += dt;
       }
       if (CURRENT_T >= STAGE_META.total_dur) {
         CURRENT_T = 0;
         if (AUDIO_SYNC_ACTIVE && aud && aud.src) {
-          aud.currentTime = 0;
+          aud.currentTime = Number(aud.dataset.offset || 0);
           aud.play().catch(() => {});
         }
       }
@@ -1664,6 +1800,7 @@ async function uploadBgm(input) {
   if (data.error) return alert(data.error);
   fillSelect('bgmSelect', data.bgms);
   document.getElementById('bgmSelect').value = data.bgm_id; input.value = '';
+  updateTrack();
 }
 
 function openAiModal() { document.getElementById('aiModal').classList.add('open'); }

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import math
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
@@ -363,19 +365,56 @@ def _assemble_scenes_and_subtitles(
     return timed_scenes, subtitles, quote_ranges
 
 
+def scene_durations(scenes, bpm=0.0, beat_times=None):
+    """Return durations on the audio clock, retaining any lead-in before beat zero."""
+    if beat_times is not None and not isinstance(beat_times, (list, tuple)):
+        raise ValueError("beat_times 应为秒数数组")
+    if not math.isfinite(bpm) or bpm < 0:
+        raise ValueError("BPM 必须为非负有限数值")
+    grid = [float(t) for t in beat_times or []]
+    if grid and len(grid) < 2:
+        raise ValueError("beat_times 至少需要两个时间点")
+    if any(not math.isfinite(t) or t < 0 or (i and t <= grid[i-1]) for i, t in enumerate(grid)):
+        raise ValueError("beat_times 须为非负、严格递增的有限秒数")
+    period = 60 / bpm if bpm > 0 else (grid[-1] - grid[-2] if len(grid) > 1 else 0)
+
+    def at(pos):
+        i = int(pos)
+        if i >= len(grid) - 1:
+            return grid[-1] + (pos - len(grid) + 1) * period
+        return grid[i] + (pos - i) * (grid[i+1] - grid[i])
+
+    cursor = 0.0
+    result = []
+    for sc in scenes:
+        if sc.get("beats") is not None and period:
+            beats = float(sc["beats"])
+            if not math.isfinite(beats) or beats <= 0:
+                raise ValueError("每幕 beats 必须为正数")
+            if grid:
+                i = max(0, bisect_right(grid, cursor) - 1)
+                phase = max(0.0, cursor - grid[i]) / (at(i + 1) - grid[i])
+                dur = at(i + phase + beats) - cursor
+            else:
+                dur = max(0.35, beats * period)
+        else:
+            dur = max(0.5, float(sc.get("duration_sec") or 5.5))
+        result.append(dur)
+        cursor += dur
+    return result
+
+
 def _build_duration_only_scenes(
     scenes_cfg: List[Dict[str, Any]],
     bpm: float = 0.0,
+    beat_times: Sequence[float] | None = None,
 ) -> Tuple[float, List[TimedScene]]:
     """无口播 / 纯 BGM 节拍模式：支持按 BPM 拍数（`beats`）或显式 `duration_sec` 构造无缝时间轴。"""
-    beat_period = (60.0 / float(bpm)) if bpm and float(bpm) > 0 else 0.0
+    durations = scene_durations(scenes_cfg, bpm, beat_times)
     timed_scenes: List[TimedScene] = []
     cursor = 0.0
     for s_idx, sc in enumerate(scenes_cfg):
-        if sc.get("beats") is not None and beat_period > 0:
-            dur = max(0.35, float(sc["beats"]) * beat_period)
-        else:
-            dur = max(0.5, float(sc.get("duration_sec") or 5.5))
+        dur = durations[s_idx]
         comp = sc.get("composition") or (sc.get("params") or {}).get("composition")
         timed_scenes.append(
             TimedScene(
@@ -421,8 +460,10 @@ def build_voice_and_timeline(
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
 
     if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice") or (not flat_lines and custom_audio is None):
-        total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm)
+        total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm, beat_times=project.get("beat_times"))
+        using_grid = bool(project.get("beat_times"))
         detail = (
+            f"BGM 时间标记（{len(timed_scenes)} 幕共 {total_dur:.2f}s）" if using_grid else
             f"BGM 卡拍模式（{bpm:.1f} BPM，{len(timed_scenes)} 幕共 {total_dur:.2f}s）"
             if bpm > 0
             else f"纯视觉节拍模式（{len(timed_scenes)} 幕显式时长，共 {total_dur:.1f}s）"
@@ -433,8 +474,8 @@ def build_voice_and_timeline(
             timed_scenes=timed_scenes,
             subtitles=[],
             quote_ranges=[],
-            provider_used="beat_sync" if bpm > 0 else "bgm_only",
-            align_method="beat_grid" if bpm > 0 else "explicit_duration",
+            provider_used="beat_sync" if using_grid or bpm > 0 else "bgm_only",
+            align_method="beat_grid" if using_grid or bpm > 0 else "explicit_duration",
             align_detail=detail,
             voice_note="无口播纯 BGM/节拍驱动",
         )
@@ -494,7 +535,7 @@ def build_preview_timeline(
     bpm = float(project.get("bpm") or 0.0)
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
     if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice") or not flat_lines:
-        total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm)
+        total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm, beat_times=project.get("beat_times"))
         return total_dur, timed_scenes, []
 
     total_chars = sum(max(1, len(clean_for_count(ln))) for _, ln in flat_lines)

@@ -70,6 +70,7 @@
     const pills = Array.from(chBarsEl.children);
     const updateFlipClock = C.createFlipClockController(SCENES);
 
+    let dissolveBuffer;
     let lastAssetBoxes = [];
     let lastSceneIndex = 0;
 
@@ -174,9 +175,19 @@
           ctx.restore();
         } else {
           const alphaPrev = 1 - C.easeOut(u);
+          // Composite the complete scenes, even if a layer sets globalAlpha itself.
+          if (!dissolveBuffer) {
+            dissolveBuffer = document.createElement('canvas');
+            dissolveBuffer.width = WIDTH;
+            dissolveBuffer.height = HEIGHT;
+          }
+          dissolveBuffer.getContext('2d').drawImage(ctx.canvas, 0, 0);
           ctx.save();
-          ctx.globalAlpha = alphaPrev;
           drawSingleScene(prev, t, 1.0, null, frameIdx);
+          ctx.restore();
+          ctx.save();
+          ctx.globalAlpha = 1 - alphaPrev;
+          ctx.drawImage(dissolveBuffer, 0, 0);
           ctx.restore();
           if (transType === 'light_leak') {
             const leakA = Math.sin(u * Math.PI) * 0.52;

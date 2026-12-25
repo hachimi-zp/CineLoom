@@ -1,7 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
-.venv/
+.venv
 venv/
 *.egg-info/
 .pytest_cache/
@@ -37,3 +37,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Local artwork and project files
+assets/character_packs/
+presets/*.local.json

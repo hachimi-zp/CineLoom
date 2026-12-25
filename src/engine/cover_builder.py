@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import html
+import json
 import math
 import random
 from typing import Any, Dict
 
-from .stage_builder import file_to_data_uri, resolve_asset_path
+from .stage_builder import _read_stage_file, file_to_data_uri, resolve_asset_path
 
 COVER_THEMES: Dict[str, Dict[str, str]] = {
     "sunset_stars": {
@@ -41,10 +42,39 @@ COVER_THEMES: Dict[str, Dict[str, str]] = {
 }
 
 
+def _print_cover(cov: Dict[str, Any]) -> str:
+    """Reuse opening-shot artwork and stage drawing primitives at poster dimensions."""
+    hero = resolve_asset_path(str(cov.get("hero_asset", "")))
+    if not hero:
+        raise ValueError("星夜封面缺少 cover.hero_asset")
+    settings = {
+        "print_stage": {"layout": "poster", "eyebrow": str(cov.get("eyebrow", "")),
+                        "title": str(cov.get("title", "")), "english": str(cov.get("sub", ""))},
+        "assets": [{"src": "hero"}],
+    }
+    data = json.dumps(settings, ensure_ascii=False).replace("<", "\\u003c")
+    return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<style>body {{margin:0;background:#101525}}canvas {{display:block}}</style>
+<canvas width="1080" height="1440"></canvas>
+<img id="hero" hidden src="{file_to_data_uri(hero)}">
+<script>
+window.__CINELOOM_CONFIG = {{}};
+{_read_stage_file('core.js')}
+{_read_stage_file('print_stage.js')}
+CineCore.setViewport(1080,1440,'3:4');
+window.addEventListener('load', () => {{
+    const ctx = document.querySelector('canvas').getContext('2d');
+    CinePrint.render(ctx, {data}, .74, .55, () => document.getElementById('hero'));
+}});
+</script></html>"""
+
+
 def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
     cov = project.get("cover") or {}
     theme_key = str(cov.get("theme", "sunset_stars"))
+    if theme_key == "print_stage":
+        return _print_cover(cov)
     theme = COVER_THEMES.get(theme_key, COVER_THEMES["sunset_stars"])
 
     eyebrow = html.escape(str(cov.get("eyebrow", project.get("brand_zh", "CineLoom · 影织"))))

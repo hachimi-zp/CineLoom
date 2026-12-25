@@ -559,9 +559,10 @@ def list_available_bgms() -> List[Dict[str, str]]:
     return items
 
 
-def list_available_sfx() -> List[Dict[str, str]]:
+def list_available_sfx(*, ensure_builtin: bool = True) -> List[Dict[str, str]]:
     """列出 assets/sfx/ 下的真实/内置 Foley 采样文件（首次调用自动补齐内置零版权包）。"""
-    ensure_builtin_foley_pack()
+    if ensure_builtin:
+        ensure_builtin_foley_pack()
     items: List[Dict[str, str]] = []
     if SFX_DIR.exists():
         for ext in ("*.wav", "*.mp3", "*.flac", "*.m4a", "*.ogg"):

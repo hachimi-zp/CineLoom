@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
@@ -16,7 +17,7 @@ from ..audio.aligner import clean_for_count, strip_markers
 from ..config import CLASSIC_SCENE_IDS, SKY_PRESETS_META, SUBTITLE_STYLE_OPTIONS, TRANSITION_OPTIONS
 from .stage_builder import resolve_asset_path
 from .svg_audit import audit_svg_file
-from .timeline import _collect_flat_lines
+from .timeline import _collect_flat_lines, scene_durations
 
 BANNED_PHRASES = [
     "打工人",
@@ -62,6 +63,43 @@ class ValidationReport:
         }
 
 
+def _check_puppet(rig):
+    """Check art-space geometry before passing it to Path2D and canvas."""
+    def vector(v, n):
+        return isinstance(v, list) and len(v) == n and all(
+            isinstance(x, (int, float)) and math.isfinite(x) for x in v
+        )
+
+    if not isinstance(rig, dict) or rig.get("action") not in ("offer", "pick", "victory", "reach", "present", "read"):
+        return "缺少有效的动作名称"
+    if not vector([rig.get("width")], 1) or rig["width"] <= 0:
+        return "参考宽度无效"
+    if not isinstance(rig.get("layers"), list) or not rig["layers"]:
+        return "未提供图层"
+    names = set()
+    for part in rig["layers"]:
+        if not isinstance(part, dict) or not isinstance(part.get("id"), str) or part["id"] in names:
+            return "缺少图层名或图层名重复"
+        names.add(part["id"])
+        box = part.get("box")
+        if not vector(box, 4) or min(box[2:]) <= 0 or max(box[2:]) > 4 * rig["width"]:
+            return "图层裁剪范围无效"
+        if not vector(part.get("pivot"), 2) or not isinstance(part.get("path"), str) or not part["path"]:
+            return "图层缺少关节或轮廓"
+    if not isinstance(rig.get("front"), list) or not isinstance(rig.get("back", []), list):
+        return "图层绘制顺序无效"
+    refs = rig["front"] + rig.get("back", []) + [l["parent"] for l in rig["layers"] if "parent" in l]
+    if any(not isinstance(name, str) or name not in names for name in refs):
+        return "引用了不存在的图层"
+    if "prop" in rig and ("hand" not in names or not vector(rig["prop"], 2)):
+        return "道具需要手部图层和二维锚点"
+    w = rig.get("wings")
+    if w is not None and (not isinstance(w, dict) or not vector(w.get("left"), 2)
+                          or not vector(w.get("right"), 2) or not vector([w.get("span"), w.get("rate")], 2)):
+        return "翼根、翼展或速度无效"
+    return None
+
+
 def validate_project(project: Dict[str, Any]) -> ValidationReport:
     errors: List[str] = []
     warnings: List[str] = []
@@ -75,11 +113,15 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         return ValidationReport(ok=False, char_count=0, est_duration_sec=0.0, scene_count=0, errors=["缺少非空的 scenes 数组"])
 
     audio_mode = str(project.get("audio_mode", "")).strip().lower()
-    bpm = float(project.get("bpm") or 0.0)
+    try:
+        bpm = float(project.get("bpm") or 0.0)
+    except (ValueError, TypeError):
+        errors.append("BPM 必须为数值")
+        bpm = 0.0
     beat_period = (60.0 / bpm) if bpm > 0 else 0.0
     is_no_voice = audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice")
     has_explicit_durs = all(
-        (float(sc.get("duration_sec") or 0) > 0 or (sc.get("beats") is not None and beat_period > 0))
+        (float(sc.get("duration_sec") or 0) > 0 or (sc.get("beats") is not None and (beat_period > 0 or project.get("beat_times"))))
         for sc in scenes
         if isinstance(sc, dict)
     )
@@ -91,13 +133,10 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
     total_chars = sum(len(clean_for_count(ln)) for _, ln in flat_lines)
     if is_no_voice or (not flat_lines and has_explicit_durs):
         est_dur = 0.0
-        for sc in scenes:
-            if not isinstance(sc, dict):
-                continue
-            if sc.get("beats") is not None and beat_period > 0:
-                est_dur += max(0.35, float(sc["beats"]) * beat_period)
-            else:
-                est_dur += max(0.5, float(sc.get("duration_sec") or 5.5))
+        try:
+            est_dur = sum(scene_durations([sc for sc in scenes if isinstance(sc, dict)], bpm, project.get("beat_times")))
+        except (ValueError, TypeError) as exc:
+            errors.append(f"节拍配置无效（{exc}）")
     else:
         # 按 +14% 中文自然解说实测语速（约 4.8 字/秒）估算
         est_dur = (total_chars / 4.8 + len(flat_lines) * 0.22 + 1.15) if flat_lines else 0.0
@@ -110,6 +149,9 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
 
     # 检查封面资产引用
     cover = project.get("cover") or {}
+    hero = str(cover.get("hero_asset") or "").strip()
+    if cover.get("theme") == "print_stage" and (not hero or hero.startswith(("data:", "http://", "https://"))):
+        errors.append("星夜封面需要本地 cover.hero_asset")
     for cov_key in ("hero_asset", "bg_asset"):
         src = str(cover.get(cov_key, "")).strip()
         if src and not src.startswith(("data:", "http://", "https://")) and resolve_asset_path(src) is None:
@@ -143,12 +185,24 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             errors.append(f"{tag} 未提供 composition，且 scene_id='{sid}' 不是内置经典场景（可选: {', '.join(CLASSIC_SCENE_IDS)}）")
 
         if isinstance(comp, dict):
+            if "print_stage" in comp:
+                layouts = {"title": 1, "orchard": 1, "macro": 1, "victory": 1, "split": 2}
+                layout_cfg = comp["print_stage"]
+                layout = str(layout_cfg.get("layout", "")) if isinstance(layout_cfg, dict) else ""
+                if layout not in layouts:
+                    errors.append(f"{tag} print_stage.layout 无效")
+                elif len(comp.get("assets") or []) < layouts[layout]:
+                    errors.append(f"{tag} {layout} 需要 {layouts[layout]} 张角色图")
             sky_preset = (comp.get("sky") or {}).get("preset")
             if sky_preset and sky_preset not in VALID_SKY_PRESETS:
                 warnings.append(f"{tag} 未知天光预设 sky.preset='{sky_preset}'，将回退到 moonlit_night")
 
             # 检查资产是否存在 & 对本地 SVG 进行安全与质量体检
             for a_idx, asset in enumerate(comp.get("assets") or []):
+                if "puppet" in asset:
+                    issue = _check_puppet(asset["puppet"])
+                    if issue:
+                        errors.append(f"{tag} assets[{a_idx}].puppet {issue}")
                 src = str(asset.get("src", "")).strip()
                 if not src:
                     errors.append(f"{tag} assets[{a_idx}] 缺少 src")

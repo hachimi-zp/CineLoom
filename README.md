@@ -24,6 +24,71 @@
 
 ---
 
+## 分层动画与拍点剪辑
+
+在[本地导演台](#2-启动-web-导演台推荐)选择「按拍切镜」，上传配乐后点击「检测并应用拍点」，再为每一幕设置拍数。点击「音画同步试听」检查节奏。若已有手工校准的拍点，请先保存剧本副本，重新检测或手动调整 BPM 会替换原时间标记。
+
+- **剪辑**　`beat_times` 按秒记录严格递增的拍点，`beats` 决定每幕跨几拍。首拍前的引子计入第一幕，最后一个标记之后按 BPM 延伸。没有拍点列表时可用固定 BPM 或 `duration_sec`。
+- **构图**　`composition.print_stage.layout` 可选片头 `title`、远景 `orchard`、手部特写 `macro`、举果近景 `victory` 和双人分屏 `split`。分屏依次读取两张角色图，其他布局读取第一张。封面可设置 `cover.theme` 为 `print_stage`，再用 `cover.hero_asset` 指定本地图片。
+- **竖屏**　全幅背景可用 `background_image.vertical.focus_x` 指定焦点，0 对应最左端，1 对应最右端。用 `editorial_quote.vertical` 单独设置竖屏字幕换行、字号和暗底高度。可参考[内置《最后一颗明珠》](presets/last_pearl_v80_beat_sync.json)。
+- **缓存**　同名替换角色包、背景、羽毛笔或群像后，渲染器按文件内容更新对应分幕缓存。
+
+### 怎样把动作复用到下一条视频
+
+| 使用场景 | 可以沿用 | 需要调整 |
+| --- | --- | --- |
+| 同一张人物图，换文案、配乐或视频 | 复制原幕的 `composition`，包括 `assets[].puppet` | 改标题、引文和拍数。若只换景别，保留人物资产，修改布局 |
+| 同一姿势，换动作 | 保留蒙版、关节和道具锚点 | 改 `puppet.action`，检查动作需要的图层是否齐全 |
+| 换角色、姿势或裁图 | 沿用动作曲线和图层命名 | 按新原图重标轮廓、关节、遮挡补色和道具位置 |
+
+在「导入 / 查看 JSON」中编辑剧本。把透明角色图放到 `assets/character_packs/` 下，`src` 使用相对 `assets/` 的路径。跨电脑复用时同时复制剧本和它引用的素材。仓库提供动画引擎、测试与内置版画预设。私人角色图、配乐、`presets/*.local.json` 样片剧本及渲染视频留在本地。
+
+[动作引擎](web/stage/puppet.js)提供 `offer` 捧起、`reach` 伸手、`pick` 摘取、`victory` 举起、`present` 展示、`read` 阅读六种动作。手臂等主要动作按分幕进度播放，延长镜头会放慢动作。发丝、衣摆和翼膜按整片时间运动。动作能驱动已有图层，无法从单张图片自动推断新姿势或补画被挡住的部分。
+
+**最小示例**　以下剧本使用仓库自带的羽毛笔演示如何让一个图层绕支点转动。保存到 `presets/pen.local.json`，无需另备角色图或音轨。
+
+```json
+{
+  "title": "羽毛笔动作测试",
+  "audio_mode": "silent",
+  "hud": {"minimal": true},
+  "scenes": [{
+    "scene_id": "hybrid",
+    "duration_sec": 3,
+    "composition": {
+      "print_stage": {"layout": "title", "title": "落笔之前"},
+      "assets": [{
+        "src": "editorial/quill_pen.png",
+        "rig": false,
+        "puppet": {
+          "action": "read",
+          "width": 600,
+          "layers": [{
+            "id": "hand",
+            "box": [0, 0, 600, 669],
+            "path": "M0 0 H600 V669 H0 Z",
+            "pivot": [160, 560]
+          }],
+          "front": ["hand"],
+          "prop": [24, 642]
+        }
+      }]
+    }
+  }]
+}
+```
+
+```bash
+python cineloom.py --script presets/pen.local.json --validate
+python cineloom.py --script presets/pen.local.json --aspect 16:9 --bgm-file none --out-name pen
+```
+
+示例里的 `hand` 是动作控制的图层名。换成人物时，沿手臂外轮廓画 `path`，把 `pivot` 放在肘部，把 `prop` 放在手中道具的发光点。所有坐标都以原图左上角为原点，按 `width` 等比换算，`box` 依次为左、上、宽、高。
+
+多图层角色按从前到后的顺序填写 `layers`。可用 `erase` 指定从底图挖去的轮廓，用 `fill` 补齐遮挡处，再把图层名分配到 `back` 或 `front`。例如耳坠层的 `parent` 可设为 `head`，让它随头部转动。移除 `puppet` 即可回到整张插画。
+
+---
+
 ## 视觉实拍一览
 
 ### 一、一份剧本，一鱼三吃：16:9 横屏 + 9:16 竖屏（手机安全区）+ 3:4 电影封面
@@ -87,7 +152,7 @@
 
 ---
 
-## V8.0 & V7.1 最新能力（节拍卡点 OP + 版画书卷引擎 + 高清头身比自动绑骨）
+## V8.0 & V7.1 主要功能（节拍卡点 OP + 版画书卷引擎 + 高清头身比自动绑骨）
 
 - **V8.0 BGM 节拍卡点引擎（`src/audio/beat_sync.py` + `audio_mode: "beat_sync"`）**：
   - 支持 `--detect-beats <audio>` 自动估算任意本地 MP3/WAV 的 BPM 与鼓点拍点（纯 NumPy 频谱通量，零 librosa 依赖）；
@@ -174,7 +239,7 @@ pip install -r requirements.txt
 
 > 可选：本地离线 Whisper 词级对齐可执行 `pip install -r requirements-align.txt`；不安装也可直接用内置零依赖的 **NumPy VAD 气口吸附对齐** 或 `.env` 配置 `WHISPER_API_KEY`。
 
-### 2. 启动 V5 Web 导演台（推荐）
+### 2. 启动 Web 导演台（推荐）
 
 ```bash
 ./start_studio.sh    # macOS / Linux（Windows 可直接双击 启动工作台.bat 或运行 python app.py）
@@ -245,7 +310,7 @@ CineLoom/
 ├── pyproject.toml                     # PEP 621 打包入口（cineloom / cineloom-studio）
 ├── AGENTS.md                          # Codex / AI 编程助手接手指南（架构、命令、DSL 协议与规范）
 ├── cineloom.py                        # V8.0 统一命令行主入口（卡拍/绑骨/增量缓存/剪影化/批量队列/体检）
-├── app.py                             # V6.0 本地 Web 导演台后端（Flask, 5188）
+├── app.py                             # 本地 Web 导演台后端（Flask, 5188）
 ├── start_studio.sh / 启动工作台.bat    # macOS/Linux 与 Windows 一键启动脚本
 ├── assets/
 │   ├── editorial/                     # V8.0 无眼三色扁平版画库（黎曼窗景、希尔伯特讲台、羽毛笔与 7 位历史学者）
@@ -270,8 +335,10 @@ CineLoom/
 │   ├── engine/                        # 时间轴、校验器、发布包导出、SVG 体检/骨骼、照片剪影化、批量队列
 │   └── renderer/                      # 跨平台浏览器、关键帧快拍、单幕增量缓存、多路并行 + 混音母带
 ├── web/
-│   ├── index.html                     # V6 导演台（音画同步预览/Cue 标点/画布拖拽/批量队列）
-│   └── stage/                         # 模块化舞台引擎（Path Motion / DOF / 颗粒 / 转场 / SVG Rig）
+│   ├── index.html                     # 导演台（音画同步预览、拍点检测、竖屏取景、批量队列）
+│   └── stage/                         # 模块化舞台引擎
+│       ├── print_stage.js             # 插画分镜、道具光效与封面
+│       └── puppet.js                  # 分层蒙版、关节运动与翼膜绘制
 └── tests/                             # 自动化单元测试套件
 ```
 

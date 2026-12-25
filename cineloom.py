@@ -162,7 +162,7 @@ def _handle_list_assets(as_json: bool) -> None:
         "character_packs": list_character_packs(),
         "editorial_assets": list_available_editorial_assets(),
         "vtracer_available": has_vtracer(),
-        "sfx": list_available_sfx(),
+        "sfx": list_available_sfx(ensure_builtin=False),
         "bgms": list_available_bgms(),
         "sky_presets": [x["id"] for x in SKY_PRESETS_META],
         "camera_presets": [x["id"] for x in CAMERA_PRESETS_META],

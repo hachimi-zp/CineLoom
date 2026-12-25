@@ -1181,6 +1181,14 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
+    if (comp.print_stage) {
+      ctx.save();
+      global.CinePrint.render(ctx, comp, t, p, getAssetImg);
+      ctx.restore();
+      if (comp.editorial_quote) global.CineCinemaFx.renderEditorialQuote(ctx, comp.editorial_quote, t, p);
+      return;
+    }
+
     // V7.0 / V8.0 历史群像快切模式（欧几里得 → 欧拉 → 高斯 → 黎曼 → 希尔伯特 → 哈代 → 图灵）
     if (comp.portrait_parade && global.CineStoryPrimitives) {
       global.CineStoryPrimitives.renderPortraitParade(ctx, comp.portrait_parade, t, p, getAssetImg);
@@ -1215,14 +1223,15 @@
     // V8.0 全幅版画插画背景（支持 Ken Burns 缓推、烛火暖光脉冲与 2.5D 视差！）
     if (comp.background_image && comp.background_image.src && rawImageMap.has(comp.background_image.src)) {
       const bgImg = rawImageMap.get(comp.background_image.src);
-      const bi = comp.background_image;
+      const bi = {...comp.background_image, ...(isVertical() ? comp.background_image.vertical : {})};
       withParallax(ctx, cam, 0.92, () => {
         const iw = Math.max(16, bgImg.naturalWidth || bgImg.width);
         const ih = Math.max(16, bgImg.naturalHeight || bgImg.height);
         const coverSc = Math.max(C.W / iw, C.H / ih) * (bi.scale || 1.0);
         const dw = iw * coverSc;
         const dh = ih * coverSc;
-        const dx = (C.W - dw) * 0.5 + (bi.offset_x || 0);
+        const focus = C.clamp(Number(bi.focus_x ?? 0.5), 0, 1);
+        const dx = C.clamp(C.W / 2 - dw * focus, C.W - dw, 0) + (bi.offset_x || 0);
         const dy = (C.H - dh) * 0.5 + (bi.offset_y || 0);
         ctx.drawImage(bgImg, dx, dy, dw, dh);
         if (bi.darken) {

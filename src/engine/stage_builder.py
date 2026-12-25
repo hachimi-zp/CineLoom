@@ -90,6 +90,33 @@ def _ensure_svg_bytes_intrinsic_size(raw_bytes: bytes, target_long_edge: float =
     return raw_bytes
 
 
+def iter_scene_assets(sc: TimedScene):
+    """Single inventory for stage inlining and cache invalidation."""
+    comp = sc.composition or (sc.params or {}).get("composition")
+    if not isinstance(comp, dict):
+        return
+    for kind, key in (("asset", "assets"), ("actor", "actors")):
+        for obj in comp.get(key) or []:
+            if isinstance(obj, dict):
+                yield kind, obj
+    for key, field in (("background_image", "src"), ("quill_manuscript", "quill_src")):
+        obj = comp.get(key)
+        if isinstance(obj, dict) and obj.get(field):
+            yield "asset", {"src": obj[field], "rig": False}
+    parade = comp.get("portrait_parade")
+    if isinstance(parade, dict):
+        for item in parade.get("items") or []:
+            if isinstance(item, dict) and item.get("src"):
+                yield "asset", {"src": item["src"], "rig": False}
+    split = comp.get("diagonal_split")
+    if isinstance(split, dict):
+        for side in ("left", "right"):
+            panel = split.get(side)
+            for kind in ("actor", "asset"):
+                if isinstance(panel, dict) and isinstance(panel.get(kind), dict):
+                    yield kind, panel[kind]
+
+
 def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str, str], Dict[str, Any]]:
     inline_map: Dict[str, str] = {}
     inline_rigs: Dict[str, Any] = {}
@@ -140,33 +167,11 @@ def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str
         }
 
     for sc in timed_scenes:
-        comp = sc.composition or (sc.params or {}).get("composition")
-        if not isinstance(comp, dict):
-            continue
-        for asset in comp.get("assets") or []:
-            _register_asset(asset)
-        for actor in comp.get("actors") or []:
-            _register_actor_pack(actor)
-        bg_img = comp.get("background_image")
-        if isinstance(bg_img, dict) and bg_img.get("src"):
-            _register_asset({"src": bg_img["src"], "rig": False})
-        qm = comp.get("quill_manuscript")
-        if isinstance(qm, dict) and qm.get("quill_src"):
-            _register_asset({"src": qm["quill_src"], "rig": False})
-        pp = comp.get("portrait_parade")
-        if isinstance(pp, dict) and isinstance(pp.get("items"), list):
-            for it in pp["items"]:
-                if isinstance(it, dict) and it.get("src"):
-                    _register_asset({"src": it["src"], "rig": False})
-        ds = comp.get("diagonal_split")
-        if isinstance(ds, dict):
-            for side in ("left", "right"):
-                side_cfg = ds.get(side)
-                if isinstance(side_cfg, dict):
-                    if isinstance(side_cfg.get("asset"), dict):
-                        _register_asset(side_cfg["asset"])
-                    if isinstance(side_cfg.get("actor"), dict):
-                        _register_actor_pack(side_cfg["actor"])
+        for kind, obj in iter_scene_assets(sc):
+            if kind == "actor":
+                _register_actor_pack(obj)
+            else:
+                _register_asset(obj)
     return inline_map, inline_rigs
 
 
@@ -296,6 +301,8 @@ def build_master_stage_html(
         "subtitles": subs_payload,
         "total_dur": round(total_dur, 4),
         "fps": fps,
+        "beats": project.get("beat_times", []),
+        "bpm": project.get("bpm", 0),
         "hud": hud_opts,
         "post_fx": project.get("post_fx", {}),
         "default_transition": str(project.get("default_transition", "crossfade")),
@@ -312,6 +319,8 @@ def build_master_stage_html(
     js_actor = _read_stage_file("actor_engine.js")
     js_story = _read_stage_file("story_primitives.js")
     js_cinema_fx = _read_stage_file("cinema_fx.js")
+    js_puppet = _read_stage_file("puppet.js")
+    js_print = _read_stage_file("print_stage.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
@@ -395,6 +404,12 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_cinema_fx}
+</script>
+<script>
+{js_puppet}
+</script>
+<script>
+{js_print}
 </script>
 <script>
 {js_hybrid}
