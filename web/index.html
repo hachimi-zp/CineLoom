@@ -188,21 +188,80 @@
     border-radius: 14px; padding: 18px; max-height: 90vh; overflow-y: auto;
   }
   .inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); cursor: pointer; margin: 0; }
+
+  body.home header, body.home .layout, body:not(.home) #home, [hidden] {display:none!important}
+  body.home {background:radial-gradient(ellipse at 70% 32%,#26203c,transparent 65%),#100f19;color:#faf8ff}
+  #home {width:min(1080px,90%);margin:auto;padding-bottom:40px}
+  #home nav,#home nav strong,.entry,.start{display:flex;align-items:center}
+  #home nav{height:92px;justify-content:space-between;margin-bottom:clamp(8px,6vh,80px)}
+  #home strong{font:700 23px Arial;letter-spacing:-.7px;gap:11px}
+  #home nav small{font:14px 'Microsoft YaHei';color:#b7b9b9;border-left:1px solid #424445;padding-left:14px;letter-spacing:2px}
+  #home button{font-family:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+  /* Character designs by ZipZipPipe, adapted from https://github.com/HABAI182/ai-girls-atlas (GPT and Claude, normal). */
+  .landscape{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;
+    background:#171331;box-shadow:inset 0 0 0 1px #ffffff16;
+    min-height:clamp(340px,38vw,464px);padding:6%;display:flex;align-items:flex-start;justify-content:center;flex-direction:column}
+  .landscape:before{content:'';position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(90deg,#10142790,#161b325e 32%,transparent 49%),url('/assets/studio-duo.png?v=storyboard') 78% top/cover no-repeat}
+  .landscape h2{font-size:clamp(32px,4.15vw,52px);letter-spacing:1px;font-weight:600}
+  .landscape p{color:#eee6fb;font-size:16px;margin:10px 0 36px;letter-spacing:1px}
+  .start{border:none;border-radius:10px;background:#ffca80;color:#251c14;font-size:16px;font-weight:bold;gap:12px;padding:14px 25px}
+  .start:hover{background:#ffdcaa}
+  .entries{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+  .entry{background:#201d2d;border:1px solid #ffffff14;border-radius:16px;color:inherit;padding:26px 6%;gap:18px;text-align:left;font-size:17px}
+  .entry svg{color:#efbf86;width:27px;height:27px;flex:none}
+  .entry small{display:block;color:#b0aabc;margin-top:5px;font-size:13px}
+  .entry:after{content:'→';margin-left:auto;color:#b0aabc;font-size:21px}
+  .entry:hover{background:#302944;border-color:#ffffff38}
+  #resume{background:transparent;color:#ffca80;border:1px solid #ffca8055;border-radius:9px;padding:9px 15px}
+  #verLabel{display:none}
+  .brand h1{font-size:16px}
+  .layout{grid-template-columns: minmax(238px,21%) minmax(0,1fr) minmax(300px,25%)}
+  @media(max-width:1000px){.layout{grid-template-columns:1fr}header{position:static}}
+  @media(max-width:680px){
+    #home nav{height:74px}.entries{grid-template-columns:1fr;gap:12px}
+    .landscape{padding:55vw 7% 30px;justify-content:flex-end}
+    .landscape:before{background:linear-gradient(transparent 38%,#171331 76%),url('/assets/studio-duo.png?v=storyboard') 100% top/auto 70vw no-repeat}
+    .landscape p{margin:6px 0 24px;font-size:14px}
+    .entry{padding:19px}.entry small{font-size:12px}#home nav small{display:none}
+  }
 </style>
 </head>
-<body>
+<body class="home">
+<main id="home">
+  <nav>
+    <strong><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path fill="#ffca80" d="M0 10 25 1v7L0 17zm0 10L34 8v7L0 27zm9 7 25-9v7L9 34z"/></svg>CineLoom <small>影织导演台</small></strong>
+    <button id="resume" hidden onclick="enterEditor();scaleIframe();syncDragOverlay()">继续编辑 →</button>
+  </nav>
+  <div class="landscape">
+    <h2 id="greeting">你好，导演</h2>
+    <p>今天想讲一个怎样的故事？</p>
+    <button class="start" onclick="newProject()"><svg width="18" height="18" aria-hidden="true"><path d="M9 1v16M1 9h16" stroke="currentColor" stroke-width="2"/></svg>新建项目</button>
+  </div>
+  <div class="entries">
+    <button class="entry" onclick="openJsonModal(true)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 18V5h7l2 3h9v10M2 11h20l-2 9H4z"/></svg>
+      <span>导入剧本<small>选择 JSON 文件或粘贴内容</small></span>
+    </button>
+    <button class="entry" onclick="openAiModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 3Q10 13 1 13Q10 13 10 23Q10 13 19 13Q10 13 10 3ZM19 1v7m-3.5-3.5h7"/></svg>
+      <span>AI 创作<small>输入主题，生成分幕剧本</small></span>
+    </button>
+  </div>
+  <p id="homeError" role="alert"></p>
+</main>
 
 <header>
   <div class="brand">
-    <div class="logo">影</div>
+    <button class="btn" onclick="stopPlay();document.body.classList.add('home');window.scrollTo(0,0)">← 首页</button>
     <div>
       <h1>CineLoom · 影织导演台</h1>
       <p id="verLabel">高信息密度 2.5D 电影与图解引擎 · Web 导演台 + Agent Skill</p>
     </div>
   </div>
   <div class="actions">
-    <select id="presetSelect" style="width: 240px;"></select>
-    <button class="btn btn-gold" onclick="openAiModal()">✦ AI 导演一键生成</button>
+    <select id="presetSelect" style="width: 160px;"></select>
+    <button class="btn btn-gold" onclick="openAiModal()">AI 创作</button>
     <button class="btn btn-cyan" onclick="runValidateQuick()">✓ 剧本校验</button>
     <button class="btn" onclick="openBatchModal()">批量队列</button>
     <button class="btn" onclick="openJsonModal()">导入 / 查看 JSON</button>
@@ -461,7 +520,7 @@
 
       <div class="row-2">
         <div>
-          <label>输出画幅（一鱼三吃）</label>
+          <label>输出画幅</label>
           <select id="aspectSelect">
             <option value="16:9">16:9 横屏 + 3:4 封面</option>
             <option value="9:16">9:16 竖屏 + 3:4 封面</option>
@@ -600,7 +659,7 @@
 <div id="aiModal" class="modal-bg">
   <div class="modal-box">
     <div class="panel-h">
-      <span>✦ AI 导演一键生成（剧本 JSON + 专属 SVG 剪影）</span>
+      <span>AI 创作（剧本 JSON + 专属 SVG 剪影）</span>
       <button class="btn btn-sm" onclick="closeAiModal()">关闭</button>
     </div>
     <p id="aiHint" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></p>
@@ -653,7 +712,8 @@
       <span>剧本 JSON（支持粘贴含 generated_svgs 的 AI 产出，导入时自动保存剪影）</span>
       <button class="btn btn-sm" onclick="closeJsonModal()">关闭</button>
     </div>
-    <textarea id="jsonTextarea" style="min-height: 420px; font-family: 'SF Mono','Consolas',monospace; font-size: 12px;"></textarea>
+    <label class="btn">选择 JSON 文件<input hidden type="file" accept=".json,application/json" onchange="readScript(this)"></label>
+    <textarea placeholder="在此粘贴剧本 JSON" id="jsonTextarea"  style="min-height: 420px; font-family: 'SF Mono','Consolas',monospace; font-size: 12px;"></textarea>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
       <button class="btn" onclick="copyJson()">复制当前 JSON</button>
       <button class="btn btn-gold" onclick="applyRawJson()">应用并刷新预览</button>
@@ -672,6 +732,9 @@ let CURRENT_T = 0.5;
 let REFRESH_DEBOUNCE = null;
 
 async function init() {
+  const hour = new Date().getHours();
+  const greeting = hour < 5 ? '夜深了' : hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
+  document.getElementById('greeting').textContent = greeting + '，导演';
   const res = await fetch('/api/meta');
   META = await res.json();
   document.getElementById('verLabel').textContent = META.version;
@@ -695,12 +758,7 @@ async function init() {
   renderAssetGrid(META.silhouettes || []);
   renderSfxStatus(META.sfx_files || []);
 
-  if (META.presets && META.presets.length) {
-    const selected = META.presets.findIndex(item => item._filename.endsWith('.local.json'));
-    const initial = Math.max(0, selected);
-    document.getElementById('presetSelect').value = String(initial);
-    loadPreset(initial);
-  }
+  document.querySelectorAll('#home button').forEach(btn => btn.disabled = false);
   loadHistory();
   window.addEventListener('resize', () => { scaleIframe(); syncDragOverlay(); });
 }
@@ -708,14 +766,17 @@ async function init() {
 function refreshPresetSelect(presets) {
   META.presets = presets;
   const ps = document.getElementById('presetSelect');
-  ps.innerHTML = '';
+  ps.replaceChildren(new Option('打开已有剧本…', ''));
   presets.forEach((p, idx) => {
     const opt = document.createElement('option');
     opt.value = idx;
     opt.textContent = p.title || p._filename;
     ps.appendChild(opt);
   });
-  ps.onchange = () => loadPreset(parseInt(ps.value, 10));
+  ps.onchange = () => {
+    if (ps.value !== '' && confirm('打开剧本将替换当前内容，是否继续？')) loadPreset(Number(ps.value));
+    ps.value = '';
+  };
 }
 
 function fillSelect(id, items) {
@@ -756,7 +817,18 @@ function loadPreset(idx) {
   refreshPreview();
 }
 
+function enterEditor() {
+  document.body.classList.remove('home');
+  document.getElementById('resume').hidden = false;
+  window.scrollTo(0,0);
+}
+function newProject() {
+  if (PROJECT && !confirm('新建项目将替换当前内容，是否继续？')) return;
+  PROJECT = {title:'未命名项目', scenes:[]};
+  addHybridScene(true);
+}
 function hydrateProjectUI() {
+  if (document.body.classList.contains('home')) enterEditor();
   document.getElementById('projTitle').value = PROJECT.title || '';
   document.getElementById('projBrandEn').value = PROJECT.brand_en || 'CINELOOM';
   document.getElementById('projBrandZh').value = PROJECT.brand_zh || '影织';
@@ -1391,7 +1463,7 @@ function removeLayer(i) {
   schedulePreview();
 }
 
-function addHybridScene() {
+function addHybridScene(blank = false) {
   PROJECT.scenes.push({
     scene_id: 'hybrid', chapter: '新分幕', mood: 'dark', year: '', year_sub: '', params: {},
     composition: {
@@ -1406,6 +1478,13 @@ function addHybridScene() {
     },
     lines: ['在这里写下你的【核心解说句】。'],
   });
+  if (blank) {
+    const scene = PROJECT.scenes[0];
+    scene.chapter = '第一幕';
+    scene.lines = [];
+    scene.composition.particles = [];
+    delete scene.composition.backdrop;
+  }
   CURRENT_IDX = PROJECT.scenes.length - 1;
   hydrateProjectUI();
   refreshPreview();
@@ -1838,7 +1917,8 @@ async function runAiGenerate() {
       document.getElementById('aiStatus').textContent = '错误: ' + data.error;
       return;
     }
-    PROJECT = data.project;
+    if (PROJECT && document.body.classList.contains('home') && !confirm('替换当前编辑的项目？')) return;
+  PROJECT = data.project;
     CURRENT_IDX = 0;
     renderAssetGrid(data.silhouettes || []);
     refreshPresetSelect(data.presets || META.presets);
@@ -2022,12 +2102,19 @@ async function openFolder(runId) {
   });
 }
 
-function openJsonModal() {
-  document.getElementById('jsonTextarea').value = JSON.stringify(PROJECT, null, 2);
+function openJsonModal(importing = false) {
+  document.getElementById('jsonTextarea').value = importing ? '' : JSON.stringify(PROJECT, null, 2);
   document.getElementById('jsonModal').classList.add('open');
 }
 function closeJsonModal() { document.getElementById('jsonModal').classList.remove('open'); }
 function copyJson() { navigator.clipboard.writeText(document.getElementById('jsonTextarea').value); }
+async function readScript(input) {
+  const file = input.files[0];
+  if (!file) return;
+  try { document.getElementById('jsonTextarea').value = await file.text(); }
+  catch { alert('无法读取剧本文件'); }
+  input.value = '';
+}
 async function applyRawJson() {
   const res = await fetch('/api/import-json', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2035,6 +2122,7 @@ async function applyRawJson() {
   });
   const data = await res.json();
   if (data.error) return alert(data.error);
+  if (PROJECT && document.body.classList.contains('home') && !confirm('替换当前编辑的项目？')) return;
   PROJECT = data.project;
   CURRENT_IDX = 0;
   if (data.silhouettes) renderAssetGrid(data.silhouettes);
@@ -2046,7 +2134,11 @@ async function applyRawJson() {
   }
 }
 
-init();
+document.querySelectorAll('#home button').forEach(btn => btn.disabled = true);
+init().catch(error => {
+  console.error(error);
+  document.getElementById('homeError').textContent = '工作台加载失败，请刷新页面重试。';
+});
 </script>
 </body>
 </html>
