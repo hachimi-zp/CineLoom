@@ -225,6 +225,10 @@
     .landscape p{margin:6px 0 24px;font-size:14px}
     .entry{padding:19px}.entry small{font-size:12px}#home nav small{display:none}
   }
+  .pose-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+  .pose-grid button {flex-direction:column;padding:6px;justify-content:end}
+  .pose-grid img {height:94px;width:100%;object-fit:contain;object-position:center bottom}
+  .pose-grid button[aria-pressed=true] {border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
 </style>
 </head>
 <body class="home">
@@ -496,6 +500,24 @@
 
   <!-- 右侧：剪影资产库 + 多画幅并行渲染与音频控制 -->
   <div>
+    <details class="panel" id="poseLibrary">
+      <summary style="cursor:pointer;font-size:14px;font-weight:bold">角色动作库</summary>
+      <label for="poseActor">角色</label>
+      <select id="poseActor" onchange="renderPoses()"></select>
+      <div class="pose-grid" id="poseGrid"></div>
+      <div class="row-2">
+        <label>动效<select id="poseMotion">
+          <option value="static">静止</option><option value="character_breathe">呼吸</option>
+          <option value="sway">轻摆</option><option value="float">漂浮</option>
+        </select></label>
+        <label>朝向<select id="poseFlip"><option value="original">原图</option><option value="mirror">水平镜像</option></select></label>
+      </div>
+      <div class="row-2" id="poseParams" hidden>
+        <label>速度<input type="range" id="poseSpeed" min="0.5" max="4" step="0.1" value="1.4"></label>
+        <label>幅度<input type="range" id="poseAmp" min="1" max="12" value="4"></label>
+      </div>
+      <button class="btn btn-gold" style="margin-top:10px;width:100%;justify-content:center" onclick="insertPose()">插入当前幕</button>
+    </details>
     <div class="panel">
       <div class="panel-h">
         <span>剪影资产库（点选插入当前幕）</span>
@@ -1384,6 +1406,70 @@ function renderAssetGrid(items) {
   });
 }
 
+const poseActors = {
+  deepseek: ['DeepSeek', 'zipzippipe'],
+  gemini: ['Gemini', 'zipzippipe'],
+  claude: ['Claude', 'pearl'],
+  gpt: ['GPT', 'pearl'],
+};
+const poseLabels = {stand:'站立', think:'思考', point:'讲解'};
+const actorSelect = document.getElementById('poseActor');
+const poseGrid = document.getElementById('poseGrid');
+const poseMotion = document.getElementById('poseMotion');
+let selectedPose = 'stand';
+
+function poseSource(actor, pose) {
+  const suffix = actor === 'deepseek' && pose === 'stand' ? 'neutral' : pose;
+  return `character_packs/${poseActors[actor][1]}/${actor}_${suffix}.png`;
+}
+
+function renderPoses() {
+  poseGrid.replaceChildren();
+  for (const [pose, label] of Object.entries(poseLabels)) {
+    const button = document.createElement('button');
+    button.className = 'btn';
+    const image = new Image();
+    image.alt = '';
+    image.src = '/assets/' + poseSource(actorSelect.value, pose);
+    button.append(image, label);
+    button.setAttribute('aria-pressed', String(pose === selectedPose));
+    button.onclick = () => {
+      selectedPose = pose;
+      for (const item of poseGrid.children) item.setAttribute('aria-pressed', String(item === button));
+    };
+    poseGrid.append(button);
+  }
+}
+
+for (const [actor, [name]] of Object.entries(poseActors)) actorSelect.add(new Option(name, actor));
+document.getElementById('poseLibrary').ontoggle = event => {
+  if (event.target.open && !poseGrid.childElementCount) renderPoses();
+};
+poseMotion.onchange = () => document.getElementById('poseParams').hidden = poseMotion.value === 'static';
+
+function insertPose() {
+  const sc = PROJECT.scenes[CURRENT_IDX];
+  if (!sc.composition || sc.composition.print_stage) return alert('请在混合分幕中插入角色。');
+  const image = poseGrid.querySelector('[aria-pressed=true] img');
+  if (!image.naturalWidth) return alert('立绘尚未加载，请稍后再试。');
+  const full = selectedPose === 'stand';
+  const height = full ? 900 : 810;
+  const ratio = image.naturalWidth / image.naturalHeight;
+  const assets = sc.composition.assets ||= [];
+  assets.push({
+    src: poseSource(actorSelect.value, selectedPose), tint:'original', rig:false,
+    anchor:'bottom-center', layer:'mid', x:960, y:full ? 990 : 1080,
+    width:Math.round(height * ratio), height,
+    vertical:{x:540, y:full ? 1700 : 1320, height:full ? 1440 : Math.round(1000 / ratio)},
+    flip_x:document.getElementById('poseFlip').value === 'mirror',
+    motion:{type:poseMotion.value, speed:Number(document.getElementById('poseSpeed').value),
+            amp:Number(document.getElementById('poseAmp').value)},
+  });
+  renderAssetLayersList(sc);
+  renderSceneList();
+  schedulePreview();
+}
+
 function addAssetToCurrentScene(assetId) {
   const sc = PROJECT.scenes[CURRENT_IDX];
   if (!sc.composition) return alert('请先将当前幕切换为「半程序化 2.5D 混合」模式');
@@ -1423,7 +1509,7 @@ function renderAssetLayersList(sc) {
         <span style="color:var(--muted)">Y</span><input type="number" value="${Math.round(a.y || 860)}" style="width:54px;padding:3px 4px;" onchange="updateLayer(${i},'y',+this.value)">
         <span style="color:var(--muted)">宽</span><input type="number" value="${Math.round(a.width || 360)}" style="width:54px;padding:3px 4px;" onchange="updateLayer(${i},'width',+this.value)">
         <select style="width:82px;padding:3px 4px;" onchange="updateLayerMotion(${i},this.value)">
-          ${['static','sway','bob','drift','walk_bob','float','pan_zoom'].map(m =>
+          ${['static','character_breathe','sway','bob','drift','walk_bob','float','pan_zoom'].map(m =>
             `<option value="${m}" ${(a.motion && a.motion.type) === m ? 'selected' : ''}>${m}</option>`
           ).join('')}
         </select>
@@ -1447,8 +1533,11 @@ function updateLayerPathToX(i, rawVal) {
 
 function updateLayer(i, key, val) {
   const a = PROJECT.scenes[CURRENT_IDX].composition.assets[i];
+  if (key === 'width') {
+    const ratio = a.src?.startsWith('character_packs/') && a.width && a.height ? a.height / a.width : 1.25;
+    a.height = Math.round(val * ratio);
+  }
   a[key] = val;
-  if (key === 'width') a.height = Math.round(val * 1.25);
   schedulePreview();
 }
 function updateLayerMotion(i, mType) {
