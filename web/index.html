@@ -1406,11 +1406,18 @@ function renderAssetGrid(items) {
   });
 }
 
+const reactions = {
+  '01_thinking':'沉思', '02_confused':'疑惑', '03_idea':'灵感', '04_happy':'开心',
+  '05_surprised':'惊讶', '06_confident':'自信', '07_helpless':'无奈', '08_greeting':'招手',
+};
 const poseActors = {
   deepseek: ['DeepSeek', 'zipzippipe'],
   gemini: ['Gemini', 'zipzippipe'],
   claude: ['Claude', 'pearl'],
   gpt: ['GPT', 'pearl'],
+  claudeArt: ['Claude · 反重力（无五官）', 'antigravity/claude', reactions],
+  geminiArt: ['Gemini · 反重力（有五官）', 'antigravity/gemini',
+              {'01_thinking':'沉思', '02_confused':'疑惑'}],
 };
 const poseLabels = {stand:'站立', think:'思考', point:'讲解'};
 const actorSelect = document.getElementById('poseActor');
@@ -1419,13 +1426,17 @@ const poseMotion = document.getElementById('poseMotion');
 let selectedPose = 'stand';
 
 function poseSource(actor, pose) {
+  const [, folder, custom] = poseActors[actor];
+  if (custom) return `character_packs/${folder}/${pose}.png`;
   const suffix = actor === 'deepseek' && pose === 'stand' ? 'neutral' : pose;
-  return `character_packs/${poseActors[actor][1]}/${actor}_${suffix}.png`;
+  return `character_packs/${folder}/${actor}_${suffix}.png`;
 }
 
 function renderPoses() {
   poseGrid.replaceChildren();
-  for (const [pose, label] of Object.entries(poseLabels)) {
+  const labels = poseActors[actorSelect.value][2] || poseLabels;
+  if (!Object.hasOwn(labels, selectedPose)) selectedPose = Object.keys(labels)[0];
+  for (const [pose, label] of Object.entries(labels)) {
     const button = document.createElement('button');
     button.className = 'btn';
     const image = new Image();

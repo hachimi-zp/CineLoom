@@ -189,6 +189,56 @@
     });
   }
 
+  // Antigravity exports have a white page. Key the border-connected area
+  // once on load, retaining light fabric and highlights inside the outline.
+  function keyPaper(img) {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, w, h);
+    const data = pixels.data;
+    const queue = new Uint32Array(w * h);
+    let end = 0;
+    function visit(i) {
+      const k = 4 * i;
+      if (!data[k + 3] || Math.min(data[k], data[k+1], data[k+2]) < 239) return;
+      data[k + 3] = 0;
+      queue[end++] = i;
+    }
+    for (let x = 0; x < w; x++) { visit(x); visit(w * (h - 1) + x); }
+    for (let y = 0; y < h; y++) { visit(y * w); visit(y * w + w - 1); }
+    // Seed plain paper enclosed by hair loops too. Require a solid
+    // white patch so tiny eye reflections and pale fabric stay intact.
+    for (let y = 3; y < h - 3; y += 3) {
+      for (let x = 3; x < w - 3; x += 3) {
+        const i = y * w + x;
+        let paper = true;
+        for (let dy = -3; dy <= 3 && paper; dy += 3) {
+          for (let dx = -3; dx <= 3; dx += 3) {
+            const k = (i + dy * w + dx) * 4;
+            if (Math.min(data[k], data[k+1], data[k+2]) < 251) {
+              paper = false;
+              break;
+            }
+          }
+        }
+        if (paper) visit(i);
+      }
+    }
+    for (let j = 0; j < end; j++) {
+      const i = queue[j];
+      if (i % w) visit(i - 1);
+      if (i % w < w - 1) visit(i + 1);
+      if (i >= w) visit(i - w);
+      if (i < w * (h - 1)) visit(i + w);
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas;
+  }
+
   async function preloadAssets(scenes, inlineAssetMap, inlineRigMap) {
     const needed = new Set();
     (scenes || []).forEach((sc) => {
@@ -228,7 +278,7 @@
       if (!rawImageMap.has(src)) {
         const uri = (inlineAssetMap && inlineAssetMap[src]) || src;
         const img = await loadImageFromUri(uri);
-        if (img) rawImageMap.set(src, img);
+        if (img) rawImageMap.set(src, src.startsWith('character_packs/antigravity/') ? keyPaper(img) : img);
       }
       if (inlineRigMap && inlineRigMap[src] && !rawRigMap.has(src)) {
         const rigSpec = inlineRigMap[src];
