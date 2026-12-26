@@ -115,6 +115,15 @@ def iter_scene_assets(sc: TimedScene):
             for kind in ("actor", "asset"):
                 if isinstance(panel, dict) and isinstance(panel.get(kind), dict):
                     yield kind, panel[kind]
+    cyber = comp.get("cyber_stage")
+    if isinstance(cyber, dict):
+        for field in ("think_src", "point_src", "src"):
+            if cyber.get(field):
+                yield "asset", {"src": cyber[field], "rig": False}
+        for list_key in ("panels", "items", "cast"):
+            for item in cyber.get(list_key) or []:
+                if isinstance(item, dict) and item.get("src"):
+                    yield "asset", {"src": item["src"], "rig": False}
 
 
 def _collect_inline_assets(timed_scenes: Sequence[TimedScene]) -> tuple[Dict[str, str], Dict[str, Any]]:
@@ -321,6 +330,7 @@ def build_master_stage_html(
     js_cinema_fx = _read_stage_file("cinema_fx.js")
     js_puppet = _read_stage_file("puppet.js")
     js_print = _read_stage_file("print_stage.js")
+    js_cyber = _read_stage_file("cyber_cinema.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
@@ -410,6 +420,9 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_print}
+</script>
+<script>
+{js_cyber}
 </script>
 <script>
 {js_hybrid}

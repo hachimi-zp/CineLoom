@@ -273,6 +273,19 @@
           if (sac && sac._pack_asset && sac._pack_asset.src) needed.add(String(sac._pack_asset.src));
         });
       }
+      if (comp && comp.cyber_stage && typeof comp.cyber_stage === 'object') {
+        const cs = comp.cyber_stage;
+        ['think_src', 'point_src', 'src'].forEach((k) => {
+          if (cs[k]) needed.add(String(cs[k]));
+        });
+        ['panels', 'items', 'cast'].forEach((lk) => {
+          if (Array.isArray(cs[lk])) {
+            cs[lk].forEach((it) => {
+              if (it && typeof it === 'object' && it.src) needed.add(String(it.src));
+            });
+          }
+        });
+      }
     });
     const jobs = Array.from(needed).map(async (src) => {
       if (!rawImageMap.has(src)) {
@@ -1230,6 +1243,20 @@
     const foreBlur = Math.max(0, Number(dofCfg.fore_blur !== undefined ? dofCfg.fore_blur : postFx.fore_blur) || 0);
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
+
+    if (comp.cyber_stage && global.CineCyber) {
+      ctx.save();
+      global.CineCyber.render(ctx, comp, t, p, getAssetImg);
+      ctx.restore();
+      if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
+      if (comp.editorial_quote && global.CineCinemaFx) {
+        global.CineCinemaFx.renderEditorialQuote(ctx, comp.editorial_quote, t, p);
+      }
+      if (comp.post_fx !== false && globalPostFx !== false && postFx.grain > 0.002 && C.drawFilmGrain) {
+        C.drawFilmGrain(ctx, frameIdx !== undefined ? frameIdx : Math.round(t * 30), postFx.grain);
+      }
+      return;
+    }
 
     if (comp.print_stage) {
       ctx.save();

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,7 +95,7 @@ class TestV80BeatSyncAndEditorialStage(unittest.TestCase):
 
             html = build_master_stage_html(project, bundle.timed_scenes, [], bundle.total_dur)
             for p in (bg_png, quill_png, scholar_png):
-                self.assertIn(str(p), html)
+                self.assertIn(json.dumps(str(p)), html)
             self.assertIn("renderEditorialQuote", html)
             self.assertIn("renderFlashTitleCard", html)
             self.assertIn("data:image/png;base64,", html)

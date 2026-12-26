@@ -69,12 +69,59 @@ window.addEventListener('load', () => {{
 </script></html>"""
 
 
+def _cyber_cover(cov: Dict[str, Any]) -> str:
+    """Original 3:4 cyber-anthology poster using CineCyber without Pearl template reuse."""
+    panels_in = cov.get("panels") or []
+    img_tags = []
+    panel_cfg = []
+    for idx, pn in enumerate(panels_in):
+        if not isinstance(pn, dict) or not pn.get("src"):
+            continue
+        p = resolve_asset_path(str(pn["src"]))
+        if not p:
+            continue
+        key = f"cp_{idx}"
+        img_tags.append(f'<img id="{key}" hidden src="{file_to_data_uri(p)}">')
+        panel_cfg.append({
+            "src": key,
+            "name": str(pn.get("name", "")),
+            "debut": str(pn.get("debut", "")),
+            "accent": str(pn.get("accent", "#76C7FF")),
+        })
+    settings = {
+        "cyber_stage": {
+            "layout": "cyber_poster",
+            "eyebrow": str(cov.get("eyebrow", "1956 DARTMOUTH ── 2026")),
+            "title": str(cov.get("title", "")),
+            "english": str(cov.get("sub", "")),
+            "panels": panel_cfg,
+        }
+    }
+    data = json.dumps(settings, ensure_ascii=False).replace("<", "\\u003c")
+    return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<style>body {{margin:0;background:#040712}}canvas {{display:block}}</style>
+<canvas width="1080" height="1440"></canvas>
+{"".join(img_tags)}
+<script>
+window.__CINELOOM_CONFIG = {{}};
+{_read_stage_file('core.js')}
+{_read_stage_file('cyber_cinema.js')}
+CineCore.setViewport(1080,1440,'3:4');
+window.addEventListener('load', () => {{
+    const ctx = document.querySelector('canvas').getContext('2d');
+    CineCyber.render(ctx, {data}, 1.2, 1.0, (k) => document.getElementById(k));
+}});
+</script></html>"""
+
+
 def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
     cov = project.get("cover") or {}
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
+    if theme_key == "cyber_poster":
+        return _cyber_cover(cov)
     theme = COVER_THEMES.get(theme_key, COVER_THEMES["sunset_stars"])
 
     eyebrow = html.escape(str(cov.get("eyebrow", project.get("brand_zh", "CineLoom · 影织"))))
