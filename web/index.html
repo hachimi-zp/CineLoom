@@ -1415,6 +1415,7 @@ const poseActors = {
   gemini: ['Gemini', 'zipzippipe'],
   claude: ['Claude', 'pearl'],
   gpt: ['GPT', 'pearl'],
+  wenxin: ['文心一言 · ERNIE', 'wenxin', {seated:'坐姿'}],
   claudeArt: ['Claude · 反重力（无五官）', 'antigravity/claude', reactions],
   geminiArt: ['Gemini · 反重力（有五官）', 'antigravity/gemini',
               {'01_thinking':'沉思', '02_confused':'疑惑'}],
@@ -1463,7 +1464,7 @@ function insertPose() {
   if (!sc.composition || sc.composition.print_stage) return alert('请在混合分幕中插入角色。');
   const image = poseGrid.querySelector('[aria-pressed=true] img');
   if (!image.naturalWidth) return alert('立绘尚未加载，请稍后再试。');
-  const full = selectedPose === 'stand';
+  const full = selectedPose === 'stand' || selectedPose === 'seated';
   const height = full ? 900 : 810;
   const ratio = image.naturalWidth / image.naturalHeight;
   const assets = sc.composition.assets ||= [];
