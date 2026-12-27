@@ -101,5 +101,6 @@ class TestMythShatter(unittest.TestCase):
         for aspect in ("16x9", "9x16"):
             with Image.open(self.root / f"scene_01_{aspect}.jpg") as frame:
                 # The cyan test portrait must have made it through preload and dispatch.
-                self.assertTrue(any(b > 135 and g > 115 and r < 105
-                                    for r, g, b in frame.resize((96, 96)).getdata()), aspect)
+                sample = frame.resize((96, 96))
+                pixels = sample.get_flattened_data() if hasattr(sample, "get_flattened_data") else sample.getdata()
+                self.assertTrue(any(b > 135 and g > 115 and r < 105 for r, g, b in pixels), aspect)

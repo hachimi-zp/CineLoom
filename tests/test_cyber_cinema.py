@@ -60,9 +60,9 @@ class TestCyberStudio(unittest.TestCase):
 
     def test_studio_controls_and_preview_routes(self):
         with app.test_client() as client:
-            page = client.get("/")
-            self.assertEqual(page.status_code, 200)
-            html = page.get_data(as_text=True)
+            with client.get("/") as page:
+                self.assertEqual(page.status_code, 200)
+                html = page.get_data(as_text=True)
             for control in ("cyberLayout", "cyberFields", "coverTheme", "coverEyebrow", "coverTitle", "coverSub"):
                 self.assertIn(f'id="{control}"', html)
             for label in ("赛博星门", "磷光终端", "信号冻结", "神经奇点", "双姿闪切", "编年史走秀", "极光星廊", "赛博海报"):

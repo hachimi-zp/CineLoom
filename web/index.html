@@ -84,7 +84,13 @@
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .studio-options { margin: 10px 0; padding: 10px; border: 1px solid var(--border); border-radius: 9px; }
   .studio-options summary { cursor: pointer; color: var(--cyan); font-size: 13px; font-weight: 700; }
-  #cyberFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+  #cyberFields, #stageFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+  #stageBadge { color: var(--cyan); font-weight: 700; }
+  #stageJson textarea { min-height: 110px; font: 12px/1.5 monospace; }
+  #stageJson [aria-invalid=true] { border-color: var(--danger); }
+  #stageJson small { color: var(--danger); }
+  #actionGrid { max-height: 350px; overflow-y: auto; }
+  #actionGrid button { white-space: normal; overflow-wrap: anywhere; font-size: 12px; }
   #cyberFields .wide { grid-column: 1 / -1; }
   .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
@@ -335,10 +341,11 @@
           <option value="sunset_stars">落日星辰</option><option value="bamboo_rain">竹林听雨</option>
           <option value="moon_night">月夜</option><option value="golden_dawn">金色黎明</option>
           <option value="print_stage">星夜版画</option><option value="cyber_poster">赛博海报</option>
+          <option value="micro_poster">微观推理海报</option>
           <option value="shatter_poster">红印破壁档案</option>
+          <option value="hallucination_poster">测谎仪实验海报</option>
           <option value="arena_poster">RPG 能力卡牌海报</option>
           <option value="chinese_room_poster">中文屋思想实验海报</option>
-          <option value="hallucination_poster">测谎仪实验海报</option>
         </select>
         <label for="coverEyebrow">眉题</label>
         <input id="coverEyebrow" type="text" oninput="updateCover('eyebrow', this.value)">
@@ -479,6 +486,16 @@
       <textarea id="edLines" oninput="applySceneBasic()"></textarea>
 
       <div id="hybridLayersBox" style="margin-top: 10px;">
+        <section class="studio-options" id="stageInspector" hidden>
+          <span class="mini-tag" id="stageBadge"></span>
+          <label for="stageLayout">视觉布局</label>
+          <select id="stageLayout"></select>
+          <div id="stageFields"></div>
+          <details class="studio-options">
+            <summary>角色与数据 · JSON 快速编辑</summary>
+            <div id="stageJson"></div>
+          </details>
+        </section>
         <details class="studio-options" id="cyberEditor">
           <summary>赛博视觉引擎 (Cyber-Cinema)</summary>
           <label for="cyberLayout">视觉布局</label>
@@ -531,6 +548,16 @@
   <div>
     <details class="panel" id="poseLibrary">
       <summary style="cursor:pointer;font-size:14px;font-weight:bold">角色动作库</summary>
+      <details class="studio-options" id="actionLibrary">
+        <summary>全新表情穿搭库 (Actions)</summary>
+        <label for="actionCharacter">筛选角色 · 点击缩略图插入当前幕</label>
+        <select id="actionCharacter" onchange="renderActions()">
+          <option value="">全部</option><option value="gpt">GPT</option><option value="claude">Claude</option>
+          <option value="gemini">Gemini</option><option value="deepseek">DeepSeek</option>
+        </select>
+        <div class="pose-grid" id="actionGrid"></div>
+        <small id="actionStatus" role="status"></small>
+      </details>
       <label for="poseActor">角色</label>
       <select id="poseActor" onchange="renderPoses()"></select>
       <div class="pose-grid" id="poseGrid"></div>
@@ -810,6 +837,7 @@ async function init() {
   refreshVoiceDropdown(META.uploaded_voices || []);
   renderAssetGrid(META.silhouettes || []);
   renderSfxStatus(META.sfx_files || []);
+  loadStudioAssets();
 
   document.querySelectorAll('#home button').forEach(btn => btn.disabled = false);
   loadHistory();
@@ -981,6 +1009,116 @@ function updateCover(key, value) {
     if (value === 'print_stage' && !cover.hero_asset) cover.hero_asset = cyberPanels()[0].src;
   }
   if (PREVIEW_MODE === 'cover') schedulePreview();
+}
+
+// Layout changes keep existing artwork, text and nested data available for reuse.
+const stageEngines = {
+  micro_stage: {name:'微观推理', layouts:{
+    enter_hook:'eyebrow title sub prompt timer', token_shatter:'step caption source_text tokens',
+    embedding_galaxy:'step caption hero_token concepts', attention_web:'step caption tokens links',
+    softmax_slot:'step caption candidates', storm_finale:'headline sub output_text',
+  }},
+  shatter_stage: {name:'谬论粉碎', layouts:{
+    verdict_hook:'eyebrow title headline stamp', clipping_slash:'index authority era myth stamp_before year fact sub',
+    duel_shatter:'index myth year fact sub metrics', wall_collapse:'headline sub walls',
+    human_spark:'eyebrow lead lines footer', verdict_outro:'title sub credits',
+  }},
+  hallucination_stage: {name:'幻觉实验室', layouts:{
+    polygraph_hook:'eyebrow title headline caption claim', confidence_gauge:'step caption fake_quote',
+    next_token_trap:'step caption prefix candidates truth_status', memory_blur:'step caption source_label compressed_label glitch_chips',
+    antidote_shield:'step caption shields', lab_outro:'title sub credits',
+  }},
+  arena_stage: {name:'模型竞技场', layouts:{
+    arena_hook:'eyebrow title headline', hero_card:'rank name class_title avoid_tag best_for stats',
+    quick_matrix:'headline sub rows', arena_outro:'title sub credits',
+  }},
+  room_stage: {name:'中文屋', layouts:{
+    room_hook:'eyebrow title headline sub slip', slot_exchange:'step caption outside_label inside_label slip_in slip_out',
+    rulebook_wall:'step caption rules', mirror_paradox:'eyebrow caption',
+    quiet_question:'eyebrow lines footer', room_outro:'title sub credits',
+  }},
+};
+const stageLabels = {
+  eyebrow:'眉题', title:'主标题', headline:'大标题', sub:'副标题', caption:'说明', step:'步骤',
+  year:'年份', fact:'事实', myth:'误区', best_for:'适用场景', prompt:'提示词', footer:'页脚',
+  rank:'排名', class_title:'职业', name:'名称', avoid_tag:'避坑提示', guide_src:'引导角色路径',
+};
+const stageArrays = new Set('cast tokens concepts links candidates metrics walls lines credits glitch_chips shields stats rows rules'.split(' '));
+
+function stageEngine(comp) {
+  return Object.keys(stageEngines).find(key => comp?.[key]);
+}
+
+function renderStageInspector(comp) {
+  const engine = stageEngine(comp);
+  document.getElementById('stageInspector').hidden = !engine;
+  document.getElementById('cyberEditor').hidden = !!engine;
+  if (!engine) return;
+  const stage = comp[engine];
+  const {name, layouts} = stageEngines[engine];
+  document.getElementById('stageBadge').textContent = name + ' · ' + engine;
+  const selector = document.getElementById('stageLayout');
+  fillSelect('stageLayout', Object.keys(layouts).map(id => ({id, name:id})));
+  selector.value = stage.layout;
+  selector.onchange = () => {
+    stage.layout = selector.value;
+    renderStageInspector(comp);
+    renderSceneList();
+    schedulePreview();
+  };
+  const fields = document.getElementById('stageFields');
+  const json = document.getElementById('stageJson');
+  fields.replaceChildren();
+  json.replaceChildren();
+  const keys = new Set([...(layouts[stage.layout] || '').split(' '), 'cast', ...Object.keys(stage)]);
+  for (const key of keys) {
+    if (!key || key === 'layout') continue;
+    const value = stage[key];
+    const array = stageArrays.has(key) || Array.isArray(value);
+    const nested = array || (value !== null && typeof value === 'object');
+    const label = document.createElement('label');
+    label.textContent = stageLabels[key] ? stageLabels[key] + ' · ' + key : key;
+    const input = document.createElement(nested || String(value).includes('\n') ? 'textarea' : 'input');
+    input.id = 'stage_' + key;
+    label.append(input);
+    if (nested) {
+      const error = document.createElement('small');
+      error.setAttribute('role', 'alert');
+      input.spellcheck = false;
+      input.value = JSON.stringify(value ?? [], null, 2);
+      input.oninput = () => {
+        try {
+          const parsed = JSON.parse(input.value);
+          if (array ? !Array.isArray(parsed) : !parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+            throw new Error(array ? '需要 JSON 数组' : '需要 JSON 对象');
+          stage[key] = parsed;
+          error.textContent = '';
+          input.setAttribute('aria-invalid', 'false');
+          schedulePreview();
+        } catch (err) {
+          error.textContent = '未应用 · ' + err.message;
+          input.setAttribute('aria-invalid', 'true');
+        }
+      };
+      label.append(error);
+      json.append(label);
+    } else {
+      if (typeof value === 'boolean') {
+        input.type = 'checkbox';
+        input.checked = value;
+      } else {
+        if (typeof value === 'number') input.type = 'number';
+        input.value = value ?? '';
+      }
+      input.oninput = () => {
+        if (input.type === 'number' && !Number.isFinite(input.valueAsNumber)) return;
+        stage[key] = input.type === 'checkbox' ? input.checked :
+          input.type === 'number' ? input.valueAsNumber : input.value;
+        schedulePreview();
+      };
+      fields.append(label);
+    }
+  }
 }
 
 function setCyberLayout(layout) {
@@ -1166,7 +1304,7 @@ function renderSceneList() {
     const isHybrid = !!sc.composition;
     const layout = sc.composition?.print_stage?.layout;
     const printNames = {title:'片头', orchard:'树下', macro:'特写', victory:'近景', split:'分屏'};
-    const modeTag = CYBER_NAMES[sc.composition?.cyber_stage?.layout] || printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
+    const modeTag = stageEngines[stageEngine(sc.composition)]?.name || CYBER_NAMES[sc.composition?.cyber_stage?.layout] || printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
     const camTag = isHybrid && sc.composition.camera && sc.composition.camera.preset ? sc.composition.camera.preset : '';
     card.innerHTML = `
       <div class="scene-top">
@@ -1203,7 +1341,7 @@ function hydrateSceneEditor() {
   const bg = sc.composition?.background_image;
   const picker = document.getElementById('editorialBg');
   picker.value = bg?.src || '';
-  picker.disabled = !isHybrid || !!(sc.composition?.cyber_stage || sc.composition?.print_stage || sc.composition?.portrait_parade || sc.composition?.diagonal_split);
+  picker.disabled = !isHybrid || !!(stageEngine(sc.composition) || sc.composition?.cyber_stage || sc.composition?.print_stage || sc.composition?.portrait_parade || sc.composition?.diagonal_split);
   document.getElementById('focusX').value = bg?.vertical?.focus_x ?? bg?.focus_x ?? .5;
   document.getElementById('focusX').disabled = picker.disabled || !bg;
   document.getElementById('edYear').value = sc.year || '';
@@ -1228,6 +1366,7 @@ function hydrateSceneEditor() {
   document.getElementById('edParticles').disabled = !isHybrid;
   document.getElementById('hybridLayersBox').style.display = isHybrid ? 'block' : 'none';
   if (isHybrid) {
+    renderStageInspector(sc.composition);
     renderCyberFields(sc.composition.cyber_stage);
     renderCueTags(sc);
     renderInfoTags(sc);
@@ -1602,8 +1741,87 @@ function renderPoses() {
 }
 
 for (const [actor, [name]] of Object.entries(poseActors)) actorSelect.add(new Option(name, actor));
+let ACTION_POSES = [];
+async function loadStudioAssets() {
+  try {
+    const res = await fetch('/api/assets');
+    if (!res.ok) return;
+    const data = await res.json();
+    ACTION_POSES = Array.isArray(data.action_poses) ? data.action_poses : [];
+    renderActions();
+  } catch (err) {
+    console.warn('Failed to load /api/assets:', err);
+  }
+}
+function renderActions() {
+  const grid = document.getElementById('actionGrid');
+  const status = document.getElementById('actionStatus');
+  if (!grid) return;
+  const charFilter = (document.getElementById('actionCharacter')?.value || '').toLowerCase();
+  const filtered = ACTION_POSES.filter(p => !charFilter || p.character === charFilter);
+  grid.replaceChildren();
+  if (!filtered.length) {
+    if (status) status.textContent = ACTION_POSES.length ? '当前筛选下无匹配表情立绘' : '尚未发现本地 actions 表情穿搭立绘';
+    return;
+  }
+  if (status) status.textContent = `已加载 ${filtered.length} 张透明表情立绘 · 点击插入当前幕`;
+  for (const item of filtered) {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.title = `插入 ${item.src}`;
+    const img = new Image();
+    img.loading = 'lazy';
+    img.alt = item.id;
+    img.src = item.preview_url || ('/assets/' + item.src);
+    btn.append(img, `${item.character.toUpperCase()} · ${item.name}`);
+    btn.onclick = () => insertActionPose(item);
+    grid.appendChild(btn);
+  }
+}
+function insertActionPose(item) {
+  const sc = PROJECT?.scenes?.[CURRENT_IDX];
+  const status = document.getElementById('actionStatus');
+  if (!sc || !sc.composition) return alert('请先选中一个混合分幕后再插入角色立绘。');
+  const eng = stageEngine(sc.composition);
+  if (eng) {
+    const stage = sc.composition[eng];
+    if (Array.isArray(stage.cast)) {
+      stage.cast.push({ src: item.src, name: item.character.toUpperCase() });
+    } else if ('guide_src' in stage || !('src' in stage)) {
+      stage.guide_src = item.src;
+    } else {
+      stage.src = item.src;
+    }
+    renderStageInspector(sc.composition);
+    schedulePreview();
+    if (status) status.textContent = `已写入 ${eng}: ${item.id}`;
+    return;
+  }
+  if (sc.composition.cyber_stage || sc.composition.print_stage) {
+    return alert('赛博/版画分镜由布局控制角色，请切到普通混合分幕或专用分镜后再插入。');
+  }
+  const assets = sc.composition.assets ||= [];
+  assets.push({
+    src: item.src, tint: 'original', rig: false,
+    anchor: 'bottom-center', layer: 'mid', x: 960, y: 1080, width: 960, height: 640,
+    vertical: { x: 540, y: 1320, width: 900, height: 600 },
+    flip_x: document.getElementById('poseFlip')?.value === 'mirror',
+    motion: {
+      type: poseMotion.value,
+      speed: Number(document.getElementById('poseSpeed')?.value || 1),
+      amp: Number(document.getElementById('poseAmp')?.value || 1),
+    },
+  });
+  if (typeof renderAssetLayersList === 'function') renderAssetLayersList(sc);
+  renderSceneList();
+  schedulePreview();
+  if (status) status.textContent = `已插入当前幕: ${item.id}`;
+}
 document.getElementById('poseLibrary').ontoggle = event => {
   if (event.target.open && !poseGrid.childElementCount) renderPoses();
+};
+document.getElementById('actionLibrary').ontoggle = event => {
+  if (event.target.open && !ACTION_POSES.length) loadStudioAssets();
 };
 poseMotion.onchange = () => document.getElementById('poseParams').hidden = poseMotion.value === 'static';
 
