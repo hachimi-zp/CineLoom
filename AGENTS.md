@@ -1,6 +1,8 @@
 # AGENTS.md — CineLoom (影织) Engineering & Handoff Guide
 
-This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom** (`V8.0`).
+This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom** (`V9.5`).
+
+> **⚡ Cross-Machine Active Handoff (READ FIRST)**: Before starting new episodes or refactors on another machine, read **[docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)** for the latest completed episodes, creator style iron-rules, BGM library table, approved `jp_daily/` portraits, and prioritized `A1/B1/C1/D1` & `A2/B2/C2/D2` production queue.
 
 ---
 
