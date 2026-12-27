@@ -189,56 +189,6 @@
     });
   }
 
-  // Antigravity exports have a white page. Key the border-connected area
-  // once on load, retaining light fabric and highlights inside the outline.
-  function keyPaper(img) {
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    const pixels = ctx.getImageData(0, 0, w, h);
-    const data = pixels.data;
-    const queue = new Uint32Array(w * h);
-    let end = 0;
-    function visit(i) {
-      const k = 4 * i;
-      if (!data[k + 3] || Math.min(data[k], data[k+1], data[k+2]) < 239) return;
-      data[k + 3] = 0;
-      queue[end++] = i;
-    }
-    for (let x = 0; x < w; x++) { visit(x); visit(w * (h - 1) + x); }
-    for (let y = 0; y < h; y++) { visit(y * w); visit(y * w + w - 1); }
-    // Seed plain paper enclosed by hair loops too. Require a solid
-    // white patch so tiny eye reflections and pale fabric stay intact.
-    for (let y = 3; y < h - 3; y += 3) {
-      for (let x = 3; x < w - 3; x += 3) {
-        const i = y * w + x;
-        let paper = true;
-        for (let dy = -3; dy <= 3 && paper; dy += 3) {
-          for (let dx = -3; dx <= 3; dx += 3) {
-            const k = (i + dy * w + dx) * 4;
-            if (Math.min(data[k], data[k+1], data[k+2]) < 251) {
-              paper = false;
-              break;
-            }
-          }
-        }
-        if (paper) visit(i);
-      }
-    }
-    for (let j = 0; j < end; j++) {
-      const i = queue[j];
-      if (i % w) visit(i - 1);
-      if (i % w < w - 1) visit(i + 1);
-      if (i >= w) visit(i - w);
-      if (i < w * (h - 1)) visit(i + w);
-    }
-    ctx.putImageData(pixels, 0, 0);
-    return canvas;
-  }
-
   async function preloadAssets(scenes, inlineAssetMap, inlineRigMap) {
     const needed = new Set();
     (scenes || []).forEach((sc) => {
@@ -280,9 +230,12 @@
           if (member?.src) needed.add(String(member.src));
         });
       }
-      for (const stage of [comp?.micro_stage, comp?.hallucination_stage]) {
+      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage]) {
         if (!stage) continue;
-        const { guide_src, src, cast } = stage;
+        const { guide_src, src, cast, rows } = stage;
+        if (Array.isArray(rows)) rows.forEach(row => {
+          if (row?.src) needed.add(String(row.src));
+        });
         if (guide_src) needed.add(String(guide_src));
         if (src) needed.add(String(src));
         if (Array.isArray(cast)) cast.forEach(member => {
@@ -307,7 +260,7 @@
       if (!rawImageMap.has(src)) {
         const uri = (inlineAssetMap && inlineAssetMap[src]) || src;
         const img = await loadImageFromUri(uri);
-        if (img) rawImageMap.set(src, src.startsWith('character_packs/antigravity/') ? keyPaper(img) : img);
+        if (img) rawImageMap.set(src, src.startsWith('character_packs/antigravity/') ? C.keyPaper(img) : img);
       }
       if (inlineRigMap && inlineRigMap[src] && !rawRigMap.has(src)) {
         const rigSpec = inlineRigMap[src];
@@ -1260,13 +1213,15 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.hallucination_stage && global.CineHallucinationLab) ||
+    const dedicated = (comp.arena_stage && global.CineArenaCards) ||
+                      (comp.hallucination_stage && global.CineHallucinationLab) ||
                       (comp.shatter_stage && global.CineMythShatter) ||
                       (comp.micro_stage && global.CineLlmMicro) ||
                       (comp.cyber_stage && global.CineCyber);
     if (dedicated) {
       ctx.save();
-      dedicated.render(ctx, comp, t, p, getAssetImg);
+      const board = comp.arena_stage ? { bpm: global.__CINELOOM_CONFIG?.bpm, ...comp } : comp;
+      dedicated.render(ctx, board, t, p, getAssetImg);
       ctx.restore();
       if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
       if (comp.editorial_quote && global.CineCinemaFx) {

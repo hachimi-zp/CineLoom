@@ -117,6 +117,7 @@ window.addEventListener('load', () => {{
 def _portrait_cover(cov: Dict[str, Any]) -> str:
     shatter = cov["theme"] == "shatter_poster"
     stage, script, renderer = (
+        ("arena_stage", "arena_cards.js", "CineArenaCards") if cov["theme"] == "arena_poster" else
         ("hallucination_stage", "hallucination_lab.js", "CineHallucinationLab")
         if cov["theme"] == "hallucination_poster" else
         ("shatter_stage", "myth_shatter.js", "CineMythShatter") if shatter else
@@ -135,7 +136,10 @@ def _portrait_cover(cov: Dict[str, Any]) -> str:
         if path and path.is_file():
             key = f"portrait{len(images)}"
             images.append(f'<img hidden id="{key}" src="{file_to_data_uri(path)}">')
-            cast.append({**member, "src": key})
+            entry = {**member, "src": key}
+            if stage == "arena_stage":
+                entry["_paper"] = str(member["src"]).startswith("character_packs/antigravity/")
+            cast.append(entry)
     config = {stage: {**cov, "cast": cast, "layout": cov["theme"]}}
     data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
     return f"""<!doctype html><html><meta charset="utf-8">
@@ -147,7 +151,13 @@ def _portrait_cover(cov: Dict[str, Any]) -> str:
 CineCore.setViewport(1080,1440,'3:4');
 window.addEventListener('load', () => {{
     const ctx = document.querySelector('canvas').getContext('2d');
-    {renderer}.render(ctx, {data}, 1.2, 1, key => document.getElementById(key));
+    const comp = {data};
+    const portraits = new Map();
+    for (const item of comp.arena_stage?.cast || []) {{
+        const image = document.getElementById(item.src);
+        if (item._paper) portraits.set(item.src, CineCore.keyPaper(image));
+    }}
+    {renderer}.render(ctx, comp, 1.2, 1, key => portraits.get(key) || document.getElementById(key));
 }});
 </script></html>"""
 
@@ -158,7 +168,7 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
-    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster"):
+    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster", "arena_poster"):
         return _portrait_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)

@@ -34,6 +34,7 @@ VALID_SHATTER_LAYOUTS = {
     "verdict_hook", "clipping_slash", "duel_shatter",
     "wall_collapse", "human_spark", "verdict_outro",
 }
+VALID_ARENA_LAYOUTS = {"arena_hook", "hero_card", "quick_matrix", "arena_outro"}
 VALID_LAB_LAYOUTS = {
     "polygraph_hook", "confidence_gauge", "next_token_trap",
     "memory_blur", "antidote_shield", "lab_outro",
@@ -184,7 +185,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") in ("micro_poster", "hallucination_poster"):
+    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "cyber_poster":
         check_image_list(cover.get("panels", []), "cover.panels")
@@ -235,6 +236,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                         check_image_asset(stage["character"].get("src"), f"{tag} shatter_stage.character.src")
                     check_image_list(stage.get("cast", []), f"{tag} shatter_stage.cast")
             for field, layouts in (("micro_stage", VALID_MICRO_LAYOUTS),
+                                   ("arena_stage", VALID_ARENA_LAYOUTS),
                                    ("hallucination_stage", VALID_LAB_LAYOUTS)):
                 if field not in comp:
                     continue
@@ -245,6 +247,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     for key in ("guide_src", "src"):
                         check_image_asset(stage.get(key), f"{tag} {field}.{key}")
                     check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
+                    if field == "arena_stage":
+                        check_image_list(stage.get("rows", []), f"{tag} {field}.rows")
             if "cyber_stage" in comp:
                 cyber = comp["cyber_stage"]
                 if not isinstance(cyber, dict) or str(cyber.get("layout")) not in VALID_CYBER_LAYOUTS:

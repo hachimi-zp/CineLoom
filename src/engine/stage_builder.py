@@ -121,16 +121,18 @@ def iter_scene_assets(sc: TimedScene):
                      *(shatter.get("cast") or [])):
             if isinstance(item, dict) and item.get("src"):
                 yield "asset", {"src": item["src"], "rig": False}
-    for stage_key in ("micro_stage", "hallucination_stage"):
+    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage"):
         stage = comp.get(stage_key)
         if not isinstance(stage, dict):
             continue
         for key in ("guide_src", "src"):
             if stage.get(key):
                 yield "asset", {"src": stage[key], "rig": False}
-        for member in stage.get("cast") or []:
-            if isinstance(member, dict) and member.get("src"):
-                yield "asset", {"src": member["src"], "rig": False}
+        groups = ("cast", "rows") if stage_key == "arena_stage" else ("cast",)
+        for group in groups:
+            for member in stage.get(group) or []:
+                if isinstance(member, dict) and member.get("src"):
+                    yield "asset", {"src": member["src"], "rig": False}
     cyber = comp.get("cyber_stage")
     if isinstance(cyber, dict):
         for field in ("think_src", "point_src", "src"):
@@ -349,6 +351,7 @@ def build_master_stage_html(
     js_cyber = _read_stage_file("cyber_cinema.js")
     js_micro = _read_stage_file("llm_micro.js")
     js_shatter = _read_stage_file("myth_shatter.js")
+    js_arena = _read_stage_file("arena_cards.js")
     js_lab = _read_stage_file("hallucination_lab.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
@@ -451,6 +454,7 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_lab}
+{js_arena}
 </script>
 <script>
 {js_hybrid}

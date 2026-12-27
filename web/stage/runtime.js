@@ -207,6 +207,7 @@
 
       const shatter = !!(cur.composition || cur.params?.composition)?.shatter_stage;
       stageEl.classList.toggle('shatter', shatter);
+      stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
       const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
       stageEl.classList.toggle('lab', lab);
       document.getElementById('hudChIdx').textContent =
