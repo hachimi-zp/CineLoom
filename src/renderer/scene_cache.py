@@ -36,6 +36,7 @@ class SceneCacheEntry:
     end_frame: int
     cache_key: str
     cache_path: Path
+    video_encoder: str = "libx264"
 
     @property
     def frame_count(self) -> int:
@@ -180,6 +181,7 @@ def compute_scene_cache_entries(
     aspect: str,
     jpeg_quality: int = 90,
     cache_root: Path | None = None,
+    video_encoder: str = "",
 ) -> List[SceneCacheEntry]:
     """为每一幕生成确定的缓存路径与帧范围。"""
     engine_fp = compute_stage_engine_fingerprint()
@@ -189,6 +191,7 @@ def compute_scene_cache_entries(
 
     global_sig = {
         "engine_fp": engine_fp,
+        "video_encoder": video_encoder or "libx264",
         "bpm": project.get("bpm", 0),
         "beat_times": project.get("beat_times", []),
         "aspect": aspect,
@@ -241,6 +244,7 @@ def compute_scene_cache_entries(
                 start_frame=sf,
                 end_frame=ef,
                 cache_key=key,
+                video_encoder=video_encoder or "libx264",
                 cache_path=bucket / f"s{sc.index:02d}_{key}.mp4",
             )
         )

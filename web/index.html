@@ -571,8 +571,8 @@
           <label>输出画幅</label>
           <select id="aspectSelect">
             <option value="16:9">16:9 横屏 + 3:4 封面</option>
-            <option value="9:16">9:16 竖屏 + 3:4 封面</option>
-            <option value="both" selected>横屏 + 竖屏 + 封面（一鱼三吃）</option>
+            <option value="9:16" selected>9:16 竖屏 + 3:4 封面（推荐）</option>
+            <option value="both">横屏 + 竖屏 + 封面（一鱼三吃）</option>
           </select>
         </div>
         <div>
@@ -741,7 +741,7 @@
     <div class="row-3">
       <div><label>起始期号</label><input type="number" id="kitStartEp" value="1" min="1"></div>
       <div><label>统一字幕样式</label><select id="kitSubStyle"><option value="">保持各剧本默认</option></select></div>
-      <div><label>批量输出画幅</label><select id="kitAspect"><option value="16:9">16:9 横屏</option><option value="9:16">9:16 竖屏</option><option value="both" selected>16:9 + 9:16 + 封面</option></select></div>
+      <div><label>批量输出画幅</label><select id="kitAspect"><option value="16:9">16:9 横屏</option><option value="9:16" selected>9:16 竖屏</option><option value="both">16:9 + 9:16 + 封面</option></select></div>
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
       <button id="batchRunBtn" class="btn btn-gold" onclick="startBatchRender()">启动批量队列渲染</button>

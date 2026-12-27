@@ -2,7 +2,8 @@
 
 核心能力：
 - 当 workers > 1 时，自动将总帧数切分为多个连续时间分片，并行启动多个独立无头浏览器进程渲染，
-  最后用 FFmpeg `-c:v copy` 无损拼合并一次性完成音频混音（3x~4x 渲染提速）；
+  最后用 FFmpeg `-c:v copy` 无损拼合并一次性完成音频混音；
+- 分幕缓存按帧数分配任务，每个工作线程在同一浏览器内连续渲染多幕。
 - 支持 `quote_ranges`：在名言原句/金句时间区间自动叠加克制的空间大厅混响，与常规解说拉开声学层次。
 """
 
@@ -10,16 +11,18 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import json
+import logging
 import os
 import shutil
 import socket
 import subprocess
+import tempfile
 import threading
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
+from uuid import uuid4
 
 import aiohttp
 import imageio_ffmpeg
@@ -121,6 +124,283 @@ def _build_audio_filter_complex(
     return f"{voice_chain};[v]{master_chain}[aout]", False
 
 
+_GPU_FALLBACK_DISABLED = False
+_ENCODERS = {
+    "h264_nvenc": ["-preset", "p4", "-rc", "vbr", "-cq", "19", "-b:v", "0"],
+    "h264_amf": ["-quality", "balanced", "-rc", "cqp", "-qp_i", "18", "-qp_p", "18"],
+    "h264_qsv": ["-global_quality", "19"],
+    "h264_videotoolbox": ["-q:v", "68"],
+    "libx264": ["-preset", "veryfast", "-crf", "18"],
+}
+
+
+def _encoder_args(name: str) -> List[str]:
+    return ["-c:v", name, *_ENCODERS[name], "-pix_fmt", "yuv420p"]
+
+
+@lru_cache(maxsize=32)
+def _probe_encoder(ffmpeg_exe: str, preference: str) -> str:
+    if preference in ("0", "off", "false", "cpu", "libx264"):
+        return "libx264"
+    try:
+        listing = subprocess.run(
+            [ffmpeg_exe, "-hide_banner", "-encoders"], capture_output=True,
+            timeout=10, check=True,
+        ).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return "libx264"
+    for name in _ENCODERS:
+        if name == "libx264" or preference not in ("auto", name) or name.encode() not in listing:
+            continue
+        try:
+            result = subprocess.run([
+                ffmpeg_exe, "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:r=30:d=0.1",
+                "-vframes", "2", *_encoder_args(name), "-g", "30", "-video_track_timescale", "15360",
+                "-f", "mp4", "-movflags", "frag_keyframe+empty_moov", "-",
+            ], capture_output=True, timeout=12)
+            if result.returncode == 0 and result.stdout:
+                return name
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return "libx264"
+
+
+def detect_video_encoder(ffmpeg_exe: str) -> Tuple[str, List[str]]:
+    preference = os.environ.get("CINELOOM_HWENC", "auto").strip().lower()
+    name = _probe_encoder(ffmpeg_exe, preference)
+    return name, _encoder_args(name)
+
+
+def _resolve_gpu_preference() -> str:
+    value = os.environ.get("CINELOOM_GPU", "auto").strip().lower()
+    if value in ("1", "true", "on"):
+        return "on"
+    if value in ("0", "false", "off"):
+        return "off"
+    return "auto"
+
+
+def _build_browser_launch_cmd(browser_exe, port, profile, width, height, stage_uri, use_gpu: bool) -> List[str]:
+    flags = [] if use_gpu else ["--disable-gpu"]
+    if os.name == "nt":
+        # Concurrent D3D11 screenshot readbacks can stall for seconds with Graphite.
+        flags.append("--disable-features=SkiaGraphite" if use_gpu else "--run-all-compositor-stages-before-draw")
+        flags.extend(["--disable-frame-rate-limit", "--disable-gpu-vsync"])
+    return [
+        browser_exe, "--headless=new", *flags,
+        "--no-sandbox", "--disable-dev-shm-usage", "--hide-scrollbars",
+        f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
+        f"--window-size={width},{height}", stage_uri,
+    ]
+
+
+def partition_scene_entries(entries: Sequence[SceneCacheEntry], workers: int) -> List[List[SceneCacheEntry]]:
+    buckets: List[List[SceneCacheEntry]] = [[] for _ in range(min(len(entries), max(1, workers)))]
+    loads = [0] * len(buckets)
+    for entry in sorted(entries, key=lambda e: -e.frame_count):
+        i = min(range(len(buckets)), key=lambda j: (loads[j], len(buckets[j])))
+        buckets[i].append(entry)
+        loads[i] += entry.frame_count
+    return buckets
+
+
+class _EncodeError(RuntimeError):
+    pass
+
+
+class _HardwareEncodeError(_EncodeError):
+    pass
+
+
+def _stop_process(proc):
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_tick):
+    entry.cache_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_mp4 = entry.cache_path.with_suffix(f".tmp_{uuid4().hex}.mp4")
+    cmd = [
+        ffmpeg_exe, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps),
+        # MJPEG is full range. Convert the samples as well as the H.264 range flag.
+        "-i", "pipe:0", "-vf", "scale=in_range=full:out_range=tv", "-color_range", "tv",
+        *_encoder_args(encoder), "-g", str(fps),
+        "-video_track_timescale", "15360", str(tmp_mp4),
+    ]
+    error = _EncodeError if encoder == "libx264" else _HardwareEncodeError
+    try:
+        with tempfile.TemporaryFile() as log:
+            try:
+                ff = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
+            except OSError as exc:
+                raise error(f"FFmpeg {encoder}: {exc}") from exc
+            assert ff.stdin is not None
+
+            def write_frame(data):
+                try:
+                    ff.stdin.write(base64.b64decode(data))
+                except OSError as exc:
+                    raise error(f"FFmpeg {encoder}: {exc}") from exc
+
+            async def finish_write(task):
+                try:
+                    await asyncio.wait_for(asyncio.shield(task), timeout=60)
+                except asyncio.TimeoutError as exc:
+                    raise error(f"FFmpeg {encoder} pipe timed out") from exc
+
+            pending = None
+            try:
+                # At most one write overlaps the next capture. Never reorder pipe writes.
+                for fi in range(entry.start_frame, entry.end_frame):
+                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({fi / fps:.4f}, {fi})"})
+                    shot = await cdp("Page.captureScreenshot", {
+                        "format": "jpeg", "quality": jpeg_quality, "optimizeForSpeed": True,
+                    })
+                    if not shot.get("data"):
+                        raise RuntimeError("Empty CDP screenshot")
+                    if pending is not None:
+                        await finish_write(pending)
+                    pending = asyncio.create_task(asyncio.to_thread(write_frame, shot["data"]))
+                    on_tick(1)
+                if pending is not None:
+                    await finish_write(pending)
+                try:
+                    ff.stdin.close()
+                    status = ff.wait(timeout=240)
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    raise error(f"FFmpeg {encoder}: {exc}") from exc
+                if status or not tmp_mp4.exists() or not tmp_mp4.stat().st_size:
+                    log.seek(0)
+                    raise error(f"FFmpeg {encoder}: {log.read()[-800:].decode(errors='replace')}")
+            finally:
+                _stop_process(ff)
+                if pending is not None:
+                    await asyncio.gather(pending, return_exceptions=True)
+                try:
+                    ff.stdin.close()
+                except OSError:
+                    pass
+        os.replace(tmp_mp4, entry.cache_path)
+    finally:
+        tmp_mp4.unlink(missing_ok=True)
+
+
+async def _browser_session(worker_id, stage_html, width, height, browser_exe, use_gpu, render):
+    port = _find_free_port()
+    profile = Path(tempfile.mkdtemp(prefix=f"_cdp_w{worker_id}_"))
+    browser = None
+    try:
+        stage_file = profile / "stage.html"
+        stage_file.write_text(stage_html, encoding="utf-8")
+        browser = subprocess.Popen(
+            _build_browser_launch_cmd(browser_exe, port, profile, width, height, stage_file.as_uri(), use_gpu),
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        async with aiohttp.ClientSession() as session:
+            ws_url = None
+            for _ in range(70):
+                if browser.poll() is not None:
+                    break
+                try:
+                    async with session.get(f"http://127.0.0.1:{port}/json", timeout=aiohttp.ClientTimeout(total=1.5)) as r:
+                        tabs = await r.json()
+                        for tab in tabs:
+                            if tab.get("type") == "page" and tab.get("webSocketDebuggerUrl"):
+                                ws_url = tab["webSocketDebuggerUrl"]
+                                break
+                    if ws_url:
+                        break
+                except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                    pass
+                await asyncio.sleep(0.1)
+            if not ws_url:
+                raise RuntimeError(f"Worker #{worker_id} 无头浏览器 CDP 连接超时")
+
+            async with session.ws_connect(ws_url, max_msg_size=64 * 1024 * 1024) as ws:
+                mid = 0
+
+                async def cdp(method: str, params: dict | None = None) -> dict:
+                    nonlocal mid
+                    mid += 1
+                    cur = mid
+                    await ws.send_json({"id": cur, "method": method, "params": params or {}})
+                    while True:
+                        msg = await ws.receive_json(timeout=60)
+                        if msg.get("id") == cur:
+                            if "error" in msg:
+                                raise RuntimeError(f"Worker #{worker_id} CDP {method} 失败: {msg['error']}")
+                            result = msg.get("result", {})
+                            if "exceptionDetails" in result:
+                                raise RuntimeError(f"CDP {method}: {result['exceptionDetails']}")
+                            return result
+
+                await cdp(
+                    "Emulation.setDeviceMetricsOverride",
+                    {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
+                )
+                await cdp(
+                    "Runtime.evaluate",
+                    {
+                        "expression": "new Promise((r, reject) => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true), reject); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true), reject); } }, 20); })",
+                        "awaitPromise": True,
+                    },
+                )
+                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
+                await render(cdp)
+                # Let Chromium release profile locks before removing its directory.
+                try:
+                    await ws.send_json({"id": mid + 1, "method": "Browser.close"})
+                    browser.wait(timeout=1)
+                except (OSError, RuntimeError, aiohttp.ClientError, subprocess.TimeoutExpired):
+                    pass
+    finally:
+        if browser is not None:
+            _stop_process(browser)
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+async def _render_scene_batch_in_browser(
+    worker_id, stage_html, entries, fps, width, height, jpeg_quality,
+    ffmpeg_exe, browser_exe, on_tick, encoder,
+):
+    global _GPU_FALLBACK_DISABLED
+    preference = _resolve_gpu_preference()
+    use_gpu = preference == "on" or (preference == "auto" and not _GPU_FALLBACK_DISABLED)
+    completed = reported = 0
+
+    async def render(cdp):
+        nonlocal completed, reported
+        for entry in entries[completed:]:
+            current = 0
+
+            def tick(inc):
+                nonlocal current, reported
+                current += inc
+                if current > reported:
+                    on_tick(current - reported)
+                    reported = current
+
+            await _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, tick)
+            completed += 1
+            reported = 0
+
+    try:
+        await _browser_session(worker_id, stage_html, width, height, browser_exe, use_gpu, render)
+    except _EncodeError:
+        raise
+    except (RuntimeError, aiohttp.ClientError, asyncio.TimeoutError, TypeError, ValueError, KeyError, OSError) as exc:
+        if preference != "auto" or not use_gpu:
+            raise
+        _GPU_FALLBACK_DISABLED = True
+        logging.warning("GPU browser failed, retrying in software: %s", exc)
+        await _browser_session(worker_id, stage_html, width, height, browser_exe, False, render)
+
+
 async def _render_frame_slice_to_video_only(
     worker_id: int,
     stage_html: str,
@@ -134,270 +414,14 @@ async def _render_frame_slice_to_video_only(
     ffmpeg_exe: str,
     browser_exe: str,
     on_tick: Callable[[int], None],
+    encoder: str = "",
 ) -> Path:
-    """单个无头浏览器 Worker：渲染指定帧区间 [frame_start, frame_end) 为无声 MP4 分片。"""
-    port = _find_free_port()
-    profile = out_chunk_mp4.parent / f"_cdp_w{worker_id}_{port}"
-    profile.mkdir(parents=True, exist_ok=True)
-    stage_file = profile / "stage.html"
-    stage_file.write_text(stage_html, encoding="utf-8")
-    log_path = out_chunk_mp4.parent / f"_ff_w{worker_id}_{port}.log"
-
-    ff_cmd = [
-        ffmpeg_exe,
-        "-y",
-        "-f", "image2pipe",
-        "-vcodec", "mjpeg",
-        "-framerate", str(fps),
-        "-i", "pipe:0",
-        "-c:v", "libx264",
-        "-preset", "veryfast",
-        "-crf", "18",
-        "-pix_fmt", "yuv420p",
-        str(out_chunk_mp4),
-    ]
-
-    browser = subprocess.Popen(
-        [
-            browser_exe,
-            "--headless=new",
-            "--disable-gpu",
-            "--no-sandbox",
-            "--disable-dev-shm-usage",
-            "--hide-scrollbars",
-            f"--remote-debugging-port={port}",
-            f"--user-data-dir={profile}",
-            f"--window-size={width},{height}",
-            stage_file.as_uri(),
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+    entry = SceneCacheEntry(worker_id, "", frame_start, frame_end, "", out_chunk_mp4)
+    await _render_scene_batch_in_browser(
+        worker_id, stage_html, [entry], fps, width, height, jpeg_quality,
+        ffmpeg_exe, browser_exe, on_tick, encoder or detect_video_encoder(ffmpeg_exe)[0],
     )
-    log_f = open(log_path, "wb")
-    ff = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log_f)
-
-    try:
-        async with aiohttp.ClientSession() as session:
-            ws_url = None
-            for _ in range(70):
-                try:
-                    async with session.get(f"http://127.0.0.1:{port}/json", timeout=aiohttp.ClientTimeout(total=1.5)) as r:
-                        tabs = await r.json()
-                        for tab in tabs:
-                            if tab.get("type") == "page" and tab.get("webSocketDebuggerUrl"):
-                                ws_url = tab["webSocketDebuggerUrl"]
-                                break
-                    if ws_url:
-                        break
-                except Exception:
-                    await asyncio.sleep(0.15)
-            if not ws_url:
-                raise RuntimeError(f"Worker #{worker_id} 无头浏览器 CDP 连接超时")
-
-            async with session.ws_connect(ws_url, max_msg_size=64 * 1024 * 1024) as ws:
-                mid = 0
-
-                async def cdp(method: str, params: dict | None = None) -> dict:
-                    nonlocal mid
-                    mid += 1
-                    cur = mid
-                    await ws.send_json({"id": cur, "method": method, "params": params or {}})
-                    while True:
-                        msg = await ws.receive_json()
-                        if msg.get("id") == cur:
-                            if "error" in msg:
-                                raise RuntimeError(f"Worker #{worker_id} CDP {method} 失败: {msg['error']}")
-                            return msg.get("result", {})
-
-                await cdp(
-                    "Emulation.setDeviceMetricsOverride",
-                    {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
-                )
-                await cdp(
-                    "Runtime.evaluate",
-                    {
-                        "expression": "new Promise(r => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true)); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true)); } }, 20); })",
-                        "awaitPromise": True,
-                    },
-                )
-                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
-
-                for fi in range(frame_start, frame_end):
-                    t_sec = fi / fps
-                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec:.4f}, {fi})"})
-                    shot = await cdp("Page.captureScreenshot", {"format": "jpeg", "quality": jpeg_quality})
-                    assert ff.stdin is not None
-                    ff.stdin.write(base64.b64decode(shot["data"]))
-                    on_tick(1)
-
-        if ff.stdin:
-            ff.stdin.close()
-        ret = ff.wait(timeout=240)
-        log_f.close()
-        if ret != 0 or not out_chunk_mp4.exists():
-            err_tail = log_path.read_text(encoding="utf-8", errors="ignore")[-600:]
-            raise RuntimeError(f"Worker #{worker_id} FFmpeg 分片失败 (code={ret}): {err_tail}")
-        return out_chunk_mp4
-    finally:
-        try:
-            log_f.close()
-        except Exception:
-            pass
-        if ff.poll() is None:
-            ff.terminate()
-        browser.terminate()
-        try:
-            browser.wait(timeout=4)
-        except Exception:
-            browser.kill()
-        shutil.rmtree(profile, ignore_errors=True)
-        try:
-            log_path.unlink()
-        except OSError:
-            pass
-
-
-async def _render_single_worker_direct_async(
-    stage_html: str,
-    total_dur: float,
-    total_frames: int,
-    voice_audio: Path | None,
-    soundscape_wav: Path | None,
-    out_mp4: Path,
-    fps: int,
-    bgm_volume: float,
-    bgm_start_sec: float,
-    width: int,
-    height: int,
-    jpeg_quality: int,
-    quote_ranges: Sequence[Tuple[float, float]],
-    progress_cb: Optional[Callable[[int, int, str], None]],
-    duck_bgm: bool = True,
-    normalize_loudness: bool = True,
-) -> Path:
-    exe = find_browser_executable()
-    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
-    port = _find_free_port()
-    profile = out_mp4.parent / f"_cdp_{port}"
-    profile.mkdir(parents=True, exist_ok=True)
-    stage_file = profile / "stage.html"
-    stage_file.write_text(stage_html, encoding="utf-8")
-    log_path = out_mp4.parent / f"_ff_{port}.log"
-
-    has_voice = bool(voice_audio and voice_audio.exists())
-    fc, has_bgm = _build_audio_filter_complex(
-        total_dur,
-        soundscape_wav,
-        bgm_volume,
-        bgm_start_sec,
-        quote_ranges,
-        duck_bgm=duck_bgm,
-        normalize_loudness=normalize_loudness,
-        has_voice=has_voice,
-    )
-    ff_cmd = [
-        ffmpeg_exe, "-y",
-        "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps), "-i", "pipe:0",
-    ]
-    if has_voice and voice_audio:
-        ff_cmd.extend(["-i", str(voice_audio)])
-    if has_bgm and soundscape_wav:
-        ff_cmd.extend(["-i", str(soundscape_wav)])
-    ff_cmd.extend([
-        "-filter_complex", fc,
-        "-map", "0:v", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k", "-movflags", "+faststart", "-t", f"{total_dur:.3f}",
-        str(out_mp4),
-    ])
-
-    browser = subprocess.Popen(
-        [
-            exe, "--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
-            "--hide-scrollbars", f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
-            f"--window-size={width},{height}", stage_file.as_uri(),
-        ],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
-    log_f = open(log_path, "wb")
-    ff = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log_f)
-
-    try:
-        ws_url = None
-        for _ in range(70):
-            try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=1) as r:
-                    for tab in json.loads(r.read().decode("utf-8")):
-                        if tab.get("type") == "page" and tab.get("webSocketDebuggerUrl"):
-                            ws_url = tab["webSocketDebuggerUrl"]
-                            break
-                if ws_url:
-                    break
-            except Exception:
-                await asyncio.sleep(0.15)
-        if not ws_url:
-            raise RuntimeError("无头浏览器 CDP 调试端口连接超时")
-
-        async with aiohttp.ClientSession() as session:
-            async with session.ws_connect(ws_url, max_msg_size=64 * 1024 * 1024) as ws:
-                mid = 0
-
-                async def cdp(method: str, params: dict | None = None) -> dict:
-                    nonlocal mid
-                    mid += 1
-                    cur = mid
-                    await ws.send_json({"id": cur, "method": method, "params": params or {}})
-                    while True:
-                        msg = await ws.receive_json()
-                        if msg.get("id") == cur:
-                            if "error" in msg:
-                                raise RuntimeError(f"CDP {method} 失败: {msg['error']}")
-                            return msg.get("result", {})
-
-                await cdp("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False})
-                await cdp(
-                    "Runtime.evaluate",
-                    {
-                        "expression": "new Promise(r => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true)); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true)); } }, 20); })",
-                        "awaitPromise": True,
-                    },
-                )
-                await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
-
-                for fi in range(total_frames):
-                    t_sec = fi / fps
-                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec:.4f}, {fi})"})
-                    shot = await cdp("Page.captureScreenshot", {"format": "jpeg", "quality": jpeg_quality})
-                    assert ff.stdin is not None
-                    ff.stdin.write(base64.b64decode(shot["data"]))
-                    if progress_cb and ((fi + 1) % max(15, fps * 2) == 0 or fi + 1 == total_frames):
-                        progress_cb(fi + 1, total_frames, f"{width}x{height} 渲染 ({fi + 1}/{total_frames} 帧)")
-
-        if ff.stdin:
-            ff.stdin.close()
-        ret = ff.wait(timeout=240)
-        log_f.close()
-        if ret != 0 or not out_mp4.exists():
-            err_tail = log_path.read_text(encoding="utf-8", errors="ignore")[-800:]
-            raise RuntimeError(f"FFmpeg 压制失败 (code={ret}): {err_tail}")
-        return out_mp4
-    finally:
-        try:
-            log_f.close()
-        except Exception:
-            pass
-        if ff.poll() is None:
-            ff.terminate()
-        browser.terminate()
-        try:
-            browser.wait(timeout=4)
-        except Exception:
-            browser.kill()
-        shutil.rmtree(profile, ignore_errors=True)
-        try:
-            log_path.unlink()
-        except OSError:
-            pass
+    return out_chunk_mp4
 
 
 def _render_parallel_sync(
@@ -418,9 +442,11 @@ def _render_parallel_sync(
     progress_cb: Optional[Callable[[int, int, str], None]],
     duck_bgm: bool = True,
     normalize_loudness: bool = True,
+    encoder: str = "",
 ) -> Path:
     exe = find_browser_executable()
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    encoder = encoder or detect_video_encoder(ffmpeg_exe)[0]
     chunk_dir = out_mp4.parent / f"_chunks_{_find_free_port()}"
     chunk_dir.mkdir(parents=True, exist_ok=True)
 
@@ -460,6 +486,7 @@ def _render_parallel_sync(
                 ffmpeg_exe=ffmpeg_exe,
                 browser_exe=exe,
                 on_tick=_on_tick,
+                encoder=encoder,
             )
         )
 
@@ -570,6 +597,10 @@ def _render_scene_cached_sync(
     exe = find_browser_executable()
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
 
+    encoder = scene_entries[0].video_encoder
+    if any(e.video_encoder != encoder for e in scene_entries):
+        raise ValueError("Mixed video encoders in scene cache")
+
     hits: List[SceneCacheEntry] = []
     misses: List[SceneCacheEntry] = []
     for entry in scene_entries:
@@ -607,41 +638,19 @@ def _render_scene_cached_sync(
                 f"增量渲染 ({len(hits)} 幕复用缓存 · {snap}/{total_frames} 帧)",
             )
 
-    def _render_entry(wi: int, entry: SceneCacheEntry) -> Path:
-        entry.cache_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_mp4 = entry.cache_path.with_suffix(f".tmp_{_find_free_port()}.mp4")
-        try:
-            asyncio.run(
-                _render_frame_slice_to_video_only(
-                    worker_id=wi,
-                    stage_html=stage_html,
-                    frame_start=entry.start_frame,
-                    frame_end=entry.end_frame,
-                    fps=fps,
-                    width=width,
-                    height=height,
-                    jpeg_quality=jpeg_quality,
-                    out_chunk_mp4=tmp_mp4,
-                    ffmpeg_exe=ffmpeg_exe,
-                    browser_exe=exe,
-                    on_tick=_on_tick,
-                )
-            )
-            os.replace(tmp_mp4, entry.cache_path)
-            return entry.cache_path
-        finally:
-            if tmp_mp4.exists():
-                try:
-                    tmp_mp4.unlink()
-                except OSError:
-                    pass
-
     if misses:
-        pool_workers = max(1, min(workers, len(misses)))
-        with ThreadPoolExecutor(max_workers=pool_workers) as pool:
-            futs = [pool.submit(_render_entry, wi, ent) for wi, ent in enumerate(misses)]
-            for fut in futs:
-                fut.result()
+        batches = partition_scene_entries(misses, workers)
+
+        def run_batch(wi, batch):
+            asyncio.run(_render_scene_batch_in_browser(
+                wi, stage_html, batch, fps, width, height, jpeg_quality,
+                ffmpeg_exe, exe, _on_tick, encoder,
+            ))
+
+        with ThreadPoolExecutor(max_workers=len(batches)) as pool:
+            futures = [pool.submit(run_batch, i, batch) for i, batch in enumerate(batches)]
+            for future in futures:
+                future.result()
 
     if cache_stats is not None:
         cache_stats.update(
@@ -697,72 +706,23 @@ def render_stage_to_mp4(
     total_frames = max(int(fps), int(round(total_dur * fps)))
     eff_workers = resolve_worker_count(workers, total_frames)
 
-    if scene_cache_entries:
-        return _render_scene_cached_sync(
-            stage_html=stage_html,
-            scene_entries=scene_cache_entries,
-            force_scenes=force_scenes or set(),
-            total_dur=total_dur,
-            total_frames=total_frames,
-            workers=max(1, eff_workers),
-            voice_audio=voice_audio,
-            soundscape_wav=soundscape_wav,
-            out_mp4=out_mp4,
-            fps=fps,
-            bgm_volume=bgm_volume,
-            bgm_start_sec=bgm_start_sec,
-            width=width,
-            height=height,
-            jpeg_quality=jpeg_quality,
-            quote_ranges=quote_ranges,
-            duck_bgm=duck_bgm,
-            normalize_loudness=normalize_loudness,
-            progress_cb=progress_cb,
-            cache_stats=cache_stats,
-        )
-
-    if eff_workers > 1:
-        return _render_parallel_sync(
-            stage_html=stage_html,
-            total_dur=total_dur,
-            total_frames=total_frames,
-            workers=eff_workers,
-            voice_audio=voice_audio,
-            soundscape_wav=soundscape_wav,
-            out_mp4=out_mp4,
-            fps=fps,
-            bgm_volume=bgm_volume,
-            bgm_start_sec=bgm_start_sec,
-            width=width,
-            height=height,
-            jpeg_quality=jpeg_quality,
-            quote_ranges=quote_ranges,
-            progress_cb=progress_cb,
-            duck_bgm=duck_bgm,
-            normalize_loudness=normalize_loudness,
-        )
-
-    coro = _render_single_worker_direct_async(
-        stage_html=stage_html,
-        total_dur=total_dur,
-        total_frames=total_frames,
-        voice_audio=voice_audio,
-        soundscape_wav=soundscape_wav,
-        out_mp4=out_mp4,
-        fps=fps,
-        bgm_volume=bgm_volume,
-        bgm_start_sec=bgm_start_sec,
-        width=width,
-        height=height,
-        jpeg_quality=jpeg_quality,
-        quote_ranges=quote_ranges,
-        progress_cb=progress_cb,
-        duck_bgm=duck_bgm,
-        normalize_loudness=normalize_loudness,
+    common = dict(
+        stage_html=stage_html, total_dur=total_dur, total_frames=total_frames,
+        workers=eff_workers, voice_audio=voice_audio, soundscape_wav=soundscape_wav,
+        out_mp4=out_mp4, fps=fps, bgm_volume=bgm_volume, bgm_start_sec=bgm_start_sec,
+        width=width, height=height, jpeg_quality=jpeg_quality, quote_ranges=quote_ranges,
+        progress_cb=progress_cb, duck_bgm=duck_bgm, normalize_loudness=normalize_loudness,
     )
     try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(coro)
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(asyncio.run, coro).result()
+        if scene_cache_entries:
+            return _render_scene_cached_sync(
+                **common, scene_entries=scene_cache_entries,
+                force_scenes=force_scenes or set(), cache_stats=cache_stats,
+            )
+        return _render_parallel_sync(**common)
+    except _HardwareEncodeError as exc:
+        # Rebuild the entire stream outside the hardware cache, including any hits.
+        logging.warning("Hardware encoding failed, retrying with libx264: %s", exc)
+        if cache_stats is not None:
+            cache_stats.update(enabled=False, encoder_fallback="libx264")
+        return _render_parallel_sync(**common, encoder="libx264")

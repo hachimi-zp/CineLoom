@@ -10,12 +10,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+import imageio_ffmpeg
+
 from ..audio.beat_sync import detect_audio_beats, synth_pv_electronic_bgm
 from ..audio.soundscape import synth_cinematic_soundscape
 from ..config import ASPECT_DIMENSIONS, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
 from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
-from ..renderer.video import render_stage_to_mp4, resolve_worker_count
+from ..renderer.video import detect_video_encoder, render_stage_to_mp4, resolve_worker_count
 from .cover_builder import build_vertical_cover_html
 from .exporter import export_publish_pack
 from .stage_builder import build_master_stage_html
@@ -190,6 +192,7 @@ def run_cineloom_pipeline(
 
             entries = (
                 compute_scene_cache_entries(
+                    video_encoder=detect_video_encoder(imageio_ffmpeg.get_ffmpeg_exe())[0],
                     project=project,
                     timed_scenes=bundle.timed_scenes,
                     subtitles=bundle.subtitles,
