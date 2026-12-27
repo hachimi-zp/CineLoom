@@ -270,3 +270,23 @@ html, body {
 }
 #stage.aspect-9x16 .hud-bl { bottom: 274px; left: 66px; }
 #stage.aspect-9x16 .hud-br { bottom: 274px; right: 66px; }
+#stage.shatter :is(.hud-tl, .hud-tr, .hud-bl, .hud-br, .bracket, #flipClock, #seriesWatermark) {
+  display: none;
+}
+#stage.shatter:is(.aspect-9x16, .aspect-16x9) #subWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: bottom center;
+  bottom: 3%;
+  top: auto;
+  left: 6%;
+  right: 6%;
+  width: auto;
+  text-align: center;
+}
+#stage.shatter:is(.aspect-9x16, .aspect-16x9) #subLine {
+  width: max-content;
+  writing-mode: horizontal-tb;
+  white-space: nowrap;
+}

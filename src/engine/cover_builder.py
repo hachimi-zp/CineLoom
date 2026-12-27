@@ -114,9 +114,19 @@ window.addEventListener('load', () => {{
 </script></html>"""
 
 
-def _micro_cover(cov: Dict[str, Any]) -> str:
+def _portrait_cover(cov: Dict[str, Any]) -> str:
+    shatter = cov["theme"] == "shatter_poster"
+    stage, script, renderer = (
+        ("shatter_stage", "myth_shatter.js", "CineMythShatter") if shatter else
+        ("micro_stage", "llm_micro.js", "CineLlmMicro")
+    )
     images, cast = [], []
-    for member in cov.get("cast") or []:
+    members = cov.get("cast") or []
+    if shatter:
+        members = (members or cov.get("assets") or [])[:4]
+    for member in members:
+        if shatter and isinstance(member, str):
+            member = {"src": member}
         if not isinstance(member, dict):
             continue
         path = resolve_asset_path(str(member.get("src") or ""))
@@ -124,18 +134,18 @@ def _micro_cover(cov: Dict[str, Any]) -> str:
             key = f"portrait{len(images)}"
             images.append(f'<img hidden id="{key}" src="{file_to_data_uri(path)}">')
             cast.append({**member, "src": key})
-    config = {"micro_stage": {**cov, "cast": cast, "layout": "micro_poster"}}
+    config = {stage: {**cov, "cast": cast, "layout": cov["theme"]}}
     data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
     return f"""<!doctype html><html><meta charset="utf-8">
 <style>body{{margin:0}}canvas{{display:block}}</style>
 <canvas width="1080" height="1440"></canvas>{"".join(images)}
 <script>
 {_read_stage_file('core.js')}
-{_read_stage_file('llm_micro.js')}
+{_read_stage_file(script)}
 CineCore.setViewport(1080,1440,'3:4');
 window.addEventListener('load', () => {{
     const ctx = document.querySelector('canvas').getContext('2d');
-    CineLlmMicro.render(ctx, {data}, 1.2, 1, key => document.getElementById(key));
+    {renderer}.render(ctx, {data}, 1.2, 1, key => document.getElementById(key));
 }});
 </script></html>"""
 
@@ -146,8 +156,8 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
-    if theme_key == "micro_poster":
-        return _micro_cover(cov)
+    if theme_key in ("micro_poster", "shatter_poster"):
+        return _portrait_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)
     theme = COVER_THEMES.get(theme_key, COVER_THEMES["sunset_stars"])

@@ -30,6 +30,10 @@ BANNED_PHRASES = [
 ]
 
 VALID_SKY_PRESETS = {it["id"] for it in SKY_PRESETS_META}
+VALID_SHATTER_LAYOUTS = {
+    "verdict_hook", "clipping_slash", "duel_shatter",
+    "wall_collapse", "human_spark", "verdict_outro",
+}
 VALID_MICRO_LAYOUTS = {
     "enter_hook", "token_shatter", "embedding_galaxy",
     "attention_web", "softmax_slot", "storm_finale",
@@ -171,6 +175,11 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
 
     # 检查封面资产引用
     cover = project.get("cover") or {}
+    if cover.get("theme") == "shatter_poster":
+        check_image_list(cover.get("cast", []), "cover.cast")
+        if not cover.get("cast"):
+            for i, item in enumerate(cover.get("assets") or []):
+                check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
     if cover.get("theme") == "micro_poster":
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "cyber_poster":
@@ -211,6 +220,16 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             errors.append(f"{tag} 未提供 composition，且 scene_id='{sid}' 不是内置经典场景（可选: {', '.join(CLASSIC_SCENE_IDS)}）")
 
         if isinstance(comp, dict):
+            if "shatter_stage" in comp:
+                stage = comp["shatter_stage"]
+                if not isinstance(stage, dict) or str(stage.get("layout")) not in VALID_SHATTER_LAYOUTS:
+                    errors.append(f"{tag} shatter_stage.layout 无效")
+                if isinstance(stage, dict):
+                    for key in ("src", "guide_src"):
+                        check_image_asset(stage.get(key), f"{tag} shatter_stage.{key}")
+                    if isinstance(stage.get("character"), dict):
+                        check_image_asset(stage["character"].get("src"), f"{tag} shatter_stage.character.src")
+                    check_image_list(stage.get("cast", []), f"{tag} shatter_stage.cast")
             if "micro_stage" in comp:
                 micro = comp["micro_stage"]
                 if not isinstance(micro, dict) or str(micro.get("layout")) not in VALID_MICRO_LAYOUTS:

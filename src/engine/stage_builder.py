@@ -115,6 +115,12 @@ def iter_scene_assets(sc: TimedScene):
             for kind in ("actor", "asset"):
                 if isinstance(panel, dict) and isinstance(panel.get(kind), dict):
                     yield kind, panel[kind]
+    shatter = comp.get("shatter_stage")
+    if isinstance(shatter, dict):
+        for item in (shatter, {"src": shatter.get("guide_src")}, shatter.get("character"),
+                     *(shatter.get("cast") or [])):
+            if isinstance(item, dict) and item.get("src"):
+                yield "asset", {"src": item["src"], "rig": False}
     micro = comp.get("micro_stage")
     if isinstance(micro, dict):
         for key in ("guide_src", "src"):
@@ -340,6 +346,7 @@ def build_master_stage_html(
     js_print = _read_stage_file("print_stage.js")
     js_cyber = _read_stage_file("cyber_cinema.js")
     js_micro = _read_stage_file("llm_micro.js")
+    js_shatter = _read_stage_file("myth_shatter.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
@@ -435,6 +442,9 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_micro}
+</script>
+<script>
+{js_shatter}
 </script>
 <script>
 {js_hybrid}

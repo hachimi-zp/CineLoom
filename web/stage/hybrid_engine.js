@@ -273,6 +273,13 @@
           if (sac && sac._pack_asset && sac._pack_asset.src) needed.add(String(sac._pack_asset.src));
         });
       }
+      if (comp && comp.shatter_stage) {
+        const { src, guide_src, character, cast } = comp.shatter_stage;
+        [src, guide_src, character?.src].forEach(key => { if (key) needed.add(String(key)); });
+        if (Array.isArray(cast)) cast.forEach(member => {
+          if (member?.src) needed.add(String(member.src));
+        });
+      }
       if (comp && comp.micro_stage) {
         const { guide_src, src, cast } = comp.micro_stage;
         if (guide_src) needed.add(String(guide_src));
@@ -1252,7 +1259,8 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.micro_stage && global.CineLlmMicro) ||
+    const dedicated = (comp.shatter_stage && global.CineMythShatter) ||
+                      (comp.micro_stage && global.CineLlmMicro) ||
                       (comp.cyber_stage && global.CineCyber);
     if (dedicated) {
       ctx.save();

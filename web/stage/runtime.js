@@ -205,6 +205,8 @@
         }
       }
 
+      const shatter = !!(cur.composition || cur.params?.composition)?.shatter_stage;
+      stageEl.classList.toggle('shatter', shatter);
       document.getElementById('hudChIdx').textContent =
         `CHAPTER ${String(cur.index + 1).padStart(2, '0')} / ${String(SCENES.length).padStart(2, '0')}`;
       document.getElementById('hudChName').textContent = cur.chapter || '';
@@ -282,7 +284,11 @@
           subEl.style.transform = '';
           subEl.style.opacity = '1';
         }
-        if (subWrap) subWrap.style.opacity = '1';
+        if (subWrap) {
+          subWrap.style.opacity = '1';
+          subWrap.style.transform = shatter ?
+            'scale(' + Math.min(1, WIDTH * .85 / Math.max(1, subEl.scrollWidth), HEIGHT * .1 / subWrap.offsetHeight) + ')' : '';
+        }
       } else {
         subEl.innerHTML = '';
         subEl.style.opacity = '0';
