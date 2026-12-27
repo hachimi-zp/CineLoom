@@ -134,16 +134,19 @@ def index():
 @app.route("/api/assets")
 def api_assets():
     actions = []
-    for path in sorted((ASSETS_DIR / "character_packs" / "actions").glob("*.png")):
-        character, _, pose = path.stem.partition("_")
-        if not character or not pose or not path.is_file():
-            continue
-        src = path.relative_to(ASSETS_DIR).as_posix()
-        actions.append({
-            "id": path.stem, "name": pose.replace("_", " "),
-            "character": character.lower(), "pose": pose, "src": src,
-            "preview_url": url_for("serve_asset_file", rel_path=src),
-        })
+    seen = set()
+    for pack in ("jp_daily", "actions"):
+        for path in sorted((ASSETS_DIR / "character_packs" / pack).glob("*.png")):
+            character, _, pose = path.stem.partition("_")
+            if not character or not pose or not path.is_file() or path.stem in seen:
+                continue
+            seen.add(path.stem)
+            src = path.relative_to(ASSETS_DIR).as_posix()
+            actions.append({
+                "id": path.stem, "name": pose.replace("_", " "),
+                "character": character.lower(), "pose": pose, "pack": pack, "src": src,
+                "preview_url": url_for("serve_asset_file", rel_path=src),
+            })
     scenes = [
         {**item, "src": item["id"], "preview_url": url_for("serve_asset_file", rel_path=item["id"])}
         for item in list_available_editorial_assets() if item["ext"] == ".png"

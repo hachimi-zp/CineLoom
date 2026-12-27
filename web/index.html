@@ -549,7 +549,7 @@
     <details class="panel" id="poseLibrary">
       <summary style="cursor:pointer;font-size:14px;font-weight:bold">角色动作库</summary>
       <details class="studio-options" id="actionLibrary">
-        <summary>全新表情穿搭库 (Actions)</summary>
+        <summary>日系学生装 &amp; 常服立绘库 (JP Daily)</summary>
         <label for="actionCharacter">筛选角色 · 点击缩略图插入当前幕</label>
         <select id="actionCharacter" onchange="renderActions()">
           <option value="">全部</option><option value="gpt">GPT</option><option value="claude">Claude</option>
@@ -1801,10 +1801,12 @@ function insertActionPose(item) {
     return alert('赛博/版画分镜由布局控制角色，请切到普通混合分幕或专用分镜后再插入。');
   }
   const assets = sc.composition.assets ||= [];
+  const portrait = item.pack === 'jp_daily';
   assets.push({
     src: item.src, tint: 'original', rig: false,
-    anchor: 'bottom-center', layer: 'mid', x: 960, y: 1080, width: 960, height: 640,
-    vertical: { x: 540, y: 1320, width: 900, height: 600 },
+    anchor: 'bottom-center', layer: 'mid', x: 960, y: 1080,
+    width: portrait ? 580 : 960, height: portrait ? 870 : 640,
+    vertical: portrait ? { x: 540, y: 1580, width: 760, height: 1140 } : { x: 540, y: 1320, width: 900, height: 600 },
     flip_x: document.getElementById('poseFlip')?.value === 'mirror',
     motion: {
       type: poseMotion.value,

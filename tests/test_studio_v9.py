@@ -31,7 +31,8 @@ class TestStudioV9(unittest.TestCase):
                     self.assertEqual(payload["action_poses"], [])
                     self.assertIsInstance(payload["editorial_scenes"], list)
 
-            # Populate sample action poses and verify parsing + preview URLs
+            # Populate sample jp_daily + actions poses and verify parsing, priority & preview URLs
+            self._make_png(assets_root / "character_packs" / "jp_daily" / "gpt_school_smile.png", (230, 230, 255, 255))
             self._make_png(assets_root / "character_packs" / "actions" / "gpt_work.png", (180, 140, 255, 255))
             self._make_png(assets_root / "character_packs" / "actions" / "claude_scholar_lamp.png", (245, 160, 80, 255))
             self._make_png(assets_root / "character_packs" / "actions" / "ignored.png", (100, 100, 100, 255))
@@ -41,12 +42,14 @@ class TestStudioV9(unittest.TestCase):
                     res = client.get("/api/assets")
                     self.assertEqual(res.status_code, 200)
                     poses = res.get_json()["action_poses"]
-                    self.assertEqual([p["id"] for p in poses], ["claude_scholar_lamp", "gpt_work"])
-                    self.assertEqual(poses[0]["character"], "claude")
-                    self.assertEqual(poses[0]["pose"], "scholar_lamp")
-                    self.assertEqual(poses[0]["name"], "scholar lamp")
-                    self.assertEqual(poses[0]["src"], "character_packs/actions/claude_scholar_lamp.png")
-                    self.assertIn("character_packs/actions/claude_scholar_lamp.png", poses[0]["preview_url"])
+                    self.assertEqual([p["id"] for p in poses], ["gpt_school_smile", "claude_scholar_lamp", "gpt_work"])
+                    self.assertEqual(poses[0]["pack"], "jp_daily")
+                    self.assertEqual(poses[0]["src"], "character_packs/jp_daily/gpt_school_smile.png")
+                    self.assertEqual(poses[1]["character"], "claude")
+                    self.assertEqual(poses[1]["pose"], "scholar_lamp")
+                    self.assertEqual(poses[1]["name"], "scholar lamp")
+                    self.assertEqual(poses[1]["src"], "character_packs/actions/claude_scholar_lamp.png")
+                    self.assertIn("character_packs/actions/claude_scholar_lamp.png", poses[1]["preview_url"])
 
     def test_studio_html_has_unique_poster_themes_and_v9_hooks(self):
         with studio_app.app.test_client() as client:
