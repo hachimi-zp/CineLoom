@@ -127,7 +127,7 @@ def _build_audio_filter_complex(
 _GPU_FALLBACK_DISABLED = False
 _ENCODERS = {
     "h264_nvenc": ["-preset", "p4", "-rc", "vbr", "-cq", "19", "-b:v", "0"],
-    "h264_amf": ["-quality", "balanced", "-rc", "cqp", "-qp_i", "18", "-qp_p", "18"],
+    "h264_amf": ["-quality", "balanced", "-rc", "cqp", "-qp_i", "22", "-qp_p", "22"],
     "h264_qsv": ["-global_quality", "19"],
     "h264_videotoolbox": ["-q:v", "68"],
     "libx264": ["-preset", "veryfast", "-crf", "18"],
