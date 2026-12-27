@@ -55,6 +55,10 @@
       wmEl.textContent = String(HUD_OPTS.watermark);
       wmEl.style.display = 'block';
     }
+    const vigEl = document.querySelector('.vignette');
+    if (vigEl && GLOBAL_POST_FX && (GLOBAL_POST_FX.vignette === false || GLOBAL_POST_FX.vignette === 0)) {
+      vigEl.style.display = 'none';
+    }
     const sealEl = document.getElementById('sealStamp');
     if (sealEl && HUD_OPTS.seal_text) {
       sealEl.textContent = String(HUD_OPTS.seal_text).slice(0, 1);

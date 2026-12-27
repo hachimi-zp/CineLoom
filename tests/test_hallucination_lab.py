@@ -153,3 +153,74 @@ class TestHallucinationLab(unittest.TestCase):
                     colors = im.convert("RGB").resize((54, 96)).getcolors(54*96)
                     self.assertTrue(any(b > 220 and g > 170 and r < 90
                                         for _, (r, g, b) in colors))
+
+    def test_cute_style_snapshots(self):
+        try:
+            find_browser_executable()
+        except FileNotFoundError:
+            self.skipTest("Chromium unavailable")
+        self.cover["style"] = "cute"
+        scene = self.project["scenes"][0]
+        self.project["scenes"] = [
+            dict(scene, composition=dict(hallucination_stage=dict(
+                self.stage, style="cute", layout=layout, caption="【核验】"*16, credits=["A", "B"])))
+            for layout in LAYOUTS
+        ]
+        duration, scenes, subs = build_preview_timeline(self.project)
+        video = build_master_stage_html(self.project, scenes, subs, duration, aspect="9:16")
+        cover = build_vertical_cover_html(self.project)
+        probe = """
+        <script>
+        let failed = false;
+        function fail() { failed = true; document.getElementById('ready')?.remove(); }
+        addEventListener('error', fail);
+        addEventListener('unhandledrejection', fail);
+        const proto = CanvasRenderingContext2D.prototype;
+        const draw = proto.fillText;
+        let labels = 0;
+        proto.fillText = function(s,x,y,...rest) {
+          labels++;
+          if (this.canvas.height === 1920) {
+            const m = this.measureText(s);
+            for (const a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
+              for (const b of [y-m.actualBoundingBoxAscent,y+m.actualBoundingBoxDescent]) {
+                const pt = this.getTransform().transformPoint({x:a,y:b});
+                if (pt.x<86.4 || pt.x>993.6 || pt.y<297.6 || pt.y>1497.6) fail();
+              }
+          }
+          return draw.call(this,s,x,y,...rest);
+        };
+        </script>"""
+        check = """
+        <script>
+        addEventListener('load', async () => {
+          if (window.__CINELOOM_CONFIG) {
+            await window.__assetsReady;
+            for (const scene of __CINELOOM_CONFIG.scenes) {
+              for (const p of [0.33, 0.8]) {
+                labels = 0;
+                const t = scene.start + 2*p;
+                window.__renderAt(t, Math.round(t*30));
+                if (!labels) fail();
+              }
+            }
+            window.__renderAt(0,0);
+          }
+          if (failed || !labels) return;
+          const mark = document.createElement('div');
+          mark.id = 'ready';
+          mark.style = 'position:fixed;top:0;left:0;width:10px;height:10px;background:#00ff00;z-index:99999';
+          document.body.append(mark);
+        });
+        </script>"""
+        for html, height in ((video, 1920), (cover, 1440)):
+            with self.subTest(style="cute", height=height):
+                instrumented = html.replace("<script>", probe+"<script>", 1)
+                path = self.root / f"cute_{height}.png"
+                render_html_to_png(instrumented.replace("</html>", check+"</html>"), path, 1080, height)
+                with Image.open(path) as im:
+                    self.assertEqual((1080, height), im.size)
+                    self.assertEqual((0, 255, 0), im.getpixel((4, 4))[:3])
+                    # Cute pastel background must be bright (high average luminance)
+                    self.assertGreater(ImageStat.Stat(im.convert("L")).mean[0], 185)
+                    self.assertGreater(ImageStat.Stat(im.convert("L")).stddev[0], 22)

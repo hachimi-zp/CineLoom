@@ -2,9 +2,9 @@
   "title": "为什么 AI 总爱“一本正经胡说八道”？",
   "brand_en": "",
   "brand_zh": "",
-  "ep_meta": "AI POLYGRAPH · HALLUCINATION LAB",
+  "ep_meta": "AI KAWAII LAB · 幻觉小剧场",
   "audio_mode": "beat_sync",
-  "bpm": 124.0,
+  "bpm": 120.0,
   "drop_beat": 8,
   "default_transition": "none",
   "bgm_id": "beat_sync",
@@ -12,76 +12,77 @@
     "minimal": true
   },
   "post_fx": {
-    "grain": 0.012,
-    "warm_haze": 0.0
+    "grain": 0.004,
+    "warm_haze": 0.0,
+    "vignette": 0
   },
   "cover": {
     "theme": "hallucination_poster",
-    "eyebrow": "AI POLYGRAPH // 幻觉测谎仪",
+    "style": "cute",
+    "eyebrow": "✦ AI 迷糊蛋测谎小剧场 ✦",
     "title": "为什么 AI 总爱",
     "subtitle": "【一本正经胡说八道】？",
-    "badge": "35 秒看穿大模型幻觉真相",
+    "badge": "35 秒拆穿 AI 可爱小迷糊的真相",
     "cast": [
       {
-        "src": "character_packs/jp_daily/gpt_school_smile.png",
+        "src": "character_packs/jp_daily/gpt_casual_knit.png",
         "name": "GPT",
-        "accent": "#B8FF4A"
+        "accent": "#9B7BFF"
       },
       {
-        "src": "character_packs/jp_daily/claude_school_think.png",
+        "src": "character_packs/jp_daily/claude_casual_sweat.png",
         "name": "Claude",
-        "accent": "#FFB020"
+        "accent": "#FF8AB3"
       },
       {
-        "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+        "src": "character_packs/jp_daily/gemini_casual_wave.png",
         "name": "Gemini",
-        "accent": "#5AF6FF"
+        "accent": "#5AC8FF"
       },
       {
         "src": "character_packs/jp_daily/deepseek_casual_sweat.png",
         "name": "DeepSeek",
-        "accent": "#FF3358"
+        "accent": "#34C79B"
       }
     ]
   },
   "scenes": [
     {
       "scene_id": "hybrid",
-      "chapter": "01 · 测谎仪警报 · 自信99%事实0%",
+      "chapter": "01 · 测谎小剧场 · 自信99%事实0%",
       "beats": 8,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "polygraph_hook",
-          "eyebrow": "AI POLYGRAPH // 幻觉测谎实验室",
+          "style": "cute",
+          "eyebrow": "✦ AI 迷糊蛋测谎小剧场 ✦",
           "title": "为什么 AI 总爱",
           "headline": "【一本正经胡说八道】？",
           "left_meter": {
             "label": "语气自信",
-            "value": "99.4%",
-            "color": "#B8FF4A"
+            "value": "99.4%"
           },
           "right_meter": {
             "label": "事实准确",
-            "value": "0.0%",
-            "color": "#FF3358"
+            "value": "0.0%"
           },
           "fake_quote": "“林黛玉倒拔垂杨柳，出自红楼梦第三回……”",
           "cast": [
             {
-              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
               "name": "GPT",
-              "accent": "#B8FF4A"
+              "accent": "#9B7BFF"
             },
             {
-              "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
               "name": "Gemini",
-              "accent": "#FF3358"
+              "accent": "#5AC8FF"
             },
             {
-              "src": "character_packs/jp_daily/claude_school_think.png",
+              "src": "character_packs/jp_daily/claude_casual_sweat.png",
               "name": "Claude",
-              "accent": "#FFB020"
+              "accent": "#FF8AB3"
             }
           ]
         }
@@ -89,31 +90,33 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "02 · 幻觉现场 · 语气越笃定越危险",
+      "chapter": "02 · 幻觉现场 · 语气越笃定越可爱又危险",
       "beats": 12,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "confidence_gauge",
-          "step": "PHENOMENON // 幻觉现场",
-          "claim": "AI 回复：该论文发表于 2019 年 Nature 第 571 卷……",
+          "style": "cute",
+          "step": "✦ 小剧场 01 · 自信爆棚瞎编现场 ✦",
+          "claim": "AI 认真回复：该论文 2019 年发表于 Nature 第 571 卷…",
           "verdict_stamp": "查无此文 · 100% 现编",
           "confidence": 99,
           "truth": 0,
-          "guide_src": "character_packs/jp_daily/gpt_school_smile.png",
+          "guide_src": "character_packs/jp_daily/claude_casual_sweat.png",
           "caption": "AI 从不脸红，【语气自信 99%】也能全篇现编"
         }
       }
     },
     {
       "scene_id": "hybrid",
-      "chapter": "03 · 真相一 · 概率接龙陷阱",
+      "chapter": "03 · 真相一 · 顺口接龙小陷阱",
       "beats": 12,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "next_token_trap",
-          "step": "CAUSE 01 // 概率接龙陷阱",
+          "style": "cute",
+          "step": "✦ 小秘密 01 · 顺口接龙陷阱 ✦",
           "prefix": "林黛玉倒拔",
           "candidates": [
             {
@@ -130,7 +133,7 @@
               "prob": 2
             }
           ],
-          "truth_status": "事实核验库：未连接 ✗",
+          "truth_status": "事实核验小本本：未连接 ✗",
           "guide_src": "character_packs/jp_daily/gpt_casual_shock.png",
           "caption": "它只算【下一个最顺口的词】，从没查过对不对"
         }
@@ -144,7 +147,8 @@
       "composition": {
         "hallucination_stage": {
           "layout": "memory_blur",
-          "step": "CAUSE 02 // 权重有损压缩",
+          "style": "cute",
+          "step": "✦ 小秘密 02 · 模糊压缩记忆 ✦",
           "source_label": "100 TB 人类图书馆",
           "compressed_label": "几十 GB 模糊权重",
           "glitch_chips": [
@@ -153,19 +157,20 @@
             "论文标题现编"
           ],
           "guide_src": "character_packs/jp_daily/deepseek_casual_sweat.png",
-          "caption": "像极度压缩的底片，【细节糊了就靠脑补拼接】"
+          "caption": "像极度压缩的照片，【细节糊了就靠脑补拼接】"
         }
       }
     },
     {
       "scene_id": "hybrid",
-      "chapter": "05 · 三招反制幻觉",
-      "beats": 16,
+      "chapter": "05 · 三招治好小迷糊",
+      "beats": 14,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "antidote_shield",
-          "step": "ANTIDOTE // 3 招按死幻觉",
+          "style": "cute",
+          "step": "✦ 小锦囊 · 3 招治好 AI 幻觉 ✦",
           "shields": [
             {
               "num": "01",
@@ -188,15 +193,15 @@
             {
               "src": "character_packs/jp_daily/claude_school_think.png",
               "name": "Claude · 核验",
-              "accent": "#B8FF4A"
+              "accent": "#FF8AB3"
             },
             {
               "src": "character_packs/jp_daily/deepseek_casual_cardigan.png",
               "name": "DeepSeek · 复核",
-              "accent": "#FFB020"
+              "accent": "#34C79B"
             }
           ],
-          "caption": "记住这三招，把【自信瞎编】按回真实轨道"
+          "caption": "记住这三招，把【自信瞎编】拉回真实轨道"
         }
       }
     },
@@ -208,8 +213,9 @@
       "composition": {
         "hallucination_stage": {
           "layout": "lab_outro",
+          "style": "cute",
           "title": "关注我 · 下一幕继续",
-          "sub": "AI 底层原理极速拆解",
+          "sub": "AI 底层原理可爱拆解",
           "credits": [
             "角色设计致敬：ZipZipPipe / 上善无形 (CC BY-NC-SA 4.0)"
           ]
