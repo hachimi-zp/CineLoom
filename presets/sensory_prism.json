@@ -1,0 +1,154 @@
+{
+  "title": "从文字到“可走进的世界”：AI 是怎么一步步长出眼睛、耳朵和想象力的？",
+  "audio_mode": "beat_sync",
+  "bpm": 130.01,
+  "bgm_id": "beat_sync",
+  "drop_beat": 8,
+  "post_fx": {
+    "vignette": 0
+  },
+  "cover": {
+    "theme": "prism_poster",
+    "title": "AI 如何长出五感？",
+    "sub": "从一句话，到能走进去的世界",
+    "cast": [
+      {
+        "src": "character_packs/jp_daily/gpt_school_smile.png"
+      },
+      {
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "src": "character_packs/jp_daily/gemini_school_sailor.png"
+      },
+      {
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "prism_hook",
+          "title": "AI 如何长出五感？",
+          "sub": "从一句话，到能走进去的世界",
+          "cast": [
+            {
+              "src": "character_packs/jp_daily/gpt_school_smile.png"
+            },
+            {
+              "src": "character_packs/jp_daily/claude_school_think.png"
+            },
+            {
+              "src": "character_packs/jp_daily/gemini_school_sailor.png"
+            },
+            {
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+            }
+          ]
+        }
+      },
+      "beats": 8
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "sense_unlock",
+          "title": "从文字出发",
+          "sub": "把句子切成词元，一次预测下一个。",
+          "year": "2022",
+          "sense": 1,
+          "src": "character_packs/jp_daily/gpt_school_smile.png"
+        }
+      },
+      "beats": 10
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "sense_unlock",
+          "title": "长出眼睛",
+          "sub": "扩散模型反复去噪，海岸线浮出画面。",
+          "year": "2023",
+          "sense": 2,
+          "src": "character_packs/jp_daily/claude_school_think.png"
+        }
+      },
+      "beats": 10
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "sense_unlock",
+          "title": "长出耳朵",
+          "sub": "直接处理声音，连迟疑的停顿也能听见。",
+          "year": "2024",
+          "sense": 3,
+          "src": "character_packs/jp_daily/gemini_school_sailor.png"
+        }
+      },
+      "beats": 10
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "sense_unlock",
+          "title": "走进画面",
+          "sub": "世界模型根据你的动作，推演下一刻。",
+          "year": "2026",
+          "sense": 4,
+          "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+        }
+      },
+      "beats": 12
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "fusion_orbit",
+          "title": "同一片海，四种线索",
+          "sub": "文字定地点，画面定方向，声音透露远近。"
+        }
+      },
+      "beats": 10
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "fusion_orbit",
+          "title": "往前走一步，会怎样？",
+          "sub": "浪花靠近，脚下的沙也该留下足迹。",
+          "enter": true
+        }
+      },
+      "beats": 8
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "prism_stage": {
+          "layout": "prism_outro",
+          "title": "关注我 · 下一幕继续",
+          "sub": "AI 多模态前沿拆解"
+        }
+      },
+      "beats": 8
+    }
+  ]
+}

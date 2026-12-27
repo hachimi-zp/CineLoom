@@ -124,7 +124,7 @@ def iter_scene_assets(sc: TimedScene):
                      *(shatter.get("cast") or [])):
             if isinstance(item, dict) and item.get("src"):
                 yield "asset", {"src": item["src"], "rig": False}
-    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage", "agi_stage", "debate_stage"):
+    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage", "agi_stage", "debate_stage", "chat_stage", "prism_stage"):
         stage = comp.get(stage_key)
         if not isinstance(stage, dict):
             continue
@@ -462,6 +462,8 @@ window.__CINELOOM_CONFIG = {config_json};
 {js_room}
 {_read_stage_file('agi_ladder.js')}
 {_read_stage_file('debate_ring.js')}
+{_read_stage_file('midnight_chat.js')}
+{_read_stage_file('sensory_prism.js')}
 {js_arena}
 </script>
 <script>

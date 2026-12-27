@@ -81,7 +81,8 @@
     function drawSingleScene(sc, t, p, collectBoxes, frameIdx) {
       const comp = sc.composition || (sc.params && sc.params.composition);
       if (comp && HYBRID) {
-        HYBRID.renderHybridScene(ctx, comp, t, p, sc.cues || [], collectBoxes, frameIdx, GLOBAL_POST_FX);
+        const board = comp.chat_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
+        HYBRID.renderHybridScene(ctx, board, t, p, sc.cues || [], collectBoxes, frameIdx, GLOBAL_POST_FX);
         return;
       }
       const fn = CLASSIC[sc.scene_id] || CLASSIC.starlight_outro;
@@ -213,10 +214,10 @@
       stageEl.classList.toggle('shatter', shatter);
       stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
       const board = cur.composition || cur.params?.composition;
-      stageEl.classList.toggle('full-canvas', !!(board?.agi_stage || board?.debate_stage));
+      stageEl.classList.toggle('full-canvas', !!(board?.agi_stage || board?.debate_stage || board?.prism_stage));
       stageEl.classList.toggle('room', !!(cur.composition || cur.params?.composition)?.room_stage);
       const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
-      stageEl.classList.toggle('lab', lab);
+      stageEl.classList.toggle('lab', lab || !!board?.chat_stage);
       document.getElementById('hudChIdx').textContent =
         `CHAPTER ${String(cur.index + 1).padStart(2, '0')} / ${String(SCENES.length).padStart(2, '0')}`;
       document.getElementById('hudChName').textContent = cur.chapter || '';
@@ -296,7 +297,7 @@
         }
         if (subWrap) {
           subWrap.style.opacity = '1';
-          subWrap.style.transform = lab ?
+          subWrap.style.transform = lab || board?.chat_stage ?
             'scale(' + Math.min(1, WIDTH * .82 / Math.max(1, subEl.scrollWidth), HEIGHT * .052 / subWrap.offsetHeight) + ')' : shatter ?
             'scale(' + Math.min(1, WIDTH * .85 / Math.max(1, subEl.scrollWidth), HEIGHT * .1 / subWrap.offsetHeight) + ')' : '';
         }

@@ -346,6 +346,8 @@
           <option value="shatter_poster">红印破壁档案</option>
           <option value="hallucination_poster">测谎仪实验海报</option>
           <option value="agi_poster">高空阶梯海报</option>
+          <option value="midnight_poster">深夜对话海报</option>
+          <option value="prism_poster">日光棱镜海报</option>
           <option value="debate_poster">辩论擂台海报</option>
           <option value="arena_poster">RPG 能力卡牌海报</option>
           <option value="chinese_room_poster">中文屋思想实验海报</option>
@@ -1041,6 +1043,14 @@ const stageEngines = {
   agi_stage: {name:'高空阶梯', layouts:{
     ladder_hook:'title sub', level_card:'level title sub caption src',
     takeoff_split:'title lines src', agi_horizon:'title sub lines', agi_outro:'title sub',
+  }},
+  chat_stage: {name:'深夜对话', layouts:{
+    midnight_hook:'title sub cast', chat_exchange:'title sub lines src', comparison_night:'title sub',
+    context_reset:'title sub lines', starry_reflection:'title sub', midnight_outro:'title sub',
+  }},
+  prism_stage: {name:'日光棱镜', layouts:{
+    prism_hook:'title sub cast', sense_unlock:'title sub year sense src',
+    fusion_orbit:'title sub enter', prism_outro:'title sub',
   }},
   debate_stage: {name:'辩论擂台', layouts:{
     debate_hook:'title sub', speaker_drop:'name title lines src',

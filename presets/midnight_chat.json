@@ -1,0 +1,165 @@
+{
+  "title": "为什么凌晨 3 点，越来越多年轻人只敢对 AI 说真心话？",
+  "bgm_id": "soundscape",
+  "bgm_volume": 0.34,
+  "post_fx": false,
+  "cover": {
+    "theme": "midnight_poster",
+    "title": "为什么凌晨 3 点，",
+    "sub": "只敢对 AI 说真心话？",
+    "cast": [
+      {
+        "src": "character_packs/jp_daily/gpt_casual_knit.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "midnight_hook",
+          "title": "为什么凌晨 3 点，",
+          "sub": "只敢对 AI 说真心话？",
+          "cast": [
+            {
+              "src": "character_packs/jp_daily/gpt_casual_knit.png"
+            }
+          ]
+        }
+      },
+      "lines": [
+        "凌晨三点，你打了一行字，",
+        "又从朋友的对话框里删掉。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "chat_exchange",
+          "title": "删掉的那句话",
+          "sub": "03:01",
+          "src": "character_packs/jp_daily/claude_casual_coat.png",
+          "lines": [
+            "我今天被辞退了。",
+            "你想从哪儿说起？"
+          ]
+        }
+      },
+      "lines": [
+        "我今天被辞退了。",
+        "这句话，你最后发给了人工智能。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "comparison_night",
+          "title": "同一句「睡了吗」",
+          "sub": "怕吵醒你，也怕你没睡。"
+        }
+      },
+      "lines": [
+        "朋友没睡，你怕打扰。",
+        "朋友睡了，你又怕等到天亮。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "chat_exchange",
+          "title": "有些话，得慢慢说",
+          "sub": "03:08",
+          "src": "character_packs/jp_daily/deepseek_casual_cardigan.png",
+          "lines": [
+            "我还没告诉我妈。",
+            "嗯。",
+            "她今天还问我，累不累。"
+          ]
+        }
+      },
+      "lines": [
+        "光标只闪了零点三秒。",
+        "你不用先问一句，方便吗？"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "chat_exchange",
+          "title": "终于，说到自己",
+          "sub": "03:17",
+          "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+          "lines": [
+            "我说，不累。",
+            "那现在呢？",
+            "其实，我好累。"
+          ]
+        }
+      },
+      "lines": [
+        "你说，妈妈问我累不累。",
+        "我习惯了回她一句，不累。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "context_reset",
+          "title": "换一个聊天窗口",
+          "sub": "你还记得我吗？",
+          "lines": [
+            "今天被辞退了。",
+            "还没告诉我妈。",
+            "其实，我好累。"
+          ]
+        }
+      },
+      "lines": [
+        "它照亮过你的凌晨三点。",
+        "可换个窗口，它也许就忘了。"
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "starry_reflection",
+          "title": "被听见的那一刻，",
+          "sub": "你是真的松了口气。"
+        }
+      },
+      "lines": [
+        "可第一次说出我好累，",
+        "你松的那口气，是真的。"
+      ],
+      "is_quote_climax": true
+    },
+    {
+      "scene_id": "hybrid",
+      "transition": "none",
+      "composition": {
+        "chat_stage": {
+          "layout": "midnight_outro",
+          "title": "关注我 · 下一幕继续",
+          "sub": "AI 时代的人类情绪切片"
+        }
+      },
+      "lines": [
+        "今晚，早点睡吧。"
+      ]
+    }
+  ]
+}

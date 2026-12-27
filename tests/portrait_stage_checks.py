@@ -1,4 +1,4 @@
-"""Shared integration assertions for the two vertical, full-canvas stages."""
+"""Shared integration assertions for vertical, full-canvas stages."""
 import json
 import tempfile
 from pathlib import Path
@@ -15,6 +15,8 @@ from src.renderer.scene_cache import compute_scene_cache_entries
 
 
 class PortraitStageChecks:
+    bgm = "beat_sync"
+
     def setUp(self):
         self.project = json.loads((PRESETS_DIR / self.filename).read_text(encoding="utf8"))
         self.boards = [sc["composition"][self.field] for sc in self.project["scenes"]]
@@ -23,7 +25,7 @@ class PortraitStageChecks:
     def test_validation(self):
         result = validate_project(self.project)
         self.assertEqual([], result.errors + result.warnings)
-        self.assertEqual("beat_sync", self.project["bgm_id"])
+        self.assertEqual(self.bgm, self.project["bgm_id"])
         self.assertEqual(self.layouts, [s["layout"] for s in self.boards])
         duration, scenes, _ = build_preview_timeline(self.project)
         self.assertTrue(self.total[0] <= duration <= self.total[1])
@@ -75,7 +77,7 @@ class PortraitStageChecks:
         poster = build_vertical_cover_html(self.project)
         probe = """
         <script>
-        let safe = true, painted = '';
+        let safe = true, sawSubtitle = false, painted = '';
         const proto = CanvasRenderingContext2D.prototype, paint = proto.fillText;
         proto.fillText = function(text,x,y,...args) {
           if (this.canvas.width === 1080) {
@@ -85,12 +87,12 @@ class PortraitStageChecks:
               for (const b of [y-m.actualBoundingBoxAscent, y+m.actualBoundingBoxDescent]) {
                 const v = this.getTransform().transformPoint({x:a, y:b});
                 if (v.x<86.4 || v.x>993.6 || v.y<297.6 ||
-                    v.y>Math.min(1497.6,this.canvas.height)) safe=false;
+                    v.y>Math.min(window.__CINELOOM_CONFIG && "STAGE"==="chat_stage" ? 1344 : 1497.6,this.canvas.height)) safe=false;
               }
           }
           return paint.call(this,text,x,y,...args);
         };
-        </script>"""
+        </script>""".replace("STAGE", self.field)
         check = """
         <script>
         addEventListener('load', async () => {
@@ -101,10 +103,19 @@ class PortraitStageChecks:
                 const t = scene.start+(scene.end-scene.start)*p;
                 painted = '';
                 __renderAt(t, Math.round(t*30));
+                if (scene.composition.chat_stage) {
+                  const el = document.querySelector('#subLine');
+                  if (el.textContent) {
+                    sawSubtitle = true;
+                    const r = el.getBoundingClientRect();
+                    if (r.left<86.4 || r.right>993.6 || r.top<1344 || r.bottom>1497.6) return;
+                  }
+                }
                 if (!painted.includes(scene.composition.FIELD.title) ||
                     getComputedStyle(document.querySelector('#flipClock')).display !== 'none') return;
               }
             }
+            if ("FIELD" === "chat_stage" && !sawSubtitle) return;
             if (!painted.includes('关注我 · 下一幕继续')) return;
           } else if (!painted.includes(POSTER_TITLE)) return;
           if (!safe) return;

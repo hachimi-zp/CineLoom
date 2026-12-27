@@ -29,7 +29,7 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
-DEDICATED_STAGES = ("agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
+DEDICATED_STAGES = ("chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
                     "micro_stage", "shatter_stage", "cyber_stage")
 
 
@@ -55,6 +55,9 @@ VALID_SHATTER_LAYOUTS = {
 }
 VALID_ARENA_LAYOUTS = {"arena_hook", "hero_card", "quick_matrix", "arena_outro"}
 VALID_AGI_LAYOUTS = {"ladder_hook", "level_card", "takeoff_split", "agi_horizon", "agi_outro"}
+VALID_CHAT_LAYOUTS = {"midnight_hook", "chat_exchange", "comparison_night", "context_reset",
+                      "starry_reflection", "midnight_outro"}
+VALID_PRISM_LAYOUTS = {"prism_hook", "sense_unlock", "fusion_orbit", "prism_outro"}
 VALID_DEBATE_LAYOUTS = {"debate_hook", "speaker_drop", "clash_split", "verdict_board", "debate_outro"}
 VALID_ROOM_LAYOUTS = {
     "room_hook", "slot_exchange", "symbol_stream", "rulebook_wall",
@@ -220,7 +223,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster"):
+    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "chinese_room_poster":
         check_image_list(cover.get("cast", []), "cover.cast")
@@ -289,6 +292,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                                    ("room_stage", VALID_ROOM_LAYOUTS),
                                    ("agi_stage", VALID_AGI_LAYOUTS),
                                    ("debate_stage", VALID_DEBATE_LAYOUTS),
+                                   ("chat_stage", VALID_CHAT_LAYOUTS),
+                                   ("prism_stage", VALID_PRISM_LAYOUTS),
                                    ("hallucination_stage", VALID_LAB_LAYOUTS)):
                 if field not in comp:
                     continue
@@ -300,6 +305,14 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     for key in fields:
                         check_image_asset(stage.get(key), f"{tag} {field}.{key}")
                     check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
+                    if field == "prism_stage" and stage.get("layout") == "sense_unlock":
+                        if str(stage.get("sense")) not in {"1", "2", "3", "4"}:
+                            errors.append(f"{tag} prism_stage.sense 必须为 1 到 4")
+                    if field == "chat_stage" and stage.get("layout") in {"chat_exchange", "context_reset"}:
+                        messages = stage.get("lines")
+                        if not (isinstance(messages, list) and 1 <= len(messages) <= 3
+                                and all(isinstance(m, str) and m.strip() for m in messages)):
+                            errors.append(f"{tag} chat_stage.lines 需要一至三条短消息")
                     if field == "arena_stage":
                         check_image_list(stage.get("rows", []), f"{tag} {field}.rows")
             if "cyber_stage" in comp:
