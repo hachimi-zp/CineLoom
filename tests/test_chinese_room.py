@@ -137,3 +137,83 @@ class TestChineseRoom(unittest.TestCase):
                     self.assertEqual((0, 255, 0), im.getpixel((3, 3))[:3])
                     self.assertGreater(ImageStat.Stat(im.convert("L")).stddev[0], 20)
 
+    def test_dynamic_layouts_symbol_stream_and_focus_card(self):
+        try:
+            browser = find_browser_executable()
+        except FileNotFoundError:
+            self.skipTest("Chromium unavailable")
+        bg = self.root / "walnut.png"
+        actor = self.root / "actor.png"
+        Image.new("RGB", (40, 70), "#402311").save(bg)
+        Image.new("RGB", (40, 70), "#4488cc").save(actor)
+        extra_project = dict(
+            title="中文屋动态分镜",
+            audio_mode="beat_sync",
+            bpm=120,
+            scenes=[
+                dict(scene_id="hybrid", beats=4, composition=dict(room_stage=dict(
+                    layout="symbol_stream", bg_src=str(bg), guide_src=str(actor),
+                    headline="在他眼里，汉字只是【一堆形状】",
+                    sub="笔画拆解 → 匹配编号 → 吐出纸条",
+                    caption="没有任何语义，只有【纯粹符号映射】",
+                ))),
+                dict(scene_id="hybrid", beats=4, composition=dict(room_stage=dict(
+                    layout="focus_card", tone="warm", bg_src=str(bg), guide_src=str(actor),
+                    title="约翰·塞尔 (1980)", quote="语法永远不等于语义\n查字典的人不懂中文",
+                    caption="【1980 哲学断言】形式永远不是理解",
+                ))),
+                dict(scene_id="hybrid", beats=4, composition=dict(room_stage=dict(
+                    layout="focus_card", tone="cool", bg_src=str(bg), guide_src=str(actor),
+                    title="现代大模型 (2026)", quote="当规则书扩展到万亿参数\n『理解』本身是不是一种涌现？",
+                    caption="【2026 反问】量变是否引发了质变？",
+                ))),
+            ],
+        )
+        self.assertEqual([], validate_project(extra_project).errors)
+        duration, scenes, subs = build_preview_timeline(extra_project)
+        video = build_master_stage_html(extra_project, scenes, subs, duration, aspect="9:16")
+        probe = """
+        <script>
+        let validRoom = true, glyphs = [];
+        const protoRoom = CanvasRenderingContext2D.prototype;
+        const originalText = protoRoom.fillText;
+        protoRoom.fillText = function(text,x,y,...args) {
+          glyphs.push(text);
+          const m = this.measureText(text);
+          if (this.canvas.height === 1920) {
+            for (const a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
+              for (const b of [y-m.actualBoundingBoxAscent,y+m.actualBoundingBoxDescent]) {
+                const v = this.getTransform().transformPoint({x:a,y:b});
+                if (v.x<86.4 || v.x>993.6 || v.y<297.6 || v.y>1497.6) validRoom=false;
+              }
+          }
+          return originalText.call(this,text,x,y,...args);
+        };
+        </script>"""
+        check = """
+        <script>
+        addEventListener('load', async () => {
+          await window.__assetsReady;
+          for (const scene of __CINELOOM_CONFIG.scenes) {
+            for (const p of [0.1, 0.5, 0.9]) {
+              const t = scene.start + (scene.end - scene.start) * p;
+              glyphs = [];
+              __renderAt(t, Math.round(t * 30));
+              if (!glyphs.length) return;
+            }
+          }
+          if (!validRoom) return;
+          const marker = document.createElement('div');
+          marker.style = 'position:fixed;inset:0 auto auto 0;width:8px;height:8px;background:lime;z-index:99999';
+          document.body.append(marker);
+        });
+        </script>"""
+        path = self.root / "dynamic_room.png"
+        render_html_to_png(
+            video.replace("<script>", probe + "<script>", 1).replace("</html>", check + "</html>"),
+            path, 1080, 1920, browser,
+        )
+        with Image.open(path) as im:
+            self.assertEqual((0, 255, 0), im.getpixel((3, 3))[:3])
+            self.assertGreater(ImageStat.Stat(im.convert("L")).stddev[0], 20)
+

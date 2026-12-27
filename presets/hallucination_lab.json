@@ -2,7 +2,7 @@
   "title": "为什么 AI 总爱“一本正经胡说八道”？",
   "brand_en": "",
   "brand_zh": "",
-  "ep_meta": "AI KAWAII LAB · 幻觉小剧场",
+  "ep_meta": "AI POLYGRAPH · HALLUCINATION LAB",
   "audio_mode": "beat_sync",
   "bpm": 120.0,
   "drop_beat": 8,
@@ -19,10 +19,10 @@
   "cover": {
     "theme": "hallucination_poster",
     "style": "cute",
-    "eyebrow": "✦ AI 迷糊蛋测谎小剧场 ✦",
+    "eyebrow": "AI POLYGRAPH · 幻觉实验室",
     "title": "为什么 AI 总爱",
     "subtitle": "【一本正经胡说八道】？",
-    "badge": "35 秒拆穿 AI 可爱小迷糊的真相",
+    "badge": "35 秒看穿大模型幻觉真相",
     "cast": [
       {
         "src": "character_packs/jp_daily/gpt_casual_knit.png",
@@ -49,14 +49,14 @@
   "scenes": [
     {
       "scene_id": "hybrid",
-      "chapter": "01 · 测谎小剧场 · 自信99%事实0%",
+      "chapter": "01 · 幻觉实验室",
       "beats": 8,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "polygraph_hook",
           "style": "cute",
-          "eyebrow": "✦ AI 迷糊蛋测谎小剧场 ✦",
+          "eyebrow": "AI POLYGRAPH · 幻觉实验室",
           "title": "为什么 AI 总爱",
           "headline": "【一本正经胡说八道】？",
           "left_meter": {
@@ -90,33 +90,33 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "02 · 幻觉现场 · 语气越笃定越可爱又危险",
+      "chapter": "02 · 幻觉现场",
       "beats": 12,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "confidence_gauge",
           "style": "cute",
-          "step": "✦ 小剧场 01 · 自信爆棚瞎编现场 ✦",
-          "claim": "AI 认真回复：该论文 2019 年发表于 Nature 第 571 卷…",
+          "step": "01 · 幻觉现场",
+          "claim": "AI 回复：该论文 2019 年发表于 Nature 第 571 卷…",
           "verdict_stamp": "查无此文 · 100% 现编",
           "confidence": 99,
           "truth": 0,
           "guide_src": "character_packs/jp_daily/claude_casual_sweat.png",
-          "caption": "AI 从不脸红，【语气自信 99%】也能全篇现编"
+          "caption": "【语气自信】不代表引用真实"
         }
       }
     },
     {
       "scene_id": "hybrid",
-      "chapter": "03 · 真相一 · 顺口接龙小陷阱",
+      "chapter": "03 · 概率接龙陷阱",
       "beats": 12,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "next_token_trap",
           "style": "cute",
-          "step": "✦ 小秘密 01 · 顺口接龙陷阱 ✦",
+          "step": "02 · 概率接龙陷阱",
           "prefix": "林黛玉倒拔",
           "candidates": [
             {
@@ -133,22 +133,22 @@
               "prob": 2
             }
           ],
-          "truth_status": "事实核验小本本：未连接 ✗",
+          "truth_status": "事实核验库：未连接 ✗",
           "guide_src": "character_packs/jp_daily/gpt_casual_shock.png",
-          "caption": "它只算【下一个最顺口的词】，从没查过对不对"
+          "caption": "预测【下一个词】和核验事实是两件事"
         }
       }
     },
     {
       "scene_id": "hybrid",
-      "chapter": "04 · 真相二 · 权重有损压缩记忆",
+      "chapter": "04 · 权重有损压缩",
       "beats": 12,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "memory_blur",
           "style": "cute",
-          "step": "✦ 小秘密 02 · 模糊压缩记忆 ✦",
+          "step": "03 · 权重有损压缩",
           "source_label": "100 TB 人类图书馆",
           "compressed_label": "几十 GB 模糊权重",
           "glitch_chips": [
@@ -157,20 +157,20 @@
             "论文标题现编"
           ],
           "guide_src": "character_packs/jp_daily/deepseek_casual_sweat.png",
-          "caption": "像极度压缩的照片，【细节糊了就靠脑补拼接】"
+          "caption": "模型权重保留了【规律】，可能丢失细节"
         }
       }
     },
     {
       "scene_id": "hybrid",
-      "chapter": "05 · 三招治好小迷糊",
+      "chapter": "05 · 3 招反制幻觉",
       "beats": 14,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "antidote_shield",
           "style": "cute",
-          "step": "✦ 小锦囊 · 3 招治好 AI 幻觉 ✦",
+          "step": "04 · 3 招反制幻觉",
           "shields": [
             {
               "num": "01",
@@ -201,7 +201,7 @@
               "accent": "#34C79B"
             }
           ],
-          "caption": "记住这三招，把【自信瞎编】拉回真实轨道"
+          "caption": "核对【原文、出处和关键结论】"
         }
       }
     },
@@ -215,7 +215,7 @@
           "layout": "lab_outro",
           "style": "cute",
           "title": "关注我 · 下一幕继续",
-          "sub": "AI 底层原理可爱拆解",
+          "sub": "AI 底层原理拆解",
           "credits": [
             "角色设计致敬：ZipZipPipe / 上善无形 (CC BY-NC-SA 4.0)"
           ]

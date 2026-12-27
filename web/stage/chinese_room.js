@@ -97,10 +97,13 @@
         c.strokeStyle = color;
         c.stroke();
       }
+      c.save();
+      c.rotate(t * 0.045);
       for (let i = 0; i < 240; i++) {
         rect(-1, radius - 10, 2, i % 5 ? 8 : 20, '#b57839a0');
         c.rotate(tau / 240);
       }
+      c.restore();
       for (let i = 0; i < 4; i++) {
         path([[-43, -radius], [-22, -radius], [-22, -radius-16], [22, -radius-16],
           [22, -radius+16], [-4, -radius+16], [-4, -radius-2], [43, -radius-2]], gold, 3);
@@ -294,6 +297,66 @@
       caption();
     }
 
+    function symbolStream() {
+      heading(s.step || 'ACT 02  //  汉字变成冰冷编码');
+      const guide = s.guide_src || s.src || cast[0];
+      const topY = H * (mobile ? .315 : .42);
+      const railY = H * (mobile ? .49 : .58);
+      const chars = s.symbols || ['月', '痛', '梦', '爱', '思', '语', '意', '魂'];
+      const codes = s.codes || ['#4821', '#9037', '#1024', '#7719', '#6102', '#3388'];
+      const cols = mobile ? 5 : 7;
+      const spanW = mobile ? W * .66 : W * .72;
+
+      // Flowing parchment characters above the brass prism turning into glowing token codes below (2 waves per column)
+      for (let i = 0; i < cols; i++) {
+        const cx = X - spanW / 2 + (spanW / (cols - 1)) * i;
+        for (let k = 0; k < 2; k++) {
+          const drift = (t * 0.48 + i * 0.19 + k * 0.5) % 1;
+          const dropY = railY - 210 + drift * 370;
+          const passed = dropY > railY;
+          const alpha = Math.sin(drift * Math.PI);
+          c.save();
+          c.globalAlpha = Math.min(1, 0.35 + 0.75 * alpha);
+          if (!passed) {
+            glow(cx, dropY, 48, 48, '#f5c76b55');
+            rect(cx - 32, dropY - 32, 64, 64, '#2a180d');
+            c.strokeStyle = '#d5964e';
+            c.lineWidth = 2;
+            c.strokeRect(cx - 32, dropY - 32, 64, 64);
+            line(chars[(i * 2 + k + Math.floor(t * 1.2)) % chars.length], dropY, 36, 56, paper, cx);
+          } else {
+            glow(cx, dropY, 68, 36, '#6ec5ff55');
+            rect(cx - 56, dropY - 22, 112, 44, '#112233');
+            c.strokeStyle = '#7ec8f2';
+            c.lineWidth = 2;
+            c.strokeRect(cx - 56, dropY - 22, 112, 44);
+            line(codes[(i * 2 + k + Math.floor(t * 1.4)) % codes.length], dropY, 26, 98, '#aee2ff', cx);
+          }
+          c.restore();
+        }
+      }
+
+      // Central brass conversion prism bar
+      glow(X, railY, W * .44, 62 + beat * 16, '#f5b84b88');
+      rect(X - W * .41, railY - 10, W * .82, 20, grad(X - W * .41, 0, W * .82, 0, '#6e3b18', gold, '#fff4cf', gold, '#6e3b18'));
+      line(s.prism_label || '笔画拆解 → 符号查表', railY - 40, 32, W * .72, gold);
+
+      // Character portrait + punchy thesis card below prism
+      const cardY = H * (mobile ? .632 : .75);
+      const cw = mobile ? 830 : 1120, ch = mobile ? 198 : 172;
+      glow(X, cardY, cw * .65, ch * .95, '#d58b3c66');
+      rect(X - cw / 2, cardY - ch / 2, cw, ch, grad(X - cw / 2, 0, cw, 0, '#1e120b', '#321c10', '#1c100a'));
+      c.strokeStyle = gold;
+      c.lineWidth = 2.5;
+      c.strokeRect(X - cw / 2 + 8, cardY - ch / 2 + 8, cw - 16, ch - 16);
+      if (guide) portrait(guide, X - cw / 2 + 114, cardY, mobile ? 76 : 68, gold);
+      const tx = guide ? X + 78 : X;
+      const maxW = guide ? cw - 248 : cw - 72;
+      line(s.headline || '在他眼里，汉字只是【一堆无意义形状】', cardY - 30, 44, maxW, paper, tx);
+      line(s.sub || '拆成笔画 → 匹配编号 → 吐出指定纸条', cardY + 36, 33, maxW, gold, tx);
+      if (s.caption) caption();
+    }
+
     function rules() {
       heading(s.step || 'ACT 02  //  符号操控 ≠ 真正理解');
       const guide = s.guide_src || s.src;
@@ -301,27 +364,109 @@
       const w = mobile ? 870 : 1090;
       portrait(guide, mobile ? X : 330, H*(mobile ? .297 : .514), mobile ? 92 : 183);
       const rows = s.rules || ['若见「月」→ 查卷三 · 返「思乡」', '若见「痛」→ 查卷九 · 返「安慰」', '全程无需懂得【任何一个字的意思】'];
+      const activeIdx = Math.min(rows.length - 1, Math.floor(p * rows.length));
       rows.slice(0, 3).forEach((rule, i) => {
         const y = H*(mobile ? (guide ? .43 : .325) : .306)+i*(mobile ? (guide ? 191 : 286) : 215);
-        const u = wave(p, i*.19, i*.19+.19);
-        glow(x, y, w*.74, 172, '#e09b3e66');
+        const u = wave(p, i*.22, i*.22+.18);
+        const isCurrent = i === activeIdx;
+        glow(x, y, w*.74, isCurrent ? 210 + beat*24 : 152, isCurrent ? '#ffbe5599' : '#e09b3e44');
         rect(x-w*.58, y+60, w*1.16, 37, grad(0, y+60, 0, 37, '#e09b3e', '#732e17', '#150805'));
         c.save();
         c.translate(x, y);
-        c.scale(1, .1+.9*u+.063*Math.sin(Math.PI*u));
-        slip(rule, 0, 0, w, 143, u>.88);
+        const popY = isCurrent ? (1 + 0.025 * beat) : 1;
+        c.scale(1, (.1+.9*u+.063*Math.sin(Math.PI*u)) * popY);
+        slip(rule, 0, 0, w, 143, u>.85);
+        if (isCurrent && u > .85) {
+          // Moving golden light-sweep across the active parchment rule
+          const sweepX = ((t * 2.2) % 1.4 - 0.7) * w;
+          const sw = grad(sweepX - 90, 0, 180, 0, 'transparent', '#fff6cf55', 'transparent');
+          rect(-w/2, -71, w, 142, sw);
+        }
         c.restore();
       });
+      caption();
+    }
+
+    function focusCard() {
+      const cool = s.tone === 'cool' || s.tone === 'blue';
+      const rim = cool ? '#8ED8FF' : gold;
+      heading(s.eyebrow || (cool ? '2026  ·  MODERN LLM' : '1980  ·  JOHN SEARLE'));
+
+      const cardY = H * (mobile ? .475 : .51);
+      const cw = mobile ? 864 : 1220, ch = mobile ? 660 : 540;
+      const enter = wave(p, 0, 0.22);
+      const slideY = (1 - enter) * 28;
+
+      if (cool) {
+        // Pulsing neural constellation peeking vibrantly around the modern LLM card
+        const nodes = [];
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * tau + t * 0.25;
+          const radX = (mobile ? 415 : 540) + 34 * Math.sin(i * 3 + t * 1.6);
+          const radY = (mobile ? 430 : 370) + 28 * Math.cos(i * 2 + t * 1.3);
+          nodes.push([X + Math.cos(ang) * radX, cardY + Math.sin(ang) * radY]);
+        }
+        c.save();
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            if ((i + j) % 3 === 0) path([nodes[i], nodes[j]], '#78d2ff44', 1.8);
+          }
+        }
+        nodes.forEach(([nx, ny], i) => {
+          glow(nx, ny, 30 + beat * 12, 30 + beat * 12, i % 2 ? '#78d2ff99' : '#f5c76b88');
+          rect(nx - 4, ny - 4, 8, 8, i % 2 ? '#c4ecff' : gold);
+        });
+        c.restore();
+      } else {
+        // Rotating antique brass halo behind 1980 Searle thesis
+        gate(cardY, mobile ? 390 : 340);
+      }
+
+      c.save();
+      c.translate(X, cardY + slideY);
+      const scale = 0.96 + 0.04 * enter + 0.008 * beat;
+      c.scale(scale, scale);
+      glow(0, 0, cw * .72, ch * .82, cool ? '#4c96d688' : '#df8f3899');
+      rect(-cw/2, -ch/2, cw, ch, grad(-cw/2, -ch/2, cw, ch,
+        ...(cool ? ['#0e1d2e', '#1e354d', '#0b1623'] : ['#b98042', '#f7e7c2', '#d7aa6c'])));
+      c.strokeStyle = cool ? rim : '#7a441e';
+      c.lineWidth = 3;
+      c.strokeRect(-cw/2 + 14, -ch/2 + 14, cw - 28, ch - 28);
+
+      const portraitSrc = s.guide_src || s.src || cast[0];
+      if (portraitSrc) {
+        portrait(portraitSrc, 0, -ch * .21, mobile ? 114 : 96, rim);
+      }
+      const badgeText = s.year_tag || (cool ? '2026 · 万亿参数时代' : '1980 · 思想实验原典');
+      const bw = 390;
+      rect(-bw/2, ch * .02 - 24, bw, 48, cool ? '#163452' : '#8a2319');
+      c.strokeStyle = rim;
+      c.lineWidth = 2;
+      c.strokeRect(-bw/2 + 4, ch * .02 - 20, bw - 8, 40);
+      line(badgeText, ch * .02, 29, bw - 26, cool ? '#c7eeff' : '#ffe4a8', 0);
+
+      line(s.title || (cool ? '现代大模型 (2026)' : '约翰·塞尔 (1980)'), ch * .145, 56, cw - 72, cool ? rim : '#88271a', 0);
+      const quotes = String(s.quote || '').split('\n').slice(0, 3);
+      quotes.forEach((qline, idx) => {
+        const qAlpha = idx === 0 ? 1 : wave(p, 0.12 + idx * 0.16, 0.30 + idx * 0.16);
+        c.save();
+        c.globalAlpha = 0.25 + 0.75 * qAlpha;
+        drawHighlightedLine(c, qline, 0, ch * .275 + idx * 62, 45, cw - 76,
+          cool ? paper : ink, cool ? gold : red);
+        c.restore();
+      });
+      c.restore();
       caption();
     }
 
     function paradox() {
       heading(s.eyebrow || 'THE PARADOX  ·  2026');
       const pivot = H*(mobile ? .46 : .5);
-      const drift = 8*Math.sin(t*2)+4*beat;
+      const tiltWave = Math.sin(p * Math.PI * 2.4 + t * 1.4);
+      const drift = 16 * tiltWave + 6 * beat;
       const half = mobile ? 366 : 451;
       const beamY = mobile ? pivot : 213;
-      glow(X, beamY, half, 96, '#efa84765');
+      glow(X, beamY, half, 110 + beat * 24, '#efa84785');
       path([[X-half, beamY-drift], [X+half, beamY+drift]], gold, 5);
       path([[X, beamY-25], [X+17, beamY], [X, beamY+25], [X-17, beamY]], gold);
       for (const d of [-1, 1]) {
@@ -329,16 +474,25 @@
         path([[a-46, b+65], [a, b], [a+46, b+65]], gold, 2);
         path([[a-58, b+65], [a+58, b+65], [a+30, b+76], [a-30, b+76]], gold);
       }
+      // Energy spark arc pulsing at the fulcrum
+      for (let k = 0; k < 10; k++) {
+        const ang = k * (tau / 10) + t * 2.6;
+        const rad = 28 + 18 * beat + (k % 2) * 14;
+        rect(X + Math.cos(ang) * rad - 2, beamY + Math.sin(ang) * rad - 2, 4, 4, k % 2 ? '#9be0ff' : gold);
+      }
       [s.left_card || {title : '约翰·塞尔 (1980)', quote : '语法永远不等于语义\n查字典的人不懂中文'},
        s.right_card || {title : '现代大模型 (2026)', quote : '当规则书扩展到万亿参数\n『理解』本身是不是一种涌现？'}].forEach((card, i) => {
-        const d = i*2-1, x = mobile ? X : X+d*half;
-        const y = (mobile ? pivot+d*245 : 569)+d*drift;
-        const w = mobile ? 878 : 825, h = mobile ? 338 : 485;
+        const d = i*2-1;
+        const slideIn = wave(p, i * 0.08, 0.24 + i * 0.08);
+        const x = mobile ? X : X+d*half;
+        const y = (mobile ? pivot+d*245 : 569)+d*drift + d*(1-slideIn)*26;
+        const w = mobile ? 868 : 825, h = mobile ? 338 : 485;
         const rim = i ? '#afdaed' : gold;
-        glow(x, y, w*.74, h*.92, i ? '#6187b787' : '#d28232a0');
+        const activeSide = (i === 0 && tiltWave < 0) || (i === 1 && tiltWave >= 0);
+        glow(x, y, w*.74, h*.92, i ? (activeSide ? '#78b4f0b0' : '#6187b775') : (activeSide ? '#eb9b3dc0' : '#d2823285'));
         rect(x-w/2, y-h/2, w, h, grad(x-w/2, y, w, 0, ...(i ? ['#122130', '#263948', '#101a22']:['#bd8647', '#f6e6bf', '#dfb678'])));
         c.strokeStyle = i ? rim : '#804b24';
-        c.lineWidth = 2;
+        c.lineWidth = activeSide ? 3.5 : 2;
         c.strokeRect(x-w/2+12, y-h/2+12, w-24, h-24);
         const key = cast[i];
         const tx = x+(mobile && key ? 113 : 0);
@@ -354,13 +508,15 @@
 
 
     function reflection(outro) {
-      const y = H*(mobile ? .326 : .267)+9*Math.sin(1.7*t);
-      glow(X, y, 460, 490, '#d36b1859');
-      glow(X, y, 164+beat*11, 209, '#f9a531b0');
+      const bloom = outro ? 1 : (0.55 + 0.45 * wave(p, 0.15, 0.65));
+      const y = H*(mobile ? .326 : .267)+11*Math.sin(1.9*t);
+      glow(X, y, 480 * bloom + beat * 35, 510 * bloom + beat * 35, '#d36b1866');
+      glow(X, y, 168+beat*18, 214+beat*18, '#f9a531c0');
       rect(X-1, 0, 2, y+163, '#966334');
       rect(X-5, y+116, 10, 57, red);
       c.save();
       c.translate(X, y);
+      c.rotate(Math.sin(1.4 * t) * 0.04);
       c.beginPath();
       c.ellipse(0, 0, 69, 94, 0, 0, tau);
       c.clip();
@@ -379,8 +535,23 @@
       } else {
         heading(s.eyebrow || 'OPEN QUESTION', mobile ? .201 : .076);
         const lines = s.lines || ['如果它能安慰你的失眠、写出你的心事——', '它到底是真的【懂你】，', '还是人类自己，也只是一间更复杂的【中文屋】？'];
-        lines.slice(0, 3).forEach((v, i) => line(v, H*(mobile ? .475 : .465)+i*(mobile ? 139 : 119), i===1 ? 76 : 56));
-        line(s.footer, H*(mobile ? .737 : .88), 37, W*.8, gold);
+        const thresholds = [0, 0.22, 0.50];
+        lines.slice(0, 3).forEach((v, i) => {
+          const rev = i === 0 ? 1 : wave(p, thresholds[i], thresholds[i] + 0.16);
+          if (rev <= 0.01) return;
+          c.save();
+          c.globalAlpha = rev;
+          const dy = (1 - rev) * 26;
+          line(v, H*(mobile ? .475 : .465)+i*(mobile ? 139 : 119) + dy, i===1 ? 76 : 56);
+          c.restore();
+        });
+        const footRev = wave(p, 0.70, 0.86);
+        if (s.footer && footRev > 0.01) {
+          c.save();
+          c.globalAlpha = footRev;
+          line(s.footer, H*(mobile ? .737 : .88) + (1 - footRev) * 16, 37, W*.8, gold);
+          c.restore();
+        }
       }
     }
 
@@ -397,7 +568,9 @@
       case 'chinese_room_poster':
       case 'room_hook': opening(); break;
       case 'slot_exchange': exchange(); break;
+      case 'symbol_stream': symbolStream(); break;
       case 'rulebook_wall': rules(); break;
+      case 'focus_card': focusCard(); break;
       case 'mirror_paradox': paradox(); break;
       case 'quiet_question': reflection(false); break;
       case 'room_outro': reflection(true); break;

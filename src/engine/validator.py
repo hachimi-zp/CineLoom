@@ -36,8 +36,8 @@ VALID_SHATTER_LAYOUTS = {
 }
 VALID_ARENA_LAYOUTS = {"arena_hook", "hero_card", "quick_matrix", "arena_outro"}
 VALID_ROOM_LAYOUTS = {
-    "room_hook", "slot_exchange", "rulebook_wall",
-    "mirror_paradox", "quiet_question", "room_outro",
+    "room_hook", "slot_exchange", "symbol_stream", "rulebook_wall",
+    "focus_card", "mirror_paradox", "quiet_question", "room_outro",
 }
 VALID_LAB_LAYOUTS = {
     "polygraph_hook", "confidence_gauge", "next_token_trap",
