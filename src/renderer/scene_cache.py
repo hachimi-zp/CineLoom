@@ -187,7 +187,7 @@ def compute_scene_cache_entries(
     engine_fp = compute_stage_engine_fingerprint()
     slices = compute_scene_frame_slices(timed_scenes, total_frames, fps)
     bucket = (cache_root or CACHE_ROOT_DIR) / f"{width}x{height}_{fps}fps"
-    bucket.mkdir(parents=True, exist_ok=True)
+    # Computing keys is read-only. The encoder creates the bucket on a cache miss.
 
     global_sig = {
         "engine_fp": engine_fp,

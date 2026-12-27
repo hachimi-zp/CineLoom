@@ -317,6 +317,7 @@
       </div>
       <div class="row-2" style="margin-top:6px;">
         <label class="inline-check"><input type="checkbox" id="projGrain" checked onchange="syncProjectMeta()"> 35mm 电影颗粒</label>
+            <label class="inline-check"><input type="checkbox" id="projVignette" checked onchange="syncProjectMeta()"> 暗角</label>
         <label class="inline-check"><input type="checkbox" id="projDof" onchange="syncProjectMeta()"> 分层镜头景深 DOF</label>
       </div>
       <div class="row-2" style="margin-top:4px;">
@@ -655,8 +656,9 @@
           <input type="file" accept=".mp3,.wav,.flac,.m4a,.mp4,.mov,.mkv" style="display:none" onchange="uploadBgm(this)">
         </label>
       </div>
-      <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; align-items:center;">
         <button type="button" class="btn btn-sm" onclick="detectBeats(this)">检测并应用拍点</button>
+        <button type="button" class="btn btn-sm" onclick="detectBeats(this, true)">分析 BGM 卡点</button>
         <small id="beatReadout" role="status"></small>
       </div>
       <div style="display:flex; gap:6px; margin-top:6px;">
@@ -680,7 +682,7 @@
         </div>
         <div>
           <label>起点(秒)</label>
-          <input type="number" id="bgmStart" onchange="updateTrack()" value="0" step="0.01" min="0">
+          <input type="number" id="bgmStart" onchange="updateTrack()" value="0" step="0.0001" min="0">
         </div>
         <div>
           <label>帧率 FPS</label>
@@ -921,7 +923,8 @@ function hydrateProjectUI() {
   document.getElementById('projMeta').value = PROJECT.ep_meta || '';
   document.getElementById('projSubStyle').value = PROJECT.subtitle_style || 'cinema';
   document.getElementById('projTransition').value = PROJECT.default_transition || 'crossfade';
-  const pfx = PROJECT.post_fx || {};
+  const pfx = PROJECT.post_fx ?? {};
+  document.getElementById('projVignette').checked = pfx !== false && ![false, 0].includes(pfx.vignette);
   document.getElementById('projGrain').checked = pfx !== false && (pfx.grain === undefined ? true : pfx.grain > 0);
   const dof = pfx.dof || {};
   document.getElementById('projDof').checked = !!(dof.bg_blur > 0 || dof.fore_blur > 0 || pfx.bg_blur > 0 || pfx.fore_blur > 0);
@@ -1034,6 +1037,7 @@ const stageEngines = {
   }},
   room_stage: {name:'中文屋', layouts:{
     room_hook:'eyebrow title headline sub slip', slot_exchange:'step caption outside_label inside_label slip_in slip_out',
+    symbol_stream:'step headline sub caption', focus_card:'eyebrow title quote caption',
     rulebook_wall:'step caption rules', mirror_paradox:'eyebrow caption',
     quiet_question:'eyebrow lines footer', room_outro:'title sub credits',
   }},
@@ -1071,6 +1075,23 @@ function renderStageInspector(comp) {
   fields.replaceChildren();
   json.replaceChildren();
   const keys = new Set([...(layouts[stage.layout] || '').split(' '), 'cast', ...Object.keys(stage)]);
+  const menus = {
+    hallucination_stage: ['style', '画风', [['default','暗黑测谎仪'], ['cute','日系手账可爱风']]],
+    room_stage: ['tone', '色调', [['warm','暖色'], ['cool','冷色']]],
+  };
+  if (menus[engine]) {
+    const [key, title, options] = menus[engine];
+    keys.delete(key);
+    const label = document.createElement('label');
+    label.textContent = title + ' · ' + key;
+    const select = document.createElement('select');
+    select.id = 'stage_' + key;
+    for (const [id, text] of options) select.add(new Option(text, id));
+    select.value = stage[key] === 'blue' ? 'cool' : stage[key] || options[0][0];
+    select.onchange = () => { stage[key] = select.value; schedulePreview(); };
+    label.append(select);
+    fields.append(label);
+  }
   for (const key of keys) {
     if (!key || key === 'layout') continue;
     const value = stage[key];
@@ -1221,28 +1242,34 @@ function focusBackground(value) {
   bg.vertical = {...bg.vertical,focus_x:Number(value)};
   schedulePreview();
 }
-async function detectBeats(button) {
+async function detectBeats(button, recommend = false) {
   const project = PROJECT;
   const bgm_id = document.getElementById('bgmSelect').value;
   const status = document.getElementById('beatReadout');
   button.disabled = true;
   status.textContent = '正在分析配乐…';
   try {
-    const res = await fetch('/api/detect_beats', {
+    const res = await fetch(recommend ? '/api/analyze_bgm' : '/api/detect_beats', {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bgm_id})
     });
     const data = await res.json();
     if (PROJECT !== project || bgm_id !== document.getElementById('bgmSelect').value) return showBeatCount();
     if (!res.ok) throw new Error(data.error);
-    const start = Number(document.getElementById('bgmStart').value);
+    const pick = recommend && data.recommended_windows?.[0];
+    const startInput = document.getElementById('bgmStart');
+    const start = pick ? pick.bgm_start : Number(startInput.value);
     const grid = data.beat_times.filter(t=>t>=start).map(t=>Number((t-start).toFixed(4)));
     if (grid.length < 2) throw new Error('起点后剩余拍点不足');
+    startInput.value = start;
     PROJECT.bgm_id = bgm_id;
     PROJECT.bgm_start = start;
     PROJECT.beat_times = grid;
     document.getElementById('projectBpm').value = PROJECT.bpm = data.bpm;
     document.getElementById('audioMode').value = 'beat_sync';
     changeTimingMode();
+    if (recommend) status.textContent = pick
+      ? data.bpm + ' BPM · 起点 ' + start + 's · Drop ' + pick.drop_time + 's · 建议 ' + pick.suggested_beats + ' 拍'
+      : '无合适窗口，保留起点并应用拍点';
   } catch(e) {status.textContent = e.message;}
   finally {button.disabled = false;}
 }
@@ -1256,6 +1283,7 @@ function syncProjectMeta() {
   const grainOn = document.getElementById('projGrain').checked;
   const dofOn = document.getElementById('projDof').checked;
   PROJECT.post_fx = Object.assign({}, typeof PROJECT.post_fx === 'object' ? PROJECT.post_fx : {}, {
+    vignette: document.getElementById('projVignette').checked,
     grain: grainOn ? (PROJECT.post_fx?.grain || 0.03) : 0,
     dof: dofOn ? { bg_blur: 1.3, fore_blur: 1.8 } : { bg_blur: 0, fore_blur: 0 },
   });

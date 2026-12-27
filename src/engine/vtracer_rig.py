@@ -1223,19 +1223,21 @@ def list_character_packs(packs_root: Optional[Path] = None) -> List[Dict[str, An
         return []
     out: List[Dict[str, Any]] = []
     for d in sorted(root.iterdir()):
-        if not d.is_dir():
+        if d.name.casefold().endswith("_candidates") or not d.is_dir():
             continue
         svgs = sorted(d.glob("*.svg"))
-        if not svgs:
+        assets = svgs + sorted(d.glob("*.png")) + sorted(d.glob("*.webp"))
+        if not assets:
             continue
         meta_p = d / "pack.json"
         meta = json.loads(meta_p.read_text(encoding="utf-8")) if meta_p.exists() else {}
         out.append(
             {
                 "character": d.name,
-                "default_pose": meta.get("default_pose") or svgs[0].stem,
+                "default_pose": meta.get("default_pose") or assets[0].stem,
                 "rim_color": meta.get("rim_color", "#F5BE68"),
-                "poses": [f.stem for f in svgs],
+                "poses": [f.stem for f in assets],
+                "assets": [f"character_packs/{d.name}/{f.name}" for f in assets],
             }
         )
     return out

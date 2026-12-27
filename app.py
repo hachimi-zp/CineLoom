@@ -496,14 +496,20 @@ def api_bgm(name):
     return send_file(path, conditional=True)
 
 
+@app.post("/api/analyze_bgm")
 @app.post("/api/detect_beats")
 def api_detect_beats():
     body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify({"error": "需要 JSON 对象"}), 400
+    target = body.get("target_dur", 35.0)
+    if type(target) not in (int, float) or not 0 < target < float("inf"):
+        return jsonify({"error": "target_dur 必须是正有限秒数"}), 400
     path = _uploaded_track(body.get("bgm_id"))
     if path is None:
         return jsonify({"error": "请先上传或选择本地配乐"}), 400
     try:
-        info = detect_audio_beats(path)
+        info = detect_audio_beats(path, target_duration_sec=target)
     except Exception:
         return jsonify({"error": "无法分析该音频，请检查文件格式"}), 422
     return jsonify(info)

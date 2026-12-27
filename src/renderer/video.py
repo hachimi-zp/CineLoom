@@ -180,8 +180,10 @@ def _resolve_gpu_preference() -> str:
     return "auto"
 
 
-def _build_browser_launch_cmd(browser_exe, port, profile, width, height, stage_uri, use_gpu: bool) -> List[str]:
+def _build_browser_launch_cmd(browser_exe, port, profile, width, height, stage_uri, use_gpu: bool | str) -> List[str]:
     flags = [] if use_gpu else ["--disable-gpu"]
+    if use_gpu == "swiftshader":
+        flags.append("--use-angle=swiftshader")
     if os.name == "nt":
         # Concurrent D3D11 screenshot readbacks can stall for seconds with Graphite.
         flags.append("--disable-features=SkiaGraphite" if use_gpu else "--run-all-compositor-stages-before-draw")
@@ -310,7 +312,9 @@ async def _browser_session(worker_id, stage_html, width, height, browser_exe, us
                     async with session.get(f"http://127.0.0.1:{port}/json", timeout=aiohttp.ClientTimeout(total=1.5)) as r:
                         tabs = await r.json()
                         for tab in tabs:
-                            if tab.get("type") == "page" and tab.get("webSocketDebuggerUrl"):
+                            # Wait for file navigation instead of binding to a transient blank context.
+                            if (tab.get("type") == "page" and tab.get("url", "").startswith("file:")
+                                    and tab.get("webSocketDebuggerUrl")):
                                 ws_url = tab["webSocketDebuggerUrl"]
                                 break
                     if ws_url:
@@ -366,11 +370,14 @@ async def _browser_session(worker_id, stage_html, width, height, browser_exe, us
 
 async def _render_scene_batch_in_browser(
     worker_id, stage_html, entries, fps, width, height, jpeg_quality,
-    ffmpeg_exe, browser_exe, on_tick, encoder,
+    ffmpeg_exe, browser_exe, on_tick, encoder, workers=1,
 ):
     global _GPU_FALLBACK_DISABLED
     preference = _resolve_gpu_preference()
-    use_gpu = preference == "on" or (preference == "auto" and not _GPU_FALLBACK_DISABLED)
+    use_gpu = preference != "off" and not _GPU_FALLBACK_DISABLED
+    if use_gpu and preference == "auto" and os.name == "nt" and workers >= 2:
+        # Isolate ANGLE contexts from the shared D3D device. Keep CPU Canvas as fallback.
+        use_gpu = "swiftshader"
     completed = reported = 0
 
     async def render(cdp):
@@ -394,10 +401,10 @@ async def _render_scene_batch_in_browser(
     except _EncodeError:
         raise
     except (RuntimeError, aiohttp.ClientError, asyncio.TimeoutError, TypeError, ValueError, KeyError, OSError) as exc:
-        if preference != "auto" or not use_gpu:
+        if not use_gpu:
             raise
         _GPU_FALLBACK_DISABLED = True
-        logging.warning("GPU browser failed, retrying in software: %s", exc)
+        logging.warning("Worker %s: %s failed, resuming in software: %s", worker_id, "GPU" if use_gpu is True else use_gpu, exc)
         await _browser_session(worker_id, stage_html, width, height, browser_exe, False, render)
 
 
@@ -415,11 +422,12 @@ async def _render_frame_slice_to_video_only(
     browser_exe: str,
     on_tick: Callable[[int], None],
     encoder: str = "",
+    workers: int = 1,
 ) -> Path:
     entry = SceneCacheEntry(worker_id, "", frame_start, frame_end, "", out_chunk_mp4)
     await _render_scene_batch_in_browser(
         worker_id, stage_html, [entry], fps, width, height, jpeg_quality,
-        ffmpeg_exe, browser_exe, on_tick, encoder or detect_video_encoder(ffmpeg_exe)[0],
+        ffmpeg_exe, browser_exe, on_tick, encoder or detect_video_encoder(ffmpeg_exe)[0], workers,
     )
     return out_chunk_mp4
 
@@ -486,7 +494,7 @@ def _render_parallel_sync(
                 ffmpeg_exe=ffmpeg_exe,
                 browser_exe=exe,
                 on_tick=_on_tick,
-                encoder=encoder,
+                encoder=encoder, workers=workers,
             )
         )
 
@@ -644,7 +652,7 @@ def _render_scene_cached_sync(
         def run_batch(wi, batch):
             asyncio.run(_render_scene_batch_in_browser(
                 wi, stage_html, batch, fps, width, height, jpeg_quality,
-                ffmpeg_exe, exe, _on_tick, encoder,
+                ffmpeg_exe, exe, _on_tick, encoder, len(batches),
             ))
 
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:

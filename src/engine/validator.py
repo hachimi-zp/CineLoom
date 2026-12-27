@@ -29,6 +29,25 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
+DEDICATED_STAGES = ("hallucination_stage", "arena_stage", "room_stage",
+                    "micro_stage", "shatter_stage", "cyber_stage")
+
+
+def visible_text(value, path=""):
+    """Yield nested display strings with field paths, excluding asset and styling metadata."""
+    if isinstance(value, str):
+        yield path, strip_markers(value).strip()
+    elif isinstance(value, list):
+        for i, child in enumerate(value):
+            yield from visible_text(child, f"{path}[{i}]")
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            if key in {"src", "layout", "tone", "style", "accent", "color", "id", "num",
+                       "font", "pose", "url", "path"} or key.endswith(("_src", "_color")):
+                continue
+            yield from visible_text(child, f"{path}.{key}")
+
+
 VALID_SKY_PRESETS = {it["id"] for it in SKY_PRESETS_META}
 VALID_SHATTER_LAYOUTS = {
     "verdict_hook", "clipping_slash", "duel_shatter",
@@ -152,10 +171,12 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         errors.append("所有分幕的 lines 均为空，无法配音与对轨（若制作无口播视觉短片，请设置 audio_mode='bgm_only'/'beat_sync' 或为每幕提供 duration_sec/beats）")
 
     total_chars = sum(len(clean_for_count(ln)) for _, ln in flat_lines)
+    durations = []
     if is_no_voice or (not flat_lines and has_explicit_durs):
         est_dur = 0.0
         try:
-            est_dur = sum(scene_durations([sc for sc in scenes if isinstance(sc, dict)], bpm, project.get("beat_times")))
+            durations = scene_durations([sc for sc in scenes if isinstance(sc, dict)], bpm, project.get("beat_times"))
+            est_dur = sum(durations)
         except (ValueError, TypeError) as exc:
             errors.append(f"节拍配置无效（{exc}）")
     else:
@@ -182,8 +203,16 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             if isinstance(image, dict):
                 check_image_asset(image.get("src"), f"{field}[{index}].src")
 
+    def scan_copy(value, field):
+        for path, text in visible_text(value, field):
+            for phrase in BANNED_PHRASES:
+                if phrase in text:
+                    warnings.append(f"{path} 包含禁用话术: 「{phrase}」")
+
     # 检查封面资产引用
     cover = project.get("cover") or {}
+    for key in ("title", "subtitle", "sub", "badge", "eyebrow"):
+        scan_copy(cover.get(key), f"cover.{key}")
     if cover.get("theme") == "shatter_poster":
         check_image_list(cover.get("cast", []), "cover.cast")
         if not cover.get("cast"):
@@ -229,6 +258,16 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
 
         comp = sc.get("composition") or (sc.get("params") or {}).get("composition")
         sid = str(sc.get("scene_id", ""))
+        layouts = [sid]
+        if isinstance(comp, dict):
+            for key in DEDICATED_STAGES:
+                stage = comp.get(key)
+                if isinstance(stage, dict):
+                    scan_copy(stage, f"{tag} {key}")
+                    layouts.append(str(stage.get("layout", "")))
+        gradual = any(x in ("quiet_question", "outro") or x.endswith("_outro") for x in layouts)
+        if idx < len(durations) and durations[idx] > 6.5 and not gradual:
+            warnings.append(f"{tag} 无口播单幕长达 {durations[idx]:.2f}s（超过 6.5s），节奏可能停滞，建议拆幕或缩短拍数")
         if not comp and sid not in CLASSIC_SCENE_IDS:
             errors.append(f"{tag} 未提供 composition，且 scene_id='{sid}' 不是内置经典场景（可选: {', '.join(CLASSIC_SCENE_IDS)}）")
 

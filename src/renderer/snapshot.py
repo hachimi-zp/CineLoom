@@ -141,6 +141,7 @@ def render_project_snapshots(
     out_dir: Path | None = None,
     sample_progress: float = 0.56,
     include_cover: bool = True,
+    scene: str | None = None,
 ) -> Dict[str, Any]:
     """
     秒级导出全片各幕关键帧 + 3:4 封面，供视觉审查与构图微调。
@@ -150,6 +151,14 @@ def render_project_snapshots(
     target_dir.mkdir(parents=True, exist_ok=True)
 
     total_dur, scenes, subs = build_preview_timeline(project)
+    selected = None
+    if scene is not None:
+        try:
+            selected = {int(token) - 1 for token in scene.replace("，", ",").split(",")}
+            if min(selected) < 0 or max(selected) >= len(scenes):
+                raise ValueError
+        except ValueError:
+            raise ValueError(f"--scene 需要 1 到 {len(scenes)} 的幕号，多个用逗号分隔") from None
     aspects = ["16:9", "9:16"] if aspect == "both" else (["9:16"] if aspect == "9:16" else ["16:9"])
 
     frames_out: Dict[str, List[Dict[str, Any]]] = {}
@@ -161,6 +170,8 @@ def render_project_snapshots(
         meta_rows: List[Dict[str, Any]] = []
 
         for sc in scenes:
+            if selected is not None and sc.index not in selected:
+                continue
             t_pick = sc.start_sec + (sc.end_sec - sc.start_sec) * max(0.1, min(0.9, sample_progress))
             jpg_p = target_dir / f"scene_{sc.index + 1:02d}_{tag}.jpg"
             shot_specs.append((t_pick, jpg_p))
@@ -177,7 +188,7 @@ def render_project_snapshots(
         frames_out[asp] = meta_rows
 
     cover_path = ""
-    if include_cover:
+    if include_cover and selected is None:
         cov_png = target_dir / "cover_3x4.png"
         render_html_to_png(build_vertical_cover_html(project), cov_png, 1080, 1440)
         cover_path = str(cov_png.resolve())

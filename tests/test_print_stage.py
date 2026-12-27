@@ -95,7 +95,7 @@ class TestPrintStage(unittest.TestCase):
 
     def test_studio_only_accepts_local_tracks(self):
         client = app.test_client()
-        with patch("app.BGM_DIR", self.root), patch("app.detect_audio_beats") as detector:
+        with patch("app.OUTPUT_DIR", self.root), patch("app.BGM_DIR", self.root), patch("app.detect_audio_beats") as detector:
             detector.return_value = {"bpm": 120, "beat_times": [0, .5]}
             (self.root / "sample.wav").touch()
             for name in ("../sample.wav", "none", "missing.wav"):

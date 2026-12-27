@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Sequence
 
 from ..audio.aligner import strip_markers
 from .timeline import TimedScene, TimedSubtitle
+from .validator import BANNED_PHRASES, DEDICATED_STAGES, visible_text
 
 
 def format_srt_timestamp(sec: float) -> str:
@@ -52,6 +53,87 @@ def _extract_keywords(project: Dict[str, Any], subtitles: Sequence[TimedSubtitle
     return kws[:10]
 
 
+def _clean_copy(value):
+    parts = []
+    for _, text in visible_text(value):
+        for phrase in BANNED_PHRASES:
+            text = text.replace(phrase, "")
+        text = " ".join(text.split()).lstrip(" ，,！!、·：:")
+        if text:
+            parts.append(text)
+    return " · ".join(parts)
+
+
+def _visual_publish_copy(project, scenes, duration):
+    cover = project.get("cover") or {}
+    title = _clean_copy(cover.get("title")) or _clean_copy(project.get("title"))
+    subtitle = _clean_copy(cover.get("subtitle") or cover.get("sub"))
+    cover_title = title
+    # Poster typography often splits a single question across two lines.
+    if title and subtitle.endswith(("？", "?")) and not title.endswith(("？", "?")):
+        full_title = _clean_copy(project.get("title"))
+        combined = title + subtitle
+        title = full_title if re.sub(r"\W", "", full_title) == re.sub(r"\W", "", combined) else combined
+        subtitle = ""
+    points, quotes, chapters = [], [], []
+    for i, raw in enumerate(project.get("scenes") or []):
+        comp = raw.get("composition") or (raw.get("params") or {}).get("composition") or {}
+        details = []
+        for key in (*DEDICATED_STAGES, "print_stage"):
+            stage = comp.get(key)
+            if not isinstance(stage, dict):
+                continue
+            if str(stage.get("layout", "")).endswith("_outro"):
+                continue
+            heading = _clean_copy(stage.get("title")) + _clean_copy(stage.get("headline"))
+            if heading and re.sub(r"\W", "", heading) != re.sub(r"\W", "", title):
+                details.append(heading)
+            for field in ("caption", "rules", "best_for", "quote", "lines",
+                          "shields", "fact", "prompt", "sub"):
+                value = stage.get(field)
+                if field == "lines" and isinstance(value, list):
+                    value = "".join(map(_clean_copy, value))
+                for item in value if isinstance(value, list) else [value]:
+                    text = _clean_copy(item)
+                    if not text:
+                        continue
+                    if field == "best_for" and _clean_copy(stage.get("name")):
+                        text = _clean_copy(stage["name"]) + " · " + text
+                    if field in ("quote", "lines"):
+                        quotes.append(text)
+                    details.append(text)
+        chapter = _clean_copy(raw.get("chapter")) or next(iter(details), "")
+        if chapter and i < len(scenes):
+            chapters.append({"time": format_mmss(scenes[i].start_sec), "chapter": chapter})
+        points.extend(details or ([chapter] if chapter else []))
+
+    badge = _clean_copy(cover.get("badge") or cover.get("eyebrow"))
+    title = title or subtitle or next(iter(points), "") or badge or "无声短片"
+    points = list(dict.fromkeys(p for p in [subtitle, *points] if p and p != title))
+    excerpt = next(iter(quotes), points[0] if points else title)
+    tags = list(dict.fromkeys(filter(None, [badge, _clean_copy(project.get("brand_zh")), "动画短片"])))
+    hashtags = " ".join("#" + t.replace(" ", "") for t in tags)
+
+    def caption(*parts):
+        return "\n".join(dict.fromkeys(filter(None, parts)))
+
+    short = caption(title, excerpt, points[-1] if points and not quotes else "", hashtags)
+    navigation = "\n".join(f"{c['time']} {c['chapter']}" for c in chapters)
+    return {
+        "title": title, "cover_title": cover_title or title, "duration_sec": round(duration, 2),
+        "quote_excerpt": excerpt, "hashtags": tags, "chapters": chapters,
+        "platforms": {
+            "douyin": {"name": "抖音", "caption": short},
+            "douyin_channels": {"name": "抖音 / 微信视频号", "caption": short},
+            "channels": {"name": "微信视频号", "caption": caption(title, *points[:3], excerpt)},
+            "xiaohongshu": {"name": "小红书", "title": title[:20],
+                           "body": caption(*points[:8], excerpt, hashtags)},
+            "bilibili": {"name": "B站", "title": title, "tags": tags,
+                         "description": caption(*points[:12], excerpt, navigation, hashtags)},
+        },
+    }
+
+
 def build_publish_copy(
     project: Dict[str, Any],
     timed_scenes: Sequence[TimedScene],
@@ -59,6 +141,8 @@ def build_publish_copy(
     total_dur: float,
 ) -> Dict[str, Any]:
     """根据剧本与时间轴自动组织抖音/视频号、小红书、B站发布文案与章节时间码。"""
+    if not subtitles and not any(sc.get("lines") for sc in project.get("scenes", [])):
+        return _visual_publish_copy(project, timed_scenes, total_dur)
     title = str(project.get("title", "CineLoom 作品")).strip()
     ep_meta = str(project.get("ep_meta", "")).strip()
     cover = project.get("cover") or {}
@@ -137,19 +221,23 @@ def export_publish_pack(
     json_path = run_dir / "publish_copy.json"
     json_path.write_text(json.dumps(copy_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    p_dy = copy_data["platforms"]["douyin_channels"]
+    platforms = copy_data["platforms"]
+    p_dy = platforms.get("douyin") or platforms["douyin_channels"]
+    subtitle_note = f"- **外挂字幕**：`{srt_path.name}`\n" if subtitles else ""
     p_xhs = copy_data["platforms"]["xiaohongshu"]
     p_bili = copy_data["platforms"]["bilibili"]
     md_text = (
         f"# {copy_data['title']} — 多平台发布包\n\n"
         f"- **成片时长**：{copy_data['duration_sec']}s\n"
-        f"- **外挂字幕**：`{srt_path.name}`\n\n"
+        f"{subtitle_note}\n"
         f"## 1. {p_dy['name']}\n\n```\n{p_dy['caption']}\n```\n\n"
         f"## 2. {p_xhs['name']}\n\n"
         f"**标题**：{p_xhs['title']}\n\n```\n{p_xhs['body']}\n```\n\n"
         f"## 3. {p_bili['name']}\n\n"
         f"**标题**：{p_bili['title']}\n\n```\n{p_bili['description']}\n```\n"
     )
+    if "channels" in platforms:
+        md_text += f"\n## 4. 微信视频号\n\n```\n{platforms['channels']['caption']}\n```\n"
     md_path = run_dir / "publish_copy.md"
     md_path.write_text(md_text, encoding="utf-8")
 

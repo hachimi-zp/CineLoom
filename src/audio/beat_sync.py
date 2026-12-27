@@ -34,14 +34,44 @@ def _decode_audio_mono(audio_path: Path, sr: int = 22050) -> np.ndarray:
     return np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32) / 32768.0
 
 
+def _recommend_windows(y, sr, beats, period, target):
+    """Slide a one-second RMS window every 100 ms. Beat zero is the inferred downbeat."""
+    if len(beats) <= 9 or target <= period * 8:
+        return []
+    hop = max(1, sr // 10)
+    # Prefix sums of short blocks avoid a second full-length float64 audio buffer.
+    blocks = np.add.reduceat(y * y, np.arange(0, len(y), hop), dtype=np.float64)
+    sums = np.r_[0., np.cumsum(blocks)]
+    rms = np.sqrt(np.maximum(0., sums[10:] - sums[:-10]) / (10 * hop))
+    times = np.arange(len(rms)) * hop / sr
+    count = min(len(beats) - 1, max(9, round(min(target, len(y) / sr) / period)))
+    ranked = []
+    for i in range(0, len(beats) - count, 4):
+        start, drop, end = beats[i], beats[i + 8], beats[i + count]
+        before, after = np.interp([drop - 1, drop], times, rms)
+        jump = float(after - before)
+        lo, hi = np.searchsorted(times, [start, end - 1])
+        energy = float(rms[lo:max(lo + 1, hi)].mean())
+        ranked.append((jump + .35 * energy, {
+            "bgm_start": start, "drop_time": drop, "end_time": end,
+            "avg_energy": round(energy, 6), "drop_jump": round(jump, 6),
+            "suggested_beats": count,
+        }))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    return [window for _, window in ranked[:3]]
+
+
 def detect_audio_beats(
     audio_path: Path,
+    target_duration_sec: float = 35.0,
     *,
     sr: int = 22050,
     min_bpm: float = 84.0,
     max_bpm: float = 156.0,
 ) -> Dict[str, Any]:
     """从任意本地 BGM 音频中自动估算 BPM 并提取节拍网格（纯 NumPy + FFmpeg，零 librosa 依赖）。"""
+    if not math.isfinite(target_duration_sec) or target_duration_sec <= 0:
+        raise ValueError("target_duration_sec 必须是正有限秒数")
     src = Path(audio_path).resolve()
     if not src.exists():
         raise FileNotFoundError(f"找不到 BGM 音频文件: {src}")
@@ -49,7 +79,8 @@ def detect_audio_beats(
     y = _decode_audio_mono(src, sr=sr)
     dur = float(len(y)) / float(sr)
     if len(y) < sr:
-        return {"bpm": 120.0, "beat_times": [0.0, 0.5], "bar_times": [0.0], "duration_sec": round(dur, 3)}
+        return {"bpm": 120.0, "beat_period": .5, "beat_times": [t for t in (0., .5) if t < dur],
+                "bar_times": [0.0], "duration_sec": round(dur, 3), "recommended_windows": []}
 
     hop = 512
     win = 1024
@@ -92,6 +123,12 @@ def detect_audio_beats(
         best_lag = lag_min + int(np.argmax(scores))
 
     beat_period = best_lag * frame_dt
+    # Refine over 16 beats to limit accumulated hop rounding error on long tracks.
+    if lag_max > lag_min + 2 and len(onset) > 32 * best_lag:
+        center = 16 * best_lag
+        region = ac[center - 8:center + 9]
+        if region.max() > 0:
+            beat_period = (center - 8 + int(region.argmax())) * frame_dt / 16
     bpm = round(60.0 / max(0.25, beat_period), 2)
 
     # 相位对齐：搜索最佳起始偏移使理论拍点落点能量之和最大
@@ -111,15 +148,20 @@ def detect_audio_beats(
 
     # 生成拍点并做 ±35ms 局部真实鼓点吸附
     beat_times: List[float] = []
-    t_cur = best_phase
+    # The FFT timestamp is the left edge of the analysis window. A kick near
+    # zero may therefore wrap to the very end of the phase search.
+    t_cur = best_phase - beat_period if best_phase + win / sr + frame_dt >= beat_period else best_phase
     snap_r = max(1, int(round(0.035 / frame_dt)))
-    while t_cur < dur - 0.02:
+    while t_cur + win / (2 * sr) < dur:
         fi = min(len(onset) - 1, int(round(t_cur / frame_dt)))
+        fi = max(0, fi)
         lo = max(0, fi - snap_r)
         hi = min(len(onset), fi + snap_r + 1)
         loc_best = lo + int(np.argmax(onset[lo:hi]))
         snapped = loc_best * frame_dt if onset[loc_best] > 0.22 else t_cur
-        beat_times.append(round(float(snapped), 4))
+        stamp = max(0., float(snapped) + win / (2 * sr))
+        if stamp < dur:
+            beat_times.append(round(stamp, 4))
         t_cur += beat_period
 
     bar_times = [beat_times[i] for i in range(0, len(beat_times), 4)]
@@ -128,6 +170,7 @@ def detect_audio_beats(
         "beat_period": round(beat_period, 4),
         "beat_times": beat_times,
         "bar_times": bar_times,
+        "recommended_windows": _recommend_windows(y, sr, beat_times, beat_period, target_duration_sec),
         "duration_sec": round(dur, 3),
     }
 

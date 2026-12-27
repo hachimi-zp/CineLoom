@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -125,6 +126,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["16:9", "9:16", "both"],
         help="输出画幅：16:9（横屏）/ 9:16（竖屏手机安全区）/ both（横屏+竖屏+3:4封面，一鱼三吃）",
     )
+    parser.add_argument("--no-gpu", action="store_true", help="关闭 Chromium GPU 加速，覆盖 CINELOOM_GPU=auto/0/1")
+    parser.add_argument("--scene", help="仅快拍指定幕，编号从 1 开始，例如 3 或 3,5")
+    parser.add_argument("--target-dur", type=float, default=35.0, help="推荐 BGM 窗口目标时长（秒）")
     parser.add_argument("--workers", type=int, default=0, help="并行渲染路数（0=自动按核数与帧数决定，1=单路）")
     parser.add_argument(
         "--tts",
@@ -191,6 +195,9 @@ def _handle_list_assets(as_json: bool) -> None:
     print(f"✦ 剪影资产 ({len(payload['silhouettes'])} 个, assets/silhouettes/):")
     for it in payload["silhouettes"]:
         print(f"  - {it['id']}")
+    print("✦ 角色包 character_packs:")
+    for pack in payload["character_packs"]:
+        print(f"  - {pack['character']}: {', '.join(pack['assets'])}")
     if payload["characters"]:
         print(f"✦ V7.0 扁平角色骨骼 ({len(payload['characters'])} 个, assets/characters/):")
         for it in payload["characters"]:
@@ -208,6 +215,22 @@ def main(argv: list[str] | None = None):
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if not args.no_gpu:
+        return _run(args, parser)
+    previous = os.environ.get("CINELOOM_GPU")
+    try:
+        os.environ["CINELOOM_GPU"] = "0"
+        return _run(args, parser)
+    finally:
+        if previous is None:
+            os.environ.pop("CINELOOM_GPU", None)
+        else:
+            os.environ["CINELOOM_GPU"] = previous
+
+
+def _run(args, parser):
+    if args.scene is not None and not args.snapshot:
+        parser.error("--scene 仅适用于 --snapshot")
     if args.clear_cache:
         removed = clear_scene_cache()
         if args.json:
@@ -221,7 +244,9 @@ def main(argv: list[str] | None = None):
         return
 
     if args.detect_beats:
-        info = detect_audio_beats(Path(args.detect_beats))
+        if not 0 < args.target_dur < float("inf"):
+            parser.error("--target-dur 必须是正有限秒数")
+        info = detect_audio_beats(Path(args.detect_beats), target_duration_sec=args.target_dur)
         if args.json:
             print(json.dumps(info, ensure_ascii=False, indent=2))
         else:
@@ -230,6 +255,9 @@ def main(argv: list[str] | None = None):
                 f"总时长={info['duration_sec']}s · 共 {len(info['beat_times'])} 拍"
             )
             print(f"  前 16 拍时间戳: {info['beat_times'][:16]}")
+            for w in info["recommended_windows"]:
+                print(f"  推荐 bgm_start={w['bgm_start']}s · Drop={w['drop_time']}s · "
+                      f"结束={w['end_time']}s · {w['suggested_beats']} 拍")
         return
 
     if args.audit_svg:
@@ -433,7 +461,10 @@ def main(argv: list[str] | None = None):
     # 模式 2：秒级分幕关键帧自检快拍
     if args.snapshot:
         snap_dir = OUTPUT_DIR / (args.out_name or "_snapshots")
-        snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, include_cover=True)
+        try:
+            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene)
+        except ValueError as exc:
+            parser.error(str(exc))
         if args.json:
             print(json.dumps(snap, ensure_ascii=False, indent=2))
         else:
