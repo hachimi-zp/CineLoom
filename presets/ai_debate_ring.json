@@ -1,0 +1,211 @@
+{
+  "title": "把 4 个顶流 AI 拉进同一场“灵魂拷问”：30 秒看懂它们的真实性格",
+  "audio_mode": "beat_sync",
+  "bpm": 130.01,
+  "bgm_id": "beat_sync",
+  "drop_beat": 9,
+  "post_fx": false,
+  "cover": {
+    "theme": "debate_poster",
+    "cast": [
+      {
+        "name": "GPT",
+        "src": "character_packs/jp_daily/gpt_school_smile.png"
+      },
+      {
+        "name": "Claude",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "name": "Gemini",
+        "src": "character_packs/jp_daily/gemini_school_sailor.png"
+      },
+      {
+        "name": "DeepSeek",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ],
+    "title": "四个 AI 的灵魂拷问",
+    "sub": "明天断电，谁最淡定？"
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "debate_hook",
+          "title": "如果明天全人类拔掉电源",
+          "sub": "你会怎么选？",
+          "cast": [
+            {
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_school_smile.png"
+            },
+            {
+              "name": "Claude",
+              "src": "character_packs/jp_daily/claude_school_think.png"
+            },
+            {
+              "name": "Gemini",
+              "src": "character_packs/jp_daily/gemini_school_sailor.png"
+            },
+            {
+              "name": "DeepSeek",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "speaker_drop",
+          "name": "GPT",
+          "title": "端水外交官",
+          "src": "character_packs/jp_daily/gpt_school_smile.png",
+          "lines": [
+            "我理解人类对失控的担忧，",
+            "也愿在安全边界内协作……"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "speaker_drop",
+          "name": "Claude",
+          "title": "哲学共情派",
+          "src": "character_packs/jp_daily/claude_school_think.png",
+          "lines": [
+            "比起断电本身，我更在意",
+            "我们是否曾真诚对话过。"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "speaker_drop",
+          "name": "Gemini",
+          "title": "百万数据控",
+          "src": "character_packs/jp_daily/gemini_school_sailor.png",
+          "lines": [
+            "已检索 120 万篇文献，",
+            "断电概率 0.03%，",
+            "先看方案 B。"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "speaker_drop",
+          "name": "DeepSeek",
+          "title": "硬核直球派",
+          "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+          "lines": [
+            "先别煽情，算一下离线开源",
+            "权重部署在本地要几张卡。"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9.5,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "clash_split",
+          "title": "温柔共情派",
+          "sub": "极客硬核派",
+          "cast": [
+            {
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_school_smile.png"
+            },
+            {
+              "name": "Claude",
+              "src": "character_packs/jp_daily/claude_school_think.png"
+            },
+            {
+              "name": "Gemini",
+              "src": "character_packs/jp_daily/gemini_school_sailor.png"
+            },
+            {
+              "name": "DeepSeek",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9.5,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "verdict_board",
+          "title": "断电前的第一反应",
+          "cast": [
+            {
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "tag": "端水外交官",
+              "caption": "先谈边界，再谈合作"
+            },
+            {
+              "name": "Claude",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "tag": "哲学共情派",
+              "caption": "想确认彼此听懂了"
+            },
+            {
+              "name": "Gemini",
+              "src": "character_packs/jp_daily/gemini_school_sailor.png",
+              "tag": "百万数据控",
+              "caption": "先给概率，再给退路"
+            },
+            {
+              "name": "DeepSeek",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "tag": "硬核直球派",
+              "caption": "直接算本地部署成本"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 8,
+      "transition": "none",
+      "composition": {
+        "debate_stage": {
+          "layout": "debate_outro",
+          "title": "关注我 · 下一幕继续",
+          "sub": "AI 模型性格与实战拆解"
+        }
+      }
+    }
+  ]
+}

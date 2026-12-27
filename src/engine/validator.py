@@ -29,7 +29,7 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
-DEDICATED_STAGES = ("hallucination_stage", "arena_stage", "room_stage",
+DEDICATED_STAGES = ("agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
                     "micro_stage", "shatter_stage", "cyber_stage")
 
 
@@ -54,6 +54,8 @@ VALID_SHATTER_LAYOUTS = {
     "wall_collapse", "human_spark", "verdict_outro",
 }
 VALID_ARENA_LAYOUTS = {"arena_hook", "hero_card", "quick_matrix", "arena_outro"}
+VALID_AGI_LAYOUTS = {"ladder_hook", "level_card", "takeoff_split", "agi_horizon", "agi_outro"}
+VALID_DEBATE_LAYOUTS = {"debate_hook", "speaker_drop", "clash_split", "verdict_board", "debate_outro"}
 VALID_ROOM_LAYOUTS = {
     "room_hook", "slot_exchange", "symbol_stream", "rulebook_wall",
     "focus_card", "mirror_paradox", "quiet_question", "room_outro",
@@ -218,7 +220,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster"):
+    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "chinese_room_poster":
         check_image_list(cover.get("cast", []), "cover.cast")
@@ -285,6 +287,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             for field, layouts in (("micro_stage", VALID_MICRO_LAYOUTS),
                                    ("arena_stage", VALID_ARENA_LAYOUTS),
                                    ("room_stage", VALID_ROOM_LAYOUTS),
+                                   ("agi_stage", VALID_AGI_LAYOUTS),
+                                   ("debate_stage", VALID_DEBATE_LAYOUTS),
                                    ("hallucination_stage", VALID_LAB_LAYOUTS)):
                 if field not in comp:
                     continue

@@ -488,7 +488,38 @@
     return canvas;
   }
 
+  // Portrait stages use a 1080px artboard. Fit before painting so text metrics
+  // and the actual ink agree even with different platform fallback fonts.
+  function portraitTools(ctx, lookup) {
+    function type(value, x, y, size, color, width = 850, weight = 900) {
+      if (!value) return;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const font = px => weight + ' ' + px + 'px "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.font = font(size);
+      const measured = ctx.measureText(value).width;
+      if (measured > width) ctx.font = font(size * width / measured);
+      ctx.fillText(value, x, y);
+    }
+    function portrait(src, x, top, width) {
+      const img = src && lookup(src);
+      if (!img) return;
+      const height = width * img.height / img.width;
+      ctx.drawImage(img, x - width / 2, top - height * ((src.includes('gpt') || src === 'portrait0') ? .028 : .088), width, height);
+    }
+    function polygon(color, ...points) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i+1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return {type, portrait, polygon};
+  }
+
   Object.assign(core, {
+    portraitTools,
     keyPaper,
     setViewport,
     clamp,

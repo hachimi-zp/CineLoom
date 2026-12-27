@@ -117,6 +117,8 @@ window.addEventListener('load', () => {{
 def _portrait_cover(cov: Dict[str, Any]) -> str:
     shatter = cov["theme"] == "shatter_poster"
     stage, script, renderer = (
+        ("agi_stage", "agi_ladder.js", "CineAgiLadder") if cov["theme"] == "agi_poster" else
+        ("debate_stage", "debate_ring.js", "CineDebateRing") if cov["theme"] == "debate_poster" else
         ("room_stage", "chinese_room.js", "CineChineseRoom") if cov["theme"] == "chinese_room_poster" else
         ("arena_stage", "arena_cards.js", "CineArenaCards") if cov["theme"] == "arena_poster" else
         ("hallucination_stage", "hallucination_lab.js", "CineHallucinationLab")
@@ -176,7 +178,8 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
-    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster", "arena_poster", "chinese_room_poster"):
+    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster", "arena_poster", "chinese_room_poster",
+                     "agi_poster", "debate_poster"):
         return _portrait_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)

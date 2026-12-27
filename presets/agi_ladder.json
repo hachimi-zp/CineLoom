@@ -1,0 +1,184 @@
+{
+  "title": "AI 进化的五重天：L1 到 L5，我们离真正的“数字生命”还有多远？",
+  "audio_mode": "beat_sync",
+  "bpm": 135.11,
+  "bgm_id": "beat_sync",
+  "drop_beat": 8,
+  "post_fx": false,
+  "cover": {
+    "theme": "agi_poster",
+    "cast": [
+      {
+        "name": "GPT",
+        "src": "character_packs/jp_daily/gpt_school_smile.png"
+      },
+      {
+        "name": "Claude",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "name": "Gemini",
+        "src": "character_packs/jp_daily/gemini_school_sailor.png"
+      },
+      {
+        "name": "DeepSeek",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ],
+    "title": "AI 进化的五重天",
+    "sub": "离「数字生命」还有多远？"
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "beats": 8,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "ladder_hook",
+          "title": "AI 进化的五重天",
+          "sub": "离「数字生命」还有多远？",
+          "cast": [
+            {
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_school_smile.png"
+            },
+            {
+              "name": "Claude",
+              "src": "character_packs/jp_daily/claude_school_think.png"
+            },
+            {
+              "name": "Gemini",
+              "src": "character_packs/jp_daily/gemini_school_sailor.png"
+            },
+            {
+              "name": "DeepSeek",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "level_card",
+          "level": 1,
+          "title": "对话者",
+          "sub": "你问一句，它答一句",
+          "caption": "把这篇论文讲给高中生听",
+          "src": "character_packs/jp_daily/gpt_casual_knit.png"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "level_card",
+          "level": 2,
+          "title": "推理者",
+          "sub": "把条件连起来，找出矛盾",
+          "caption": "实验结果为什么和预期相反？",
+          "src": "character_packs/jp_daily/deepseek_casual_sweat.png"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "level_card",
+          "level": 3,
+          "title": "自主智能体",
+          "sub": "2026  /  我们正在这里起飞",
+          "caption": "给它目标，它拆步骤、调工具、交结果",
+          "src": "character_packs/jp_daily/gemini_casual_wave.png"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "takeoff_split",
+          "title": "回答问题  →  交付任务",
+          "lines": [
+            "问  /  怎么做一份周报？",
+            "答  /  给你一份写作提纲",
+            "交付  /  一份待确认的周报",
+            "查数据、标异常、附上来源"
+          ],
+          "src": "character_packs/jp_daily/gemini_casual_hoodie.png"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "level_card",
+          "level": 4,
+          "title": "科学创新者",
+          "sub": "提出可验证的新假说",
+          "caption": "如果换一种材料，电池能否更耐用？",
+          "src": "character_packs/jp_daily/claude_casual_coat.png"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 9,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "level_card",
+          "level": 5,
+          "title": "组织级智能",
+          "sub": "让多个团队围绕同一目标协作",
+          "caption": "从材料研发到量产，统筹整条链路",
+          "src": "character_packs/jp_daily/gpt_school_smile.png"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 10,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "agi_horizon",
+          "title": "从发明到组织",
+          "sub": "能力的刻度，能量出意识吗？",
+          "lines": [
+            "能替我们做决定",
+            "就有了自己的意愿吗？"
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "beats": 8,
+      "transition": "none",
+      "composition": {
+        "agi_stage": {
+          "layout": "agi_outro",
+          "title": "关注我 · 下一幕继续",
+          "sub": "AI 前沿演进拆解"
+        }
+      }
+    }
+  ]
+}

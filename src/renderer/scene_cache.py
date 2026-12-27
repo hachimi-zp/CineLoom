@@ -132,6 +132,7 @@ def _asset_fingerprint(src: str) -> str:
 
 
 def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
+    # Shared inventory includes src and cast portraits in agi_stage and debate_stage.
     # Engine package initialization also imports the renderer.
     from ..engine.stage_builder import iter_scene_assets
     from ..engine.vtracer_rig import resolve_character_pack_pose

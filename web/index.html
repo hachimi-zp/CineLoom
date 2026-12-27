@@ -345,6 +345,8 @@
           <option value="micro_poster">微观推理海报</option>
           <option value="shatter_poster">红印破壁档案</option>
           <option value="hallucination_poster">测谎仪实验海报</option>
+          <option value="agi_poster">高空阶梯海报</option>
+          <option value="debate_poster">辩论擂台海报</option>
           <option value="arena_poster">RPG 能力卡牌海报</option>
           <option value="chinese_room_poster">中文屋思想实验海报</option>
         </select>
@@ -1035,6 +1037,14 @@ const stageEngines = {
   arena_stage: {name:'模型竞技场', layouts:{
     arena_hook:'eyebrow title headline', hero_card:'rank name class_title avoid_tag best_for stats',
     quick_matrix:'headline sub rows', arena_outro:'title sub credits',
+  }},
+  agi_stage: {name:'高空阶梯', layouts:{
+    ladder_hook:'title sub', level_card:'level title sub caption src',
+    takeoff_split:'title lines src', agi_horizon:'title sub lines', agi_outro:'title sub',
+  }},
+  debate_stage: {name:'辩论擂台', layouts:{
+    debate_hook:'title sub', speaker_drop:'name title lines src',
+    clash_split:'title sub', verdict_board:'title cast', debate_outro:'title sub',
   }},
   room_stage: {name:'中文屋', layouts:{
     room_hook:'eyebrow title headline sub slip', slot_exchange:'step caption outside_label inside_label slip_in slip_out',
