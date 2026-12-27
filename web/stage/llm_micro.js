@@ -186,11 +186,12 @@
         const slot = trio ? W * .42 : (flank ? W * .16 : W * .88 / cols);
         const x = trio ? (i === 0 ? mid : W * (i === 1 ? .28 : .72))
           : (flank ? W * (i % 2 ? .883 : .117) : W * .06 + slot * (i % cols + .5));
+        const fastHook = cfg.layout === 'enter_hook' && cfg.show_timer === false;
         const base = trio ? H * (i === 0 ? .438 : .690)
           : flank ? H * (.4 + Math.floor(i / 2) * .41)
           : storm ? H * (feed ? .438 + .255 * Math.floor(i / 2) : (tall ? .426 + .357 * Math.floor(i / 2) : .745))
-          : H * (feed ? .742 : .867);
-        const h = H * (trio ? .192 : storm ? (feed ? .185 : (tall ? .25 : .51)) : flank ? .29 : (feed ? .182 : .244));
+          : H * (feed ? (fastHook ? .742 : .742) : .867);
+        const h = H * (trio ? .192 : storm ? (feed ? .185 : (tall ? .25 : .51)) : flank ? .29 : (feed ? (fastHook ? .245 : .182) : .244));
         if (!storm) box(x, base - h / 2 + 24, slot * .92, h + 74, '#081932d9', ink, 24);
         portrait(getImage(m.src), x, base, slot * .84, h, ink, i);
         label(m.name || '', x, base + (feed && storm ? 28 : 36), storm ? (feed ? 34 : 42) : 28, slot * .82, ink);
@@ -199,38 +200,44 @@
     }
 
     function hook() {
+      const showTimer = cfg.show_timer !== false;
       const w = W * (!tall && cast.length ? .54 : (feed ? .84 : .88));
-      const y = H * (feed && cast.length ? .385 : (tall && cast.length ? .363 : .48));
+      const y = H * (feed && cast.length ? (showTimer ? .385 : .408) : (tall && cast.length ? .363 : .48));
       const keyX = mid + w * .355;
-      const press = Math.exp(-(((p - .35) / .048) ** 2));
-      const wave = poster ? .44 : ramp(p, .35, .84);
+      const hitAt = showTimer ? .35 : .22;
+      const press = Math.exp(-(((p - hitAt) / .048) ** 2));
+      const wave = poster ? .44 : ramp(p, hitAt, showTimer ? .84 : .78);
       if (wave && wave < 1) {
         ctx.globalAlpha = 1 - wave;
         for (const r of [wave * 810, wave * 750])
           neon(ice, 22, () => ellipse(keyX, y, r, r, ice, 5));
         ctx.globalAlpha = 1;
       }
-      label(cfg.eyebrow || 'LLM   /   INFERENCE', mid, H * (feed ? .162 : (tall && !poster ? .106 : .074)), 30, w, ice, true);
+      label(cfg.eyebrow || 'LLM   /   INFERENCE', mid, H * (feed ? .168 : (tall && !poster ? .106 : .074)), 30, w, ice, true);
       const title = String(cfg.title || '你按下回车的【0.3 秒】').split('\n');
-      title.forEach((s, i) => label(s, mid, H * (feed ? .224 : (tall ? .177 : .223)) +
+      title.forEach((s, i) => label(s, mid, H * (feed ? .235 : (tall ? .177 : .223)) +
         (i - (title.length - 1) / 2) * 110 / title.length, Math.min(88, 100 / title.length), w));
-      label(cfg.sub || 'AI 内部发生了什么？', mid, H * (feed ? .292 : (tall ? .267 : .33)), 41, w, muted);
-      neon(ice, 18 + press * 36, () => box(mid, y, w, feed ? 128 : 144, '#08172e', ice, 32));
+      label(cfg.sub || 'AI 内部发生了什么？', mid, H * (feed ? .308 : (tall ? .267 : .33)), 41, w, muted);
+      neon(ice, 18 + press * 36, () => box(mid, y, w, feed ? 132 : 144, '#08172e', ice, 32));
       const chars = Array.from(cfg.prompt || '为什么天空是蓝色的？');
-      label(chars.slice(0, Math.ceil(chars.length * unit(p / .29))).join('') +
-        (p < .34 ? '▏' : ''), mid - w * .13, y, feed ? 46 : 51, w * .64);
-      box(keyX, y + 8, w * .25, feed ? 86 : 98, '#147998');
-      box(keyX, y - 6 + press * 13, w * .25, feed ? 82 : 94, ice);
+      const promptShown = showTimer
+        ? chars.slice(0, Math.ceil(chars.length * unit(p / .29))).join('') + (p < .34 ? '▏' : '')
+        : chars.join('');
+      label(promptShown, mid - w * .13, y, feed ? 46 : 51, w * .64);
+      box(keyX, y + 8, w * .25, feed ? 88 : 98, '#147998');
+      box(keyX, y - 6 + press * 13, w * .25, feed ? 84 : 94, ice);
       label('[ ↵ ENTER ]', keyX, y - 6 + press * 13, feed ? 32 : 36, w * .226, '#052041', true);
-      const timer = String(cfg.timer || '0.300 s');
-      const u = ramp(p, .35, .83);
-      const display = u === 1 ? timer : timer.replace(/\d+(\.\d+)?/, n => (Number(n) * u).toFixed(3));
-      const cy = y + (feed ? H * .108 : (tall ? H * .146 : 222));
-      neon(ice, 24, () => label(display, mid, cy, feed ? 128 : (tall ? 146 : 175), w * .9, white, true));
-      for (let i = 0; i <= 60; i++) {
-        const x = mid + (i / 60 - .5) * w * .75;
-        const top = cy + (feed ? 74 : (tall ? 88 : 106));
-        stroke([x, top], [x, top + (i % 5 ? 8 : 21)], i <= u * 60 ? ice : '#385177', 3);
+      if (showTimer) {
+        const timer = String(cfg.timer || '0.300 s');
+        const u = ramp(p, .35, .83);
+        const display = u === 1 ? timer : timer.replace(/\d+(\.\d+)?/, n => (Number(n) * u).toFixed(3));
+        const cy = y + (feed ? H * .108 : (tall ? H * .146 : 222));
+        neon(ice, 24, () => label(display, mid, cy, feed ? 128 : (tall ? 146 : 175), w * .9, white, true));
+        for (let i = 0; i <= 60; i++) {
+          const x = mid + (i / 60 - .5) * w * .75;
+          const top = cy + (feed ? 74 : (tall ? 88 : 106));
+          stroke([x, top], [x, top + (i % 5 ? 8 : 21)], i <= u * 60 ? ice : '#385177', 3);
+        }
       }
       ensemble();
     }
