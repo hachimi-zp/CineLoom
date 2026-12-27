@@ -309,15 +309,6 @@
         ctx.restore();
       }
       portraits(cast.slice(0,4),W*.06,(feed ? 900 : (tall ? 940 : 582))+30*(1-ramp(p,.1,.4)),W*.88,feed ? 1495 : H*.85);
-      if (p<.22) {
-        const door = X*(1-ramp(p,0,.22));
-        for (const s of [-1,1]) {
-          const x = s<0 ? door : W-door;
-          rect(x,0,-s*X,H,'#211916');
-          rect(x,0,-s*10,H,red);
-          for (let j=0;j<12;j++) rect(x-s*40,100+j*H/14,-s*20,5,gold);
-        }
-      }
     }
 
     function clipping() {
