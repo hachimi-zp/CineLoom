@@ -1027,7 +1027,8 @@ const stageEngines = {
     human_spark:'eyebrow lead lines footer', verdict_outro:'title sub credits',
   }},
   hallucination_stage: {name:'幻觉实验室', layouts:{
-    polygraph_hook:'eyebrow title headline caption claim', confidence_gauge:'step caption fake_quote',
+    polygraph_hook:'eyebrow title headline caption claim', confidence_gauge:'step caption claim verdict_stamp',
+    fake_evidence:'step caption items guide_src', compare_strip:'step caption top_card bottom_card',
     next_token_trap:'step caption prefix candidates truth_status', memory_blur:'step caption source_label compressed_label glitch_chips',
     antidote_shield:'step caption shields', lab_outro:'title sub credits',
   }},
@@ -1047,7 +1048,7 @@ const stageLabels = {
   year:'年份', fact:'事实', myth:'误区', best_for:'适用场景', prompt:'提示词', footer:'页脚',
   rank:'排名', class_title:'职业', name:'名称', avoid_tag:'避坑提示', guide_src:'引导角色路径',
 };
-const stageArrays = new Set('cast tokens concepts links candidates metrics walls lines credits glitch_chips shields stats rows rules'.split(' '));
+const stageArrays = new Set('cast tokens concepts links candidates items metrics walls lines credits glitch_chips shields stats rows rules'.split(' '));
 
 function stageEngine(comp) {
   return Object.keys(stageEngines).find(key => comp?.[key]);
@@ -1096,7 +1097,7 @@ function renderStageInspector(comp) {
     if (!key || key === 'layout') continue;
     const value = stage[key];
     const array = stageArrays.has(key) || Array.isArray(value);
-    const nested = array || (value !== null && typeof value === 'object');
+    const nested = array || ['top_card','bottom_card'].includes(key) || (value !== null && typeof value === 'object');
     const label = document.createElement('label');
     label.textContent = stageLabels[key] ? stageLabels[key] + ' · ' + key : key;
     const input = document.createElement(nested || String(value).includes('\n') ? 'textarea' : 'input');
@@ -1106,7 +1107,7 @@ function renderStageInspector(comp) {
       const error = document.createElement('small');
       error.setAttribute('role', 'alert');
       input.spellcheck = false;
-      input.value = JSON.stringify(value ?? [], null, 2);
+      input.value = JSON.stringify(value ?? (array ? [] : {}), null, 2);
       input.oninput = () => {
         try {
           const parsed = JSON.parse(input.value);

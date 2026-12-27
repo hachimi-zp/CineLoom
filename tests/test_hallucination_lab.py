@@ -12,8 +12,8 @@ from src.engine.validator import validate_project
 from src.renderer.browser import find_browser_executable, render_html_to_png
 from src.renderer.scene_cache import compute_scene_cache_entries
 
-LAYOUTS = ("polygraph_hook", "confidence_gauge", "next_token_trap",
-           "memory_blur", "antidote_shield", "lab_outro")
+LAYOUTS = ("polygraph_hook", "confidence_gauge", "fake_evidence", "next_token_trap",
+           "memory_blur", "compare_strip", "antidote_shield", "lab_outro")
 
 
 class TestHallucinationLab(unittest.TestCase):
@@ -79,16 +79,33 @@ class TestHallucinationLab(unittest.TestCase):
         self.assertIn(r"\u003cb>", html)
 
     def test_chromium_snapshots(self):
+        self._check_snapshots("default")
+
+    def test_cute_style_snapshots(self):
+        self._check_snapshots("cute")
+
+    def _check_snapshots(self, style):
         try:
             find_browser_executable()
         except FileNotFoundError:
             self.skipTest("Chromium unavailable")
+        self.cover["style"] = style
         scene = self.project["scenes"][0]
-        self.project["scenes"] = [
-            dict(scene, composition=dict(hallucination_stage=dict(
-                self.stage, layout=layout, caption="【核验】"*20, credits=["A", "B"])))
-            for layout in LAYOUTS
-        ]
+        self.project["scenes"] = []
+        for layout in LAYOUTS:
+            stage = dict(self.stage, style=style, layout=layout,
+                         caption="【核验】"*20, credits=["A", "B"])
+            if layout == "fake_evidence":
+                stage["items"] = [dict(label="引用"*12, fake="长引用"*12, verdict=f"作废{i}")
+                                  for i in range(3)]
+            if layout == "compare_strip":
+                top, bottom = (("top_card", "bottom_card") if style == "cute"
+                               else ("left_card", "right_card"))
+                stage[top] = dict(label="人类", title="盲区"*12, answer="坦白"*16)
+                stage[bottom] = dict(label="AI", answer="续写"*16)
+                stage["cast"] = self.stage["cast"] + [dict(src=str(self.images[0]))]
+            self.project["scenes"].append(dict(scene, composition=dict(hallucination_stage=stage)))
+        self.assertEqual([], validate_project(self.project).errors)
         duration, scenes, subs = build_preview_timeline(self.project)
         video = build_master_stage_html(self.project, scenes, subs, duration, aspect="9:16")
         cover = build_vertical_cover_html(self.project)
@@ -105,9 +122,9 @@ class TestHallucinationLab(unittest.TestCase):
         addEventListener('unhandledrejection', fail);
         const proto = CanvasRenderingContext2D.prototype;
         const draw = proto.fillText;
-        let labels = 0;
+        const labels = new Set();
         proto.fillText = function(s,x,y,...rest) {
-          labels++;
+          labels.add(s);
           if (this.canvas.height === 1920) {
             const m = this.measureText(s);
             for (const a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
@@ -125,16 +142,23 @@ class TestHallucinationLab(unittest.TestCase):
           if (window.__CINELOOM_CONFIG) {
             await window.__assetsReady;
             for (const scene of __CINELOOM_CONFIG.scenes) {
-              for (const p of [0.33,0.8]) {
-                labels = 0;
+              const layout = scene.composition.hallucination_stage.layout;
+              const samples = ['fake_evidence', 'compare_strip'].includes(layout)
+                ? [.04, .17, .33, .41, .56, .8, .98] : [.33, .8];
+              for (const p of samples) {
+                labels.clear();
                 const t = scene.start + 2*p;
                 window.__renderAt(t, Math.round(t*30));
-                if (!labels) fail();
+                if (!labels.size) fail();
+                if (p >= .8 && layout === 'fake_evidence' &&
+                    !['作废0','作废1','作废2'].every(s => labels.has(s))) fail();
+                if (p >= .8 && layout === 'compare_strip' &&
+                    !['坦白','续写'].every(s => labels.has(s.repeat(16)))) fail();
               }
             }
             window.__renderAt(0,0);
           }
-          if (failed || !labels) return;
+          if (failed || !labels.size) return;
           const mark = document.createElement('div');
           mark.id = 'ready';
           mark.style = 'position:fixed;top:0;left:0;width:10px;height:10px;background:#00ff00;z-index:99999';
@@ -142,85 +166,19 @@ class TestHallucinationLab(unittest.TestCase):
         });
         </script>"""
         for html, height in ((video, 1920), (cover, 1440)):
-            with self.subTest(height=height):
+            with self.subTest(style=style, height=height):
                 instrumented = html.replace("<script>", probe+"<script>", 1)
                 path = self.root / f"{height}.png"
                 render_html_to_png(instrumented.replace("</html>", check+"</html>"), path, 1080, height)
                 with Image.open(path) as im:
                     self.assertEqual((1080, height), im.size)
                     self.assertEqual((0, 255, 0), im.getpixel((4, 4))[:3])
-                    self.assertGreater(ImageStat.Stat(im.convert("L")).stddev[0], 25)
+                    stats = ImageStat.Stat(im.convert("L"))
+                    if style == "cute":
+                        self.assertGreater(stats.mean[0], 185)
+                        self.assertGreater(stats.stddev[0], 22)
+                        continue
+                    self.assertGreater(stats.stddev[0], 25)
                     colors = im.convert("RGB").resize((54, 96)).getcolors(54*96)
                     self.assertTrue(any(b > 220 and g > 170 and r < 90
                                         for _, (r, g, b) in colors))
-
-    def test_cute_style_snapshots(self):
-        try:
-            find_browser_executable()
-        except FileNotFoundError:
-            self.skipTest("Chromium unavailable")
-        self.cover["style"] = "cute"
-        scene = self.project["scenes"][0]
-        self.project["scenes"] = [
-            dict(scene, composition=dict(hallucination_stage=dict(
-                self.stage, style="cute", layout=layout, caption="【核验】"*16, credits=["A", "B"])))
-            for layout in LAYOUTS
-        ]
-        duration, scenes, subs = build_preview_timeline(self.project)
-        video = build_master_stage_html(self.project, scenes, subs, duration, aspect="9:16")
-        cover = build_vertical_cover_html(self.project)
-        probe = """
-        <script>
-        let failed = false;
-        function fail() { failed = true; document.getElementById('ready')?.remove(); }
-        addEventListener('error', fail);
-        addEventListener('unhandledrejection', fail);
-        const proto = CanvasRenderingContext2D.prototype;
-        const draw = proto.fillText;
-        let labels = 0;
-        proto.fillText = function(s,x,y,...rest) {
-          labels++;
-          if (this.canvas.height === 1920) {
-            const m = this.measureText(s);
-            for (const a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
-              for (const b of [y-m.actualBoundingBoxAscent,y+m.actualBoundingBoxDescent]) {
-                const pt = this.getTransform().transformPoint({x:a,y:b});
-                if (pt.x<86.4 || pt.x>993.6 || pt.y<297.6 || pt.y>1497.6) fail();
-              }
-          }
-          return draw.call(this,s,x,y,...rest);
-        };
-        </script>"""
-        check = """
-        <script>
-        addEventListener('load', async () => {
-          if (window.__CINELOOM_CONFIG) {
-            await window.__assetsReady;
-            for (const scene of __CINELOOM_CONFIG.scenes) {
-              for (const p of [0.33, 0.8]) {
-                labels = 0;
-                const t = scene.start + 2*p;
-                window.__renderAt(t, Math.round(t*30));
-                if (!labels) fail();
-              }
-            }
-            window.__renderAt(0,0);
-          }
-          if (failed || !labels) return;
-          const mark = document.createElement('div');
-          mark.id = 'ready';
-          mark.style = 'position:fixed;top:0;left:0;width:10px;height:10px;background:#00ff00;z-index:99999';
-          document.body.append(mark);
-        });
-        </script>"""
-        for html, height in ((video, 1920), (cover, 1440)):
-            with self.subTest(style="cute", height=height):
-                instrumented = html.replace("<script>", probe+"<script>", 1)
-                path = self.root / f"cute_{height}.png"
-                render_html_to_png(instrumented.replace("</html>", check+"</html>"), path, 1080, height)
-                with Image.open(path) as im:
-                    self.assertEqual((1080, height), im.size)
-                    self.assertEqual((0, 255, 0), im.getpixel((4, 4))[:3])
-                    # Cute pastel background must be bright (high average luminance)
-                    self.assertGreater(ImageStat.Stat(im.convert("L")).mean[0], 185)
-                    self.assertGreater(ImageStat.Stat(im.convert("L")).stddev[0], 22)

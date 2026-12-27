@@ -59,7 +59,7 @@ VALID_ROOM_LAYOUTS = {
     "focus_card", "mirror_paradox", "quiet_question", "room_outro",
 }
 VALID_LAB_LAYOUTS = {
-    "polygraph_hook", "confidence_gauge", "next_token_trap",
+    "polygraph_hook", "confidence_gauge", "fake_evidence", "next_token_trap", "compare_strip",
     "memory_blur", "antidote_shield", "lab_outro",
 }
 VALID_MICRO_LAYOUTS = {

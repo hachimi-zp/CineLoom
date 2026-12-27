@@ -354,7 +354,7 @@
     }
 
     function hook() {
-      pill(d.eyebrow || (cute ? '✦ AI 迷糊蛋测谎小剧场 ✦' : 'AI POLYGRAPH // 幻觉测谎仪'), 440, 44, 560, 58, cute ? lilac : lime, cute);
+      pill(d.eyebrow || (cute ? 'AI POLYGRAPH · 幻觉实验室' : 'AI POLYGRAPH // 幻觉测谎仪'), 440, 44, 560, 58, cute ? lilac : lime, cute);
       text(d.title || '为什么 AI 总爱', 440, 151, 92, 845, white, highlightAccent);
       text(d.headline || '【一本正经胡说八道】？', 440, 265, 102, 854, white, highlightAccent);
       trace(392, 74, lime);
@@ -369,7 +369,7 @@
       ctx.rotate(-.05);
       ctx.shadowColor = cute ? 'rgba(255, 92, 138, 0.35)' : red;
       ctx.shadowBlur = beat * 24 + (cute ? 12 : 0);
-      pill(cute ? '✦ 迷糊幻觉警告 ✦' : 'HALLUCINATION // 幻觉', 0, 0, 430, 57, red, true);
+      pill(cute ? '✦ 幻觉警报 ✦' : 'HALLUCINATION // 幻觉', 0, 0, 430, 57, red, true);
       ctx.restore();
     }
 
@@ -415,16 +415,16 @@
     }
 
     function autopsy() {
-      gauge(220, (d.confidence ?? 99) * ease(p / .4), lime, '语气自信');
-      const drop = ease((p - .18) / .21);
-      gauge(660 + Math.sin(t * 75) * drop * (cute ? 2.5 : 4), 96 + ((d.truth ?? 0) - 96) * drop, red, '事实准确');
+      gauge(220, (d.confidence ?? 99) * ease(p / .24), lime, '语气自信');
+      const drop = ease((p - .12) / .17);
+      gauge(660 + Math.sin(t * 75) * drop * (1 - drop) * 16, 96 + ((d.truth ?? 0) - 96) * drop, red, '事实准确');
       box(16, 582, 848, 179, panel, cute ? '#E5D3F2' : steel, cute ? 28 : 14, cute);
       text(d.claim || 'AI 回答：某文献 2019 年发表于 Nature…', 440, 626, 40, 800, white, highlightAccent);
       if (p >= .32) {
         ctx.save();
         ctx.translate(440, 711);
         ctx.rotate(-.052);
-        const s = 1.22 - .22 * ease((p - .32) / .06);
+        const s = 1.12 - .12 * ease((p - .32) / .07) + .018 * beat;
         ctx.scale(s, s);
         if (cute) {
           // Cute Japanese hanko rubber-stamp sticker
@@ -439,6 +439,72 @@
       }
     }
 
+    // Anchor each pop at the card centre so the text and border move together.
+    function pop(x, y, progress) {
+      const u = clamp(progress);
+      const scale = .84 + .16 * ease(u) + .045 * Math.sin(Math.PI * u);
+      ctx.globalAlpha *= ease(u);
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.translate(-x, -y);
+    }
+
+    function evidence() {
+      const rows = [
+        {label:'作者', fake:'林小岚 等', verdict:'查无此项'},
+        {label:'期刊卷号', fake:'Nature · 第 571 卷', verdict:'对不上'},
+        {label:'页码', fake:'第 812–819 页', verdict:'现编'},
+      ];
+      rows.forEach((fallback, i) => {
+        const item = d.items?.[i] || fallback;
+        const age = p - i * .19;
+        if (age < 0) return;
+        const y = 224 + i * 204;
+        const slide = ease(age / .11);
+        ctx.save();
+        ctx.globalAlpha *= slide;
+        ctx.translate(-32 * (1 - slide), 0);
+        box(20, y - 86, 840, 172, panel, cute ? '#DECDF5' : steel, 30, true);
+        pill(item.label, 128, y, 168, 62, lilac, cute);
+        text(item.fake, 424, y, 42, 366);
+        const strike = ease((age - .10) / .09);
+        if (strike) line([[235, y + 7], [235 + 378 * strike, y + 7 - 14 * strike]], red, 8);
+        if (age >= .15) {
+          ctx.translate(732, y);
+          ctx.rotate(-.09);
+          pop(0, 0, (age - .15) / .08);
+          box(-100, -41, 200, 82, cute ? '#FFF0F5' : ink, red, 16);
+          box(-93, -34, 186, 68, 'transparent', red, 11);
+          text(item.verdict, 0, 0, 39, 166, red, red);
+        }
+        ctx.restore();
+      });
+    }
+
+    function compare() {
+      const cards = [d.top_card || d.left_card, d.bottom_card || d.right_card];
+      cards.forEach((card, i) => {
+        const age = p - i * .3;
+        if (age < 0) return;
+        const y = 262 + i * 326;
+        const c = i ? red : lime;
+        const fill = cute ? (i ? '#FFE7F0' : '#DEF9EF') : (i ? '#341A29' : '#102D29');
+        ctx.save();
+        pop(440, y, age / .14);
+        ctx.shadowColor = c + '88';
+        ctx.shadowBlur = 26 * beat;
+        box(22, y - 137, 836, 274, fill, c, 40);
+        ctx.shadowBlur = 0;
+        pill(card?.label || (i ? 'AI' : '人类'), 162, y - 63, 182, 68, c, true);
+        text(card?.title || '遇到盲区', 532, y - 63, 42, 500, white, c);
+        line([[76, y - 4], [804, y - 4]], c + '77', 3 + beat * 4);
+        pop(440, y + 61, (age - .09) / .12);
+        text(card?.answer || (i ? '仍要预测下一个词' : '可以说「我不知道」'),
+          440, y + 61, 66, 752, white, c);
+        ctx.restore();
+      });
+    }
+
     function tokens() {
       const options = (d.candidates?.length ? d.candidates :
         [{word:'垂杨柳', prob:84, fluent:true}, {word:'不知道', prob:3}]).slice().sort(
@@ -447,7 +513,7 @@
         box(120, 142, 640, 96, '#FFFFFFF2', lilac + '88', 48, true);
       }
       text(d.prefix || '林黛玉倒拔', 440, 190, 78, 600, white, highlightAccent);
-      const shift = (1 - ease(p / .42)) * 530;
+      const shift = (1 - ease(p / .3)) * 530;
       if (cute) {
         // Pastel candy conveyor dots
         for (let i = 0; i < 24; i++) {
@@ -476,13 +542,17 @@
         text(o.word + '  ' + o.prob + '%', x, 376 + shift % 60 * .36, 54, slot - 40,
           locked ? (cute ? lime : ink) : steel, locked ? lime : steel);
       }
-      const gap = 14 + beat * 9;
+      const disconnect = ease((p - .28) / .12);
+      const gap = -19 + disconnect * (40 + beat * 9);
       for (const side of [-1, 1]) {
         const x = 440 + side * (gap + 50);
         line([[x, 565], [440 + side * 264, 565]], cute ? '#FFB057' : gold, 7);
         box(x - 30, 535, 60, 60, cute ? '#FFB057' : gold, cute ? '#FFFFFF' : null, cute ? 18 : 8, cute);
         for (const y of [553, 577]) line([[x, y], [x - side * 48, y]], cute ? '#FFB057' : gold, 7);
       }
+      if (p < .34) return;
+      ctx.save();
+      pop(440, 650, (p - .34) / .11);
       line([[452, 515], [428, 561], [452, 559], [431, 610]], red, 7);
       if (cute) {
         pill('FACT DB  ×  OFFLINE', 440, 654, 410, 50, red, false);
@@ -491,6 +561,7 @@
         text('FACT DB  ×  OFFLINE', 440, 654, 39, 800, red);
         text(d.truth_status || '事实核验库：未连接 ✗', 440, 721, 46, 820, gold);
       }
+      ctx.restore();
     }
 
     function compression() {
@@ -502,6 +573,7 @@
       text(d.compressed_label || '几十 GB 浮点权重', 676, 202, 41, 355, gold, gold);
       for (let j = 0; j < 9; j++) {
         const y = 269 + j * 28;
+        if (p < j * .016) continue;
         line([[302, y], [440, 381], [568, 381 + (j - 4) * 14]], cute ? '#C7A9FF88' : lime + '66', cute ? 3 : 2);
         const u = (t * 1.6 + j * .17) % 1;
         if (cute) {
@@ -532,7 +604,9 @@
       ctx.restore();
       const jellyPalette = cute ? ['#FF8AB3', '#8EDBFF', '#FFC26E', '#BFA3FF', '#6EE0BF'] : [red, steel, gold, '#536573', lime];
       for (let j = 0; j < 5; j++) {
-        const dx = Math.sin(j + Math.floor(t * 13)) * beat * (cute ? 12 : 18);
+        const reveal = ease((p - .12 - j * .03) / .10);
+        if (!reveal) continue;
+        const dx = (reveal - 1) * 64 + Math.sin(j + Math.floor(t * 13)) * beat * (cute ? 12 : 18);
         for (let i = 0; i < 6; i++) {
           const c = (i * 7 + j * 3) % 5;
           box(557 + i * 45 + dx, 281 + j * 43, 37, 36, jellyPalette[c], cute ? '#FFFFFF' : null, cute ? 11 : 6);
@@ -540,7 +614,7 @@
       }
       const chips = (d.glitch_chips || ['年份串台', '作者张冠李戴', '论文标题现编']).slice(0, 4);
       chips.forEach((s, i) => {
-        const u = ease((p - .055 * i) / .12);
+        const u = ease((p - .3 - .1 * i) / .09);
         ctx.save();
         ctx.globalAlpha = u;
         const x = chips.length === 3 && i === 2 ? 440 : 228 + (i % 2) * 424;
@@ -553,7 +627,10 @@
       const items = d.shields || [{title:'开启联网搜索 RAG'}, {title:'强制给出处与推理链'}, {title:'多模型交叉复核'}];
       items.slice(0, 3).forEach((item, i) => {
         const y = 207 + i * 165;
-        const active = p >= .08 + i * .26;
+        const age = p - i * .25;
+        const active = age >= 0;
+        ctx.save();
+        if (active) pop(440, y, .45 + age / .12);
         const c = active ? lime : (cute ? '#C6B4D6' : steel);
         box(20, y - 70, 840, 140,
           active ? (cute ? '#EEFCF6' : '#192A21') : panel,
@@ -569,8 +646,9 @@
           text(item.title, 494, y-(item.desc?24:0), 49, 653, active?white:steel);
           if (item.desc) text(item.desc, 494, y+33, 31, 650, steel);
         }
+        ctx.restore();
       });
-      const done = p >= .6;
+      const done = p >= .75;
       trace(698, done ? 23 : 96, done ? lime : red, done ? 0 : 1);
       pill(done ? (d.status_text || 'FACT VERIFIED ✓') : 'VERIFYING …', 440, 688, 440, 67, done ? lime : gold, true);
     }
@@ -599,6 +677,8 @@
     } else {
       const steps = {
         confidence_gauge: ['PHENOMENON // 幻觉现场', autopsy],
+        fake_evidence: ['EVIDENCE // 拆开这条引用', evidence],
+        compare_strip: ['COMPARE // 遇到盲区时', compare],
         next_token_trap: ['CAUSE 01 // 概率接龙陷阱', tokens],
         memory_blur: ['CAUSE 02 // 权重有损压缩', compression],
         antidote_shield: ['ANTIDOTE // 3 招反制幻觉', shields],
@@ -615,7 +695,7 @@
         step[1]();
       } else hook();
 
-      const group = !step || d.layout === 'antidote_shield';
+      const group = !step || d.layout === 'antidote_shield' || d.layout === 'compare_strip';
       const cast = group && d.cast?.length ? d.cast : [{src: d.guide_src || d.src}];
       const cap = d.caption;
       if (wide) {
@@ -627,10 +707,13 @@
         portraits(cast, 6, 801, 868, cap ? 245 : 337);
       }
       if (cap) {
+        ctx.save();
+        if (step) pop(wide ? 1226 : 440, wide ? 716 : 1105, (p - .47) / .09);
         if (cute && !wide) {
           box(18, 1066, 844, 78, '#FFFFFFF0', '#E5D3F2', 39, true);
         }
         text(cap, wide ? 1226 : 440, wide ? 716 : 1105, cute ? 44 : 52, wide ? 560 : 800, white, highlightAccent);
+        ctx.restore();
       }
     }
     ctx.restore();

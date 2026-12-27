@@ -4,7 +4,7 @@
   "brand_zh": "",
   "ep_meta": "AI POLYGRAPH · HALLUCINATION LAB",
   "audio_mode": "beat_sync",
-  "bpm": 120.0,
+  "bpm": 128.0,
   "drop_beat": 8,
   "default_transition": "none",
   "bgm_id": "beat_sync",
@@ -91,16 +91,16 @@
     {
       "scene_id": "hybrid",
       "chapter": "02 · 幻觉现场",
-      "beats": 12,
+      "beats": 10,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "confidence_gauge",
           "style": "cute",
           "step": "01 · 幻觉现场",
-          "claim": "AI 回复：该论文 2019 年发表于 Nature 第 571 卷…",
+          "claim": "AI：林小岚等，Nature，第 571 卷，812–819 页",
           "verdict_stamp": "查无此文 · 100% 现编",
-          "confidence": 99,
+          "confidence": 100,
           "truth": 0,
           "guide_src": "character_packs/jp_daily/claude_casual_sweat.png",
           "caption": "【语气自信】不代表引用真实"
@@ -109,14 +109,46 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "03 · 概率接龙陷阱",
-      "beats": 12,
+      "chapter": "03 · 拆开这条引用",
+      "beats": 8,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "fake_evidence",
+          "style": "cute",
+          "step": "02 · 拆开这条引用",
+          "items": [
+            {
+              "label": "作者",
+              "fake": "林小岚 等",
+              "verdict": "查无此项"
+            },
+            {
+              "label": "期刊卷号",
+              "fake": "Nature · 第 571 卷",
+              "verdict": "对不上"
+            },
+            {
+              "label": "页码",
+              "fake": "第 812–819 页",
+              "verdict": "现编"
+            }
+          ],
+          "guide_src": "character_packs/jp_daily/gemini_casual_wave.png",
+          "caption": "【格式齐全】，也可能整条都是编的"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "04 · 概率接龙",
+      "beats": 10,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "next_token_trap",
           "style": "cute",
-          "step": "02 · 概率接龙陷阱",
+          "step": "03 · 概率接龙",
           "prefix": "林黛玉倒拔",
           "candidates": [
             {
@@ -141,14 +173,14 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "04 · 权重有损压缩",
-      "beats": 12,
+      "chapter": "05 · 有损压缩",
+      "beats": 10,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "memory_blur",
           "style": "cute",
-          "step": "03 · 权重有损压缩",
+          "step": "04 · 有损压缩",
           "source_label": "100 TB 人类图书馆",
           "compressed_label": "几十 GB 模糊权重",
           "glitch_chips": [
@@ -163,29 +195,63 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "05 · 3 招反制幻觉",
-      "beats": 14,
+      "chapter": "06 · 遇到盲区时",
+      "beats": 10,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "compare_strip",
+          "style": "cute",
+          "step": "05 · 遇到盲区时",
+          "top_card": {
+            "label": "人类",
+            "title": "遇到盲区",
+            "answer": "可以说「我不知道」"
+          },
+          "bottom_card": {
+            "label": "AI",
+            "title": "遇到盲区",
+            "answer": "仍要预测下一个词"
+          },
+          "cast": [
+            {
+              "src": "character_packs/jp_daily/gpt_casual_shock.png",
+              "accent": "#34C79B"
+            },
+            {
+              "src": "character_packs/jp_daily/deepseek_casual_sweat.png",
+              "accent": "#FF8AB3"
+            }
+          ],
+          "caption": "连「不知道」也得【逐词生成】"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "07 · 3 招核验",
+      "beats": 12,
       "transition": "none",
       "composition": {
         "hallucination_stage": {
           "layout": "antidote_shield",
           "style": "cute",
-          "step": "04 · 3 招反制幻觉",
+          "step": "06 · 3 招核验",
           "shields": [
             {
               "num": "01",
-              "title": "开启联网搜索 (RAG)",
-              "desc": "让模型先查原文再作答"
+              "title": "先找原文",
+              "desc": "让 AI 给出论文标题和链接"
             },
             {
               "num": "02",
-              "title": "强制给原文出处",
-              "desc": "追问页码、链接与推理链"
+              "title": "逐项核对",
+              "desc": "打开原文，核对作者、卷号和页码"
             },
             {
               "num": "03",
-              "title": "双模型交叉复核",
-              "desc": "关键结论让另一个 AI 挑刺"
+              "title": "对照结论",
+              "desc": "原文真的支持这句话吗？"
             }
           ],
           "status_text": "FACT VERIFIED ✓",
@@ -207,8 +273,8 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "06 · 落版",
-      "beats": 6,
+      "chapter": "08 · 落版",
+      "beats": 8,
       "transition": "crossfade",
       "composition": {
         "hallucination_stage": {
