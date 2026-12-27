@@ -273,6 +273,14 @@
           if (sac && sac._pack_asset && sac._pack_asset.src) needed.add(String(sac._pack_asset.src));
         });
       }
+      if (comp && comp.micro_stage) {
+        const { guide_src, src, cast } = comp.micro_stage;
+        if (guide_src) needed.add(String(guide_src));
+        if (src) needed.add(String(src));
+        if (Array.isArray(cast)) cast.forEach(member => {
+          if (member && member.src) needed.add(String(member.src));
+        });
+      }
       if (comp && comp.cyber_stage && typeof comp.cyber_stage === 'object') {
         const cs = comp.cyber_stage;
         ['think_src', 'point_src', 'src'].forEach((k) => {
@@ -1244,9 +1252,11 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    if (comp.cyber_stage && global.CineCyber) {
+    const dedicated = (comp.micro_stage && global.CineLlmMicro) ||
+                      (comp.cyber_stage && global.CineCyber);
+    if (dedicated) {
       ctx.save();
-      global.CineCyber.render(ctx, comp, t, p, getAssetImg);
+      dedicated.render(ctx, comp, t, p, getAssetImg);
       ctx.restore();
       if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
       if (comp.editorial_quote && global.CineCinemaFx) {

@@ -115,6 +115,14 @@ def iter_scene_assets(sc: TimedScene):
             for kind in ("actor", "asset"):
                 if isinstance(panel, dict) and isinstance(panel.get(kind), dict):
                     yield kind, panel[kind]
+    micro = comp.get("micro_stage")
+    if isinstance(micro, dict):
+        for key in ("guide_src", "src"):
+            if micro.get(key):
+                yield "asset", {"src": micro[key], "rig": False}
+        for member in micro.get("cast") or []:
+            if isinstance(member, dict) and member.get("src"):
+                yield "asset", {"src": member["src"], "rig": False}
     cyber = comp.get("cyber_stage")
     if isinstance(cyber, dict):
         for field in ("think_src", "point_src", "src"):
@@ -331,6 +339,7 @@ def build_master_stage_html(
     js_puppet = _read_stage_file("puppet.js")
     js_print = _read_stage_file("print_stage.js")
     js_cyber = _read_stage_file("cyber_cinema.js")
+    js_micro = _read_stage_file("llm_micro.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
@@ -423,6 +432,9 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_cyber}
+</script>
+<script>
+{js_micro}
 </script>
 <script>
 {js_hybrid}

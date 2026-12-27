@@ -30,6 +30,10 @@ BANNED_PHRASES = [
 ]
 
 VALID_SKY_PRESETS = {it["id"] for it in SKY_PRESETS_META}
+VALID_MICRO_LAYOUTS = {
+    "enter_hook", "token_shatter", "embedding_galaxy",
+    "attention_web", "softmax_slot", "storm_finale",
+}
 VALID_CYBER_LAYOUTS = {
     "monolith_title", "crt_terminal", "cryo_winter", "neural_burst",
     "pose_snap", "chronicle_runway", "panoramic_gallery",
@@ -151,24 +155,26 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         elif total_chars < 90:
             warnings.append(f"全片字数偏短（{total_chars} 字，约 {est_dur:.1f}s），叙事节奏可能过急")
 
-    def check_cyber_asset(value: Any, field: str) -> None:
+    def check_image_asset(value: Any, field: str) -> None:
         src = str(value or "").strip()
         if src and not src.startswith(("data:", "http://", "https://")) and resolve_asset_path(src) is None:
             missing_assets.append(src)
             errors.append(f"{field} 文件不存在: {src}")
 
-    def check_cyber_images(images: Any, field: str) -> None:
+    def check_image_list(images: Any, field: str) -> None:
         if not isinstance(images, list):
             errors.append(f"{field} 必须是数组")
             return
         for index, image in enumerate(images):
             if isinstance(image, dict):
-                check_cyber_asset(image.get("src"), f"{field}[{index}].src")
+                check_image_asset(image.get("src"), f"{field}[{index}].src")
 
     # 检查封面资产引用
     cover = project.get("cover") or {}
+    if cover.get("theme") == "micro_poster":
+        check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "cyber_poster":
-        check_cyber_images(cover.get("panels", []), "cover.panels")
+        check_image_list(cover.get("panels", []), "cover.panels")
     hero = str(cover.get("hero_asset") or "").strip()
     if cover.get("theme") == "print_stage" and (not hero or hero.startswith(("data:", "http://", "https://"))):
         errors.append("星夜封面需要本地 cover.hero_asset")
@@ -205,15 +211,23 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             errors.append(f"{tag} 未提供 composition，且 scene_id='{sid}' 不是内置经典场景（可选: {', '.join(CLASSIC_SCENE_IDS)}）")
 
         if isinstance(comp, dict):
+            if "micro_stage" in comp:
+                micro = comp["micro_stage"]
+                if not isinstance(micro, dict) or str(micro.get("layout")) not in VALID_MICRO_LAYOUTS:
+                    errors.append(f"{tag} micro_stage.layout 无效")
+                if isinstance(micro, dict):
+                    for key in ("guide_src", "src"):
+                        check_image_asset(micro.get(key), f"{tag} micro_stage.{key}")
+                    check_image_list(micro.get("cast", []), f"{tag} micro_stage.cast")
             if "cyber_stage" in comp:
                 cyber = comp["cyber_stage"]
                 if not isinstance(cyber, dict) or str(cyber.get("layout")) not in VALID_CYBER_LAYOUTS:
                     errors.append(f"{tag} cyber_stage.layout 无效")
                 if isinstance(cyber, dict):
                     for key in ("think_src", "point_src", "src"):
-                        check_cyber_asset(cyber.get(key), f"{tag} cyber_stage.{key}")
+                        check_image_asset(cyber.get(key), f"{tag} cyber_stage.{key}")
                     for key in ("panels", "items", "cast"):
-                        check_cyber_images(cyber.get(key, []), f"{tag} cyber_stage.{key}")
+                        check_image_list(cyber.get(key, []), f"{tag} cyber_stage.{key}")
             if "print_stage" in comp:
                 layouts = {"title": 1, "orchard": 1, "macro": 1, "victory": 1, "split": 2}
                 layout_cfg = comp["print_stage"]

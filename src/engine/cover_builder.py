@@ -114,12 +114,40 @@ window.addEventListener('load', () => {{
 </script></html>"""
 
 
+def _micro_cover(cov: Dict[str, Any]) -> str:
+    images, cast = [], []
+    for member in cov.get("cast") or []:
+        if not isinstance(member, dict):
+            continue
+        path = resolve_asset_path(str(member.get("src") or ""))
+        if path and path.is_file():
+            key = f"portrait{len(images)}"
+            images.append(f'<img hidden id="{key}" src="{file_to_data_uri(path)}">')
+            cast.append({**member, "src": key})
+    config = {"micro_stage": {**cov, "cast": cast, "layout": "micro_poster"}}
+    data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
+    return f"""<!doctype html><html><meta charset="utf-8">
+<style>body{{margin:0}}canvas{{display:block}}</style>
+<canvas width="1080" height="1440"></canvas>{"".join(images)}
+<script>
+{_read_stage_file('core.js')}
+{_read_stage_file('llm_micro.js')}
+CineCore.setViewport(1080,1440,'3:4');
+window.addEventListener('load', () => {{
+    const ctx = document.querySelector('canvas').getContext('2d');
+    CineLlmMicro.render(ctx, {data}, 1.2, 1, key => document.getElementById(key));
+}});
+</script></html>"""
+
+
 def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
     cov = project.get("cover") or {}
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
+    if theme_key == "micro_poster":
+        return _micro_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)
     theme = COVER_THEMES.get(theme_key, COVER_THEMES["sunset_stars"])
