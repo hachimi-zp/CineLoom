@@ -1,0 +1,220 @@
+{
+  "title": "为什么 AI 总爱“一本正经胡说八道”？",
+  "brand_en": "",
+  "brand_zh": "",
+  "ep_meta": "AI POLYGRAPH · HALLUCINATION LAB",
+  "audio_mode": "beat_sync",
+  "bpm": 124.0,
+  "drop_beat": 8,
+  "default_transition": "none",
+  "bgm_id": "beat_sync",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0.012,
+    "warm_haze": 0.0
+  },
+  "cover": {
+    "theme": "hallucination_poster",
+    "eyebrow": "AI POLYGRAPH // 幻觉测谎仪",
+    "title": "为什么 AI 总爱",
+    "subtitle": "【一本正经胡说八道】？",
+    "badge": "35 秒看穿大模型幻觉真相",
+    "cast": [
+      {
+        "src": "character_packs/jp_daily/gpt_school_smile.png",
+        "name": "GPT",
+        "accent": "#B8FF4A"
+      },
+      {
+        "src": "character_packs/jp_daily/claude_school_think.png",
+        "name": "Claude",
+        "accent": "#FFB020"
+      },
+      {
+        "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+        "name": "Gemini",
+        "accent": "#5AF6FF"
+      },
+      {
+        "src": "character_packs/jp_daily/deepseek_casual_sweat.png",
+        "name": "DeepSeek",
+        "accent": "#FF3358"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "01 · 测谎仪警报 · 自信99%事实0%",
+      "beats": 8,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "polygraph_hook",
+          "eyebrow": "AI POLYGRAPH // 幻觉测谎实验室",
+          "title": "为什么 AI 总爱",
+          "headline": "【一本正经胡说八道】？",
+          "left_meter": {
+            "label": "语气自信",
+            "value": "99.4%",
+            "color": "#B8FF4A"
+          },
+          "right_meter": {
+            "label": "事实准确",
+            "value": "0.0%",
+            "color": "#FF3358"
+          },
+          "fake_quote": "“林黛玉倒拔垂杨柳，出自红楼梦第三回……”",
+          "cast": [
+            {
+              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "name": "GPT",
+              "accent": "#B8FF4A"
+            },
+            {
+              "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+              "name": "Gemini",
+              "accent": "#FF3358"
+            },
+            {
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "name": "Claude",
+              "accent": "#FFB020"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "02 · 幻觉现场 · 语气越笃定越危险",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "confidence_gauge",
+          "step": "PHENOMENON // 幻觉现场",
+          "claim": "AI 回复：该论文发表于 2019 年 Nature 第 571 卷……",
+          "verdict_stamp": "查无此文 · 100% 现编",
+          "confidence": 99,
+          "truth": 0,
+          "guide_src": "character_packs/jp_daily/gpt_school_smile.png",
+          "caption": "AI 从不脸红，【语气自信 99%】也能全篇现编"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "03 · 真相一 · 概率接龙陷阱",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "next_token_trap",
+          "step": "CAUSE 01 // 概率接龙陷阱",
+          "prefix": "林黛玉倒拔",
+          "candidates": [
+            {
+              "word": "垂杨柳",
+              "prob": 84,
+              "fluent": true
+            },
+            {
+              "word": "白杨树",
+              "prob": 11
+            },
+            {
+              "word": "我不知道",
+              "prob": 2
+            }
+          ],
+          "truth_status": "事实核验库：未连接 ✗",
+          "guide_src": "character_packs/jp_daily/gpt_casual_shock.png",
+          "caption": "它只算【下一个最顺口的词】，从没查过对不对"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "04 · 真相二 · 权重有损压缩记忆",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "memory_blur",
+          "step": "CAUSE 02 // 权重有损压缩",
+          "source_label": "100 TB 人类图书馆",
+          "compressed_label": "几十 GB 模糊权重",
+          "glitch_chips": [
+            "年份串台",
+            "作者张冠李戴",
+            "论文标题现编"
+          ],
+          "guide_src": "character_packs/jp_daily/deepseek_casual_sweat.png",
+          "caption": "像极度压缩的底片，【细节糊了就靠脑补拼接】"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "05 · 三招反制幻觉",
+      "beats": 16,
+      "transition": "none",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "antidote_shield",
+          "step": "ANTIDOTE // 3 招按死幻觉",
+          "shields": [
+            {
+              "num": "01",
+              "title": "开启联网搜索 (RAG)",
+              "desc": "让模型先查原文再作答"
+            },
+            {
+              "num": "02",
+              "title": "强制给原文出处",
+              "desc": "追问页码、链接与推理链"
+            },
+            {
+              "num": "03",
+              "title": "双模型交叉复核",
+              "desc": "关键结论让另一个 AI 挑刺"
+            }
+          ],
+          "status_text": "FACT VERIFIED ✓",
+          "cast": [
+            {
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "name": "Claude · 核验",
+              "accent": "#B8FF4A"
+            },
+            {
+              "src": "character_packs/jp_daily/deepseek_casual_cardigan.png",
+              "name": "DeepSeek · 复核",
+              "accent": "#FFB020"
+            }
+          ],
+          "caption": "记住这三招，把【自信瞎编】按回真实轨道"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "06 · 落版",
+      "beats": 6,
+      "transition": "crossfade",
+      "composition": {
+        "hallucination_stage": {
+          "layout": "lab_outro",
+          "title": "关注我 · 下一幕继续",
+          "sub": "AI 底层原理极速拆解",
+          "credits": [
+            "角色设计致敬：ZipZipPipe / 上善无形 (CC BY-NC-SA 4.0)"
+          ]
+        }
+      }
+    }
+  ]
+}

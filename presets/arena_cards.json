@@ -1,0 +1,328 @@
+{
+  "title": "35 秒选对 AI：GPT / Claude / Gemini / DeepSeek 到底差在哪？",
+  "brand_en": "",
+  "brand_zh": "",
+  "ep_meta": "2026 AI TIER GUIDE · RPG ARENA CARDS",
+  "audio_mode": "beat_sync",
+  "bpm": 124.0,
+  "drop_beat": 8,
+  "default_transition": "none",
+  "bgm_id": "beat_sync",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0.012,
+    "warm_haze": 0.0
+  },
+  "cover": {
+    "theme": "arena_poster",
+    "eyebrow": "2026 AI TIER GUIDE // 实战选型",
+    "title": "35 秒选对 AI",
+    "subtitle": "【四大模型】六维能力图鉴",
+    "badge": "四大主力 · 按场景精准选型",
+    "cast": [
+      {
+        "src": "character_packs/jp_daily/gpt_school_smile.png",
+        "name": "GPT",
+        "class_tag": "全能魔导",
+        "accent": "#B997FF"
+      },
+      {
+        "src": "character_packs/jp_daily/claude_school_think.png",
+        "name": "Claude",
+        "class_tag": "代码架构",
+        "accent": "#FF9E57"
+      },
+      {
+        "src": "character_packs/jp_daily/gemini_school_sailor.png",
+        "name": "Gemini",
+        "class_tag": "百万多模态",
+        "accent": "#5DF2FF"
+      },
+      {
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+        "name": "DeepSeek",
+        "class_tag": "开源推理",
+        "accent": "#4DA6FF"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "01 · 四大顶流怎么选",
+      "beats": 8,
+      "transition": "none",
+      "composition": {
+        "arena_stage": {
+          "layout": "arena_hook",
+          "eyebrow": "2026 AI TIER GUIDE // 35 秒精准选型",
+          "title": "四大顶流 AI",
+          "headline": "到底【怎么选】不踩坑？",
+          "cast": [
+            {
+              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "name": "GPT",
+              "class_tag": "全能魔导",
+              "accent": "#B997FF"
+            },
+            {
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "name": "Claude",
+              "class_tag": "代码架构",
+              "accent": "#FF9E57"
+            },
+            {
+              "src": "character_packs/jp_daily/gemini_school_sailor.png",
+              "name": "Gemini",
+              "class_tag": "百万多模态",
+              "accent": "#5DF2FF"
+            },
+            {
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "name": "DeepSeek",
+              "class_tag": "开源推理",
+              "accent": "#4DA6FF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "02 · GPT · 全能魔导师",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "arena_stage": {
+          "layout": "hero_card",
+          "rank": "CLASS 01 / 04",
+          "name": "GPT",
+          "class_title": "全能魔导师",
+          "accent": "#B997FF",
+          "src": "character_packs/jp_daily/gpt_casual_knit.png",
+          "stats": [
+            {
+              "label": "全能均衡",
+              "value": 96
+            },
+            {
+              "label": "语音交互",
+              "value": 95
+            },
+            {
+              "label": "深度推理",
+              "value": 94
+            },
+            {
+              "label": "编程工程",
+              "value": 91
+            },
+            {
+              "label": "多模态",
+              "value": 92
+            },
+            {
+              "label": "性价比",
+              "value": 80
+            }
+          ],
+          "best_for": "最适合：【日常万金油 · 脑暴策划 · 实时语音】",
+          "avoid_tag": "复杂代码略逊"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "03 · Claude · 精密代码架构师",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "arena_stage": {
+          "layout": "hero_card",
+          "rank": "CLASS 02 / 04",
+          "name": "Claude",
+          "class_title": "精密代码架构师",
+          "accent": "#FF9E57",
+          "src": "character_packs/jp_daily/claude_casual_coat.png",
+          "stats": [
+            {
+              "label": "编程工程",
+              "value": 99
+            },
+            {
+              "label": "文风审美",
+              "value": 96
+            },
+            {
+              "label": "深度推理",
+              "value": 93
+            },
+            {
+              "label": "长文稳定",
+              "value": 95
+            },
+            {
+              "label": "多模态",
+              "value": 84
+            },
+            {
+              "label": "性价比",
+              "value": 76
+            }
+          ],
+          "best_for": "最适合：【复杂代码重构 · 审美级长文精修】",
+          "avoid_tag": "额度偏紧"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "04 · Gemini · 百万视界星棱师",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "arena_stage": {
+          "layout": "hero_card",
+          "rank": "CLASS 03 / 04",
+          "name": "Gemini",
+          "class_title": "百万视界星棱师",
+          "accent": "#5DF2FF",
+          "src": "character_packs/jp_daily/gemini_casual_wave.png",
+          "stats": [
+            {
+              "label": "原生多模态",
+              "value": 99
+            },
+            {
+              "label": "超长窗口",
+              "value": 98
+            },
+            {
+              "label": "深度推理",
+              "value": 93
+            },
+            {
+              "label": "编程工程",
+              "value": 91
+            },
+            {
+              "label": "生态整合",
+              "value": 95
+            },
+            {
+              "label": "性价比",
+              "value": 92
+            }
+          ],
+          "best_for": "最适合：【直接读视频音频 · 啃整本百万字 PDF】",
+          "avoid_tag": "偶尔略显啰嗦"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "05 · DeepSeek · 开源深度炼金师",
+      "beats": 12,
+      "transition": "none",
+      "composition": {
+        "arena_stage": {
+          "layout": "hero_card",
+          "rank": "CLASS 04 / 04",
+          "name": "DeepSeek",
+          "class_title": "开源深度推理者",
+          "accent": "#4DA6FF",
+          "src": "character_packs/jp_daily/deepseek_casual_cardigan.png",
+          "stats": [
+            {
+              "label": "性价比",
+              "value": 99
+            },
+            {
+              "label": "中文表达",
+              "value": 96
+            },
+            {
+              "label": "数学推理",
+              "value": 96
+            },
+            {
+              "label": "开源可控",
+              "value": 99
+            },
+            {
+              "label": "编程工程",
+              "value": 90
+            },
+            {
+              "label": "多模态",
+              "value": 75
+            }
+          ],
+          "best_for": "最适合：【硬核数学推导 · 中文写作 · 免费开源】",
+          "avoid_tag": "视觉较弱"
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "06 · 一句话抄作业矩阵",
+      "beats": 14,
+      "transition": "none",
+      "composition": {
+        "arena_stage": {
+          "layout": "quick_matrix",
+          "headline": "【一句话选型】直接抄作业",
+          "sub": "四大主力 · 按场景一秒对号入座",
+          "rows": [
+            {
+              "need": "日常万金油 / 创意脑暴",
+              "winner": "GPT",
+              "badge": "全能首选",
+              "accent": "#B997FF",
+              "src": "character_packs/jp_daily/gpt_school_smile.png"
+            },
+            {
+              "need": "写复杂代码 / 精修长文",
+              "winner": "Claude",
+              "badge": "工程最强",
+              "accent": "#FF9E57",
+              "src": "character_packs/jp_daily/claude_school_think.png"
+            },
+            {
+              "need": "看长视频 / 百万字资料",
+              "winner": "Gemini",
+              "badge": "视界之王",
+              "accent": "#5DF2FF",
+              "src": "character_packs/jp_daily/gemini_school_sailor.png"
+            },
+            {
+              "need": "数学推理 / 中文免费用",
+              "winner": "DeepSeek",
+              "badge": "开源性价比",
+              "accent": "#4DA6FF",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "07 · 落版",
+      "beats": 6,
+      "transition": "crossfade",
+      "composition": {
+        "arena_stage": {
+          "layout": "arena_outro",
+          "title": "关注我 · 下一幕继续",
+          "sub": "AI 实战选型与底层拆解",
+          "credits": [
+            "角色设计致敬：ZipZipPipe / 上善无形 (CC BY-NC-SA 4.0)"
+          ]
+        }
+      }
+    }
+  ]
+}
