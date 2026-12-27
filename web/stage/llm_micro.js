@@ -49,12 +49,13 @@
   function render(ctx, comp, t, p, getImage = () => null) {
     const cfg = comp.micro_stage;
     const { W, H } = C, tall = H > W, mid = W / 2, beat = pulse(t);
+    const poster = cfg.layout === 'micro_poster', feed = tall && !poster;
     const storm = cfg.layout === 'storm_finale';
     const cast = (cfg.cast || []).filter(Boolean).slice(0, 4);
     const guideSrc = cfg.guide_src || cfg.src;
     const guide = guideSrc && getImage(guideSrc);
     const label = (s, x, y, size, w, ink = white, mono = false) =>
-      drawHighlightedLine(ctx, s, x, y, size, ink, ice, w, mono);
+      drawHighlightedLine(ctx, s, x, y, size, ink, ice, w || (feed ? W * .84 : C.W * .90), mono);
 
     function box(x, y, w, h, fill, edge, r = 16) {
       ctx.beginPath();
@@ -145,37 +146,58 @@
       }
     }
 
-    // Fit the complete source rectangle. Breathing changes height about the planted feet.
+    // Fit full-body sprites onto pedestal; frame landscape half-body action poses with smooth waist fade.
     function portrait(img, x, base, w, h, ink, phase) {
-      bloom(x, base - h * .42, Math.min(w, h) * .73, ink, .24);
-      ellipse(x, base, w * .48, 15, ink, 2 + beat * 3);
-      ellipse(x, base, w * .39, 9, ink, 1);
+      const halfBody = !!(img && img.width && img.height && img.width > img.height * 1.05);
+      bloom(x, base - h * .45, Math.min(w, h) * .72, ink, .24);
+      if (!halfBody) {
+        ellipse(x, base, w * .48, 15, ink, 2 + beat * 3);
+        ellipse(x, base, w * .39, 9, ink, 1);
+      }
       if (!img || !img.width || !img.height) return;
-      const k = Math.min(w / img.width, h / img.height);
+      const k = halfBody
+        ? Math.min((w * 1.12) / img.width, (h * 1.02) / img.height)
+        : Math.min(w / img.width, h / img.height);
+      const dw = img.width * k;
       const dh = img.height * k * (.991 + .009 * Math.sin(2.5 * t + phase));
-      ctx.drawImage(img, x - img.width * k / 2, base - dh, img.width * k, dh);
+      if (halfBody) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x - w * .56, base - h * 1.04, w * 1.12, h * 1.04, 24);
+        ctx.clip();
+        ctx.drawImage(img, x - dw / 2, base - dh + 4, dw, dh);
+        const fade = ctx.createLinearGradient(0, base - dh * .32, 0, base);
+        fade.addColorStop(0, 'rgba(4,8,22,0)');
+        fade.addColorStop(1, '#040816ee');
+        ctx.fillStyle = fade;
+        ctx.fillRect(x - w * .6, base - dh * .34, w * 1.2, dh * .36);
+        ctx.restore();
+        neon(ink, 10 + beat * 8, () => stroke([x - w * .42, base], [x + w * .42, base], ink, 3));
+      } else {
+        ctx.drawImage(img, x - dw / 2, base - dh, dw, dh);
+      }
     }
     function ensemble() {
       const cols = storm && tall ? 2 : cast.length;
       cast.forEach((m, i) => {
         const ink = m.accent || spectrum[i];
         const flank = !storm && !tall;
-        const slot = flank ? W * .16 : W * .9 / cols;
-        const x = flank ? W * (i % 2 ? .883 : .117) : W * .05 + slot * (i % cols + .5);
+        const slot = flank ? W * .16 : W * .88 / cols;
+        const x = flank ? W * (i % 2 ? .883 : .117) : W * .06 + slot * (i % cols + .5);
         const base = flank ? H * (.4 + Math.floor(i / 2) * .41)
-          : H * (storm ? (tall ? .426 + .357 * Math.floor(i / 2) : .745) : .867);
-        const h = H * (storm ? (tall ? .25 : .51) : flank ? .29 : .244);
-        if (!storm) box(x, base - h / 2 + 26, slot * .92, h + 80, '#081932d9', ink, 26);
+          : storm ? H * (feed ? .438 + .255 * Math.floor(i / 2) : (tall ? .426 + .357 * Math.floor(i / 2) : .745))
+          : H * (feed ? .742 : .867);
+        const h = H * (storm ? (feed ? .185 : (tall ? .25 : .51)) : flank ? .29 : (feed ? .182 : .244));
+        if (!storm) box(x, base - h / 2 + 24, slot * .92, h + 74, '#081932d9', ink, 24);
         portrait(getImage(m.src), x, base, slot * .84, h, ink, i);
-        label(m.name || '', x, base + 40, storm ? 42 : 30, slot * .82, ink);
-        if (storm) label(m.role || '', x, base + 83, 27, slot * .88, muted);
+        label(m.name || '', x, base + (feed && storm ? 28 : 36), storm ? (feed ? 34 : 42) : 28, slot * .82, ink);
+        if (storm) label(m.role || '', x, base + (feed ? 60 : 83), feed ? 23 : 27, slot * .88, muted);
       });
     }
 
     function hook() {
-      const poster = cfg.layout === 'micro_poster';
-      const w = W * (!tall && cast.length ? .54 : .88);
-      const y = H * (tall && cast.length ? .363 : .48);
+      const w = W * (!tall && cast.length ? .54 : (feed ? .84 : .88));
+      const y = H * (feed && cast.length ? .385 : (tall && cast.length ? .363 : .48));
       const keyX = mid + w * .355;
       const press = Math.exp(-(((p - .35) / .048) ** 2));
       const wave = poster ? .44 : ramp(p, .35, .84);
@@ -185,26 +207,26 @@
           neon(ice, 22, () => ellipse(keyX, y, r, r, ice, 5));
         ctx.globalAlpha = 1;
       }
-      label(cfg.eyebrow || 'LLM   /   INFERENCE', mid, H * (tall && !poster ? .106 : .074), 31, w, ice, true);
+      label(cfg.eyebrow || 'LLM   /   INFERENCE', mid, H * (feed ? .162 : (tall && !poster ? .106 : .074)), 30, w, ice, true);
       const title = String(cfg.title || '你按下回车的【0.3 秒】').split('\n');
-      title.forEach((s, i) => label(s, mid, H * (tall ? .177 : .223) +
-        (i - (title.length - 1) / 2) * 115 / title.length, Math.min(92, 102 / title.length), w));
-      label(cfg.sub || 'AI 内部发生了什么？', mid, H * (tall ? .267 : .33), 43, w, muted);
-      neon(ice, 18 + press * 36, () => box(mid, y, w, 144, '#08172e', ice, 35));
+      title.forEach((s, i) => label(s, mid, H * (feed ? .224 : (tall ? .177 : .223)) +
+        (i - (title.length - 1) / 2) * 110 / title.length, Math.min(88, 100 / title.length), w));
+      label(cfg.sub || 'AI 内部发生了什么？', mid, H * (feed ? .292 : (tall ? .267 : .33)), 41, w, muted);
+      neon(ice, 18 + press * 36, () => box(mid, y, w, feed ? 128 : 144, '#08172e', ice, 32));
       const chars = Array.from(cfg.prompt || '为什么天空是蓝色的？');
       label(chars.slice(0, Math.ceil(chars.length * unit(p / .29))).join('') +
-        (p < .34 ? '▏' : ''), mid - w * .13, y, 51, w * .64);
-      box(keyX, y + 8, w * .25, 98, '#147998');
-      box(keyX, y - 6 + press * 13, w * .25, 94, ice);
-      label('[ ↵ ENTER ]', keyX, y - 6 + press * 13, 36, w * .226, '#052041', true);
+        (p < .34 ? '▏' : ''), mid - w * .13, y, feed ? 46 : 51, w * .64);
+      box(keyX, y + 8, w * .25, feed ? 86 : 98, '#147998');
+      box(keyX, y - 6 + press * 13, w * .25, feed ? 82 : 94, ice);
+      label('[ ↵ ENTER ]', keyX, y - 6 + press * 13, feed ? 32 : 36, w * .226, '#052041', true);
       const timer = String(cfg.timer || '0.300 s');
       const u = ramp(p, .35, .83);
       const display = u === 1 ? timer : timer.replace(/\d+(\.\d+)?/, n => (Number(n) * u).toFixed(3));
-      const cy = y + (tall ? H * .146 : 222);
-      neon(ice, 24, () => label(display, mid, cy, tall ? 146 : 175, w * .9, white, true));
+      const cy = y + (feed ? H * .108 : (tall ? H * .146 : 222));
+      neon(ice, 24, () => label(display, mid, cy, feed ? 128 : (tall ? 146 : 175), w * .9, white, true));
       for (let i = 0; i <= 60; i++) {
         const x = mid + (i / 60 - .5) * w * .75;
-        const top = cy + (tall ? 88 : 106);
+        const top = cy + (feed ? 74 : (tall ? 88 : 106));
         stroke([x, top], [x, top + (i % 5 ? 8 : 21)], i <= u * 60 ? ice : '#385177', 3);
       }
       ensemble();
@@ -401,25 +423,27 @@
 
     function lesson(step, draw) {
       const x = guide && !tall ? W * .35 : mid;
-      const badgeY = H * (tall ? .119 : .088);
-      const y = H * (guide && tall ? .337 : .469);
-      const scale = Math.min((guide && !tall ? W * .62 : W * .91) / 1000,
-        H * (guide && tall ? .36 : .66) / 650);
-      box(x, badgeY, 690, 72, '#0c1e38', '#447e9b', 36);
-      label(cfg.step || step, x, badgeY, 33, 644, ice, true);
+      const badgeY = H * (feed ? .162 : (tall ? .119 : .088));
+      const y = H * (guide && feed ? .348 : (guide && tall ? .337 : .469));
+      const scale = Math.min((guide && !tall ? W * .62 : W * (feed ? .88 : .91)) / 1000,
+        H * (guide && feed ? .305 : (guide && tall ? .36 : .66)) / 650);
+      box(x, badgeY, 690, 68, '#0c1e38', '#447e9b', 34);
+      label(cfg.step || step, x, badgeY, 32, 644, ice, true);
       ctx.save();
       ctx.translate(x - 500 * scale, y - 325 * scale);
       ctx.scale(scale, scale);
       draw();
       ctx.restore();
-      if (guide) portrait(guide, tall ? mid : W * .824, H * .812, tall ? W * .52 : W * .298,
-        H * (tall ? .241 : .68), ice, 0);
-      const scrim = ctx.createLinearGradient(0, H * .81, 0, H);
+      if (guide) portrait(guide, tall ? mid : W * .824, H * (feed ? .716 : .812), tall ? W * .66 : W * .298,
+        H * (feed ? .198 : (tall ? .241 : .68)), ice, 0);
+      const scrimTop = H * (feed ? .70 : .81);
+      const scrim = ctx.createLinearGradient(0, scrimTop, 0, H);
       scrim.addColorStop(0, 'transparent');
-      scrim.addColorStop(.56, '#020512ec');
+      scrim.addColorStop(.45, '#020512e8');
+      scrim.addColorStop(1, '#020512f2');
       ctx.fillStyle = scrim;
-      ctx.fillRect(0, H * .81, W, H * .19);
-      label(cfg.caption || '', mid, H * .91, 68);
+      ctx.fillRect(0, scrimTop, W, H - scrimTop);
+      label(cfg.caption || '', mid, H * (feed ? .768 : .91), feed ? 58 : 68, W * (feed ? .84 : .90));
     }
 
     ctx.save();
@@ -433,8 +457,8 @@
       case 'softmax_slot': lesson('STEP 04 // PROBABILITY SAMPLING', sampling); break;
       case 'storm_finale':
         ensemble();
-        label(cfg.headline || '从【一个问题】到一个答案', mid, H * (tall ? .124 : .105), 87);
-        label(cfg.sub || '', mid, H * .91, 61);
+        label(cfg.headline || '从【一个问题】到一个答案', mid, H * (feed ? .168 : (tall ? .124 : .105)), feed ? 76 : 87, W * (feed ? .84 : .90));
+        label(cfg.sub || '', mid, H * (feed ? .768 : .91), feed ? 50 : 61, W * (feed ? .84 : .90));
         break;
     }
     ctx.restore();

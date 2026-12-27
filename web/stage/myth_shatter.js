@@ -65,6 +65,7 @@
   function render(ctx, comp, t, p, getImage) {
     const cfg = comp.shatter_stage;
     const { W, H } = C, tall = H > W, X = W/2;
+    const posterMode = cfg.layout === 'shatter_poster', feed = tall && !posterMode;
     const beat = pulse(t), quiet = cfg.layout === 'human_spark';
     const cast = cfg.cast || [];
     ctx.save();
@@ -72,7 +73,7 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
-    function drawHighlightedLine(value, x, y, size, maxW = C.W * 0.88,
+    function drawHighlightedLine(value, x, y, size, maxW = C.W * (feed ? 0.84 : 0.88),
                                  color = paper, accent = gold, face = sans, weight = 900) {
       if (value == null || value === '') return;
       const parts = String(value).split(/【([^】]*)】/g);
@@ -80,7 +81,7 @@
       ctx.font = weight + ' ' + size + 'px ' + face;
       const widths = parts.map(s => ctx.measureText(s).width);
       const width = widths.reduce((a,b) => a+b, 0);
-      const scale = Math.min(1, maxW / (width || 1), .88*W / (width || 1));
+      const scale = Math.min(1, maxW / (width || 1), (feed ? .84 : .88)*W / (width || 1));
       ctx.translate(x, y);
       ctx.scale(scale, scale);
       let left = -width/2;
@@ -193,10 +194,13 @@
         if (!img?.naturalWidth) return;
         const cx = x+slot*(i+.5), color = m.accent || (i%2 ? gold : red);
         const label = m.name || m.role;
-        const h = bottom-top-(label ? 56 : 0);
-        const width = Math.min(slot*.99,h*1.18,img.naturalWidth*h*1.95/img.naturalHeight);
+        const h = bottom-top-(label ? 54 : 0);
+        const halfBody = img.naturalWidth > img.naturalHeight * 1.05;
+        const width = halfBody
+          ? Math.min(slot*1.04, h*1.58)
+          : Math.min(slot*.99, h*1.18, img.naturalWidth*h*1.95/img.naturalHeight);
         const height = width*img.naturalHeight/img.naturalWidth;
-        const offset = Math.max(0,(h-height)*.53);
+        const dy = halfBody ? Math.max(top+4, top+h-height+6) : top+6+Math.max(0,(h-height)*.53);
         ctx.save();
         ctx.beginPath();
         ctx.rect(cx-slot/2,top,slot,h);
@@ -211,16 +215,16 @@
         }
         ctx.shadowColor = color;
         ctx.shadowBlur = 12+beat*7;
-        ctx.drawImage(img,cx-width/2,top+6+offset,width,height);
+        ctx.drawImage(img,cx-width/2,dy,width,height);
         ctx.shadowBlur = 0;
-        const fade = ctx.createLinearGradient(0,top+h*.67,0,top+h);
+        const fade = ctx.createLinearGradient(0,top+h*(halfBody ? .72 : .67),0,top+h);
         fade.addColorStop(0,'#0E0C0B00');
         fade.addColorStop(1,ink);
         rect(cx-slot/2,top,slot,h,fade);
         ctx.restore();
         if (label) {
-          rect(cx-slot*.38,bottom-56,slot*.76,3,color);
-          text([m.name,m.role].filter(Boolean).join(' / '),cx,bottom-28,28,slot*.85,paper,gold,mono);
+          rect(cx-slot*.38,bottom-54,slot*.76,3,color);
+          text([m.name,m.role].filter(Boolean).join(' / '),cx,bottom-26,26,slot*.85,paper,gold,mono);
         }
       });
     }
@@ -286,25 +290,25 @@
 
     function hook() {
       const k = ramp(p,.25,.55);
-      const tagsY = tall ? 540 : 382;
-      text(cfg.eyebrow,X,tall ? 116 : 82,32,undefined,edge,gold,mono);
-      text(cfg.title,X,tall ? 265 : 185,112);
-      text(cfg.headline,X,tall ? 414 : 296,108,undefined,paper,red);
+      const tagsY = feed ? 635 : (tall ? 540 : 382);
+      text(cfg.eyebrow,X,feed ? 305 : (tall ? 116 : 82),30,undefined,edge,gold,mono);
+      text(cfg.title,X,feed ? 412 : (tall ? 265 : 185),feed ? 100 : 112);
+      text(cfg.headline,X,feed ? 530 : (tall ? 414 : 296),feed ? 96 : 108,undefined,paper,red);
       for (let i=0;i<7;i++) {
-        const x = X+(i-3)*116;
+        const x = X+(i-3)*(feed ? 108 : 116);
         const y = tagsY+28*(1-ramp(p,i*.023,.18+i*.023));
-        path([[x-50,y-24],[x+38,y-24],[x+50,y-12],[x+50,y+24],[x-50,y+24]],red);
-        text('0'+(i+1),x,y,34,88,paper,gold,mono);
+        path([[x-46,y-22],[x+36,y-22],[x+46,y-10],[x+46,y+22],[x-46,y+22]],red);
+        text('0'+(i+1),x,y,32,84,paper,gold,mono);
       }
       if (k) {
         ctx.save();
         ctx.globalAlpha *= k;
         const shake = Math.sin(p*220)*6*(1-k);
-        stamp(cfg.stamp || 'IMPOSSIBLE?',X+shake,(tall ? 745 : 490)+shake,
-              (tall ? 710 : 536)*(1.12-.12*k),tall ? 135 : 89,-.055);
+        stamp(cfg.stamp || 'IMPOSSIBLE?',X+shake,(feed ? 775 : (tall ? 745 : 490))+shake,
+              (feed ? 640 : (tall ? 710 : 536))*(1.12-.12*k),feed ? 114 : (tall ? 135 : 89),-.055);
         ctx.restore();
       }
-      portraits(cast.slice(0,4),W*.06,(tall ? 940 : 582)+30*(1-ramp(p,.1,.4)),W*.88,H*.85);
+      portraits(cast.slice(0,4),W*.06,(feed ? 900 : (tall ? 940 : 582))+30*(1-ramp(p,.1,.4)),W*.88,feed ? 1495 : H*.85);
       if (p<.22) {
         const door = X*(1-ramp(p,0,.22));
         for (const s of [-1,1]) {
@@ -319,18 +323,18 @@
     function clipping() {
       const d = p-(cfg.slash_at ?? .42);
       const split = ramp(d,0,.16);
-      const w = W*(tall ? .84 : .72), h = tall ? 790 : 650, y = H*.46;
+      const w = W*(feed ? .82 : (tall ? .84 : .72)), h = feed ? 670 : (tall ? 790 : 650), y = H*.465;
       const impact = d<0 ? 0 : Math.exp(-32*d);
       ctx.save();
       ctx.translate(13*impact*Math.sin(213*d),10*impact*Math.sin(321*d));
       ctx.save();
       ctx.globalAlpha *= d < 0 ? 1 : ramp(d,.14,.21);
-      text(cfg.index,X,H*.082,36,W*.55,gold,red,mono);
+      text(cfg.index,X,H*(feed ? .158 : .082),34,W*.55,gold,red,mono);
       ctx.restore();
       if (split<1) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(0,0,W,H*.85);
+        ctx.rect(0,0,W,feed ? 1500 : H*.85);
         ctx.clip();
         for (const side of d < 0 ? [-1] : [-1,1]) {
           ctx.save();
@@ -346,12 +350,12 @@
             ctx.clip();
           }
           sheet(0,0,w,h);
-          text(cfg.era,0,-h*.36,42,w*.84,ink,red,mono);
+          text(cfg.era,0,-h*.36,40,w*.84,ink,red,mono);
           rect(-w*.44,-h*.28,w*.88,5,ink);
           rect(-w*.44,-h*.26,w*.88,1,ink);
-          text(cfg.myth,0,-h*.085,94,w*.87,ink,red,serif);
-          text(cfg.authority,0,h*.096,39,w*.83,'#675248',red,serif,500);
-          stamp(cfg.stamp_before || 'IMPOSSIBLE',0,h*.298,w*.49,108,-.09);
+          text(cfg.myth,0,-h*.085,88,w*.87,ink,red,serif);
+          text(cfg.authority,0,h*.096,38,w*.83,'#675248',red,serif,500);
+          stamp(cfg.stamp_before || 'IMPOSSIBLE',0,h*.298,w*.49,102,-.09);
           ctx.restore();
         }
         ctx.restore();
@@ -362,16 +366,16 @@
         const k = ramp(d,.08,.21);
         ctx.globalAlpha *= k;
         const actor = cfg.character || (cfg.src && {src:cfg.src});
-        const cx = actor && !tall ? W*.31 : X, column = actor && !tall ? W*.49 : W*.86;
-        const r = tall ? 95 : 119;
-        const row = tall ? 418 : 399;
+        const cx = actor && !tall ? W*.31 : X, column = actor && !tall ? W*.49 : W*(feed ? .84 : .86);
+        const r = feed ? 88 : (tall ? 95 : 119);
+        const row = feed ? 485 : (tall ? 418 : 399);
         emblem(cfg.motif,cx-column*.355,row,r);
-        text(cfg.year,cx+column*.132,row,(tall ? 260 : 310)*(.75+.25*k),Math.min(870,column*.69),gold);
-        rect(cx-column*.5,row+172,column,5,red);
-        text(cfg.fact,cx,tall ? 717 : 684,82,column);
-        text(cfg.sub,cx,tall ? 824 : 798,41,column,edge,gold,serif,500);
-        if (actor) portraits([actor],tall ? W*.17 : W*.59,tall ? 923 : 158,
-                             tall ? W*.66 : W*.35,H*.85,true);
+        text(cfg.year,cx+column*.132,row,(feed ? 236 : (tall ? 260 : 310))*(.75+.25*k),Math.min(870,column*.69),gold);
+        rect(cx-column*.5,row+(feed ? 152 : 172),column,5,red);
+        text(cfg.fact,cx,feed ? 730 : (tall ? 717 : 684),feed ? 76 : 82,column);
+        text(cfg.sub,cx,feed ? 825 : (tall ? 824 : 798),feed ? 38 : 41,column,edge,gold,serif,500);
+        if (actor) portraits([actor],feed ? W*.12 : (tall ? W*.17 : W*.59),feed ? 905 : (tall ? 923 : 158),
+                             feed ? W*.76 : (tall ? W*.66 : W*.35),feed ? 1495 : H*.85,true);
         ctx.restore();
       }
       if (d>=0 && d<.16) {
@@ -385,86 +389,88 @@
     }
 
     function duel() {
-      const x = tall ? X : W*.285, w = tall ? W*.84 : W*.45;
-      const y = tall ? 265 : 224;
-      const center = tall ? X : W*.739, top = tall ? 933 : 143;
+      const x = tall ? X : W*.285, w = tall ? W*(feed ? .84 : .84) : W*.45;
+      const y = feed ? 415 : (tall ? 265 : 224);
+      const center = tall ? X : W*.739, top = feed ? 965 : (tall ? 933 : 143);
       const width = W*(tall ? .88 : .425);
-      shards(center,top+300,width*.78,(p-.08)/.49,74);
-      text(cfg.index,x,H*.081,34,w,gold,red,mono);
-      sheet(x,y,w,160);
+      const pBottom = feed ? 1495 : H*.85;
+      shards(center,top+240,width*.78,(p-.08)/.49,74);
+      text(cfg.index,x,H*(feed ? .158 : .081),32,w,gold,red,mono);
+      sheet(x,y,w,feed ? 132 : 160);
       for (let i=0;i<5;i++) {
         const a = x+w*(noise(i+48)-.5)*.9, s = i%2 ? 1 : -1;
-        path([[a,y+s*75],[a-19,y+s*58],[a-9,y+s*54],[a-33,y+s*32]],ink,3);
+        path([[a,y+s*64],[a-19,y+s*48],[a-9,y+s*44],[a-33,y+s*26]],ink,3);
       }
-      text(cfg.myth,x,y,55,w*.92,ink,red,serif);
-      slash(x,y,w*.97,88,ramp(p,.045,.19),true);
+      text(cfg.myth,x,y,feed ? 48 : 55,w*.92,ink,red,serif);
+      slash(x,y,w*.97,feed ? 76 : 88,ramp(p,.045,.19),true);
       const k = ramp(p,.08,.34);
       ctx.save();
       ctx.globalAlpha *= k;
-      text(cfg.year,x,y+220,246,w,gold);
-      text(cfg.fact,x,y+395,75,w);
-      text(cfg.sub,x,y+481,38,w,edge,gold,serif,500);
+      text(cfg.year,x,y+(feed ? 175 : 220),feed ? 210 : 246,w,gold);
+      text(cfg.fact,x,y+(feed ? 320 : 395),feed ? 68 : 75,w);
+      text(cfg.sub,x,y+(feed ? 394 : 481),feed ? 35 : 38,w,edge,gold,serif,500);
       const metrics = (cfg.metrics || []).slice(0,3);
       metrics.forEach((m,i) => {
         const step = w/metrics.length, left = x-w/2+i*step;
-        rect(left+5,y+542,step-10,68,'#43231C');
-        rect(left+5,y+542,step-10,4,red);
-        text(m,left+step/2,y+576,30,step-33);
+        const my = y+(feed ? 446 : 542), mh = feed ? 60 : 68;
+        rect(left+5,my,step-10,mh,'#43231C');
+        rect(left+5,my,step-10,4,red);
+        text(m,left+step/2,my+mh/2,feed ? 28 : 30,step-28);
       });
-      glow(center,top+322,width*.65,'#C52B2188');
-      portraits(cast.slice(0,2),center-width/2,top+100*(1-k),width,H*.85,true);
+      glow(center,top+240,width*.62,'#C52B2188');
+      portraits(cast.slice(0,2),center-width/2,top+90*(1-k),width,pBottom,true);
       ctx.restore();
       ctx.save();
       ctx.beginPath();
-      ctx.rect(center-width/2,top,width,H*.85-top);
+      ctx.rect(center-width/2,top,width,pBottom-top);
       ctx.clip();
       for (let i=0;i<22;i++) {
         const a = tau*i/22, r = width*(.23+.39*k+.09*noise(i));
-        const ax = center+Math.cos(a)*r, ay = top+300+Math.sin(a)*r*.77;
+        const ax = center+Math.cos(a)*r, ay = top+240+Math.sin(a)*r*.77;
         ctx.save();
         ctx.globalAlpha *= 1-k;
-        path([[center,top+300],[ax,ay],[ax+90*Math.sin(a),ay-90*Math.cos(a)]],i%3 ? '#211B1B' : edge);
-        path([[center,top+300],[ax,ay]],red,3);
+        path([[center,top+240],[ax,ay],[ax+90*Math.sin(a),ay-90*Math.cos(a)]],i%3 ? '#211B1B' : edge);
+        path([[center,top+240],[ax,ay]],red,3);
         ctx.restore();
       }
       ctx.restore();
     }
 
     function walls() {
-      text(cfg.headline,X,tall ? 147 : 115,85);
-      text(cfg.sub,X,tall ? 254 : 209,36,undefined,edge,gold,serif,500);
-      const step = W*.88/(tall ? 4 : 7), w = step-15, h = tall ? 236 : 263;
+      text(cfg.headline,X,feed ? 320 : (tall ? 147 : 115),feed ? 76 : 85);
+      text(cfg.sub,X,feed ? 408 : (tall ? 254 : 209),feed ? 33 : 36,undefined,edge,gold,serif,500);
+      const step = W*(feed ? .84 : .88)/(tall ? 4 : 7), w = step-14, h = feed ? 204 : (tall ? 236 : 263);
       (cfg.walls || []).slice(0,7).forEach((item,i) => {
         const x = tall ? X+step*(i<4 ? i-1.5 : i-5) : X+step*(i-3);
-        const y = tall ? (i<4 ? 449 : 731) : 421;
+        const y = feed ? (i<4 ? 565 : 805) : (tall ? (i<4 ? 449 : 731) : 421);
         const d = p-.05-i*.094;
         const k = ramp(d,0,.066), shock = Math.sin(k*Math.PI);
         ctx.save();
-        ctx.translate(x,y+21*k);
+        ctx.translate(x,y+18*k);
         ctx.rotate(.067*shock);
         ctx.scale(1,1-.17*shock);
         rect(-w/2,-h/2,w,h,k ? '#39201B' : paper);
         rect(-w/2,-h/2,w,7,k ? red : edge);
-        text(item.num,0,-h*.31,31,w*.85,k ? edge : ink,red,mono);
-        text(item.label,0,-8,43,w*.88,k ? paper : ink);
+        text(item.num,0,-h*.31,28,w*.85,k ? edge : ink,red,mono);
+        text(item.label,0,-8,feed ? 38 : 43,w*.88,k ? paper : ink);
         if (k) {
           ctx.shadowColor = gold;
           ctx.shadowBlur = 9+shock*20;
         }
-        text(item.year,0,h*.29,66,w*.89,k ? gold : ink);
+        text(item.year,0,h*.29,feed ? 56 : 66,w*.89,k ? gold : ink);
         ctx.shadowBlur = 0;
         slash(0,-12,w*.98,h*.48,k);
         ctx.restore();
         glow(x,y,step*.83,'rgba(229,56,43,'+shock*.53+')');
         shards(x,y,step,d/.19,21);
       });
-      portraits(cast.slice(0,4),W*.06,tall ? 976 : 616,W*.88,H*.85);
+      portraits(cast.slice(0,4),W*.06,feed ? 965 : (tall ? 976 : 616),W*.88,feed ? 1495 : H*.85);
     }
 
     function spark() {
-      const y = H*.42;
-      text(cfg.eyebrow,X,H*.112,30,undefined,honey,honey,mono,500);
-      text(cfg.lead,X,H*.246,65,undefined,paper,honey,serif);
+      const y = H*(feed ? .43 : .42);
+      text(cfg.eyebrow,X,H*(feed ? .185 : .112),30,undefined,honey,honey,mono,500);
+      text(cfg.lead,X,H*(feed ? .285 : .246),62,undefined,paper,honey,serif);
       for (let i=0;i<98;i++) {
         const v = (noise(i+234)+t*.022)%1;
         circle(W*noise(i),H*(1-v),.6+noise(i+89)*1.9,'rgba(245,199,107,'+Math.sin(v*Math.PI)*.41+')');
@@ -486,10 +492,10 @@
       (cfg.lines || []).slice(0,3).forEach((line,i) => {
         ctx.save();
         ctx.globalAlpha *= ramp(p,.16+i*.1,.39+i*.1);
-        text(line,X,H*(.564+.089*i),63,undefined,paper,honey,serif,600);
+        text(line,X,H*((feed ? .555 : .564)+(feed ? .068 : .089)*i),feed ? 56 : 63,undefined,paper,honey,serif,600);
         ctx.restore();
       });
-      text(cfg.footer,X,H*.834,30,undefined,edge,honey,serif,400);
+      text(cfg.footer,X,H*(feed ? .765 : .834),28,undefined,edge,honey,serif,400);
     }
 
     function poster() {
@@ -509,11 +515,11 @@
 
     function outro() {
       ctx.globalAlpha *= ramp(p,0,.2);
-      text(cfg.title,X,H*.37,98,undefined,paper,gold,serif);
-      rect(W*.34,H*.466,W*.32,4,red);
-      text(cfg.sub,X,H*.55,44,undefined,gold);
+      text(cfg.title,X,H*(feed ? .37 : .37),feed ? 88 : 98,undefined,paper,gold,serif);
+      rect(W*.34,H*(feed ? .455 : .466),W*.32,4,red);
+      text(cfg.sub,X,H*(feed ? .525 : .55),42,undefined,gold);
       (cfg.credits || []).slice(0,2).forEach((line,i) =>
-        text(line,X,H*(.708+.058*i),30,undefined,edge,gold,mono,400));
+        text(line,X,H*((feed ? .655 : .708)+.052*i),28,undefined,edge,gold,mono,400));
     }
 
     const layouts = { verdict_hook: hook, clipping_slash: clipping, duel_shatter: duel,
