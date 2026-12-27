@@ -34,6 +34,10 @@ VALID_SHATTER_LAYOUTS = {
     "verdict_hook", "clipping_slash", "duel_shatter",
     "wall_collapse", "human_spark", "verdict_outro",
 }
+VALID_LAB_LAYOUTS = {
+    "polygraph_hook", "confidence_gauge", "next_token_trap",
+    "memory_blur", "antidote_shield", "lab_outro",
+}
 VALID_MICRO_LAYOUTS = {
     "enter_hook", "token_shatter", "embedding_galaxy",
     "attention_web", "softmax_slot", "storm_finale",
@@ -180,7 +184,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") == "micro_poster":
+    if cover.get("theme") in ("micro_poster", "hallucination_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "cyber_poster":
         check_image_list(cover.get("panels", []), "cover.panels")
@@ -230,14 +234,17 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     if isinstance(stage.get("character"), dict):
                         check_image_asset(stage["character"].get("src"), f"{tag} shatter_stage.character.src")
                     check_image_list(stage.get("cast", []), f"{tag} shatter_stage.cast")
-            if "micro_stage" in comp:
-                micro = comp["micro_stage"]
-                if not isinstance(micro, dict) or str(micro.get("layout")) not in VALID_MICRO_LAYOUTS:
-                    errors.append(f"{tag} micro_stage.layout 无效")
-                if isinstance(micro, dict):
+            for field, layouts in (("micro_stage", VALID_MICRO_LAYOUTS),
+                                   ("hallucination_stage", VALID_LAB_LAYOUTS)):
+                if field not in comp:
+                    continue
+                stage = comp[field]
+                if not isinstance(stage, dict) or str(stage.get("layout")) not in layouts:
+                    errors.append(f"{tag} {field}.layout 无效")
+                if isinstance(stage, dict):
                     for key in ("guide_src", "src"):
-                        check_image_asset(micro.get(key), f"{tag} micro_stage.{key}")
-                    check_image_list(micro.get("cast", []), f"{tag} micro_stage.cast")
+                        check_image_asset(stage.get(key), f"{tag} {field}.{key}")
+                    check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
             if "cyber_stage" in comp:
                 cyber = comp["cyber_stage"]
                 if not isinstance(cyber, dict) or str(cyber.get("layout")) not in VALID_CYBER_LAYOUTS:

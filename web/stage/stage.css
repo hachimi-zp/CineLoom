@@ -270,9 +270,11 @@ html, body {
 }
 #stage.aspect-9x16 .hud-bl { bottom: 274px; left: 66px; }
 #stage.aspect-9x16 .hud-br { bottom: 274px; right: 66px; }
+#stage.lab :is(.hud-tl, .hud-tr, .hud-bl, .hud-br, .bracket, #flipClock, #seriesWatermark),
 #stage.shatter :is(.hud-tl, .hud-tr, .hud-bl, .hud-br, .bracket, #flipClock, #seriesWatermark) {
   display: none;
 }
+#stage.lab:is(.aspect-9x16, .aspect-16x9) #subWrap,
 #stage.shatter:is(.aspect-9x16, .aspect-16x9) #subWrap {
   display: flex;
   flex-direction: column;
@@ -285,6 +287,8 @@ html, body {
   width: auto;
   text-align: center;
 }
+#stage.lab.aspect-9x16 #subWrap { bottom: 22.5%; }
+#stage.lab:is(.aspect-9x16, .aspect-16x9) #subLine,
 #stage.shatter:is(.aspect-9x16, .aspect-16x9) #subLine {
   width: max-content;
   writing-mode: horizontal-tb;

@@ -117,6 +117,8 @@ window.addEventListener('load', () => {{
 def _portrait_cover(cov: Dict[str, Any]) -> str:
     shatter = cov["theme"] == "shatter_poster"
     stage, script, renderer = (
+        ("hallucination_stage", "hallucination_lab.js", "CineHallucinationLab")
+        if cov["theme"] == "hallucination_poster" else
         ("shatter_stage", "myth_shatter.js", "CineMythShatter") if shatter else
         ("micro_stage", "llm_micro.js", "CineLlmMicro")
     )
@@ -156,7 +158,7 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
-    if theme_key in ("micro_poster", "shatter_poster"):
+    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster"):
         return _portrait_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)

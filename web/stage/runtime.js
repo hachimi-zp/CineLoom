@@ -207,6 +207,8 @@
 
       const shatter = !!(cur.composition || cur.params?.composition)?.shatter_stage;
       stageEl.classList.toggle('shatter', shatter);
+      const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
+      stageEl.classList.toggle('lab', lab);
       document.getElementById('hudChIdx').textContent =
         `CHAPTER ${String(cur.index + 1).padStart(2, '0')} / ${String(SCENES.length).padStart(2, '0')}`;
       document.getElementById('hudChName').textContent = cur.chapter || '';
@@ -286,7 +288,8 @@
         }
         if (subWrap) {
           subWrap.style.opacity = '1';
-          subWrap.style.transform = shatter ?
+          subWrap.style.transform = lab ?
+            'scale(' + Math.min(1, WIDTH * .82 / Math.max(1, subEl.scrollWidth), HEIGHT * .052 / subWrap.offsetHeight) + ')' : shatter ?
             'scale(' + Math.min(1, WIDTH * .85 / Math.max(1, subEl.scrollWidth), HEIGHT * .1 / subWrap.offsetHeight) + ')' : '';
         }
       } else {

@@ -121,12 +121,14 @@ def iter_scene_assets(sc: TimedScene):
                      *(shatter.get("cast") or [])):
             if isinstance(item, dict) and item.get("src"):
                 yield "asset", {"src": item["src"], "rig": False}
-    micro = comp.get("micro_stage")
-    if isinstance(micro, dict):
+    for stage_key in ("micro_stage", "hallucination_stage"):
+        stage = comp.get(stage_key)
+        if not isinstance(stage, dict):
+            continue
         for key in ("guide_src", "src"):
-            if micro.get(key):
-                yield "asset", {"src": micro[key], "rig": False}
-        for member in micro.get("cast") or []:
+            if stage.get(key):
+                yield "asset", {"src": stage[key], "rig": False}
+        for member in stage.get("cast") or []:
             if isinstance(member, dict) and member.get("src"):
                 yield "asset", {"src": member["src"], "rig": False}
     cyber = comp.get("cyber_stage")
@@ -347,6 +349,7 @@ def build_master_stage_html(
     js_cyber = _read_stage_file("cyber_cinema.js")
     js_micro = _read_stage_file("llm_micro.js")
     js_shatter = _read_stage_file("myth_shatter.js")
+    js_lab = _read_stage_file("hallucination_lab.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
@@ -445,6 +448,9 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_shatter}
+</script>
+<script>
+{js_lab}
 </script>
 <script>
 {js_hybrid}

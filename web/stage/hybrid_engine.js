@@ -280,8 +280,9 @@
           if (member?.src) needed.add(String(member.src));
         });
       }
-      if (comp && comp.micro_stage) {
-        const { guide_src, src, cast } = comp.micro_stage;
+      for (const stage of [comp?.micro_stage, comp?.hallucination_stage]) {
+        if (!stage) continue;
+        const { guide_src, src, cast } = stage;
         if (guide_src) needed.add(String(guide_src));
         if (src) needed.add(String(src));
         if (Array.isArray(cast)) cast.forEach(member => {
@@ -1259,7 +1260,8 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.shatter_stage && global.CineMythShatter) ||
+    const dedicated = (comp.hallucination_stage && global.CineHallucinationLab) ||
+                      (comp.shatter_stage && global.CineMythShatter) ||
                       (comp.micro_stage && global.CineLlmMicro) ||
                       (comp.cyber_stage && global.CineCyber);
     if (dedicated) {
