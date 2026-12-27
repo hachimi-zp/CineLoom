@@ -178,16 +178,19 @@
       }
     }
     function ensemble() {
+      const trio = storm && feed && cast.length === 3;
       const cols = storm && tall ? 2 : cast.length;
       cast.forEach((m, i) => {
         const ink = m.accent || spectrum[i];
         const flank = !storm && !tall;
-        const slot = flank ? W * .16 : W * .88 / cols;
-        const x = flank ? W * (i % 2 ? .883 : .117) : W * .06 + slot * (i % cols + .5);
-        const base = flank ? H * (.4 + Math.floor(i / 2) * .41)
+        const slot = trio ? W * .42 : (flank ? W * .16 : W * .88 / cols);
+        const x = trio ? (i === 0 ? mid : W * (i === 1 ? .28 : .72))
+          : (flank ? W * (i % 2 ? .883 : .117) : W * .06 + slot * (i % cols + .5));
+        const base = trio ? H * (i === 0 ? .438 : .690)
+          : flank ? H * (.4 + Math.floor(i / 2) * .41)
           : storm ? H * (feed ? .438 + .255 * Math.floor(i / 2) : (tall ? .426 + .357 * Math.floor(i / 2) : .745))
           : H * (feed ? .742 : .867);
-        const h = H * (storm ? (feed ? .185 : (tall ? .25 : .51)) : flank ? .29 : (feed ? .182 : .244));
+        const h = H * (trio ? .192 : storm ? (feed ? .185 : (tall ? .25 : .51)) : flank ? .29 : (feed ? .182 : .244));
         if (!storm) box(x, base - h / 2 + 24, slot * .92, h + 74, '#081932d9', ink, 24);
         portrait(getImage(m.src), x, base, slot * .84, h, ink, i);
         label(m.name || '', x, base + (feed && storm ? 28 : 36), storm ? (feed ? 34 : 42) : 28, slot * .82, ink);
