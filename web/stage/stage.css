@@ -271,6 +271,7 @@ html, body {
 #stage.aspect-9x16 .hud-bl { bottom: 274px; left: 66px; }
 #stage.aspect-9x16 .hud-br { bottom: 274px; right: 66px; }
 /* Arena owns its full composition, including the caption band. */
+#stage.room > :not(canvas),
 #stage.arena > :not(canvas) { display: none !important; }
 
 #stage.lab :is(.hud-tl, .hud-tr, .hud-bl, .hud-br, .bracket, #flipClock, #seriesWatermark),

@@ -8,7 +8,7 @@ import math
 import random
 from typing import Any, Dict
 
-from .stage_builder import _read_stage_file, file_to_data_uri, resolve_asset_path
+from .stage_builder import ROOM_IMAGE_FIELDS, _read_stage_file, file_to_data_uri, resolve_asset_path
 
 COVER_THEMES: Dict[str, Dict[str, str]] = {
     "sunset_stars": {
@@ -117,6 +117,7 @@ window.addEventListener('load', () => {{
 def _portrait_cover(cov: Dict[str, Any]) -> str:
     shatter = cov["theme"] == "shatter_poster"
     stage, script, renderer = (
+        ("room_stage", "chinese_room.js", "CineChineseRoom") if cov["theme"] == "chinese_room_poster" else
         ("arena_stage", "arena_cards.js", "CineArenaCards") if cov["theme"] == "arena_poster" else
         ("hallucination_stage", "hallucination_lab.js", "CineHallucinationLab")
         if cov["theme"] == "hallucination_poster" else
@@ -140,6 +141,13 @@ def _portrait_cover(cov: Dict[str, Any]) -> str:
             if stage == "arena_stage":
                 entry["_paper"] = str(member["src"]).startswith("character_packs/antigravity/")
             cast.append(entry)
+    if stage == "room_stage":
+        cov = dict(cov)
+        for key in ROOM_IMAGE_FIELDS:
+            path = resolve_asset_path(cov.pop(key, ""))
+            if path:
+                images.append(f'<img hidden id="{key}" src="{file_to_data_uri(path)}">')
+                cov[key] = key
     config = {stage: {**cov, "cast": cast, "layout": cov["theme"]}}
     data = json.dumps(config, ensure_ascii=False).replace("<", "\\u003c")
     return f"""<!doctype html><html><meta charset="utf-8">
@@ -168,7 +176,7 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "print_stage":
         return _print_cover(cov)
-    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster", "arena_poster"):
+    if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster", "arena_poster", "chinese_room_poster"):
         return _portrait_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)

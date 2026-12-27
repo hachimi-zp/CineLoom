@@ -1,0 +1,77 @@
+{
+  "title": "把 AI 关进“中文屋”，它真的懂你吗？",
+  "audio_mode": "beat_sync",
+  "bpm": 120,
+  "cover": {
+    "theme": "chinese_room_poster",
+    "title": "把 AI 关进【中文屋】",
+    "sub": "它真的懂你吗？",
+    "cast": [
+      {"src": "character_packs/zipzippipe/gemini_think.png"},
+      {"src": "character_packs/zipzippipe/qwen_stand.png"}
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid", "beats": 10, "transition": "none",
+      "composition": {"room_stage": {
+        "layout": "room_hook",
+        "eyebrow": "1980 · JOHN SEARLE THOUGHT EXPERIMENT",
+        "title": "如果把 AI 关进",
+        "headline": "【中文屋】密室",
+        "sub": "它真的懂你在说什么，还是只是在查字典？",
+        "cast": [
+          {"src": "character_packs/zipzippipe/gemini_think.png"},
+          {"src": "character_packs/zipzippipe/qwen_stand.png"}
+        ]
+      }}
+    },
+    {
+      "scene_id": "hybrid", "beats": 14, "transition": "none",
+      "composition": {"room_stage": {
+        "layout": "slot_exchange",
+        "outside_src": "character_packs/zipzippipe/gemini_think.png",
+        "inside_src": "character_packs/zipzippipe/qwen_stand.png",
+        "outside_label": "门外 · 人类提问",
+        "inside_label": "门内 · 不识中文的人翻开规则书",
+        "slip_in": "「今天开心吗？」",
+        "slip_out": "「今天阳光很好！」",
+        "caption": "隔着一扇门，你听见了【谁】的回答？"
+      }}
+    },
+    {
+      "scene_id": "hybrid", "beats": 14, "transition": "none",
+      "composition": {"room_stage": {
+        "layout": "rulebook_wall",
+        "guide_src": "character_packs/zipzippipe/qwen_stand.png",
+        "rules": ["若见「月」→ 查卷三 · 返「思乡」", "若见「痛」→ 查卷九 · 返「安慰」", "全程无需懂得【任何一个字的意思】"],
+        "caption": "纸上写满了月亮，屋里的人【抬过头吗】？"
+      }}
+    },
+    {
+      "scene_id": "hybrid", "beats": 16, "transition": "none",
+      "composition": {"room_stage": {
+        "layout": "mirror_paradox",
+        "left_card": {"title": "约翰·塞尔 (1980)", "quote": "语法永远不等于语义\n查字典的人不懂中文"},
+        "right_card": {"title": "现代大模型 (2026)", "quote": "当规则书扩展到万亿参数\n『理解』本身是不是一种涌现？"},
+        "caption": "人不懂，那【整间屋子】呢？"
+      }}
+    },
+    {
+      "scene_id": "hybrid", "beats": 16, "transition": "none",
+      "composition": {"room_stage": {
+        "layout": "quiet_question",
+        "lines": ["如果它能安慰你的失眠、写出你的心事——", "它到底是真的【懂你】，", "还是人类自己，也只是一间更复杂的【中文屋】？"],
+        "footer": "评论区说说你的答案"
+      }}
+    },
+    {
+      "scene_id": "hybrid", "beats": 6, "transition": "none",
+      "composition": {"room_stage": {
+        "layout": "room_outro", "title": "关注我 · 下一幕继续",
+        "sub": "AI 时代思想实验",
+        "credits": ["思想实验原作 · John Searle", "角色设计 · ZipZipPipe"]
+      }}
+    }
+  ]
+}

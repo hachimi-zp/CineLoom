@@ -15,6 +15,9 @@ from .timeline import TimedScene, TimedSubtitle
 from .vtracer_rig import resolve_character_pack_pose
 
 
+ROOM_IMAGE_FIELDS = ("bg_src", "src", "guide_src", "outside_src", "inside_src")
+
+
 def format_highlighted_subtitle_html(raw_text: str) -> str:
     """将含【关键词】的字幕转为白字 + 橙金高亮 HTML。"""
     parts = re.split(r"(【[^】]+】)", raw_text)
@@ -121,11 +124,12 @@ def iter_scene_assets(sc: TimedScene):
                      *(shatter.get("cast") or [])):
             if isinstance(item, dict) and item.get("src"):
                 yield "asset", {"src": item["src"], "rig": False}
-    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage"):
+    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage"):
         stage = comp.get(stage_key)
         if not isinstance(stage, dict):
             continue
-        for key in ("guide_src", "src"):
+        fields = ROOM_IMAGE_FIELDS if stage_key == "room_stage" else ("guide_src", "src")
+        for key in fields:
             if stage.get(key):
                 yield "asset", {"src": stage[key], "rig": False}
         groups = ("cast", "rows") if stage_key == "arena_stage" else ("cast",)
@@ -352,6 +356,7 @@ def build_master_stage_html(
     js_micro = _read_stage_file("llm_micro.js")
     js_shatter = _read_stage_file("myth_shatter.js")
     js_arena = _read_stage_file("arena_cards.js")
+    js_room = _read_stage_file("chinese_room.js")
     js_lab = _read_stage_file("hallucination_lab.js")
     js_hybrid = _read_stage_file("hybrid_engine.js")
     js_runtime = _read_stage_file("runtime.js")
@@ -454,6 +459,7 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_lab}
+{js_room}
 {js_arena}
 </script>
 <script>

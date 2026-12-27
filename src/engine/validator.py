@@ -15,7 +15,7 @@ from typing import Any, Dict, List
 
 from ..audio.aligner import clean_for_count, strip_markers
 from ..config import CLASSIC_SCENE_IDS, SKY_PRESETS_META, SUBTITLE_STYLE_OPTIONS, TRANSITION_OPTIONS
-from .stage_builder import resolve_asset_path
+from .stage_builder import ROOM_IMAGE_FIELDS, resolve_asset_path
 from .svg_audit import audit_svg_file
 from .timeline import _collect_flat_lines, scene_durations
 
@@ -35,6 +35,10 @@ VALID_SHATTER_LAYOUTS = {
     "wall_collapse", "human_spark", "verdict_outro",
 }
 VALID_ARENA_LAYOUTS = {"arena_hook", "hero_card", "quick_matrix", "arena_outro"}
+VALID_ROOM_LAYOUTS = {
+    "room_hook", "slot_exchange", "rulebook_wall",
+    "mirror_paradox", "quiet_question", "room_outro",
+}
 VALID_LAB_LAYOUTS = {
     "polygraph_hook", "confidence_gauge", "next_token_trap",
     "memory_blur", "antidote_shield", "lab_outro",
@@ -187,6 +191,10 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
     if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
+    if cover.get("theme") == "chinese_room_poster":
+        check_image_list(cover.get("cast", []), "cover.cast")
+        for key in ROOM_IMAGE_FIELDS:
+            check_image_asset(cover.get(key), f"cover.{key}")
     if cover.get("theme") == "cyber_poster":
         check_image_list(cover.get("panels", []), "cover.panels")
     hero = str(cover.get("hero_asset") or "").strip()
@@ -237,6 +245,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     check_image_list(stage.get("cast", []), f"{tag} shatter_stage.cast")
             for field, layouts in (("micro_stage", VALID_MICRO_LAYOUTS),
                                    ("arena_stage", VALID_ARENA_LAYOUTS),
+                                   ("room_stage", VALID_ROOM_LAYOUTS),
                                    ("hallucination_stage", VALID_LAB_LAYOUTS)):
                 if field not in comp:
                     continue
@@ -244,7 +253,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                 if not isinstance(stage, dict) or str(stage.get("layout")) not in layouts:
                     errors.append(f"{tag} {field}.layout 无效")
                 if isinstance(stage, dict):
-                    for key in ("guide_src", "src"):
+                    fields = ROOM_IMAGE_FIELDS if field == "room_stage" else ("guide_src", "src")
+                    for key in fields:
                         check_image_asset(stage.get(key), f"{tag} {field}.{key}")
                     check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
                     if field == "arena_stage":

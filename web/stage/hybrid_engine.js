@@ -230,9 +230,14 @@
           if (member?.src) needed.add(String(member.src));
         });
       }
-      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage]) {
+      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage]) {
         if (!stage) continue;
         const { guide_src, src, cast, rows } = stage;
+        if (stage === comp.room_stage) {
+          for (const key of ["bg_src", "outside_src", "inside_src"]) {
+            if (stage[key]) needed.add(String(stage[key]));
+          }
+        }
         if (Array.isArray(rows)) rows.forEach(row => {
           if (row?.src) needed.add(String(row.src));
         });
@@ -1213,14 +1218,15 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.arena_stage && global.CineArenaCards) ||
+    const dedicated = (comp.room_stage && global.CineChineseRoom) ||
+                      (comp.arena_stage && global.CineArenaCards) ||
                       (comp.hallucination_stage && global.CineHallucinationLab) ||
                       (comp.shatter_stage && global.CineMythShatter) ||
                       (comp.micro_stage && global.CineLlmMicro) ||
                       (comp.cyber_stage && global.CineCyber);
     if (dedicated) {
       ctx.save();
-      const board = comp.arena_stage ? { bpm: global.__CINELOOM_CONFIG?.bpm, ...comp } : comp;
+      const board = comp.arena_stage || comp.room_stage ? { bpm: global.__CINELOOM_CONFIG?.bpm, ...comp } : comp;
       dedicated.render(ctx, board, t, p, getAssetImg);
       ctx.restore();
       if (comp.particles) renderParticles(ctx, comp, t, p, skyState, cueState);
