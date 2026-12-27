@@ -9,10 +9,70 @@ from pathlib import Path
 
 from PIL import Image
 
+from app import app
 from src.engine.cover_builder import build_vertical_cover_html
 from src.engine.stage_builder import build_master_stage_html
 from src.engine.timeline import build_voice_and_timeline
+from src.engine.validator import validate_project
 from src.renderer.scene_cache import compute_scene_cache_entries
+
+
+class TestCyberStudio(unittest.TestCase):
+    def setUp(self):
+        self.stage = {"layout": "pose_snap", "think_src": "character_packs/pearl/gpt_think.png",
+                      "point_src": "character_packs/pearl/gpt_point.png"}
+        self.project = {
+            "title": "赛博分镜",
+            "audio_mode": "beat_sync",
+            "bpm": 120,
+            "scenes": [{"scene_id": "hybrid", "beats": 4, "composition": {"cyber_stage": self.stage}}],
+            "cover": {"theme": "cyber_poster", "panels": [{"src": "character_packs/pearl/gpt_stand.png"}]},
+        }
+
+    def test_valid_layouts_and_poster(self):
+        for layout in ("monolith_title", "crt_terminal", "cryo_winter", "neural_burst",
+                       "pose_snap", "chronicle_runway", "panoramic_gallery"):
+            with self.subTest(layout=layout):
+                self.stage["layout"] = layout
+                report = validate_project(self.project)
+                self.assertTrue(report.ok, report.errors)
+                self.assertEqual(report.missing_assets, [])
+
+    def test_invalid_layout(self):
+        self.stage["layout"] = "cyber_poster"
+        report = validate_project(self.project)
+        self.assertFalse(report.ok)
+        self.assertTrue(any("cyber_stage.layout" in error for error in report.errors))
+
+    def test_missing_stage_and_poster_images(self):
+        expected = {"cover.panels[0].src": "missing_cover.png"}
+        self.project["cover"]["panels"] = [{"src": "missing_cover.png"}]
+        for key in ("think_src", "point_src", "src"):
+            self.stage[key] = expected[f"cyber_stage.{key}"] = f"missing_{key}.png"
+        for key in ("panels", "items", "cast"):
+            path = expected[f"cyber_stage.{key}[0].src"] = f"missing_{key}.png"
+            self.stage[key] = [{"src": path}]
+        report = validate_project(self.project)
+        self.assertFalse(report.ok)
+        self.assertCountEqual(report.missing_assets, expected.values())
+        for field, path in expected.items():
+            self.assertTrue(any(field in e and path in e for e in report.errors), field)
+
+    def test_studio_controls_and_preview_routes(self):
+        with app.test_client() as client:
+            page = client.get("/")
+            self.assertEqual(page.status_code, 200)
+            html = page.get_data(as_text=True)
+            for control in ("cyberLayout", "cyberFields", "coverTheme", "coverEyebrow", "coverTitle", "coverSub"):
+                self.assertIn(f'id="{control}"', html)
+            for label in ("赛博星门", "磷光终端", "信号冻结", "神经奇点", "双姿闪切", "编年史走秀", "极光星廊", "赛博海报"):
+                self.assertIn(label, html)
+            for route, marker in (("preview-stage", "pose_snap"), ("preview-cover", "cyber_poster")):
+                response = client.post(f"/api/{route}", json={"project": self.project})
+                self.assertEqual(response.status_code, 200)
+                preview = response.get_json()["html"]
+                self.assertIn(marker, preview)
+                self.assertIn("data:image/png;base64,", preview)
 
 
 class TestCyberCinemaStage(unittest.TestCase):

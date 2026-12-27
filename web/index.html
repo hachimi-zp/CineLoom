@@ -82,6 +82,10 @@
   input:focus, select:focus, textarea:focus { border-color: var(--gold); }
   textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .studio-options { margin: 10px 0; padding: 10px; border: 1px solid var(--border); border-radius: 9px; }
+  .studio-options summary { cursor: pointer; color: var(--cyan); font-size: 13px; font-weight: 700; }
+  #cyberFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+  #cyberFields .wide { grid-column: 1 / -1; }
   .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
   .scene-list { max-height: 56vh; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 3px; }
@@ -324,6 +328,21 @@
           <input id="projectBpm" type="number" min="1" step="0.01" onchange="setTempo(this)">
         </div>
       </div>
+      <details class="studio-options">
+        <summary>封面主题 (Cover Theme)</summary>
+        <label for="coverTheme">3:4 封面</label>
+        <select id="coverTheme" onchange="updateCover('theme', this.value)">
+          <option value="sunset_stars">落日星辰</option><option value="bamboo_rain">竹林听雨</option>
+          <option value="moon_night">月夜</option><option value="golden_dawn">金色黎明</option>
+          <option value="print_stage">星夜版画</option><option value="cyber_poster">赛博海报</option>
+        </select>
+        <label for="coverEyebrow">眉题</label>
+        <input id="coverEyebrow" type="text" oninput="updateCover('eyebrow', this.value)">
+        <label for="coverTitle">主标题</label>
+        <input id="coverTitle" type="text" oninput="updateCover('title', this.value)">
+        <label for="coverSub">副标题</label>
+        <input id="coverSub" type="text" oninput="updateCover('sub', this.value)">
+      </details>
       <div id="validateBanner" style="display:none; margin-top:8px; font-size:11.5px; padding:7px 9px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border);"></div>
     </div>
 
@@ -456,6 +475,12 @@
       <textarea id="edLines" oninput="applySceneBasic()"></textarea>
 
       <div id="hybridLayersBox" style="margin-top: 10px;">
+        <details class="studio-options" id="cyberEditor">
+          <summary>赛博视觉引擎 (Cyber-Cinema)</summary>
+          <label for="cyberLayout">视觉布局</label>
+          <select id="cyberLayout" onchange="setCyberLayout(this.value)"></select>
+          <div id="cyberFields"></div>
+        </details>
         <div class="panel-h" style="margin-bottom: 6px;">
           <span style="font-size: 12px; color: var(--muted);">本幕剪影资产（可直接在上方画布拖拽移动 / 缩放）</span>
         </div>
@@ -754,6 +779,8 @@ let CURRENT_T = 0.5;
 let REFRESH_DEBOUNCE = null;
 
 async function init() {
+  fillSelect('cyberLayout', [{id:'', name:'关闭 · 恢复原构图'},
+    ...Object.entries(CYBER_NAMES).map(([id, name]) => ({id, name}))]);
   const hour = new Date().getHours();
   const greeting = hour < 5 ? '夜深了' : hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
   document.getElementById('greeting').textContent = greeting + '，导演';
@@ -850,6 +877,11 @@ function newProject() {
   addHybridScene(true);
 }
 function hydrateProjectUI() {
+  const cover = PROJECT.cover || {};
+  document.getElementById('coverTheme').value = cover.theme || 'sunset_stars';
+  document.getElementById('coverEyebrow').value = cover.eyebrow ?? '';
+  document.getElementById('coverTitle').value = cover.title ?? '';
+  document.getElementById('coverSub').value = cover.sub ?? '';
   if (document.body.classList.contains('home')) enterEditor();
   document.getElementById('projTitle').value = PROJECT.title || '';
   document.getElementById('projBrandEn').value = PROJECT.brand_en || 'CINELOOM';
@@ -923,6 +955,118 @@ function setSceneBeats(input) {
   renderSceneList();
   schedulePreview();
 }
+const CYBER_NAMES = {
+  monolith_title:'赛博星门', crt_terminal:'磷光终端', cryo_winter:'信号冻结',
+  neural_burst:'神经奇点', pose_snap:'双姿闪切', chronicle_runway:'编年史走秀', panoramic_gallery:'极光星廊',
+};
+
+function cyberPanels() {
+  return [
+    {src:'character_packs/pearl/gpt_stand.png', name:'GPT', debut:'2018.06', lab:'OpenAI', accent:'#78C2FF'},
+    {src:'character_packs/wenxin/seated.png', name:'文心', debut:'2019.03', lab:'百度', accent:'#C3A8FF'},
+    {src:'character_packs/pearl/claude_stand.png', name:'Claude', debut:'2023.03', lab:'Anthropic', accent:'#FFC482'},
+    {src:'character_packs/zipzippipe/deepseek_neutral.png', name:'DeepSeek', debut:'2023.11', lab:'DeepSeek', accent:'#71E4FF'},
+  ];
+}
+
+function updateCover(key, value) {
+  const cover = PROJECT.cover ||= {};
+  cover[key] = value;
+  if (key === 'theme') {
+    if (value === 'cyber_poster' && !cover.panels?.length) cover.panels = cyberPanels();
+    if (value === 'print_stage' && !cover.hero_asset) cover.hero_asset = cyberPanels()[0].src;
+  }
+  if (PREVIEW_MODE === 'cover') schedulePreview();
+}
+
+function setCyberLayout(layout) {
+  const comp = PROJECT.scenes[CURRENT_IDX].composition;
+  if (layout) {
+    const defaults = {
+      monolith_title: {title:PROJECT.title || '智能纪元', eyebrow:'1956 ── 2026', english:'AI · CHRONOLOGICAL ARCHIVE', panels:cyberPanels()},
+      crt_terminal: {header:'IBM-704 // DARTMOUTH', year_badge:'1956', lines:['> INITIALIZING...', '> ARTIFICIAL INTELLIGENCE'], captions:['一个新学科诞生了。']},
+      cryo_winter: {hero:'1974', status:'STATUS // SIGNAL_FROZEN', sub:'人工智能的寒冬', minimal_line:'信号消失了。', flatline_only:false},
+      neural_burst: {mode:'milestone', hero:'2017', kicker:'TRANSFORMER', headline:'算力的跃迁', sub:'神经网络的新起点', metric:'ATTENTION', accent:'#F6C25B'},
+      pose_snap: {snap_fx:'gate_reveal', name:'GPT', debut:'2018.06', lab:'OpenAI', accent:'#78C2FF',
+        think_src:'character_packs/pearl/gpt_think.png', point_src:'character_packs/pearl/gpt_point.png',
+        think_line:'从一个词开始', point_line:'预测下一个词'},
+      chronicle_runway: {items:cyberPanels()},
+      panoramic_gallery: {mode:'gallery_pan', top_quote:'群星闪耀', headline:'模型星图', sub:'AI CONSTELLATION', cast:cyberPanels()},
+    };
+    comp.cyber_stage = {layout, ...defaults[layout]};
+  } else {
+    delete comp.cyber_stage;
+    if (!Object.keys(comp).length) comp.assets = [];
+  }
+  hydrateSceneEditor();
+  renderSceneList();
+  schedulePreview();
+}
+
+function renderCyberFields(stage) {
+  document.getElementById('cyberLayout').value = stage?.layout || '';
+  const box = document.getElementById('cyberFields');
+  box.replaceChildren();
+  if (!stage) return;
+
+  function field(key, caption, type = 'text', choices = []) {
+    const label = document.createElement('label');
+    label.textContent = caption;
+    const input = document.createElement(type === 'select' || type === 'textarea' ? type : 'input');
+    input.id = 'cyber_' + key;
+    if (input.tagName === 'INPUT') input.type = type;
+    if (type === 'select') {
+      for (const choice of choices) input.add(new Option(choice, choice));
+    }
+    if (type === 'checkbox') input.checked = !!stage[key];
+    else if (type === 'textarea') input.value = (stage[key] || []).join('\n');
+    else input.value = stage[key] ?? choices[0] ?? '';
+    if (type === 'textarea' || key.endsWith('_src') || key === 'top_quote') label.className = 'wide';
+    input.oninput = () => {
+      if (type === 'checkbox') stage[key] = input.checked;
+      else if (type === 'textarea') stage[key] = input.value ? input.value.split('\n') : [];
+      else stage[key] = input.value;
+      if (key === 'mode' || key === 'flatline_only') renderCyberFields(stage);
+      schedulePreview();
+    };
+    label.appendChild(input);
+    box.appendChild(label);
+  }
+
+  switch (stage.layout) {
+    case 'monolith_title':
+      field('eyebrow','眉题'); field('title','主标题'); field('english','英文副标题');
+      break;
+    case 'crt_terminal':
+      field('header','终端标题'); field('year_badge','年份标记');
+      field('lines','终端文本（每行一条）','textarea'); field('captions','字幕（每行一条）','textarea');
+      break;
+    case 'cryo_winter':
+      field('flatline_only','仅显示平线','checkbox'); field('status','状态');
+      if (stage.flatline_only) field('minimal_line','短句');
+      else { field('hero','主文案'); field('sub','副标题'); }
+      break;
+    case 'neural_burst':
+      field('mode','模式','select',['milestone','compute_curve']);
+      field('accent','强调色');
+      if (stage.mode === 'compute_curve') field('headline','主标题');
+      else { field('hero','主文案'); field('kicker','眉题'); field('metric','指标'); }
+      field('sub','副标题');
+      break;
+    case 'pose_snap':
+      field('snap_fx','闪切特效','select',['cyber_matrix','gate_reveal','editorial_cards','star_prism']);
+      field('accent','强调色'); field('name','名称'); field('debut','首发时间'); field('lab','实验室');
+      field('think_src','思考姿势路径'); field('point_src','指向姿势路径');
+      field('think_line','思考文案'); field('point_line','指向文案');
+      break;
+    case 'panoramic_gallery':
+      field('mode','模式','select',['gallery_pan','constellation_web']);
+      if (stage.mode === 'constellation_web') { field('headline','主标题'); field('sub','副标题'); }
+      else field('top_quote','顶部引语');
+      break;
+  }
+}
+
 function setEditorial(src) {
   const comp = PROJECT.scenes[CURRENT_IDX].composition;
   if (src) comp.background_image = {...comp.background_image,src};
@@ -1018,7 +1162,7 @@ function renderSceneList() {
     const isHybrid = !!sc.composition;
     const layout = sc.composition?.print_stage?.layout;
     const printNames = {title:'片头', orchard:'树下', macro:'特写', victory:'近景', split:'分屏'};
-    const modeTag = printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
+    const modeTag = CYBER_NAMES[sc.composition?.cyber_stage?.layout] || printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
     const camTag = isHybrid && sc.composition.camera && sc.composition.camera.preset ? sc.composition.camera.preset : '';
     card.innerHTML = `
       <div class="scene-top">
@@ -1055,7 +1199,7 @@ function hydrateSceneEditor() {
   const bg = sc.composition?.background_image;
   const picker = document.getElementById('editorialBg');
   picker.value = bg?.src || '';
-  picker.disabled = !isHybrid || !!(sc.composition?.print_stage || sc.composition?.portrait_parade || sc.composition?.diagonal_split);
+  picker.disabled = !isHybrid || !!(sc.composition?.cyber_stage || sc.composition?.print_stage || sc.composition?.portrait_parade || sc.composition?.diagonal_split);
   document.getElementById('focusX').value = bg?.vertical?.focus_x ?? bg?.focus_x ?? .5;
   document.getElementById('focusX').disabled = picker.disabled || !bg;
   document.getElementById('edYear').value = sc.year || '';
@@ -1080,6 +1224,7 @@ function hydrateSceneEditor() {
   document.getElementById('edParticles').disabled = !isHybrid;
   document.getElementById('hybridLayersBox').style.display = isHybrid ? 'block' : 'none';
   if (isHybrid) {
+    renderCyberFields(sc.composition.cyber_stage);
     renderCueTags(sc);
     renderInfoTags(sc);
     renderAssetLayersList(sc);
@@ -1460,6 +1605,7 @@ poseMotion.onchange = () => document.getElementById('poseParams').hidden = poseM
 
 function insertPose() {
   const sc = PROJECT.scenes[CURRENT_IDX];
+  if (sc.composition?.cyber_stage) return alert('赛博分镜由布局控制角色。请在「双姿闪切」中编辑姿势路径，或关闭赛博视觉引擎后插入角色。');
   if (!sc.composition || sc.composition.print_stage) return alert('请在混合分幕中插入角色。');
   const image = poseGrid.querySelector('[aria-pressed=true] img');
   if (!image.naturalWidth) return alert('立绘尚未加载，请稍后再试。');
@@ -1483,6 +1629,7 @@ function insertPose() {
 
 function addAssetToCurrentScene(assetId) {
   const sc = PROJECT.scenes[CURRENT_IDX];
+  if (sc.composition?.cyber_stage || sc.composition?.print_stage) return alert('当前分镜由布局控制，请切回普通混合分幕后插入素材。');
   if (!sc.composition) return alert('请先将当前幕切换为「半程序化 2.5D 混合」模式');
   sc.composition.assets = sc.composition.assets || [];
   sc.composition.assets.push({
@@ -1499,6 +1646,10 @@ function addAssetToCurrentScene(assetId) {
 function renderAssetLayersList(sc) {
   const box = document.getElementById('assetLayersList');
   const assets = (sc.composition && sc.composition.assets) || [];
+  if (sc.composition?.cyber_stage) {
+    box.textContent = '赛博分镜由布局控制。关闭赛博视觉引擎后可编辑原有图层。';
+    return;
+  }
   if (sc.composition?.print_stage) {
     box.textContent = '插画分镜 · ' + assets.map(a => a.src.split('/').pop()).join(' / ') + ' · 构图由分镜控制，可在 JSON 中替换角色图。';
     return;
