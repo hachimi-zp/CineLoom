@@ -3,6 +3,8 @@
 This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom** (`V9.5`).
 
 > **⚡ Cross-Machine Active Handoff (READ FIRST)**: Before starting new episodes or refactors on another machine, read **[docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)** for the latest completed episodes, creator style iron-rules, BGM library table, approved `jp_daily/` portraits, and prioritized `A1/B1/C1/D1` & `A2/B2/C2/D2` production queue.
+>
+> **🚀 V10 Motion-Craft & Spatial-Board Roadmap (Codex Spec)**: See **[docs/CODEX_ROADMAP_V10.md](docs/CODEX_ROADMAP_V10.md)** for the user-approved P0/P1/P2 engineering spec (AE dual-number cubic-bezier curves, 180° shutter motion blur + 60fps, momentum-match `CUT @ PEAK` transitions, `spatial_board` 3D shared-space whiteboard + AI-girl standees, `micro_sfx.py` UI/motion SFX synthesizer, and Harness guardrails).
 
 ---
 
