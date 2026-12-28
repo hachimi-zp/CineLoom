@@ -1,153 +1,211 @@
+<div align="center">
+
 # CineLoom · 影织
 
-[换机交接与立绘同步清单](docs/SESSION_HANDOVER.md)
+**声明式 2.5D / 3D 电影级动效与竖屏短视频引擎（V10.0）**
 
-CineLoom 是一款本地 2.5D 动画工具。用一份 JSON 剧本编排插画、剪影、运镜、字幕和声音，导出 16:9 横屏视频、9:16 竖屏视频和 3:4 封面。可以在浏览器中预览和编辑，也可以用命令行批量渲染。
+用一份 JSON 剧本确定性编排 AE 级曲线动效、2.5D 共享空间白板、11+ 套原创竖屏视觉舞台、15 位日系角色立绘、微音效与多引擎旁白，一键输出 **16:9 横屏**、**9:16 手机安全区竖屏**、**3:4 海报封面** 及 **多平台发布文案包**。
+
+[![Version](https://img.shields.io/badge/CineLoom-V10.0-6366F1?style=flat-square)](docs/MOTION_V10.md)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-143%20Passing-10B981?style=flat-square)](tests/)
+[![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
+
+[快速开始](#快速开始) · [核心能力](#核心能力全景) · [原创舞台矩阵](#原创舞台引擎与样片索引) · [角色立绘库](#角色立绘库与骨骼驱动) · [命令行速查](#命令行与自动化工作流) · [换机交接](docs/SESSION_HANDOVER.md)
+
+<br>
 
 ![CineLoom 动画示例](docs/preview/demo_reel.gif)
 
+</div>
+
+---
+
+## 核心能力全景
+
+CineLoom 采用 **「HTML5 Canvas2D 确定性渲染 + 无头 Chromium 多进程并发 + FFmpeg 演播室级混音」** 架构，天然兼顾 **Web 导演台可视化精调** 与 **AI Coding Agent（Codex / Claude Code / Antigravity）自动化生产** 双形态。
+
+### 1. V10.0 丝滑动效与 60fps 快门模糊内核
+- **AE 双数字贝塞尔曲线引擎（`aeEase(X, Y)`）**：内置 5 大高频电影动效预设——`ae_snap`（100/100 爆裂急停）、`ae_charge`（100/33 蓄力弹射）、`ae_glide`（33/100 优雅滑入）、`ae_cue_out`（0/100 干脆离场）、`ae_drop_in`（100/0 砸落定格），支持任意 `X/Y` 或 `cubic-bezier(...)` 及实时速度函数 `sampleCurveVelocity`。
+- **180° 快门自适应动态模糊**：支持 `24 / 30 / 60 fps` 渲染与 `0°–360°` 快门角多子帧采样（`--shutter-angle 180 --shutter-samples 5`），静止帧自动单次绘制零额外开销，高速运镜自动拉出胶片级拖影。
+- **动量峰值匹配切镜转场**：内置 `whip_pan_left`、`whip_pan_right`、`zoom_match`、`slide_match_up` 等峰值动量转场，在速度峰值点完成无痕接力切镜。
+- **动效体检与调试 HUD**：`--validate` 自动校验曲线规范与 70/20/10 对比度；`--snapshot --debug-motion` 在关键帧上叠加实时速度曲线 $v(t)$、快门角与子帧采样数。详见 [docs/MOTION_V10.md](docs/MOTION_V10.md)。
+
+### 2. V10.0 共享 2.5D/3D 空间白板（`spatial_board`）
+- **连续空间、跨幕无硬切**：相邻分幕共用同一 `world` 纸艺网格世界（`paper_studio` / `slate_lab` 70/20/10 配色），通过绝对时间镜头轨在任意节点间丝滑推拉摇移，同时保持确定性随机访问与多进程并发渲染。
+- **多形态空间组件**：支持 Unified Parent `Δt=0` 卡片（`card`）、章节时间轴（`timeline_node`）、3D 立体倍率柱块（`bar_3d`）、实时速度曲线演示盒（`curve_plot`）、连线动画（`edges`），以及带底座与阴影的 **AI 娘 2.5D 亚克力立牌（`character_standee`）**。详见 [docs/SPATIAL_BOARD.md](docs/SPATIAL_BOARD.md)。
+
+### 3. 五层电影景深矢量引擎与纪实 HUD
+- **五层电影景深架构**：光源层（月晕 / 门缝体积光 / 16 道旋转放射光束） → 视差远山云层 → 动态叙事物件（摇晃航船、斜落细雨、逐一熄灭冒烟的水灯、振翅飞鸟、分形树、羽毛笔手稿） → 前景纯黑大剪影 / 全彩立绘 → 粒子氛围与竖排烫金书法。
+- **纪实动态 HUD 与 3D 机械翻页时钟**：内置四角取景框线、顶部章节进度条、实时跳动 `FRAME` 帧号、3D 物理机械翻页年份时钟（仅变动数位执行上下翻落与落牌微震），以及底部厚黑描边 + `【关键词】` 高亮字幕。
+
+| 16:9 横屏电影感 | 9:16 竖屏安全区 | 3:4 竖版海报封面 |
+| :---: | :---: | :---: |
+| <img src="docs/preview/07_hybrid_bamboo_rain.jpg" width="440" alt="沙湖骤雨横屏"> | <img src="docs/preview/09_vertical_9x16_rain.jpg" width="142" alt="竖屏雨景"> | <img src="docs/preview/06_hybrid_sushi_cover.jpg" width="186" alt="定风波封面"> |
+
+### 4. 演播室级音频、自动卡拍与微音效管线
+- **48kHz 立体声微音效引擎（`src/audio/micro_sfx.py`）**：内置 8 种程序化微音效（`whoosh_fast`、`whoosh_soft`、`card_pop`、`ui_tick`、`shutter_snap`、`chime_hit`、`sub_drop`、`riser_short`），在甩镜、相机位移、节点入场时自动触发，亦支持按能量峰值自动对齐外部 WAV/MP3。
+- **BGM 自动节拍与高潮 Drop 窗口分析**：`--detect-beats <audio> --target-dur 35` 基于 1 秒滑动 RMS 能量曲线自动识别 BPM、小节线并输出 **Top 3 推荐 `bgm_start` 窗口**，让前 8 拍 Hook 精准踩进音乐 Drop。
+- **多引擎自然配音与混音母带**：无缝路由 Seed-Audio-1.5 / 豆包语音 / Edge-TTS / 外置干声，配备三层强制对齐（原生词边界 → Whisper → NumPy VAD 气口吸附）、人声侧链闪避（Sidechain Ducking）、金句区间空间大厅混响（`is_quote_climax`）与 `-14 LUFS` 平台响度标准化。
+
+### 5. Web 导演台 V10 与工程化加速
+- **本地 Web 导演台（`http://127.0.0.1:5188`）**：支持分幕拖拽构图、实时音画预览、AE 动效速度山峰图、「分析 BGM 卡点」一键填参、微音效实时试听、多款专用舞台检查器与 34 张日系立绘缩略图直插。
+- **高稳定并发渲染与增量缓存**：支持多 Worker 无头 Chromium 并行渲染、`--no-gpu` 开关与 Windows 单分片独立软件回退重试；按内容哈希执行单幕增量缓存（`--only-scenes 3,4` 仅重渲改动分幕）；`--snapshot --scene 3,5` 实现 2 秒级单幕视觉自检。
+- **发布自动化闭环**：静态校验器自动执行 **6.5s 静态长镜头预警** 与 **全域营销词扫描**，渲染结束后自动导出 `.srt` 字幕及适配小红书 / 抖音 / 微信视频号 / B站的 `publish_copy.md` 多平台发布文案包。
+
+---
+
+## 原创舞台引擎与样片索引
+
+除经典五层景深引擎外，CineLoom 内置十余套面向 **9:16 手机安全区（`x ∈ [8%, 92%]`, `y ∈ [15.5%, 78%]`）** 与 **3:4 竖版封面** 深度定制的原创舞台模块，杜绝“套壳复用”：
+
+| 舞台引擎 (`composition.*`) | 视觉风格与核心演出 | 内置可跑样片 |
+| --- | --- | --- |
+| `spatial_board` | V10 2.5D/3D 纸艺共享空间白板、跨幕连续运镜、亚克力立牌、3D 柱块 | [spatial_board_demo.json](presets/spatial_board_demo.json) |
+| `hallucination_lab` | 支持暗黑测谎仪与 `style: "cute"` 马卡龙日系手账双画风（拍立得纸胶带立绘、假引用红笔划掉、人类 vs AI 对比） | [hallucination_lab.json](presets/hallucination_lab.json) |
+| `arena_cards` | 深空星盘 RPG 六维雷达能力卡牌与一句话选型矩阵 | [arena_cards.json](presets/arena_cards.json) |
+| `chinese_room` | 东方胡桃木密室光影、门缝递纸条、汉字→编码棱镜洪流、暖金/冷蓝大特写、孤灯逐句浮现 | [chinese_room.json](presets/chinese_room.json) |
+| `agi_ladder` | L1→L5 破云升空高空高度计、晨雾→晴空→晚霞→深空平流层渐变 | [agi_ladder.json](presets/agi_ladder.json) |
+| `debate_ring` | 高能霓虹辩论擂台、漫画抢麦气泡、双阵营闪电 VS 交锋 | [ai_debate_ring.json](presets/ai_debate_ring.json) |
+| `midnight_chat` | 03:00 深夜手机微光聊天窗、「新建对话」记忆化作漫天金星尘消散（原生适配人声+字幕安全区） | [midnight_chat.json](presets/midnight_chat.json) |
+| `sensory_prism` | 日光白金水晶棱镜折射、实时扩散去噪画海景、五感解锁画廊 | [sensory_prism.json](presets/sensory_prism.json) |
+| `print_stage` + `puppet` | 版画叙事分屏 + 六动作分层关节木偶引擎（`offer / reach / pick / victory / present / read`） | [last_pearl_motion.json](presets/last_pearl_motion.json) |
+| `hybrid`（V10 动效 / 经典 2.5D） | AE 曲线快门样片、经典古诗词 / 历史人物五层电影景深短片 | [motion_v10.json](presets/motion_v10.json) · [sushi_dingfengbo_hybrid.json](presets/sushi_dingfengbo_hybrid.json) |
+
+---
+
+## 角色立绘库与骨骼驱动
+
+仓库内置多套高一致性透明底角色立绘与分层骨骼工具，开箱即可直接编排进任意舞台：
+
+- **日系清透平涂日常库（`assets/character_packs/jp_daily/`）**：收录 **15 位 AI 娘、34 张 1024×1536 真透明 RGBA PNG**（学生装 + 日常常服，涵盖 GPT、Claude、Gemini、DeepSeek、MiMo、Kimi、MiniMax、Qwen、Grok、GLM、Seed、Hunyuan、Llama、Mistral、文心一言）。详见 [jp_daily/README.md](assets/character_packs/jp_daily/README.md)。
+- **经典原设与动作库**：[Pearl（Claude & GPT，11 张）](assets/character_packs/pearl/README.md)、[ZipZipPipe（11 位角色站姿 + 动作，16 张）](assets/character_packs/zipzippipe/README.md)、[文心一言（坐姿，1 张）](assets/character_packs/wenxin/README.md)。
+- **V7.1 分层骨骼与三视图自动绑骨**：支持 `cineloom.py --rig-sheet` 将社区三视图自动拆分为正面/侧面/背面并绑定风吹发丝、衣摆与比例自适应缩放骨骼；[动作引擎 `puppet.js`](web/stage/puppet.js) 支持自定义关节 `pivot`、遮挡补色与道具发光锚点。
+
+| MiMo · 校服 | GPT · 常服 | Claude · 校服 | DeepSeek · 校服 |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/character_packs/jp_daily/mimo_school.png" width="160" alt="MiMo"> | <img src="assets/character_packs/jp_daily/gpt_casual_knit.png" width="160" alt="GPT"> | <img src="assets/character_packs/jp_daily/claude_school_think.png" width="160" alt="Claude"> | <img src="assets/character_packs/jp_daily/deepseek_school_blazer.png" width="160" alt="DeepSeek"> |
+
+---
+
 ## 快速开始
 
-准备 Python 3.10 或更高版本，并安装 Chrome、Edge 或 Chromium。渲染使用 `imageio-ffmpeg` 提供的 FFmpeg。
+### 环境要求
+- **Python 3.10+**
+- 本地已安装 **Chrome、Edge 或 Chromium**（无需手动下载 FFmpeg，依赖中的 `imageio-ffmpeg` 会自动提供）
+
+### 安装与启动 Web 导演台
 
 ```bash
 git clone https://github.com/hachimi-zp/CineLoom.git
 cd CineLoom
-python3 -m venv .venv
-source .venv/bin/activate
+python -m venv .venv
+
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux
+# source .venv/bin/activate
+
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-Windows PowerShell 中将 `python3` 换成 `python`，激活环境时使用 `.\.venv\Scripts\Activate.ps1`。安装后也可以通过 `启动工作台.bat` 或 `./start_studio.sh` 打开导演台。
+启动后浏览器打开 `http://127.0.0.1:5188` 即可进入 **Web 导演台 V10**（Windows 亦可直接双击 `启动工作台.bat`，macOS / Linux 可运行 `./start_studio.sh`）。
 
-### 预览和导出
+> 如需配置 Seed-Audio / 豆包语音 / LLM 导演脚本生成，请复制 `.env.example` 为 `.env` 填入密钥；如需本地 Whisper 强制对齐，额外执行 `python -m pip install -r requirements-align.txt`。
 
-以[《苏轼·定风波》](presets/sushi_dingfengbo_hybrid.json)为例，先校验剧本，再生成两种画幅的关键帧。确认构图后运行最后一条命令，结果保存在 `output/` 下。
+### 30 秒出片示例
 
 ```bash
-python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --validate
-python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --snapshot --aspect both
+# 1) 体验 V10.0 60fps 空间白板 + 180° 快门动态模糊 + 微音效
+python cineloom.py --script presets/spatial_board_demo.json --validate
+python cineloom.py --script presets/spatial_board_demo.json --snapshot --aspect 9:16 --debug-motion
+python cineloom.py --script presets/spatial_board_demo.json --aspect 9:16 --fps 60 --shutter-angle 180 --bgm-file none
+
+# 2) 体验 9:16 竖屏卡拍短片（含 3:4 封面与四平台发布文案包）
+python cineloom.py --script presets/hallucination_lab.json --aspect 9:16 --workers 4
+
+# 3) 体验经典五层电影景深双画幅一鱼三吃（16:9 + 9:16 + 3:4 封面）
 python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --aspect both
 ```
 
-| 横屏 | 竖屏 | 封面 |
-| --- | --- | --- |
-| <img src="docs/preview/07_hybrid_bamboo_rain.jpg" width="440" alt="沙湖骤雨"> | <img src="docs/preview/09_vertical_9x16_rain.jpg" width="140" alt="竖屏雨景"> | <img src="docs/preview/06_hybrid_sushi_cover.jpg" width="186" alt="定风波封面"> |
-
-旁白可使用外部录音或在线语音服务。需要本地 Whisper 对齐时运行 `python -m pip install -r requirements-align.txt`。外部服务的配置见 [.env.example](.env.example)。
-
-## 角色立绘
-
-仓库提供 **13 位角色、22 张透明插画**。角色设计参考 ZipZipPipe，DeepSeek 原型来自上善无形。
-
-- [Claude 和 GPT](assets/character_packs/pearl/README.md) 共 11 张插画。[《最后一颗明珠》分层动画版](presets/last_pearl_motion.json) 包含 6 种动作的图层和关节配置，保留剪辑拍点，不含配乐。
-- [其余 11 位角色](assets/character_packs/zipzippipe/README.md) 各有一张静态全身立绘，尚未绑定动作。
-
-| DeepSeek | Gemini | Grok | GLM |
-| --- | --- | --- | --- |
-| ![DeepSeek](assets/character_packs/zipzippipe/deepseek_stand.png) | ![Gemini](assets/character_packs/zipzippipe/gemini_stand.png) | ![Grok](assets/character_packs/zipzippipe/grok_stand.png) | ![GLM](assets/character_packs/zipzippipe/glm_stand.png) |
-
-在 `hybrid` 场景的 `composition.assets` 数组中加入以下条目即可放置角色。图片路径相对于 `assets/`。
-
-```json
-{"src": "character_packs/zipzippipe/deepseek_stand.png", "rig": false, "tint": "original", "x": 960, "y": 1040, "height": 960}
-```
-
-## 分层动画与拍点剪辑
-
-在本地导演台选择「按拍切镜」，上传配乐后点击「检测并应用拍点」，再为每一幕设置拍数。点击「音画同步试听」检查节奏。若已有手工校准的拍点，请先保存剧本副本，重新检测或手动调整 BPM 会替换原时间标记。
-
-- **剪辑**　`beat_times` 按秒记录严格递增的拍点，`beats` 决定每幕跨几拍。首拍前的引子计入第一幕，最后一个标记之后按 BPM 延伸。没有拍点列表时可用固定 BPM 或 `duration_sec`。
-- **构图**　`composition.print_stage.layout` 可选片头 `title`、远景 `orchard`、手部特写 `macro`、举果近景 `victory` 和双人分屏 `split`。分屏依次读取两张角色图，其他布局读取第一张。封面可设置 `cover.theme` 为 `print_stage`，再用 `cover.hero_asset` 指定本地图片。
-- **横屏分屏**　可在 `composition.print_stage` 下用 `right_x` 和 `right_label_x` 调整右侧角色和名字的水平位置。数值为画面宽度的比例，默认分别为 `0.70` 和 `0.87`。
-- **竖屏**　全幅背景可用 `background_image.vertical.focus_x` 指定焦点，0 对应最左端，1 对应最右端。用 `editorial_quote.vertical` 单独设置竖屏字幕换行、字号和暗底高度。可参考[内置《最后一颗明珠》](presets/last_pearl_v80_beat_sync.json)。
-- **缓存**　同名替换角色包、背景、羽毛笔或群像后，渲染器按文件内容更新对应分幕缓存。
-
-### 复用动作
-
-| 使用场景 | 可以沿用 | 需要调整 |
-| --- | --- | --- |
-| 同一张人物图，换文案、配乐或视频 | 复制原幕的 `composition`，包括 `assets[].puppet` | 改标题、引文和拍数。若只换景别，保留人物资产，修改布局 |
-| 同一姿势，换动作 | 保留蒙版、关节和道具锚点 | 改 `puppet.action`，检查动作需要的图层是否齐全 |
-| 换角色、姿势或裁图 | 沿用动作曲线和图层命名 | 按新原图重标轮廓、关节、遮挡补色和道具位置 |
-
-在「导入 / 查看 JSON」中编辑剧本。把透明角色图放到 `assets/character_packs/` 下，`src` 使用相对 `assets/` 的路径。跨电脑复用时同时复制剧本和它引用的素材。自定义剧本可保存为 `presets/*.local.json`，默认不纳入 Git。
-
-[动作引擎](web/stage/puppet.js)提供 `offer` 捧起、`reach` 伸手、`pick` 摘取、`victory` 举起、`present` 展示、`read` 阅读六种动作。手臂等主要动作按分幕进度播放，延长镜头会放慢动作。发丝、衣摆和翼膜按整片时间运动。动作能驱动已有图层，无法从单张图片自动推断新姿势或补画被挡住的部分。
-
-**最小示例**　以下剧本使用仓库自带的羽毛笔演示如何让一个图层绕支点转动。保存到 `presets/pen.local.json`，无需另备角色图或音轨。
-
-```json
-{
-  "title": "羽毛笔动作测试",
-  "audio_mode": "silent",
-  "hud": {"minimal": true},
-  "scenes": [{
-    "scene_id": "hybrid",
-    "duration_sec": 3,
-    "composition": {
-      "print_stage": {"layout": "title", "title": "落笔之前"},
-      "assets": [{
-        "src": "editorial/quill_pen.png",
-        "rig": false,
-        "puppet": {
-          "action": "read",
-          "width": 600,
-          "layers": [{
-            "id": "hand",
-            "box": [0, 0, 600, 669],
-            "path": "M0 0 H600 V669 H0 Z",
-            "pivot": [160, 560]
-          }],
-          "front": ["hand"],
-          "prop": [24, 642]
-        }
-      }]
-    }
-  }]
-}
-```
-
-```bash
-python cineloom.py --script presets/pen.local.json --validate
-python cineloom.py --script presets/pen.local.json --aspect 16:9 --bgm-file none --out-name pen
-```
-
-示例里的 `hand` 是动作控制的图层名。换成人物时，沿手臂外轮廓画 `path`，把 `pivot` 放在肘部，把 `prop` 放在手中道具的发光点。所有坐标都以原图左上角为原点，按 `width` 等比换算，`box` 依次为左、上、宽、高。
-
-多图层角色按从前到后的顺序填写 `layers`。可用 `erase` 指定从底图挖去的轮廓，用 `fill` 补齐遮挡处，再把图层名分配到 `back` 或 `front`。例如耳坠层的 `parent` 可设为 `head`，让它随头部转动。移除 `puppet` 即可回到整张插画。
-
 ---
 
-## 命令行与批量处理
+## 命令行与自动化工作流
 
 ```bash
-# 查看素材并检查 SVG
+# 盘点全部剪影、日系立绘包、Foley、BGM、天光与运镜枚举
 python cineloom.py --list-assets --json
-python cineloom.py --audit-svg
 
-# 修改剧本后重新渲染指定分幕
+# 静态体检（时长节奏预警 + 全域违禁词 + V10 动效校验 + SVG 安全审计）
+python cineloom.py --script presets/agi_ladder.json --validate --json
+python cineloom.py --audit-svg --json
+
+# 秒级单幕快拍 + 动效速度曲线调试叠层（改一幕 2 秒出图）
+python cineloom.py --script presets/chinese_room.json --snapshot --aspect 9:16 --scene 3,5 --debug-motion
+
+# 自动分析本地 BGM 的 BPM、小节线与 Top 3 推荐高潮 Drop 窗口
+python cineloom.py --detect-beats path/to/music.mp3 --target-dur 35 --json
+
+# 单幕增量重渲（未改动分幕自动命中内容哈希缓存，4~6 倍提速）
 python cineloom.py --script presets/einstein_1905_miracle.json --only-scenes 3,4
 
-# 给多份剧本应用同一套栏目设置
+# Windows 并发避坑（必要时禁用 GPU 上下文切换为软件渲染）
+python cineloom.py --script presets/motion_v10.json --aspect 9:16 --fps 60 --no-gpu --workers 4
+
+# 批量队列 + Series Kit 统一栏目母版连载批产
 python cineloom.py --batch presets/einstein_1905_miracle.json presets/vangogh_starry_night.json --series-kit docs/series_kit.example.json
 
-# 检测本地音频拍点
-python cineloom.py --detect-beats music.mp3 --json
-
-# 将三视图转换为角色骨骼包
+# 将三视图 PNG 自动切分并绑骨为 Multi-Pose HD 角色包
 python cineloom.py --rig-sheet views.png --pack-char mychar --rig-mode hd
 ```
 
-使用 `python cineloom.py --help` 查看所有参数。分幕渲染可用 `--workers` 设置并行数，`--no-cache` 跳过缓存。自定义场景、运镜和音效请参考[剧本语法](docs/scene_dsl.md)。支持 Agent Skills 的客户端可使用 [cineloom-director](.agents/skills/cineloom-director/SKILL.md)。
+> 完整参数见 `python cineloom.py --help`，剧本字段规范见 [docs/scene_dsl.md](docs/scene_dsl.md)。兼容 Agent Skills 的客户端可直接加载 [cineloom-director](.agents/skills/cineloom-director/SKILL.md) 与 [AGENTS.md](AGENTS.md)。
 
-## 测试
+---
 
-```bash
-python -m unittest discover -s tests -v
+## 项目结构
+
+```text
+CineLoom/
+├── cineloom.py                 # 统一 CLI 入口（校验 / 快拍 / 并发压片 / 批产 / 节拍分析 / 绑骨）
+├── app.py                      # 本地 Flask Web 导演台 V10（http://127.0.0.1:5188）
+├── src/
+│   ├── audio/                  # TTS 路由、三层强制对齐、BGM 节拍与 RMS Drop 分析、微音效与氛围音景
+│   ├── engine/                 # 时间轴、舞台组装器、封面构建器、空间白板、校验器、发布文案导出器、V7.1 绑骨
+│   └── renderer/               # 无头 Chromium 多进程并发管道、180° 快门采样、单幕快拍、内容哈希缓存
+├── web/
+│   ├── index.html              # Web 导演台前端（AE 曲线面板、微音效试听、BGM 卡拍、立绘库直插）
+│   └── stage/                  # Canvas2D 渲染核心（core / hybrid_engine / spatial_board / 10+ 专用舞台 / puppet）
+├── assets/
+│   ├── character_packs/        # jp_daily (15 角色 34 图) / pearl / zipzippipe / wenxin
+│   ├── editorial/              # 版画插画、空间白板矢量贴图、中文屋与历史人物素材
+│   ├── silhouettes/            # 32 套内置分层矢量剪影（全部通过 SVG 安全与骨骼审计）
+│   └── sfx/                    # 免费 Foley 音效库
+├── presets/                    # 20 套开箱即用的公开样片剧本（自定义本地脚本可保存为 *.local.json）
+├── docs/                       # V10 动效指南、空间白板手册、DSL 规范、跨机交接文档
+└── tests/                      # 143 项自动化单元测试（含真实 Chromium 安全区与动效像素探针）
 ```
 
-## 许可
+---
 
-项目代码采用 [MIT 许可](LICENSE)。角色立绘的使用和再分发请遵循各自的署名与许可说明（[Claude 和 GPT](assets/character_packs/pearl/README.md)、[其他角色](assets/character_packs/zipzippipe/README.md)），部分素材仅限非商业用途。
+## 测试与质量保障
+
+```bash
+# 运行全部 143 项自动化单元测试
+python -m unittest discover -s tests -v
+
+# 运行全部 36 项 SVG 安全与骨骼结构审计
+python cineloom.py --audit-svg --json
+```
+
+---
+
+## 开源许可与素材署名
+
+- **代码许可**：本项目全部引擎、导演台与脚本代码采用 [MIT 许可](LICENSE)。
+- **角色立绘声明**：`assets/character_packs/` 下的角色插画**不适用 MIT 许可**，请严格遵循对应目录的原作者署名、来源链接与非商业使用条款：
+  - [日系清透平涂日常库（15 角色 34 图）](assets/character_packs/jp_daily/README.md)
+  - [Pearl（Claude & GPT）](assets/character_packs/pearl/README.md)
+  - [ZipZipPipe 角色图库](assets/character_packs/zipzippipe/README.md)
+  - [文心一言 · ERNIE](assets/character_packs/wenxin/README.md)
