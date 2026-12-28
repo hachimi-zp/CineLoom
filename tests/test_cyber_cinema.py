@@ -19,14 +19,14 @@ from src.renderer.scene_cache import compute_scene_cache_entries
 
 class TestCyberStudio(unittest.TestCase):
     def setUp(self):
-        self.stage = {"layout": "pose_snap", "think_src": "character_packs/pearl/gpt_think.png",
-                      "point_src": "character_packs/pearl/gpt_point.png"}
+        self.stage = {"layout": "pose_snap", "think_src": "character_packs/faceless/pearl/gpt_think.png",
+                      "point_src": "character_packs/faceless/pearl/gpt_point.png"}
         self.project = {
             "title": "赛博分镜",
             "audio_mode": "beat_sync",
             "bpm": 120,
             "scenes": [{"scene_id": "hybrid", "beats": 4, "composition": {"cyber_stage": self.stage}}],
-            "cover": {"theme": "cyber_poster", "panels": [{"src": "character_packs/pearl/gpt_stand.png"}]},
+            "cover": {"theme": "cyber_poster", "panels": [{"src": "character_packs/faceless/pearl/gpt_stand.png"}]},
         }
 
     def test_valid_layouts_and_poster(self):

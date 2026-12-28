@@ -18,7 +18,7 @@
     "eyebrow": "Claude × 黎曼猜想",
     "title": "最后一颗明珠",
     "sub": "THE LAST PEARL",
-    "hero_asset": "character_packs/pearl/orb.png"
+    "hero_asset": "character_packs/faceless/pearl/orb.png"
   },
   "scenes": [
     {
@@ -36,7 +36,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/orb.png",
+            "src": "character_packs/faceless/pearl/orb.png",
             "rig": false,
             "tint": "original",
             "puppet": {
@@ -241,7 +241,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/reach.png",
+            "src": "character_packs/faceless/pearl/reach.png",
             "rig": false,
             "tint": "original",
             "puppet": {
@@ -475,7 +475,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/apple.png",
+            "src": "character_packs/faceless/pearl/apple.png",
             "rig": false,
             "tint": "original",
             "puppet": {
@@ -609,7 +609,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/apple.png",
+            "src": "character_packs/faceless/pearl/apple.png",
             "rig": false,
             "tint": "original",
             "puppet": {
@@ -774,7 +774,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/present.png",
+            "src": "character_packs/faceless/pearl/present.png",
             "rig": false,
             "tint": "original",
             "puppet": {
@@ -909,7 +909,7 @@
             }
           },
           {
-            "src": "character_packs/pearl/book_wide.png",
+            "src": "character_packs/faceless/pearl/book_wide.png",
             "rig": false,
             "tint": "original",
             "puppet": {

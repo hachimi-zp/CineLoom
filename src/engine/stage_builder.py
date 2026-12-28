@@ -48,6 +48,12 @@ def resolve_asset_path(src: str) -> Path | None:
         ASSETS_DIR / raw,
         BASE_DIR / raw,
     ]
+    norm = raw.replace("\\", "/")
+    for legacy_pack in ("pearl/", "zipzippipe/", "wenxin/"):
+        if norm.startswith(f"character_packs/{legacy_pack}"):
+            candidates.append(ASSETS_DIR / norm.replace("character_packs/", "character_packs/faceless/", 1))
+        elif norm.startswith(f"assets/character_packs/{legacy_pack}"):
+            candidates.append(BASE_DIR / norm.replace("assets/character_packs/", "assets/character_packs/faceless/", 1))
     for cand in candidates:
         try:
             if cand.exists() and cand.is_file():

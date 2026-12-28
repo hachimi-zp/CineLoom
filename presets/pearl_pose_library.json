@@ -32,7 +32,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/claude_stand.png",
+            "src": "character_packs/faceless/pearl/claude_stand.png",
             "tint": "original",
             "rig": false,
             "x": 960,
@@ -88,7 +88,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/claude_think.png",
+            "src": "character_packs/faceless/pearl/claude_think.png",
             "tint": "original",
             "rig": false,
             "x": 960,
@@ -144,7 +144,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/claude_point.png",
+            "src": "character_packs/faceless/pearl/claude_point.png",
             "tint": "original",
             "rig": false,
             "x": 960,
@@ -200,7 +200,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/gpt_stand.png",
+            "src": "character_packs/faceless/pearl/gpt_stand.png",
             "tint": "original",
             "rig": false,
             "x": 960,
@@ -256,7 +256,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/gpt_think.png",
+            "src": "character_packs/faceless/pearl/gpt_think.png",
             "tint": "original",
             "rig": false,
             "x": 960,
@@ -312,7 +312,7 @@
         },
         "assets": [
           {
-            "src": "character_packs/pearl/gpt_point.png",
+            "src": "character_packs/faceless/pearl/gpt_point.png",
             "tint": "original",
             "rig": false,
             "x": 960,
@@ -345,7 +345,7 @@
   "cover": {
     "theme": "print_stage",
     "eyebrow": "Claude × GPT",
-    "hero_asset": "character_packs/pearl/claude_stand.png",
+    "hero_asset": "character_packs/faceless/pearl/claude_stand.png",
     "title": "角色库",
     "sub": "CINELOOM"
   },

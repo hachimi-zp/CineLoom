@@ -79,7 +79,7 @@ CineLoom 采用 **「HTML5 Canvas2D 确定性渲染 + 无头 Chromium 多进程�
 仓库内置多套高一致性透明底角色立绘与分层骨骼工具，开箱即可直接编排进任意舞台：
 
 - **日系清透平涂日常库（`assets/character_packs/jp_daily/`）**：收录 **15 位 AI 娘、34 张 1024×1536 真透明 RGBA PNG**（学生装 + 日常常服，涵盖 GPT、Claude、Gemini、DeepSeek、MiMo、Kimi、MiniMax、Qwen、Grok、GLM、Seed、Hunyuan、Llama、Mistral、文心一言）。详见 [jp_daily/README.md](assets/character_packs/jp_daily/README.md)。
-- **经典原设与动作库**：[Pearl（Claude & GPT，11 张）](assets/character_packs/pearl/README.md)、[ZipZipPipe（11 位角色站姿 + 动作，16 张）](assets/character_packs/zipzippipe/README.md)、[文心一言（坐姿，1 张）](assets/character_packs/wenxin/README.md)。
+- **无脸立绘合集（`assets/character_packs/faceless/`）**：统一归档 **14 位角色、28 张无脸立绘与道具**（[`pearl/`](assets/character_packs/faceless/pearl/README.md) 11 张、[`zipzippipe/`](assets/character_packs/faceless/zipzippipe/README.md) 16 张、[`wenxin/`](assets/character_packs/faceless/wenxin/README.md) 1 张），详见 [faceless/README.md](assets/character_packs/faceless/README.md)。
 - **V7.1 分层骨骼与三视图自动绑骨**：支持 `cineloom.py --rig-sheet` 将社区三视图自动拆分为正面/侧面/背面并绑定风吹发丝、衣摆与比例自适应缩放骨骼；[动作引擎 `puppet.js`](web/stage/puppet.js) 支持自定义关节 `pivot`、遮挡补色与道具发光锚点。
 
 | MiMo · 校服 | GPT · 常服 | Claude · 校服 | DeepSeek · 校服 |
@@ -178,7 +178,7 @@ CineLoom/
 │   ├── index.html              # Web 导演台前端（AE 曲线面板、微音效试听、BGM 卡拍、立绘库直插）
 │   └── stage/                  # Canvas2D 渲染核心（core / hybrid_engine / spatial_board / 10+ 专用舞台 / puppet）
 ├── assets/
-│   ├── character_packs/        # jp_daily (15 角色 34 图) / pearl / zipzippipe / wenxin
+│   ├── character_packs/        # jp_daily (有五官 15 角色 34 图) / faceless (无脸合集 14 角色 28 图)
 │   ├── editorial/              # 版画插画、空间白板矢量贴图、中文屋与历史人物素材
 │   ├── silhouettes/            # 32 套内置分层矢量剪影（全部通过 SVG 安全与骨骼审计）
 │   └── sfx/                    # 免费 Foley 音效库
@@ -206,6 +206,4 @@ python cineloom.py --audit-svg --json
 - **代码许可**：本项目全部引擎、导演台与脚本代码采用 [MIT 许可](LICENSE)。
 - **角色立绘声明**：`assets/character_packs/` 下的角色插画**不适用 MIT 许可**，请严格遵循对应目录的原作者署名、来源链接与非商业使用条款：
   - [日系清透平涂日常库（15 角色 34 图）](assets/character_packs/jp_daily/README.md)
-  - [Pearl（Claude & GPT）](assets/character_packs/pearl/README.md)
-  - [ZipZipPipe 角色图库](assets/character_packs/zipzippipe/README.md)
-  - [文心一言 · ERNIE](assets/character_packs/wenxin/README.md)
+  - [无脸 AI 娘立绘合集（14 角色 28 图：pearl / zipzippipe / wenxin）](assets/character_packs/faceless/README.md)

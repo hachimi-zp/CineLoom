@@ -1156,10 +1156,10 @@ const CYBER_NAMES = {
 
 function cyberPanels() {
   return [
-    {src:'character_packs/pearl/gpt_stand.png', name:'GPT', debut:'2018.06', lab:'OpenAI', accent:'#78C2FF'},
-    {src:'character_packs/wenxin/seated.png', name:'文心', debut:'2019.03', lab:'百度', accent:'#C3A8FF'},
-    {src:'character_packs/pearl/claude_stand.png', name:'Claude', debut:'2023.03', lab:'Anthropic', accent:'#FFC482'},
-    {src:'character_packs/zipzippipe/deepseek_neutral.png', name:'DeepSeek', debut:'2023.11', lab:'DeepSeek', accent:'#71E4FF'},
+    {src:'character_packs/faceless/pearl/gpt_stand.png', name:'GPT', debut:'2018.06', lab:'OpenAI', accent:'#78C2FF'},
+    {src:'character_packs/faceless/wenxin/seated.png', name:'文心', debut:'2019.03', lab:'百度', accent:'#C3A8FF'},
+    {src:'character_packs/faceless/pearl/claude_stand.png', name:'Claude', debut:'2023.03', lab:'Anthropic', accent:'#FFC482'},
+    {src:'character_packs/faceless/zipzippipe/deepseek_neutral.png', name:'DeepSeek', debut:'2023.11', lab:'DeepSeek', accent:'#71E4FF'},
   ];
 }
 
@@ -1327,7 +1327,7 @@ function setCyberLayout(layout) {
       cryo_winter: {hero:'1974', status:'STATUS // SIGNAL_FROZEN', sub:'人工智能的寒冬', minimal_line:'信号消失了。', flatline_only:false},
       neural_burst: {mode:'milestone', hero:'2017', kicker:'TRANSFORMER', headline:'算力的跃迁', sub:'神经网络的新起点', metric:'ATTENTION', accent:'#F6C25B'},
       pose_snap: {snap_fx:'gate_reveal', name:'GPT', debut:'2018.06', lab:'OpenAI', accent:'#78C2FF',
-        think_src:'character_packs/pearl/gpt_think.png', point_src:'character_packs/pearl/gpt_point.png',
+        think_src:'character_packs/faceless/pearl/gpt_think.png', point_src:'character_packs/faceless/pearl/gpt_point.png',
         think_line:'从一个词开始', point_line:'预测下一个词'},
       chronicle_runway: {items:cyberPanels()},
       panoramic_gallery: {mode:'gallery_pan', top_quote:'群星闪耀', headline:'模型星图', sub:'AI CONSTELLATION', cast:cyberPanels()},
@@ -1906,13 +1906,11 @@ const reactions = {
   '05_surprised':'惊讶', '06_confident':'自信', '07_helpless':'无奈', '08_greeting':'招手',
 };
 const poseActors = {
-  deepseek: ['DeepSeek', 'zipzippipe'],
-  gemini: ['Gemini', 'zipzippipe'],
-  claude: ['Claude', 'pearl'],
-  gpt: ['GPT', 'pearl'],
-  wenxin: ['文心一言 · ERNIE', 'wenxin', {seated:'坐姿'}],
-  claudeArt: ['Claude · 反重力（无五官）', 'antigravity/claude', reactions],
-  geminiArt: ['Gemini · 反重力（有五官）', 'antigravity/gemini', reactions],
+  deepseek: ['DeepSeek', 'faceless/zipzippipe'],
+  gemini: ['Gemini', 'faceless/zipzippipe'],
+  claude: ['Claude', 'faceless/pearl'],
+  gpt: ['GPT', 'faceless/pearl'],
+  wenxin: ['文心一言 · ERNIE', 'faceless/wenxin', {seated:'坐姿'}],
 };
 const poseLabels = {stand:'站立', think:'思考', point:'讲解'};
 const actorSelect = document.getElementById('poseActor');
