@@ -347,7 +347,8 @@ def _assemble_scenes_and_subtitles(
                 transition=str(sc.get("transition") or (sc.get("params") or {}).get("transition", "")),
                 subtitle_style=str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")),
                 composition=copy.deepcopy(comp) if isinstance(comp, dict) else None,
-                params=copy.deepcopy(dict(sc.get("params") or {})),
+                params=copy.deepcopy({**(sc.get("params") or {}),
+                                      **{k: sc[k] for k in ("transition_ease", "force_blur") if k in sc}}),
             )
         )
 
@@ -430,7 +431,8 @@ def _build_duration_only_scenes(
                 transition=str(sc.get("transition") or (sc.get("params") or {}).get("transition", "")),
                 subtitle_style=str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")),
                 composition=copy.deepcopy(comp) if isinstance(comp, dict) else None,
-                params=copy.deepcopy(dict(sc.get("params") or {})),
+                params=copy.deepcopy({**(sc.get("params") or {}),
+                                      **{k: sc[k] for k in ("transition_ease", "force_blur") if k in sc}}),
             )
         )
         cursor += dur

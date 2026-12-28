@@ -153,7 +153,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--detect-beats", type=str, default="", help="V8.0：检测本地 MP3/WAV 音频的 BPM 与鼓点拍点时间戳后退出")
     parser.add_argument("--bgm-start", type=float, default=0.0, help="自定义 BGM 截取起点（秒）")
     parser.add_argument("--bgm-volume", type=float, default=0.22, help="BGM 音量")
-    parser.add_argument("--fps", type=int, default=30, help="输出帧率（30 / 24）")
+    parser.add_argument("--fps", type=int, choices=(24, 30, 60), default=30, help="输出帧率")
+    parser.add_argument("--shutter-angle", type=float, help="快门角度 0–360（默认 0，动量切镜自动 180，显式 0 禁用）")
+    parser.add_argument("--shutter-samples", type=int, choices=range(3, 9), help="快门采样数（默认 5）")
     parser.add_argument("--out-name", type=str, default="", help="输出子目录名")
     parser.add_argument("--cover-only", action="store_true", help="仅导出 3:4 电影封面，跳过视频渲染")
     return parser
@@ -214,6 +216,8 @@ def _handle_list_assets(as_json: bool) -> None:
 def main(argv: list[str] | None = None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.shutter_angle is not None and not 0 <= args.shutter_angle <= 360:
+        parser.error("--shutter-angle 必须在 0 到 360 之间")
 
     if not args.no_gpu:
         return _run(args, parser)
@@ -229,6 +233,7 @@ def main(argv: list[str] | None = None):
 
 
 def _run(args, parser):
+    motion = dict(fps=args.fps, shutter_angle=args.shutter_angle, shutter_samples=args.shutter_samples)
     if args.scene is not None and not args.snapshot:
         parser.error("--scene 仅适用于 --snapshot")
     if args.clear_cache:
@@ -410,7 +415,7 @@ def _run(args, parser):
             align_mode=args.align,
             custom_bgm=args.bgm_file,
             bgm_volume=args.bgm_volume,
-            fps=args.fps,
+            **motion,
             use_cache=not args.no_cache,
             render_video=not args.cover_only,
             progress_cb=_bcb,
@@ -462,7 +467,7 @@ def _run(args, parser):
     if args.snapshot:
         snap_dir = OUTPUT_DIR / (args.out_name or "_snapshots")
         try:
-            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene)
+            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene, **motion)
         except ValueError as exc:
             parser.error(str(exc))
         if args.json:
@@ -501,7 +506,7 @@ def _run(args, parser):
         custom_bgm=args.bgm_file,
         bgm_start_sec=args.bgm_start,
         bgm_volume=args.bgm_volume,
-        fps=args.fps,
+        **motion,
         aspect=args.aspect,
         workers=args.workers,
         output_name=args.out_name,

@@ -39,6 +39,7 @@ async def _capture_shots_async(
     height: int,
     shots: List[Tuple[float, Path]],
     max_edge: int = 1280,
+    fps: int = 30,
 ) -> List[Path]:
     exe = find_browser_executable()
     port = _free_port()
@@ -110,8 +111,8 @@ async def _capture_shots_async(
                 await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
 
                 for t_sec, out_jpg in shots:
-                    fi = int(round(t_sec * 30))
-                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec:.4f}, {fi})"})
+                    fi = int(round(t_sec * fps))
+                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec}, {fi})"})
                     res = await cdp("Page.captureScreenshot", {"format": "jpeg", "quality": 90})
                     raw = base64.b64decode(res["data"])
                     out_jpg.parent.mkdir(parents=True, exist_ok=True)
@@ -142,6 +143,9 @@ def render_project_snapshots(
     sample_progress: float = 0.56,
     include_cover: bool = True,
     scene: str | None = None,
+    fps: int = 30,
+    shutter_angle: float | None = None,
+    shutter_samples: int | None = None,
 ) -> Dict[str, Any]:
     """
     秒级导出全片各幕关键帧 + 3:4 封面，供视觉审查与构图微调。
@@ -165,7 +169,8 @@ def render_project_snapshots(
     for asp in aspects:
         w, h = ASPECT_DIMENSIONS[asp]
         tag = "16x9" if asp == "16:9" else "9x16"
-        stage_html = build_master_stage_html(project, scenes, subs, total_dur, fps=30, aspect=asp)
+        stage_html = build_master_stage_html(project, scenes, subs, total_dur, fps=fps, aspect=asp,
+                                             shutter_angle=shutter_angle, shutter_samples=shutter_samples)
         shot_specs: List[Tuple[float, Path]] = []
         meta_rows: List[Dict[str, Any]] = []
 
@@ -184,7 +189,7 @@ def render_project_snapshots(
                 }
             )
 
-        asyncio.run(_capture_shots_async(stage_html, w, h, shot_specs))
+        asyncio.run(_capture_shots_async(stage_html, w, h, shot_specs, fps=fps))
         frames_out[asp] = meta_rows
 
     cover_path = ""

@@ -75,11 +75,19 @@ SKY_PRESETS_META = [
     {"id": "warm_study", "name": "琥珀书房（复古传记）"},
 ]
 
+MOMENTUM_TRANSITIONS = {
+    "whip_pan_left": "向左甩镜",
+    "whip_pan_right": "向右甩镜",
+    "zoom_match": "推近接力",
+    "slide_match_up": "上推接力",
+}
+
 TRANSITION_OPTIONS = [
     {"id": "crossfade", "name": "电影叠化（Crossfade · 默认）"},
     {"id": "light_leak", "name": "暖金光晕转场（Light Leak）"},
     {"id": "diagonal_slash", "name": "刀锋斜切转场（Diagonal Slash · OP 感）"},
     {"id": "dip_black", "name": "黑场呼吸（Dip to Black）"},
+    *({"id": key, "name": name} for key, name in MOMENTUM_TRANSITIONS.items()),
     {"id": "horizontal_wipe", "name": "横向擦除（Wipe）"},
     {"id": "none", "name": "硬切（Hard Cut）"},
 ]

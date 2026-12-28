@@ -30,14 +30,54 @@
     const c1 = 1.65, c3 = c1 + 1;
     return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
   }
-  function applyEase(t, name) {
-    if (name === 'linear') return easeLinear(t);
-    if (name === 'ease_in') return easeIn(t);
-    if (name === 'ease_out') return easeOut(t);
-    if (name === 'ease_out_back') return easeOutBack(t);
-    return easeInOut(t);
+  // Solve x(s) = t. Keep a bracket even during Newton steps: at 100/100
+  // the derivative vanishes inside the interval, not just at the endpoints.
+  function cubicBezier(x1,y1,x2,y2) {
+    if (![x1,y1,x2,y2].every(Number.isFinite) || Math.min(x1,x2)<0 || Math.max(x1,x2)>1)
+      throw new RangeError('Invalid cubic-bezier controls');
+    const evalAt=(s,a,b)=>3*s*(1-s)*((1-s)*a+s*b)+s*s*s;
+    return t=>{
+      if (!(t>0)) return 0;
+      if (t>=1) return 1;
+      // Exact inverse near the stationary inflection avoids cancellation.
+      if (x1===1 && x2===0) return evalAt(.5+Math.cbrt((t-.5)/4),y1,y2);
+      let lo=0, hi=1, s=t;
+      for(let i=0;i<48;i++){
+        const error=evalAt(s,x1,x2)-t;
+        if(error===0 || hi-lo<1e-12)break;
+        if(error<0)lo=s;else hi=s;
+        const d=3*((1-s)**2*x1+2*s*(1-s)*(x2-x1)+s*s*(1-x2));
+        const next=d>1e-9 && i<10 ? s-error/d : NaN;
+        s=next>lo && next<hi ? next : (lo+hi)/2;
+      }
+      return evalAt(s,y1,y2);
+    };
   }
-
+  const aeEase=(x,y)=>cubicBezier(clamp(x,0,100)/100,0,1-clamp(y,0,100)/100,1);
+  const curves=new Map(Object.entries({
+    linear:easeLinear, ease_in:easeIn, ease_out:easeOut, ease_out_back:easeOutBack,
+    ease_in_out:easeInOut, ae_snap:aeEase(100,100), ae_charge:aeEase(100,33),
+    ae_glide:aeEase(33,100), ae_cue_out:aeEase(0,100), ae_drop_in:aeEase(100,0)
+  }));
+  function applyEase(t,spec) {
+    if(!spec)return easeInOut(t);
+    if(curves.has(spec))return curves.get(spec)(t);
+    const key=String(spec).trim();
+    const pair=key.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+    const css=key.match(/^cubic-bezier\(([^()]+)\)$/);
+    const a=css && css[1].split(',').map(v=>v.trim()?Number(v):NaN);
+    let curve=easeInOut;
+    if(pair && +pair[1]<=100 && +pair[2]<=100)curve=aeEase(+pair[1],+pair[2]);
+    else if(a && a.length===4 && a.every(Number.isFinite) && [a[0],a[2]].every(x=>x>=0&&x<=1))
+      curve=cubicBezier(...a);
+    curves.set(spec,curve);
+    return curve(t);
+  }
+  function sampleCurveVelocity(spec,t,dt=1/60){
+    const step=Number.isFinite(dt)&&dt>0?dt:1/60;
+    const a=clamp(t-step,0,1),b=clamp(t+step,0,1);
+    return b>a?(applyEase(b,spec)-applyEase(a,spec))/(b-a):0;
+  }
   function hexToRgb(hex) {
     if (Array.isArray(hex)) return hex;
     const clean = String(hex || '#000000').replace('#', '').trim();
@@ -529,7 +569,7 @@
     easeOut,
     easeInOut,
     easeOutBack,
-    applyEase,
+    cubicBezier, aeEase, sampleCurveVelocity, applyEase,
     hexToRgb,
     mixRGB,
     rgbaFromHex,

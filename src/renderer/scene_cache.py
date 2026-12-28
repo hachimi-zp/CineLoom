@@ -13,13 +13,14 @@
 
 from __future__ import annotations
 
+import math
 import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Sequence, Set, Tuple
 
-from ..config import OUTPUT_DIR, STAGE_DIR
+from ..config import MOMENTUM_TRANSITIONS, OUTPUT_DIR, STAGE_DIR
 
 if TYPE_CHECKING:
     from ..engine.timeline import TimedScene, TimedSubtitle
@@ -109,7 +110,8 @@ def compute_scene_frame_slices(
         if i == last_idx:
             end_f = total_frames
         else:
-            raw_end = int(round(sc.end_sec * fps))
+            # First frame whose physical timestamp belongs to the next scene.
+            raw_end = math.ceil(sc.end_sec * fps)
             # 确保至少留出 1 帧给剩余每一幕
             max_allowed = total_frames - (last_idx - i)
             end_f = max(cur + 1, min(max_allowed, raw_end))
@@ -155,8 +157,8 @@ def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
         "index": sc.index,
         "scene_id": sc.scene_id,
         "chapter": sc.chapter,
-        "start": round(sc.start_sec, 4),
-        "end": round(sc.end_sec, 4),
+        "start": sc.start_sec,
+        "end": sc.end_sec,
         "year": sc.year,
         "year_sub": sc.year_sub,
         "transition": sc.transition,
@@ -199,6 +201,9 @@ def compute_scene_cache_entries(
         "width": width,
         "height": height,
         "fps": fps,
+        "shutter_angle": project.get("shutter_angle"),
+        "shutter_samples": project.get("shutter_samples", 5),
+        "force_blur": bool(project.get("force_blur")),
         "jpeg_quality": jpeg_quality,
         "scene_count": len(timed_scenes),
         "brand_en": project.get("brand_en", "CINELOOM"),
@@ -227,6 +232,12 @@ def compute_scene_cache_entries(
             if sb.end_sec >= sc.start_sec - 0.05 and sb.start_sec <= sc.end_sec + 0.05
         ]
         trans = sc.transition or (sc.params or {}).get("transition") or project.get("default_transition", "crossfade")
+        next_sig = None
+        if i + 1 < len(timed_scenes):
+            nxt = timed_scenes[i + 1]
+            kind = nxt.transition or (nxt.params or {}).get("transition") or global_sig["default_transition"]
+            if kind in MOMENTUM_TRANSITIONS:
+                next_sig = scene_sigs[i + 1]
         prev_sig = scene_sigs[i - 1] if (i > 0 and trans != "none") else None
 
         payload = {
@@ -234,6 +245,7 @@ def compute_scene_cache_entries(
             "frames": [sf, ef],
             "scene": scene_sigs[i],
             "prev_scene_for_transition": prev_sig,
+            "next_scene_for_transition": next_sig,
             "subtitles": overlapping_subs,
         }
         raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")

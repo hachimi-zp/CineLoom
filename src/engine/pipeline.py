@@ -66,7 +66,14 @@ def run_cineloom_pipeline(
     normalize_loudness: bool = True,
     export_pack: bool = True,
     progress_cb: Optional[Callable[[int, str], None]] = None,
+    shutter_angle: float | None = None,
+    shutter_samples: int | None = None,
 ) -> Dict[str, Any]:
+    project = dict(project)
+    if shutter_angle is not None:
+        project["shutter_angle"] = shutter_angle
+    if shutter_samples is not None:
+        project["shutter_samples"] = shutter_samples
     t0 = time.monotonic()
 
     def notify(pct: int, msg: str):

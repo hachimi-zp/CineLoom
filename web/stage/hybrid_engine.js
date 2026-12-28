@@ -126,7 +126,7 @@
   function computeCamera(comp, t, p, cueState) {
     const camCfg = comp.camera;
     const preset = (camCfg && camCfg.preset) || (camCfg === false ? 'static' : 'dolly_in');
-    const ep = C.easeInOut(p);
+    const ep = C.applyEase(p, camCfg?.ease);
 
     let zoomFrom = 1.0, zoomTo = 1.038, panX = 0, panY = 0, handheld = 0.25;
 
@@ -760,7 +760,7 @@
       const t0 = k0.at !== undefined ? Number(k0.at) : 0;
       const t1 = k1.at !== undefined ? Number(k1.at) : 1;
       const rawU = t1 > t0 ? C.clamp((p - t0) / (t1 - t0), 0, 1) : 1;
-      const u = C.applyEase(rawU, k1.ease || asset.path_ease || 'ease_in_out');
+      const u = C.applyEase(rawU, k1.ease || asset.path_ease || asset.ease || 'ease_in_out');
 
       if (k0.x !== undefined || k1.x !== undefined) {
         const x0 = k0.x !== undefined ? mapCoordX(k0.x) : baseBox.x;
@@ -787,7 +787,7 @@
       const st = rawPath.start !== undefined ? Number(rawPath.start) : 0;
       const ed = rawPath.end !== undefined ? Number(rawPath.end) : 1;
       const rawU = ed > st ? C.clamp((p - st) / (ed - st), 0, 1) : 1;
-      const u = C.applyEase(rawU, rawPath.ease || 'ease_in_out');
+      const u = C.applyEase(rawU, rawPath.ease || asset.path_ease || asset.ease || 'ease_in_out');
 
       if (from.x !== undefined || to.x !== undefined) {
         const x0 = from.x !== undefined ? mapCoordX(from.x) : baseBox.x;
@@ -813,11 +813,11 @@
     // 快捷入场/退场淡入淡出控制
     if (asset.enter_at !== undefined) {
       const fd = Math.max(0.02, Number(asset.fade_in !== undefined ? asset.fade_in : 0.12));
-      res.opacityMul *= C.easeOut((p - Number(asset.enter_at)) / fd);
+      res.opacityMul *= C.applyEase((p - Number(asset.enter_at)) / fd, asset.enter_ease || asset.ease || 'ease_out');
     }
     if (asset.exit_at !== undefined) {
       const fd = Math.max(0.02, Number(asset.fade_out !== undefined ? asset.fade_out : 0.12));
-      res.opacityMul *= (1 - C.easeOut((p - Number(asset.exit_at)) / fd));
+      res.opacityMul *= (1 - C.applyEase((p - Number(asset.exit_at)) / fd, asset.exit_ease || asset.ease || 'ease_out'));
     }
     return res;
   }
@@ -999,19 +999,19 @@
     } else if (mType === 'bob') {
       y += Math.sin(t * spd + phase) * amp;
       rot += Math.sin(t * spd * 0.85 + phase + 0.5) * 0.032;
-      if (mot.dx) x += C.lerp(0, mot.dx * dxScale, C.easeInOut(p));
+      if (mot.dx) x += C.lerp(0, mot.dx * dxScale, C.applyEase(p, mot.ease || asset.ease));
     } else if (mType === 'drift') {
-      x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 120) * dxScale, C.easeInOut(p));
-      y += C.lerp(0, mot.dy || 0, C.easeInOut(p));
+      x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 120) * dxScale, C.applyEase(p, mot.ease || asset.ease));
+      y += C.lerp(0, mot.dy || 0, C.applyEase(p, mot.ease || asset.ease));
     } else if (mType === 'walk_bob') {
-      x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 220) * dxScale, C.easeInOut(p));
+      x += C.lerp(0, (mot.dx !== undefined ? mot.dx : 220) * dxScale, C.applyEase(p, mot.ease || asset.ease));
       y += Math.abs(Math.sin(t * (spd * 2.1) + phase)) * (-amp * 0.75);
       rot += Math.sin(t * (spd * 2.1) + phase) * 0.018;
     } else if (mType === 'float') {
       y += Math.sin(t * spd + phase) * amp;
       x += Math.cos(t * spd * 0.6 + phase) * (amp * 0.4);
     } else if (mType === 'pan_zoom') {
-      const z = C.lerp(1.0, mot.scale_to || 1.08, C.easeInOut(p));
+      const z = C.lerp(1.0, mot.scale_to || 1.08, C.applyEase(p, mot.ease || asset.ease));
       scaleX *= z; scaleY *= z;
     }
 
@@ -1445,7 +1445,33 @@
     }
   }
 
+  // Sample the same transforms as the painter, including vertical overrides.
+  // Ignore subpixel movement below one pixel per output frame.
+  function isMoving(comp, t, p, dur, fps) {
+    const dt = .5/fps, dp = dt/dur;
+    const lo = C.clamp(p-dp, 0, 1), hi = C.clamp(p+dp, 0, 1);
+    const a = computeCamera(comp, t-dt, lo, {});
+    const b = computeCamera(comp, t+dt, hi, {});
+    if (Math.hypot(b.tx-a.tx, b.ty-a.ty) + Math.abs(b.zoom-a.zoom)*Math.max(C.W,C.H)/2 > 1) return true;
+    return (comp.assets || []).some(asset => {
+      const box = mapAssetBox(asset);
+      const start = evaluateAssetPath(asset, lo, box);
+      const end = evaluateAssetPath(asset, hi, box);
+      const radius = Math.max(box.w, box.h)/2;
+      if (Math.hypot(end.x-start.x, end.y-start.y) > 1 ||
+          Math.abs(end.opacityMul-start.opacityMul) > 1/255 ||
+          radius*(Math.abs(end.scale-start.scale) + Math.abs(end.rotDeg-start.rotDeg)*Math.PI/180) > 1) return true;
+      const m = asset.motion;
+      if (!m || !m.type || m.type === 'static') return false;
+      const distance = Math.hypot(m.dx ?? ({drift:120, walk_bob:220}[m.type] || 0), m.dy || 0,
+        m.type === "pan_zoom" ? radius*Math.abs((m.scale_to ?? 1.08)-1) : 0);
+      return distance*Math.abs(C.sampleCurveVelocity(m.ease || asset.ease, p, dp))*2*dp > 1 ||
+        Math.abs((m.amp ?? 8)*(m.speed ?? 1.8)) > fps;
+    });
+  }
+
   global.CineHybridEngine = {
+    isMoving,
     SKY_PRESETS,
     preloadAssets,
     renderHybridScene,

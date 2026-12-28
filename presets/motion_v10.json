@@ -1,0 +1,235 @@
+{
+  "title": "峰值切镜测试",
+  "audio_mode": "silent",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "100/100",
+      "transition": "none",
+      "duration_sec": 2,
+      "lines": [],
+      "composition": {
+        "camera": false,
+        "background_image": {
+          "src": "editorial/motion-grid.svg"
+        },
+        "assets": [
+          {
+            "src": "editorial/motion-card.svg",
+            "anchor": "center",
+            "width": 400,
+            "y": 540,
+            "tint": "#113f42",
+            "path": {
+              "ease": "100/100",
+              "from": {
+                "x": 480
+              },
+              "to": {
+                "x": 1440
+              }
+            },
+            "vertical": {
+              "y": 960,
+              "width": 400,
+              "path": {
+                "ease": "100/100",
+                "from": {
+                  "x": 300
+                },
+                "to": {
+                  "x": 780
+                }
+              }
+            }
+          }
+        ],
+        "particles": false
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "80/80",
+      "transition": "whip_pan_left",
+      "duration_sec": 2,
+      "lines": [],
+      "composition": {
+        "camera": false,
+        "background_image": {
+          "src": "editorial/motion-grid.svg"
+        },
+        "assets": [
+          {
+            "src": "editorial/motion-card.svg",
+            "anchor": "center",
+            "width": 400,
+            "y": 540,
+            "tint": "#b84527",
+            "path": {
+              "ease": "80/80",
+              "from": {
+                "x": 1440
+              },
+              "to": {
+                "x": 480
+              }
+            },
+            "vertical": {
+              "y": 960,
+              "width": 400,
+              "path": {
+                "ease": "80/80",
+                "from": {
+                  "x": 780
+                },
+                "to": {
+                  "x": 300
+                }
+              }
+            }
+          }
+        ],
+        "particles": false
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "100/33",
+      "transition": "whip_pan_right",
+      "duration_sec": 2,
+      "lines": [],
+      "composition": {
+        "camera": false,
+        "background_image": {
+          "src": "editorial/motion-grid.svg"
+        },
+        "assets": [
+          {
+            "src": "editorial/motion-card.svg",
+            "anchor": "center",
+            "width": 400,
+            "y": 540,
+            "tint": "#404caa",
+            "path": {
+              "ease": "100/33",
+              "from": {
+                "x": 480
+              },
+              "to": {
+                "x": 1440
+              }
+            },
+            "vertical": {
+              "y": 960,
+              "width": 400,
+              "path": {
+                "ease": "100/33",
+                "from": {
+                  "x": 300
+                },
+                "to": {
+                  "x": 780
+                }
+              }
+            }
+          }
+        ],
+        "particles": false
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "33/100",
+      "transition": "zoom_match",
+      "duration_sec": 2,
+      "lines": [],
+      "composition": {
+        "camera": false,
+        "background_image": {
+          "src": "editorial/motion-grid.svg"
+        },
+        "assets": [
+          {
+            "src": "editorial/motion-card.svg",
+            "anchor": "center",
+            "width": 400,
+            "y": 540,
+            "tint": "#6a357c",
+            "path": {
+              "ease": "33/100",
+              "from": {
+                "x": 1440
+              },
+              "to": {
+                "x": 480
+              }
+            },
+            "vertical": {
+              "y": 960,
+              "width": 400,
+              "path": {
+                "ease": "33/100",
+                "from": {
+                  "x": 780
+                },
+                "to": {
+                  "x": 300
+                }
+              }
+            }
+          }
+        ],
+        "particles": false
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "100/100",
+      "transition": "slide_match_up",
+      "duration_sec": 2,
+      "lines": [],
+      "composition": {
+        "camera": false,
+        "background_image": {
+          "src": "editorial/motion-grid.svg"
+        },
+        "assets": [
+          {
+            "src": "editorial/motion-card.svg",
+            "anchor": "center",
+            "width": 400,
+            "y": 540,
+            "tint": "#00796b",
+            "path": {
+              "ease": "100/100",
+              "from": {
+                "x": 480
+              },
+              "to": {
+                "x": 1440
+              }
+            },
+            "vertical": {
+              "y": 960,
+              "width": 400,
+              "path": {
+                "ease": "100/100",
+                "from": {
+                  "x": 300
+                },
+                "to": {
+                  "x": 780
+                }
+              }
+            }
+          }
+        ],
+        "particles": false
+      }
+    }
+  ]
+}

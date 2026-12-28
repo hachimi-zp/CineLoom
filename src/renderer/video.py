@@ -259,7 +259,9 @@ async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_t
             try:
                 # At most one write overlaps the next capture. Never reorder pipe writes.
                 for fi in range(entry.start_frame, entry.end_frame):
-                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({fi / fps:.4f}, {fi})"})
+                    # The stage HTML carries shutter settings for every worker. Keep
+                    # the exact rational timestamp through the browser boundary.
+                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({fi}/{fps}, {fi})"})
                     shot = await cdp("Page.captureScreenshot", {
                         "format": "jpeg", "quality": jpeg_quality, "optimizeForSpeed": True,
                     })

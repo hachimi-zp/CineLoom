@@ -11,6 +11,16 @@
   const CLASSIC = global.CineClassicScenes || {};
   const HYBRID = global.CineHybridEngine;
 
+  function momentumAt(delta, span = .22) {
+    const before = delta < 0;
+    const u = before ? C.applyEase(1 + delta/span, '100/0') : C.applyEase(delta/span, '0/100');
+    return {
+      before,
+      progress: before ? u/2 : (1+u)/2,
+      zoom: before ? 1 + .38*u : .78 + .22*u,
+    };
+  }
+
   function bootStage(config) {
     const SCENES = config.scenes || [];
     const SUBS = config.subtitles || [];
@@ -104,48 +114,135 @@
       }).join('');
     }
 
-    let lastRenderArgs = [0.5, 15];
+    let lastRenderArgs = [0.5, Math.round(.5 * config.fps || 15)];
 
-    global.__renderAt = function (t, frameIdx) {
-      lastRenderArgs = [t, frameIdx];
-      if (!SCENES.length) return;
+    const fps = config.fps || 30;
+    const matches = new Set(['whip_pan_left', 'whip_pan_right', 'slide_match_up', 'zoom_match']);
+    const transition = sc => sc.transition || sc.params?.transition || DEFAULT_TRANSITION;
+    const fadeTime = kind => kind === 'dip_black' ? .54 : kind === 'light_leak' ? .58 : .42;
+    const sceneAt = t => SCENES.find(s => t < s.end) || SCENES[SCENES.length - 1];
+    let accumulation, source;
 
-      let cur = SCENES[SCENES.length - 1];
-      for (let i = 0; i < SCENES.length; i++) {
-        if (t >= SCENES[i].start && t < SCENES[i].end) {
-          cur = SCENES[i];
-          break;
+    function buffer() {
+      const canvas = document.createElement('canvas');
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT;
+      return canvas.getContext('2d');
+    }
+
+    // Both halves share a seam. Short scenes reserve at most half their duration per cut.
+    function matchAt(sc, t) {
+      const before = t >= (sc.start + sc.end) / 2;
+      const incoming = before ? SCENES[sc.index + 1] : sc;
+      if (!incoming?.index || !matches.has(transition(incoming))) return null;
+      const outgoing = SCENES[incoming.index - 1];
+      const span = Math.min(.22, (incoming.end - incoming.start)/2, (outgoing.end - outgoing.start)/2);
+      const delta = t - incoming.start;
+      if (Math.abs(delta) > span || span <= 0) return null;
+      return { kind: transition(incoming), ...momentumAt(delta, span), outgoing, incoming };
+    }
+
+    function drawMatch({kind, before, progress, zoom, outgoing, incoming}, frameIdx) {
+      source ||= buffer();
+      source.drawImage(cvs, 0, 0);
+      if (kind === 'zoom_match') {
+        const z = zoom;
+        const w = WIDTH*z, h = HEIGHT*z;
+        ctx.save();
+        ctx.translate((WIDTH-w)/2, (HEIGHT-h)/2);
+        // Reflect only the outer 4.7% at max overscan so objects inside the
+        // phone safe area cannot reappear as duplicates along the border.
+        const pad = z < 1 ? 1 : 0;
+        for (let y = -pad; y <= pad; y++) {
+          for (let x = -pad; x <= pad; x++) {
+            ctx.save();
+            ctx.translate(x > 0 ? 4*w : 0, y > 0 ? 4*h : 0);
+            ctx.scale(x ? -3 : 1, y ? -3 : 1);
+            ctx.drawImage(source.canvas, 0, 0, w, h);
+            ctx.restore();
+          }
         }
+        ctx.restore();
+        return;
       }
-      lastSceneIndex = cur.index;
+      const dx = kind === 'slide_match_up' ? 0 : kind === 'whip_pan_left' ? -WIDTH : WIDTH;
+      const dy = kind === 'slide_match_up' ? -HEIGHT : 0;
+      const pos = before ? progress : progress-1;
+      const x = Math.round(dx*pos), y = Math.round(dy*pos);
+      drawSingleScene(before ? incoming : outgoing, incoming.start, before ? 0 : 1, null, frameIdx);
+      ctx.drawImage(cvs, x + (before ? -dx : dx), y + (before ? -dy : dy));
+      ctx.drawImage(source.canvas, x, y);
+    }
+
+    global.__renderShutterAt = function (t, frameIdx, shutterAngle, samples) {
+      if (!SCENES.length) return;
+      lastRenderArgs = [t, frameIdx];
+      const sc = sceneAt(t);
+      const match = matchAt(sc, t);
+      const angle = C.clamp(shutterAngle ?? config.shutter_angle ?? (match ? 180 : 0), 0, 360);
+      const kind = transition(sc);
+      const fade = sc.index && kind !== 'none' && !matches.has(kind) && t-sc.start < fadeTime(kind);
+      const comp = sc.composition || sc.params?.composition;
+      const dur = Math.max(.1, sc.end - sc.start);
+      const blur = angle > 0 && (match || fade || config.force_blur || sc.params?.force_blur ||
+        comp?.force_blur || (comp && HYBRID?.isMoving(comp, t, (t-sc.start)/dur, dur, fps)));
+      const n = blur ? C.clamp(Math.round(samples ?? config.shutter_samples) || 5, 3, 8) : 1;
+      global.__lastShutterSamples = n;
+      lastSceneIndex = sc.index;
+      updateOverlay(sc, t, C.clamp((t-sc.start)/dur, 0, 1), frameIdx);
+      if (n === 1) return paint(t, frameIdx, true);
+      accumulation ||= buffer();
+      const exposure = angle / (360 * fps);
+      // Never bleed across an unrelated hard cut. HUD and captions use the center clock only.
+      const stitched = match && match.kind !== 'zoom_match';
+      const lo = stitched ? match.outgoing.start : sc.start;
+      const hi = (stitched ? match.incoming.end : sc.end) - 1e-9;
+      for (let i = 0; i < n; i++) {
+        const time = C.clamp(t + exposure*(i/(n-1) - .5), lo, hi);
+        paint(time, frameIdx, i === Math.floor(n/2));
+        // Running mean of opaque frames. The first sample replaces the previous exposure.
+        accumulation.globalAlpha = 1/(i+1);
+        accumulation.drawImage(cvs, 0, 0);
+      }
+      ctx.drawImage(accumulation.canvas, 0, 0);
+    };
+    global.__renderAt = (t, fi) => global.__renderShutterAt(t, fi);
+
+    function paint(t, frameIdx, collect) {
+      const cur = sceneAt(t);
       const dur = Math.max(0.1, cur.end - cur.start);
       const p = C.clamp((t - cur.start) / dur, 0, 1);
 
-      const boxes = [];
+      const boxes = collect ? [] : null;
       drawSingleScene(cur, t, p, boxes, frameIdx);
-      lastAssetBoxes = boxes;
+      if (collect) lastAssetBoxes = boxes;
 
-      const transType = cur.transition || (cur.params && cur.params.transition) || DEFAULT_TRANSITION;
-      const fadeInDur = transType === 'dip_black' ? 0.54 : (transType === 'light_leak' ? 0.58 : 0.42);
-      if (cur.index > 0 && transType !== 'none' && (t - cur.start) < fadeInDur) {
+      const transType = transition(cur);
+      const fadeInDur = fadeTime(transType);
+      const spec = cur.params?.transition_ease || cur.composition?.transition_ease;
+      const easeOut = u => C.applyEase(u, spec || 'ease_out');
+      const match = matchAt(cur, t);
+      if (match) {
+        drawMatch(match, frameIdx);
+      } else if (cur.index > 0 && !matches.has(transType) && transType !== 'none' && t-cur.start < fadeInDur) {
         const prev = SCENES[cur.index - 1];
         const u = C.clamp((t - cur.start) / fadeInDur, 0, 1);
         if (transType === 'dip_black') {
           if (u < 0.5) {
             drawSingleScene(prev, t, 1.0, null, frameIdx);
             ctx.save();
-            ctx.fillStyle = `rgba(5, 8, 14, ${(C.easeOut(u / 0.5)).toFixed(3)})`;
+            ctx.fillStyle = `rgba(5, 8, 14, ${(easeOut(u / 0.5)).toFixed(3)})`;
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
             ctx.restore();
           } else {
             ctx.save();
-            ctx.fillStyle = `rgba(5, 8, 14, ${(1 - C.easeOut((u - 0.5) / 0.5)).toFixed(3)})`;
+            ctx.fillStyle = `rgba(5, 8, 14, ${(1 - easeOut((u - 0.5) / 0.5)).toFixed(3)})`;
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
             ctx.restore();
           }
         } else if (transType === 'diagonal_slash') {
           // V7.0 OP 刀锋斜切转场：闪光斜线横扫切开上一幕
-          const eu = C.easeInOut(u);
+          const eu = C.applyEase(u, spec);
           const slant = WIDTH * 0.28;
           const xTop = C.lerp(-slant, WIDTH + slant, eu);
           const xBot = xTop - slant;
@@ -171,7 +268,7 @@
           ctx.beginPath(); ctx.moveTo(xTop, -20); ctx.lineTo(xBot, HEIGHT + 20); ctx.stroke();
           ctx.restore();
         } else if (transType === 'horizontal_wipe') {
-          const splitX = WIDTH * C.easeInOut(u);
+          const splitX = WIDTH * C.applyEase(u, spec);
           ctx.save();
           ctx.beginPath();
           ctx.rect(splitX, 0, WIDTH - splitX, HEIGHT);
@@ -179,7 +276,7 @@
           drawSingleScene(prev, t, 1.0, null, frameIdx);
           ctx.restore();
         } else {
-          const alphaPrev = 1 - C.easeOut(u);
+          const alphaPrev = 1 - easeOut(u);
           // Composite the complete scenes, even if a layer sets globalAlpha itself.
           if (!dissolveBuffer) {
             dissolveBuffer = document.createElement('canvas');
@@ -209,7 +306,9 @@
           }
         }
       }
+    }
 
+    function updateOverlay(cur, t, p, frameIdx) {
       const shatter = !!(cur.composition || cur.params?.composition)?.shatter_stage;
       stageEl.classList.toggle('shatter', shatter);
       stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
@@ -334,10 +433,10 @@
         })
       : Promise.resolve();
 
-    global.__renderAt(0.5, 15);
+    global.__renderAt(...lastRenderArgs);
   }
 
-  global.CineStageRuntime = { bootStage };
+  global.CineStageRuntime = { bootStage, momentumAt };
   if (global.__CINELOOM_CONFIG) {
     bootStage(global.__CINELOOM_CONFIG);
   }
