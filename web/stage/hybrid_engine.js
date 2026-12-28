@@ -230,9 +230,13 @@
           if (member?.src) needed.add(String(member.src));
         });
       }
-      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage]) {
+      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage, comp?.dialogue_stage]) {
         if (!stage) continue;
         const { guide_src, src, cast, rows } = stage;
+        if (stage === comp.dialogue_stage && stage.layout === "comic") {
+          for (const panel of stage.page || [])
+            for (const member of panel.cast) needed.add(member.src);
+        }
         if (stage === comp.room_stage) {
           for (const key of ["bg_src", "outside_src", "inside_src"]) {
             if (stage[key]) needed.add(String(stage[key]));
@@ -1218,7 +1222,9 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.agi_stage && global.CineAgiLadder) ||
+    const dedicated = (comp.dialogue_stage?.layout === 'comic' && global.CineComic) ||
+                      (comp.dialogue_stage && global.CineDialogue) ||
+                      (comp.agi_stage && global.CineAgiLadder) ||
                       (comp.chat_stage && global.CineMidnightChat) ||
                       (comp.prism_stage && global.CineSensoryPrism) ||
                       (comp.debate_stage && global.CineDebateRing) ||

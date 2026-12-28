@@ -433,9 +433,29 @@ def _build_duration_only_scenes(
                 params=copy.deepcopy(dict(sc.get("params") or {})),
             )
         )
+        board = (timed_scenes[-1].composition or {}).get("dialogue_stage") or {}
+        if board.get("layout") == "comic" and board.get("recap"):
+            # Rebuild from edited scenes so the recap and its cache key follow the script.
+            board["page"] = [
+                {key: value for key, value in (item.composition or {}).get("dialogue_stage", {}).items()
+                 if key in ("cast", "speaker", "line", "bubble", "step", "sfx")}
+                for item in timed_scenes[-4:]
+            ]
         cursor += dur
     _resolve_scene_events(timed_scenes, [])
     return cursor, timed_scenes
+
+
+def _dialogue_subtitles(scenes: Sequence[TimedScene]) -> List[TimedSubtitle]:
+    result = []
+    for index, scene in enumerate(scenes):
+        comp = scene.composition or {}
+        stage = comp.get("space_stage") or comp.get("dialogue_stage") or {}
+        line = stage.get("line")
+        if line:
+            hold = stage.get("recap", 0) if stage.get("layout") == "comic" else 0
+            result.append(TimedSubtitle(scene.start_sec, scene.end_sec-hold, line, scene_index=index))
+    return result
 
 
 def build_voice_and_timeline(
@@ -459,7 +479,7 @@ def build_voice_and_timeline(
     bpm = float(project.get("bpm") or 0.0)
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
 
-    if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice") or (not flat_lines and custom_audio is None):
+    if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice", "dialogue") or (not flat_lines and custom_audio is None):
         total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm, beat_times=project.get("beat_times"))
         using_grid = bool(project.get("beat_times"))
         detail = (
@@ -468,16 +488,19 @@ def build_voice_and_timeline(
             if bpm > 0
             else f"纯视觉节拍模式（{len(timed_scenes)} 幕显式时长，共 {total_dur:.1f}s）"
         )
+        timed_voice = custom_audio if audio_mode == "dialogue" else None
+        if audio_mode == "dialogue":
+            detail = f"定时对话（{len(timed_scenes)} 幕，共 {total_dur:.1f}s）"
         return TimelineBundle(
-            voice_audio=None,
+            voice_audio=timed_voice,
             total_dur=total_dur,
             timed_scenes=timed_scenes,
-            subtitles=[],
+            subtitles=_dialogue_subtitles(timed_scenes) if audio_mode == "dialogue" else [],
             quote_ranges=[],
-            provider_used="beat_sync" if using_grid or bpm > 0 else "bgm_only",
+            provider_used="external" if timed_voice else ("beat_sync" if using_grid or bpm > 0 else "bgm_only"),
             align_method="beat_grid" if using_grid or bpm > 0 else "explicit_duration",
             align_detail=detail,
-            voice_note="无口播纯 BGM/节拍驱动",
+            voice_note="定时对话配音" if timed_voice else "无口播纯 BGM/节拍驱动",
         )
 
     if not flat_lines:
@@ -534,9 +557,9 @@ def build_preview_timeline(
     audio_mode = str(project.get("audio_mode", "")).strip().lower()
     bpm = float(project.get("bpm") or 0.0)
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
-    if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice") or not flat_lines:
+    if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice", "dialogue") or not flat_lines:
         total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm, beat_times=project.get("beat_times"))
-        return total_dur, timed_scenes, []
+        return total_dur, timed_scenes, _dialogue_subtitles(timed_scenes) if audio_mode == "dialogue" else []
 
     total_chars = sum(max(1, len(clean_for_count(ln))) for _, ln in flat_lines)
     est_voice_dur = max(6.0, total_chars / max(1.5, chars_per_sec) + len(flat_lines) * 0.25)

@@ -191,9 +191,9 @@ def api_preview_stage():
         return jsonify({"error": "剧本中缺少 scenes"}), 400
     try:
         total_dur, timed_scenes, subtitles = build_preview_timeline(project)
+        stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=30, aspect=aspect)
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
-    stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=30, aspect=aspect)
     return jsonify(
         {
             "html": stage_html,
@@ -247,13 +247,18 @@ def api_preview_audio():
             custom_audio=custom_audio_path,
             align_mode=str(body.get("align_mode", "auto")),
         )
-        if bundle.voice_audio is None:
+        from src.audio.motion_fx import motion_track
+        if bundle.voice_audio and any((sc.composition or {}).get("dialogue_stage") for sc in bundle.timed_scenes):
+            from src.audio.lip_sync import attach_lips
+            attach_lips(bundle.timed_scenes, bundle.voice_audio)
+        preview_voice = motion_track(project.get("space"), bundle, work_sub)
+        if preview_voice is None:
             track = _uploaded_track(body.get("bgm_id"))
             if track is None:
                 return jsonify({"error": "无口播预览需要选择已上传的配乐。静音预览请直接点播放。"}), 400
             audio_url = url_for("api_bgm", name=track.name)
         else:
-            rel = bundle.voice_audio.resolve().relative_to(OUTPUT_DIR.resolve())
+            rel = preview_voice.resolve().relative_to(OUTPUT_DIR.resolve())
             audio_url = "/files/" + rel.as_posix()
         stage_html = build_master_stage_html(
             project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=30, aspect=aspect

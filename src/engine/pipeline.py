@@ -116,6 +116,11 @@ def run_cineloom_pipeline(
         custom_audio=custom_audio,
         align_mode=align_mode,
     )
+    if bundle.voice_audio and any((s.composition or {}).get("dialogue_stage") for s in bundle.timed_scenes):
+        from ..audio.lip_sync import attach_lips
+        attach_lips(bundle.timed_scenes, bundle.voice_audio)
+    from ..audio.motion_fx import motion_track
+    render_voice = motion_track(project.get("space"), bundle, tmp_dir)
     cue_count = sum(len(s.resolved_cues) for s in bundle.timed_scenes)
     notify(
         20,
@@ -129,7 +134,7 @@ def run_cineloom_pipeline(
     eff_duck_bgm = duck_bgm
 
     if bgm_mode.lower() == "none":
-        notify(26, "纯人声模式（无 BGM，便于发布页挂载平台官方热歌）…")
+        notify(26, "保留动作音效，无背景音乐…" if render_voice != bundle.voice_audio else "无背景音乐…")
         soundscape_wav = None
     elif pre_bgm_path is not None:
         if pre_bgm_path.suffix.lower() in (".ncm", ".qmc0", ".qmc3", ".mgg", ".kgm"):
@@ -213,7 +218,7 @@ def run_cineloom_pipeline(
             render_stage_to_mp4(
                 stage_html=stage_html,
                 total_dur=bundle.total_dur,
-                voice_audio=bundle.voice_audio,
+                voice_audio=render_voice,
                 soundscape_wav=soundscape_wav,
                 out_mp4=out_mp4,
                 fps=fps,

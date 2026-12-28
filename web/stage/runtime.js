@@ -74,14 +74,32 @@
     const pills = Array.from(chBarsEl.children);
     const updateFlipClock = C.createFlipClockController(SCENES);
 
+    const portraits = new Map();
+    for (const node of config.space?.nodes || []) {
+      if (node.kind !== 'portraits') continue;
+      for (const src of node.images) {
+        if (portraits.has(src)) continue;
+        const image = new Image();
+        image.src = INLINE_ASSETS[src];
+        portraits.set(src, image);
+      }
+    }
+    let model;
+    const ready3D = config.space?.model
+      ? global.CineSpace.load(INLINE_ASSETS[config.space.model]).then(result=>{model=result;})
+      : Promise.resolve();
     let dissolveBuffer;
     let lastAssetBoxes = [];
     let lastSceneIndex = 0;
 
     function drawSingleScene(sc, t, p, collectBoxes, frameIdx) {
       const comp = sc.composition || (sc.params && sc.params.composition);
+      if (comp?.space_stage && config.space) {
+        global.CineSpace.render(ctx,config.space,comp.space_stage,t,Math.max(0,t-sc.start),model,portraits);
+        return;
+      }
       if (comp && HYBRID) {
-        const board = comp.chat_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
+        const board = comp.chat_stage || comp.dialogue_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
         HYBRID.renderHybridScene(ctx, board, t, p, sc.cues || [], collectBoxes, frameIdx, GLOBAL_POST_FX);
         return;
       }
@@ -214,7 +232,7 @@
       stageEl.classList.toggle('shatter', shatter);
       stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
       const board = cur.composition || cur.params?.composition;
-      stageEl.classList.toggle('full-canvas', !!(board?.agi_stage || board?.debate_stage || board?.prism_stage));
+      stageEl.classList.toggle('full-canvas', !!(board?.space_stage || board?.agi_stage || board?.debate_stage || board?.prism_stage || board?.dialogue_stage));
       stageEl.classList.toggle('room', !!(cur.composition || cur.params?.composition)?.room_stage);
       const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
       stageEl.classList.toggle('lab', lab || !!board?.chat_stage);
@@ -283,7 +301,7 @@
           break;
         }
       }
-      if (hitSub) {
+      if (hitSub && !board?.dialogue_stage && !board?.space_stage) {
         subEl.innerHTML = activeSubStyle === 'karaoke' ? renderKaraokeHtml(hitSub, t) : hitSub.html;
         subEl.classList.toggle('is-quote', !!hitSub.is_quote);
         if (activeSubStyle === 'kinetic_card') {
@@ -329,7 +347,7 @@
     };
 
     global.__assetsReady = HYBRID
-      ? HYBRID.preloadAssets(SCENES, INLINE_ASSETS, INLINE_RIGS).then(() => {
+      ? Promise.all([ready3D, ...Array.from(portraits.values(), img=>img.decode()), HYBRID.preloadAssets(SCENES, INLINE_ASSETS, INLINE_RIGS)]).then(() => {
           global.__renderAt(lastRenderArgs[0], lastRenderArgs[1]);
         })
       : Promise.resolve();

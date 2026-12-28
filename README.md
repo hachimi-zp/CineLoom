@@ -6,6 +6,12 @@ CineLoom 是一款本地 2.5D 动画工具。用一份 JSON 剧本编排插画�
 
 ![CineLoom 动画示例](docs/preview/demo_reel.gif)
 
+## 空间信息图
+
+[V11 使用说明](docs/space.md) · [GPU 示例](presets/space_gpu.json)
+
+在同一张画布上编排透视运镜、翻转卡片、流程图、柱图与本地 GLB 模型。动作音效跟随时间线，支持离线渲染和横竖屏。
+
 ## 快速开始
 
 准备 Python 3.10 或更高版本，并安装 Chrome、Edge 或 Chromium。渲染使用 `imageio-ffmpeg` 提供的 FFmpeg。
@@ -41,6 +47,8 @@ python cineloom.py --script presets/sushi_dingfengbo_hybrid.json --aspect both
 
 仓库提供 **13 位角色、22 张透明插画**。角色设计参考 ZipZipPipe，DeepSeek 原型来自上善无形。
 
+- [四格漫画小剧场](docs/comic.md) 将[对白原稿](stories/tea.json)编排成三人对话、整页漫画和可编辑视频。内含[三位角色的六张 Q 版差分与署名](assets/character_packs/tea/README.md)。
+- [Claude 对话样板](docs/dialogue_stage.md) 用六幕短片示范分层动作、双人对白、配音驱动口型和漫画图表。可直接预览[剧本](presets/claude_dialogue.json)，导出有声视频时需指定干声。
 - [Claude 和 GPT](assets/character_packs/pearl/README.md) 共 11 张插画。[《最后一颗明珠》分层动画版](presets/last_pearl_motion.json) 包含 6 种动作的图层和关节配置，保留剪辑拍点，不含配乐。
 - [其余 11 位角色](assets/character_packs/zipzippipe/README.md) 各有一张静态全身立绘，尚未绑定动作。
 

@@ -211,6 +211,14 @@ def compute_scene_cache_entries(
         "subtitle_style": project.get("subtitle_style", "cinema"),
     }
 
+    if project.get("space"):
+        from ..engine.space import model_path, portrait_paths
+        space = project["space"]
+        global_sig["portraits"] = {src: hashlib.sha256(path.read_bytes()).hexdigest()
+                                   for src, path in portrait_paths(space).items()}
+        global_sig["space"] = {k: v for k, v in space.items() if k != "sound"}
+        if space.get("model"):
+            global_sig["model"] = hashlib.sha256(model_path(space["model"]).read_bytes()).hexdigest()
     scene_sigs = [_scene_visual_signature(sc) for sc in timed_scenes]
     entries: List[SceneCacheEntry] = []
 

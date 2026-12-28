@@ -174,5 +174,5 @@
       return [left+x*size, top+y*size];
     }
   }
-  global.CinePuppet = {draw, angles};
+  global.CinePuppet = {draw, angles, compile};
 })(window);

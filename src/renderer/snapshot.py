@@ -94,7 +94,10 @@ async def _capture_shots_async(
                         if msg.get("id") == cur:
                             if "error" in msg:
                                 raise RuntimeError(f"CDP {method} 失败: {msg['error']}")
-                            return msg.get("result", {})
+                            result = msg.get("result", {})
+                            if "exceptionDetails" in result:
+                                raise RuntimeError(f"CDP {method}: {result['exceptionDetails']}")
+                            return result
 
                 await cdp(
                     "Emulation.setDeviceMetricsOverride",
@@ -103,7 +106,7 @@ async def _capture_shots_async(
                 await cdp(
                     "Runtime.evaluate",
                     {
-                        "expression": "new Promise(r => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true)); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true)); } }, 20); })",
+                        "expression": "new Promise((r, reject) => { const ok = () => typeof window.__renderAt === 'function' && window.__assetsReady; if (ok()) return Promise.resolve(window.__assetsReady).then(() => r(true), reject); const t = setInterval(() => { if (ok()) { clearInterval(t); Promise.resolve(window.__assetsReady).then(() => r(true), reject); } }, 20); })",
                         "awaitPromise": True,
                     },
                 )

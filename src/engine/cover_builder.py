@@ -117,6 +117,8 @@ window.addEventListener('load', () => {{
 def _portrait_cover(cov: Dict[str, Any]) -> str:
     shatter = cov["theme"] == "shatter_poster"
     stage, script, renderer = (
+        ("dialogue_stage", "comic.js", "CineComic") if cov["theme"] == "comic_poster" else
+        ("dialogue_stage", "dialogue.js", "CineDialogue") if cov["theme"] == "dialogue_poster" else
         ("agi_stage", "agi_ladder.js", "CineAgiLadder") if cov["theme"] == "agi_poster" else
         ("chat_stage", "midnight_chat.js", "CineMidnightChat") if cov["theme"] == "midnight_poster" else
         ("prism_stage", "sensory_prism.js", "CineSensoryPrism") if cov["theme"] == "prism_poster" else
@@ -178,10 +180,13 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
     cov = project.get("cover") or {}
     theme_key = str(cov.get("theme", "sunset_stars"))
+    if theme_key == "space_poster":
+        from .space import poster_html
+        return poster_html(cov)
     if theme_key == "print_stage":
         return _print_cover(cov)
     if theme_key in ("micro_poster", "shatter_poster", "hallucination_poster", "arena_poster", "chinese_room_poster",
-                     "agi_poster", "debate_poster", "midnight_poster", "prism_poster"):
+                     "agi_poster", "debate_poster", "midnight_poster", "prism_poster", "dialogue_poster", "comic_poster"):
         return _portrait_cover(cov)
     if theme_key == "cyber_poster":
         return _cyber_cover(cov)

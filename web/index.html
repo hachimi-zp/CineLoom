@@ -328,6 +328,7 @@
           <select id="audioMode" onchange="changeTimingMode()">
             <option value="">口播</option><option value="bgm_only">无口播</option>
             <option value="beat_sync">按拍切镜</option><option value="silent">静音</option>
+            <option value="dialogue">对话定时配音</option>
             <option value="no_voice">无配音</option>
           </select>
         </div>
@@ -347,6 +348,9 @@
           <option value="hallucination_poster">测谎仪实验海报</option>
           <option value="agi_poster">高空阶梯海报</option>
           <option value="midnight_poster">深夜对话海报</option>
+          <option value="space_poster">空间信息图海报</option>
+          <option value="comic_poster">四格漫画海报</option>
+          <option value="dialogue_poster">漫画对话海报</option>
           <option value="prism_poster">日光棱镜海报</option>
           <option value="debate_poster">辩论擂台海报</option>
           <option value="arena_poster">RPG 能力卡牌海报</option>
@@ -1020,6 +1024,7 @@ function updateCover(key, value) {
 
 // Layout changes keep existing artwork, text and nested data available for reuse.
 const stageEngines = {
+  space_stage: {name:'空间信息图', layouts:{spatial:'title line'}},
   micro_stage: {name:'微观推理', layouts:{
     enter_hook:'eyebrow title sub prompt timer', token_shatter:'step caption source_text tokens',
     embedding_galaxy:'step caption hero_token concepts', attention_web:'step caption tokens links',
@@ -1048,6 +1053,10 @@ const stageEngines = {
     midnight_hook:'title sub cast', chat_exchange:'title sub lines src', comparison_night:'title sub',
     context_reset:'title sub lines', starry_reflection:'title sub', midnight_outro:'title sub',
   }},
+  dialogue_stage: {name:'角色对话', layouts:{
+    comic:'title line cast sfx bubble', portrait:'title line cast', duet:'title line cast', chart:'title line cast values',
+    experiment:'title line cast values unit', timeline:'title line cast values',
+  }},
   prism_stage: {name:'日光棱镜', layouts:{
     prism_hook:'title sub cast', sense_unlock:'title sub year sense src',
     fusion_orbit:'title sub enter', prism_outro:'title sub',
@@ -1064,11 +1073,12 @@ const stageEngines = {
   }},
 };
 const stageLabels = {
+  sfx:'拟声字', bubble:'气泡类型', recap:'整页停留秒数', unit:'单位', cues:'表情与动作时间点', levels:'口型音量', line:'台词', speaker:'说话者序号（从 0 起）', emotion:'表情', values:'数据', gesture:'动作',
   eyebrow:'眉题', title:'主标题', headline:'大标题', sub:'副标题', caption:'说明', step:'步骤',
   year:'年份', fact:'事实', myth:'误区', best_for:'适用场景', prompt:'提示词', footer:'页脚',
   rank:'排名', class_title:'职业', name:'名称', avoid_tag:'避坑提示', guide_src:'引导角色路径',
 };
-const stageArrays = new Set('cast tokens concepts links candidates items metrics walls lines credits glitch_chips shields stats rows rules'.split(' '));
+const stageArrays = new Set('cast values tokens concepts links candidates items metrics walls lines credits glitch_chips shields stats rows rules'.split(' '));
 
 function stageEngine(comp) {
   return Object.keys(stageEngines).find(key => comp?.[key]);
@@ -1086,6 +1096,23 @@ function renderStageInspector(comp) {
   fillSelect('stageLayout', Object.keys(layouts).map(id => ({id, name:id})));
   selector.value = stage.layout;
   selector.onchange = () => {
+    if (engine === 'dialogue_stage' && stage.layout !== selector.value) {
+      if (selector.value === 'comic') {
+        stage.cast = [{name:'Claude',src:'character_packs/tea/tea.png',slot:0,pose:'calm'}];
+        stage.bubble = 'round';
+        stage.speaker = 0;
+        stage.step = 1;
+      } else if (stage.layout === 'comic') {
+        delete stage.recap;
+        delete stage.bubble;
+        delete stage.sfx;
+        stage.cast = [{name:'Claude',src:'character_packs/jp_daily/claude_casual_coat.png'}];
+        stage.speaker = 0;
+        if (selector.value === 'duet')
+          stage.cast.push({name:'GPT',src:'character_packs/jp_daily/gpt_school_smile.png'});
+        if (['chart','experiment','timeline'].includes(selector.value)) stage.values = [100,50];
+      }
+    }
     stage.layout = selector.value;
     renderStageInspector(comp);
     renderSceneList();
@@ -1096,7 +1123,32 @@ function renderStageInspector(comp) {
   fields.replaceChildren();
   json.replaceChildren();
   const keys = new Set([...(layouts[stage.layout] || '').split(' '), 'cast', ...Object.keys(stage)]);
+  if (engine === 'space_stage' && PROJECT.space) {
+    keys.delete('cast');
+    const label = document.createElement('label');
+    label.textContent = '共享画布 · 相机 / 节点 / 连线 / 模型 / 音效';
+    const editor = document.createElement('textarea');
+    editor.id = 'spaceConfig';
+    editor.spellcheck = false;
+    editor.value = JSON.stringify(PROJECT.space, null, 2);
+    const hint = document.createElement('small');
+    editor.oninput = () => {
+      try {
+        const next = JSON.parse(editor.value);
+        if (!next || !['keys','nodes','links'].every(key => Array.isArray(next[key])))
+          throw new Error('需要 keys、nodes、links 数组');
+        PROJECT.space = next;
+        hint.textContent = '';
+        schedulePreview();
+      } catch (error) { hint.textContent = '未应用 · ' + error.message; }
+    };
+    label.append(editor, hint);
+    json.append(label);
+  }
   const menus = {
+    dialogue_stage: stage.layout === 'comic'
+      ? ['bubble', '漫画气泡', [['round','对白'], ['thought','内心'], ['burst','爆发']]]
+      : ['theme', '配色', [['peach','杏橙'], ['lilac','淡紫']]],
     hallucination_stage: ['style', '画风', [['default','暗黑测谎仪'], ['cute','日系手账可爱风']]],
     room_stage: ['tone', '色调', [['warm','暖色'], ['cool','冷色']]],
   };
@@ -1114,7 +1166,7 @@ function renderStageInspector(comp) {
     fields.append(label);
   }
   for (const key of keys) {
-    if (!key || key === 'layout') continue;
+    if (!key || key === 'layout' || (engine === 'dialogue_stage' && key === 'levels')) continue;
     const value = stage[key];
     const array = stageArrays.has(key) || Array.isArray(value);
     const nested = array || ['top_card','bottom_card'].includes(key) || (value !== null && typeof value === 'object');
@@ -1156,6 +1208,7 @@ function renderStageInspector(comp) {
         if (input.type === 'number' && !Number.isFinite(input.valueAsNumber)) return;
         stage[key] = input.type === 'checkbox' ? input.checked :
           input.type === 'number' ? input.valueAsNumber : input.value;
+        if (key === 'line') delete stage.levels;
         schedulePreview();
       };
       fields.append(label);
@@ -1335,7 +1388,7 @@ function updatePaceBadge() {
   }, 0);
   const est = Math.round(chars / 4.4 + 2);
   const badge = document.getElementById('paceBadge');
-  if (!chars || ['bgm_only','beat_sync','no_voice','silent'].includes(PROJECT.audio_mode)) {
+  if (!chars || ['bgm_only','beat_sync','no_voice','silent','dialogue'].includes(PROJECT.audio_mode)) {
     badge.textContent = PROJECT.scenes.length + ' 幕 · ' + STAGE_META.total_dur.toFixed(2) + 's';
     badge.className = 'badge badge-ok';
     return;
@@ -1832,6 +1885,7 @@ function insertActionPose(item) {
   const status = document.getElementById('actionStatus');
   if (!sc || !sc.composition) return alert('请先选中一个混合分幕后再插入角色立绘。');
   const eng = stageEngine(sc.composition);
+  if (eng === 'space_stage') return alert('空间镜头请在共享画布配置中设置模型和图表。');
   if (eng) {
     const stage = sc.composition[eng];
     if (Array.isArray(stage.cast)) {
