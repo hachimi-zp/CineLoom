@@ -230,6 +230,7 @@
           if (member?.src) needed.add(String(member.src));
         });
       }
+      for (const node of comp?.spatial_board?.nodes || []) if (node.src) needed.add(node.src);
       for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage]) {
         if (!stage) continue;
         const { guide_src, src, cast, rows } = stage;
@@ -1218,7 +1219,8 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.agi_stage && global.CineAgiLadder) ||
+    const dedicated = (comp.spatial_board && global.CineSpatialBoard) ||
+                      (comp.agi_stage && global.CineAgiLadder) ||
                       (comp.chat_stage && global.CineMidnightChat) ||
                       (comp.prism_stage && global.CineSensoryPrism) ||
                       (comp.debate_stage && global.CineDebateRing) ||
@@ -1448,6 +1450,7 @@
   // Sample the same transforms as the painter, including vertical overrides.
   // Ignore subpixel movement below one pixel per output frame.
   function isMoving(comp, t, p, dur, fps) {
+    if (comp.spatial_board) return global.CineSpatialBoard.moving(comp.spatial_board, t);
     const dt = .5/fps, dp = dt/dur;
     const lo = C.clamp(p-dp, 0, 1), hi = C.clamp(p+dp, 0, 1);
     const a = computeCamera(comp, t-dt, lo, {});

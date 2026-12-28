@@ -1,0 +1,481 @@
+{
+  "title": "一秒钟里的节奏",
+  "audio_mode": "bgm_only",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "一秒钟里的节奏",
+    "subtitle": "速度曲线与动态模糊",
+    "cast": [
+      {
+        "id": "claude",
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_casual_coat.png",
+        "kind": "character_standee",
+        "w": 480,
+        "h": 735,
+        "wx": 3110,
+        "wy": 0,
+        "color": "#D94E3B",
+        "t": 0.46
+      },
+      {
+        "id": "gemini",
+        "title": "GEMINI",
+        "src": "character_packs/jp_daily/gemini_casual_wave.png",
+        "kind": "character_standee",
+        "w": 480,
+        "h": 735,
+        "wx": 3690,
+        "wy": 0,
+        "color": "#1F8A70",
+        "t": 0.84
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "chapter": "同样一秒，为什么手感不同？",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "同样一秒，为什么手感不同？",
+          "caption": "把一段横移拆开，看看每一帧走了多远。",
+          "number": "01    /    08",
+          "focus_node": [
+            "p0",
+            "p1",
+            "p2"
+          ],
+          "nodes": [
+            {
+              "id": "p0",
+              "kind": "timeline_node",
+              "tag": "PART 01",
+              "title": "时间",
+              "items": [
+                "同样走一秒"
+              ],
+              "wx": -555,
+              "wy": 0,
+              "w": 430,
+              "h": 230,
+              "t": 0.06
+            },
+            {
+              "id": "p1",
+              "kind": "timeline_node",
+              "tag": "PART 02",
+              "title": "速度",
+              "items": [
+                "中途有多快？"
+              ],
+              "wx": 0,
+              "wy": 0,
+              "w": 430,
+              "h": 230,
+              "t": 0.32
+            },
+            {
+              "id": "p2",
+              "kind": "timeline_node",
+              "tag": "PART 03",
+              "title": "快门",
+              "items": [
+                "留下多少拖影？"
+              ],
+              "wx": 555,
+              "wy": 0,
+              "w": 430,
+              "h": 230,
+              "t": 0.5800000000000001
+            }
+          ],
+          "edges": [
+            {
+              "from": "p0",
+              "to": "p1"
+            },
+            {
+              "from": "p1",
+              "to": "p2"
+            }
+          ],
+          "tilt_x_deg": 23,
+          "yaw_deg": -4,
+          "zoom": 1,
+          "ease": "80/80"
+        }
+      }
+    },
+    {
+      "chapter": "先固定起点和终点",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "先固定起点和终点",
+          "caption": "同样的路程、同样的时间，平均速度就一样。",
+          "number": "02    /    08",
+          "focus_node": [
+            "c0",
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "nodes": [
+            {
+              "id": "c0",
+              "tag": "01",
+              "title": "起点",
+              "items": [
+                "把卡片放在左边",
+                "位置 0%"
+              ],
+              "wx": -300,
+              "wy": 1255,
+              "w": 530,
+              "h": 285,
+              "t": 0.45,
+              "color": "#1F8A70"
+            },
+            {
+              "id": "c1",
+              "tag": "02",
+              "title": "终点",
+              "items": [
+                "一秒后到右边",
+                "位置 100%"
+              ],
+              "wx": 300,
+              "wy": 1255,
+              "w": 530,
+              "h": 285,
+              "t": 0.69,
+              "color": "#1F8A70"
+            },
+            {
+              "id": "c2",
+              "tag": "03",
+              "title": "匀速",
+              "items": [
+                "每帧走相同的距离",
+                "速度始终是 1×"
+              ],
+              "wx": -300,
+              "wy": 1625,
+              "w": 530,
+              "h": 285,
+              "t": 0.9299999999999999,
+              "color": "#D94E3B",
+              "motion_ease": "linear"
+            },
+            {
+              "id": "c3",
+              "tag": "04",
+              "title": "缓入缓出",
+              "items": [
+                "两头慢，中间快",
+                "平均速度仍是 1×"
+              ],
+              "wx": 300,
+              "wy": 1625,
+              "w": 530,
+              "h": 285,
+              "t": 1.17,
+              "color": "#1F8A70",
+              "motion_ease": "80/80"
+            }
+          ],
+          "edges": [
+            {
+              "from": "c0",
+              "to": "c1"
+            },
+            {
+              "from": "c2",
+              "to": "c3"
+            }
+          ],
+          "tilt_x_deg": 23,
+          "yaw_deg": 3,
+          "zoom": 1,
+          "ease": "80/80"
+        }
+      }
+    },
+    {
+      "chapter": "改变每一帧的步长",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "改变每一帧的步长",
+          "caption": "起步和收尾走得少，中间就得走得更快。",
+          "number": "03    /    08",
+          "focus_node": [
+            "c0",
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "nodes": [],
+          "edges": [],
+          "tilt_x_deg": 23,
+          "yaw_deg": -2,
+          "zoom": 1.02,
+          "ease": "80/80"
+        }
+      }
+    },
+    {
+      "chapter": "中点速度能差多少？",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "中点速度能差多少？",
+          "caption": "把两侧的影响值从 50 调到 80，峰值从 2 倍升到 5 倍。",
+          "number": "04    /    08",
+          "focus_node": "bars",
+          "nodes": [
+            {
+              "id": "bars",
+              "kind": "bar_3d",
+              "wx": 1730,
+              "wy": 1440,
+              "w": 790,
+              "h": 560,
+              "tag": "PEAK",
+              "title": "中点速度 ÷ 平均速度",
+              "values": [
+                1,
+                2,
+                5
+              ],
+              "labels": [
+                "匀速",
+                "50 / 50",
+                "80 / 80"
+              ],
+              "t": 0.46
+            }
+          ],
+          "edges": [],
+          "tilt_x_deg": 23,
+          "yaw_deg": -3,
+          "zoom": 1,
+          "ease": "100/100"
+        }
+      },
+      "sfx_events": [
+        {
+          "at": 0.45,
+          "type": "ui_tick"
+        }
+      ]
+    },
+    {
+      "chapter": "让两张立牌接力",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "让两张立牌接力",
+          "caption": "Claude 先入场，Gemini 晚 0.38 秒跟上。",
+          "number": "05    /    08",
+          "focus_node": [
+            "claude",
+            "gemini"
+          ],
+          "nodes": [
+            {
+              "id": "claude",
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_coat.png",
+              "kind": "character_standee",
+              "w": 480,
+              "h": 735,
+              "wx": 3110,
+              "wy": 0,
+              "color": "#D94E3B",
+              "t": 0.46
+            },
+            {
+              "id": "gemini",
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "kind": "character_standee",
+              "w": 480,
+              "h": 735,
+              "wx": 3690,
+              "wy": 0,
+              "color": "#1F8A70",
+              "t": 0.84
+            }
+          ],
+          "edges": [],
+          "tilt_x_deg": 34,
+          "yaw_deg": 0,
+          "zoom": 1,
+          "ease": "80/80"
+        }
+      }
+    },
+    {
+      "chapter": "把动作画成曲线",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "把动作画成曲线",
+          "caption": "看红点，速度最高时，绿线也最陡。",
+          "number": "06    /    08",
+          "focus_node": [
+            "plot",
+            "claude"
+          ],
+          "nodes": [
+            {
+              "id": "plot",
+              "kind": "curve_plot",
+              "wx": 2240,
+              "wy": 0,
+              "w": 980,
+              "h": 690,
+              "t": 0.46,
+              "tag": "80 / 80",
+              "title": "一条轨迹，两种读法"
+            }
+          ],
+          "edges": [],
+          "tilt_x_deg": 12,
+          "yaw_deg": 0,
+          "zoom": 1,
+          "ease": "80/80"
+        }
+      }
+    },
+    {
+      "chapter": "快门能留下多少运动？",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "快门能留下多少运动？",
+          "caption": "60 帧下，180° 快门把约 8.3 毫秒的运动叠进一帧。",
+          "number": "07    /    08",
+          "focus_node": [
+            "gemini",
+            "shutter"
+          ],
+          "nodes": [
+            {
+              "id": "shutter",
+              "wx": 4530,
+              "wy": 0,
+              "w": 940,
+              "h": 415,
+              "t": 0.46,
+              "tag": "60 FPS",
+              "title": "每帧 16.7 毫秒",
+              "exposure": true,
+              "items": [
+                "0°      只取一个瞬间",
+                "180°   曝光半帧，留下短拖影",
+                "360°   曝光整帧，拖影更长"
+              ]
+            }
+          ],
+          "edges": [],
+          "tilt_x_deg": 23,
+          "yaw_deg": 4,
+          "zoom": 1,
+          "ease": "80/80"
+        }
+      }
+    },
+    {
+      "chapter": "一秒钟里的节奏",
+      "scene_id": "hybrid",
+      "duration_sec": 4,
+      "lines": [],
+      "composition": {
+        "spatial_board": {
+          "isolate": true,
+          "headline": "一秒钟里的节奏",
+          "caption": "先定时间，再调速度，最后用快门控制拖影。",
+          "number": "08    /    08",
+          "focus_node": [
+            "claude",
+            "gemini"
+          ],
+          "nodes": [],
+          "edges": [],
+          "tilt_x_deg": 23,
+          "yaw_deg": 0,
+          "zoom": 1,
+          "ease": "80/80",
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.1,
+              "focus_node": [
+                "claude",
+                "gemini"
+              ]
+            },
+            {
+              "t": 1.7,
+              "duration": 2,
+              "focus_node": [
+                "p0",
+                "p1",
+                "p2",
+                "c0",
+                "c1",
+                "c2",
+                "c3",
+                "bars",
+                "plot",
+                "claude",
+                "gemini",
+                "shutter"
+              ],
+              "ease": "50/50",
+              "yaw_deg": -4
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 3.44,
+          "type": "chime_hit",
+          "gain": 0.5
+        }
+      ]
+    }
+  ]
+}

@@ -29,7 +29,7 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
-DEDICATED_STAGES = ("chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
+DEDICATED_STAGES = ("spatial_board", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
                     "micro_stage", "shatter_stage", "cyber_stage")
 
 
@@ -200,6 +200,17 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             missing_assets.append(src)
             errors.append(f"{field} 文件不存在: {src}")
 
+    if any(isinstance(s, dict) and isinstance(s.get("composition"), dict)
+           and "spatial_board" in s["composition"] for s in scenes):
+        from .timeline import build_preview_timeline
+        try:
+            _, compiled, _ = build_preview_timeline(project)
+            for sc in compiled:
+                for node in ((sc.composition or {}).get("spatial_board") or {}).get("nodes", []):
+                    check_image_asset(node.get("src"), "spatial_board")
+        except (TypeError, KeyError, ValueError, AttributeError) as exc:
+            errors.append(f"spatial_board 配置无效 {exc}")
+
     def check_image_list(images: Any, field: str) -> None:
         if not isinstance(images, list):
             errors.append(f"{field} 必须是数组")
@@ -223,7 +234,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster"):
+    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster", "spatial_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "chinese_room_poster":
         check_image_list(cover.get("cast", []), "cover.cast")

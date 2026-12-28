@@ -1,0 +1,114 @@
+"""Deterministic short Foley, timed by peak rather than clip start."""
+from pathlib import Path
+import subprocess
+import wave
+
+import numpy as np
+
+from ..config import SFX_DIR
+
+RATE = 48000
+DURATIONS = dict(whoosh_fast=.24, whoosh_soft=.42, card_pop=.11, ui_tick=.045,
+                 shutter_snap=.08, chime_hit=.35, sub_drop=.55, riser_short=.65)
+
+
+def synthesize(kind):
+    t = np.arange(round(RATE * DURATIONS[kind])) / RATE
+    u = t / DURATIONS[kind]
+    rng = np.random.default_rng(81)
+    noise = np.convolve(rng.normal(size=len(t)), np.hanning(21), mode="same")
+    tau = 2*np.pi
+    if kind.startswith("whoosh"):
+        smooth = np.convolve(noise, np.hanning(55 if kind == "whoosh_soft" else 22), mode="same")
+        y = smooth * np.sin(np.pi*u)**3
+    elif kind == "card_pop":
+        y = np.sin(tau*(510*t-1500*t*t)) * np.exp(-39*t)
+    elif kind == "ui_tick":
+        y = (np.sin(tau*1450*t)+.23*noise)*np.exp(-139*t)
+    elif kind == "shutter_snap":
+        y = noise*(np.exp(-112*t)+.72*np.exp(-220*abs(t-.031)))
+    elif kind == "chime_hit":
+        y = (np.sin(tau*830*t)+.23*np.sin(tau*1664*t))*np.exp(-10*t)
+    elif kind == "sub_drop":
+        y = np.sin(tau*(110*t-74*t*t))*np.exp(-7*t)
+    else:
+        y = (np.sin(tau*(130*t+580*t*t))+.2*noise)*u**3
+    y *= np.minimum(1, t/.003)*np.minimum(1, (t[-1]-t)/.012)
+    y *= .48 / np.max(np.abs(y))
+    return np.column_stack((y, .94*y)).astype(np.float32)
+
+
+def load_clip(name, root=SFX_DIR):
+    if name in DURATIONS:
+        return synthesize(name)
+    import imageio_ffmpeg
+    path = Path(root) / name
+    if (path.name != name or path.is_symlink() or not path.is_file()
+            or path.suffix.lower() not in (".wav", ".mp3")):
+        raise ValueError(f"无效的本地音效 {name}")
+    raw = subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-nostdin",
+                                   "-i", str(path), "-t", "10", "-ar", str(RATE), "-ac", "2",
+                                   "-f", "f32le", "-"], timeout=30)
+    clip = np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
+    if not len(clip) or not np.isfinite(clip).all():
+        raise ValueError(f"音效数据异常 {name}")
+    return clip * (.48 / max(1e-6, float(np.max(np.abs(clip)))))
+
+
+def align_sfx_peak(clip, seconds):
+    """Index for placing the clip; negative offsets trim preroll at frame zero."""
+    energy = np.sum(clip.astype(float)**2, axis=1)
+    peak = np.argmax(np.convolve(energy, np.ones(min(96, len(energy))), mode="same"))
+    return round(seconds * RATE) - int(peak)
+
+
+def collect_events(scenes, subtitles=(), project=None):
+    from ..engine.timeline import _resolve_trigger_time
+    events = []
+    project = project or {}
+
+    def add(t, kind, gain=.48):
+        events.append((float(t), kind, float(gain)))
+
+    def explicit(items, start, end, subs):
+        for item in items:
+            t = start+float(item["t"]) if "t" in item else _resolve_trigger_time(item, start, end, subs)
+            add(t, item["type"], item.get("gain", .7))
+
+    if scenes:
+        explicit(project.get("sfx_events", []), 0, scenes[-1].end_sec, subtitles)
+    for sc in scenes:
+        a, b = sc.start_sec, sc.end_sec
+        comp = sc.composition or {}
+        kind = sc.transition or sc.params.get("transition") or project.get("default_transition")
+        if sc.index and kind in ("whip_pan_left", "whip_pan_right", "slide_match_up", "zoom_match", "diagonal_slash"):
+            add(a, "shutter_snap" if kind in ("zoom_match", "diagonal_slash") else "whoosh_fast")
+        board = comp.get("spatial_board") or {}
+        for n in board.get("nodes", []):
+            if a <= n["enter"] < b:
+                add(n["enter"], "ui_tick" if n["kind"] == "timeline_node" else "card_pop")
+        for k in board.get("track", []):
+            if a <= k["start"] < b and k["end"] > k["start"]:
+                fast = k["ease"] in ("100/100", "ae_snap")
+                add((k["start"] + k["end"])/2, "whoosh_fast" if fast else "whoosh_soft", .34)
+        for source in (sc.params, comp):
+            explicit(source.get("sfx_events", []), a, b, [s for s in subtitles if s.scene_index == sc.index])
+    return sorted(events)
+
+
+def render_track(events, duration, path, root=SFX_DIR):
+    track = np.zeros((round(duration*RATE), 2), np.float32)
+    clips = {}
+    for t, name, gain in events:
+        if name not in clips:
+            clips[name] = load_clip(name, root)
+        clip = clips[name]
+        offset = align_sfx_peak(clip, t)
+        left, right = max(0, offset), min(len(track), offset+len(clip))
+        if right > left:
+            track[left:right] += clip[left-offset:right-offset]*gain
+    track *= .88 / max(.88, float(np.max(np.abs(track))))
+    with wave.open(str(path), "wb") as out:
+        out.setparams((2, 2, RATE, 0, "NONE", ""))
+        out.writeframes((track*32767).astype("<i2").tobytes())
+    return path

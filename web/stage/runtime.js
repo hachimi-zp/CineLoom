@@ -313,7 +313,7 @@
       stageEl.classList.toggle('shatter', shatter);
       stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
       const board = cur.composition || cur.params?.composition;
-      stageEl.classList.toggle('full-canvas', !!(board?.agi_stage || board?.debate_stage || board?.prism_stage));
+      stageEl.classList.toggle('full-canvas', !!(board?.spatial_board || board?.agi_stage || board?.debate_stage || board?.prism_stage));
       stageEl.classList.toggle('room', !!(cur.composition || cur.params?.composition)?.room_stage);
       const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
       stageEl.classList.toggle('lab', lab || !!board?.chat_stage);

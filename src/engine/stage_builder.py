@@ -137,6 +137,9 @@ def iter_scene_assets(sc: TimedScene):
             for member in stage.get(group) or []:
                 if isinstance(member, dict) and member.get("src"):
                     yield "asset", {"src": member["src"], "rig": False}
+    for node in (comp.get("spatial_board") or {}).get("nodes", []):
+        if node.get("src"):
+            yield "asset", {"src": node["src"], "rig": False}
     cyber = comp.get("cyber_stage")
     if isinstance(cyber, dict):
         for field in ("think_src", "point_src", "src"):
@@ -465,6 +468,7 @@ window.__CINELOOM_CONFIG = {config_json};
 <script>
 {js_lab}
 {js_room}
+{_read_stage_file('spatial_board.js')}
 {_read_stage_file('agi_ladder.js')}
 {_read_stage_file('debate_ring.js')}
 {_read_stage_file('midnight_chat.js')}

@@ -81,10 +81,21 @@ def _build_audio_filter_complex(
     duck_bgm: bool = True,
     normalize_loudness: bool = True,
     has_voice: bool = True,
+    has_micro_sfx: bool = False,
 ) -> Tuple[str, bool]:
     fade_out_st = max(0.0, total_dur - 1.8)
     master_chain = "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.95" if normalize_loudness else "alimiter=limit=0.95"
 
+    if has_micro_sfx:
+        # Mix after voice-driven ducking, before the single master limiter.
+        music = bool(soundscape_wav and soundscape_wav.exists() and bgm_volume > .001)
+        if not has_voice and not music:
+            return f"[1:a]volume=0.75,{master_chain}[aout]", False
+        index = 1 + int(has_voice) + int(music)
+        master_chain = (
+            f"anull[bed];[{index}:a]volume=0.38[fx];"
+            f"[bed][fx]amix=inputs=2:duration=longest:normalize=0,{master_chain}"
+        )
     if not has_voice:
         if soundscape_wav and soundscape_wav.exists() and bgm_volume > 0.001:
             fc = (
@@ -453,6 +464,7 @@ def _render_parallel_sync(
     duck_bgm: bool = True,
     normalize_loudness: bool = True,
     encoder: str = "",
+    micro_sfx_wav: Path | None = None,
 ) -> Path:
     exe = find_browser_executable()
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
@@ -516,6 +528,7 @@ def _render_parallel_sync(
             quote_ranges=quote_ranges,
             duck_bgm=duck_bgm,
             normalize_loudness=normalize_loudness,
+            micro_sfx_wav=micro_sfx_wav,
             work_dir=chunk_dir,
             ffmpeg_exe=ffmpeg_exe,
         )
@@ -536,6 +549,7 @@ def _concat_and_mix_chunks(
     normalize_loudness: bool,
     work_dir: Path,
     ffmpeg_exe: str,
+    micro_sfx_wav: Path | None = None,
 ) -> Path:
     concat_list = work_dir / f"concat_{_find_free_port()}.txt"
     concat_lines = [f"file '{str(p.resolve()).replace(chr(92), '/')}'" for p in chunk_paths]
@@ -551,6 +565,7 @@ def _concat_and_mix_chunks(
         duck_bgm=duck_bgm,
         normalize_loudness=normalize_loudness,
         has_voice=has_voice,
+        has_micro_sfx=micro_sfx_wav is not None,
     )
     merge_cmd = [
         ffmpeg_exe, "-y",
@@ -560,6 +575,8 @@ def _concat_and_mix_chunks(
         merge_cmd.extend(["-i", str(voice_audio)])
     if has_bgm and soundscape_wav:
         merge_cmd.extend(["-i", str(soundscape_wav)])
+    if micro_sfx_wav is not None:
+        merge_cmd.extend(["-i", str(micro_sfx_wav)])
     merge_cmd.extend([
         "-filter_complex", fc,
         "-map", "0:v", "-map", "[aout]",
@@ -602,6 +619,7 @@ def _render_scene_cached_sync(
     normalize_loudness: bool,
     progress_cb: Optional[Callable[[int, int, str], None]],
     cache_stats: Optional[Dict[str, Any]],
+    micro_sfx_wav: Path | None = None,
 ) -> Path:
     """按分幕级内容哈希命中缓存：仅并行渲染未命中或显式指定重渲的分幕，再无损拼接混音。"""
     exe = find_browser_executable()
@@ -686,6 +704,7 @@ def _render_scene_cached_sync(
         quote_ranges=quote_ranges,
         duck_bgm=duck_bgm,
         normalize_loudness=normalize_loudness,
+        micro_sfx_wav=micro_sfx_wav,
         work_dir=out_mp4.parent,
         ffmpeg_exe=ffmpeg_exe,
     )
@@ -711,6 +730,7 @@ def render_stage_to_mp4(
     scene_cache_entries: Sequence[SceneCacheEntry] | None = None,
     force_scenes: Set[int] | None = None,
     cache_stats: Optional[Dict[str, Any]] = None,
+    micro_sfx_wav: Path | None = None,
 ) -> Path:
     """同步入口：支持分幕增量缓存重渲、N 路并行分片渲染 + 侧链闪避与 -14 LUFS 响度标准化输出 MP4。"""
     total_frames = max(int(fps), int(round(total_dur * fps)))
@@ -719,6 +739,7 @@ def render_stage_to_mp4(
     common = dict(
         stage_html=stage_html, total_dur=total_dur, total_frames=total_frames,
         workers=eff_workers, voice_audio=voice_audio, soundscape_wav=soundscape_wav,
+        micro_sfx_wav=micro_sfx_wav,
         out_mp4=out_mp4, fps=fps, bgm_volume=bgm_volume, bgm_start_sec=bgm_start_sec,
         width=width, height=height, jpeg_quality=jpeg_quality, quote_ranges=quote_ranges,
         progress_cb=progress_cb, duck_bgm=duck_bgm, normalize_loudness=normalize_loudness,

@@ -147,6 +147,8 @@ def _resolve_trigger_time(
 
 def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[TimedSubtitle]) -> None:
     """用对齐后的精确时间戳回填 milestones、sequence_extinguish 和 cues。"""
+    from .spatial_board import compile_boards
+    compile_boards(timed_scenes)
     for sc in timed_scenes:
         sc_subs = [sb for sb in subtitles if sb.scene_index == sc.index]
         span = max(0.1, sc.end_sec - sc.start_sec)
@@ -348,7 +350,7 @@ def _assemble_scenes_and_subtitles(
                 subtitle_style=str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")),
                 composition=copy.deepcopy(comp) if isinstance(comp, dict) else None,
                 params=copy.deepcopy({**(sc.get("params") or {}),
-                                      **{k: sc[k] for k in ("transition_ease", "force_blur") if k in sc}}),
+                                      **{k: sc[k] for k in ("transition_ease", "force_blur", "sfx_events") if k in sc}}),
             )
         )
 
@@ -432,7 +434,7 @@ def _build_duration_only_scenes(
                 subtitle_style=str(sc.get("subtitle_style") or (sc.get("params") or {}).get("subtitle_style", "")),
                 composition=copy.deepcopy(comp) if isinstance(comp, dict) else None,
                 params=copy.deepcopy({**(sc.get("params") or {}),
-                                      **{k: sc[k] for k in ("transition_ease", "force_blur") if k in sc}}),
+                                      **{k: sc[k] for k in ("transition_ease", "force_blur", "sfx_events") if k in sc}}),
             )
         )
         cursor += dur

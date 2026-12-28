@@ -114,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-cache", action="store_true", help="关闭单幕增量内容哈希缓存（强制全片重新渲染）")
     parser.add_argument("--only-scenes", type=str, default="", help="仅重渲指定分幕并复用其余幕缓存（1-based，如 3 或 2-4）")
     parser.add_argument("--clear-cache", action="store_true", help="清空本地磁盘分幕缓存后退出")
+    parser.add_argument("--no-micro-sfx", action="store_true", help="关闭转场、白板和显式微音效")
     parser.add_argument("--no-duck", action="store_true", help="关闭 BGM 人声侧链自动闪避")
     parser.add_argument("--no-loudnorm", action="store_true", help="关闭 -14 LUFS 平台响度标准化")
     parser.add_argument("--no-export-pack", action="store_true", help="跳过导出 .srt 字幕与多平台发布文案包")
@@ -415,6 +416,7 @@ def _run(args, parser):
             align_mode=args.align,
             custom_bgm=args.bgm_file,
             bgm_volume=args.bgm_volume,
+            micro_sfx=not args.no_micro_sfx,
             **motion,
             use_cache=not args.no_cache,
             render_video=not args.cover_only,
@@ -506,6 +508,7 @@ def _run(args, parser):
         custom_bgm=args.bgm_file,
         bgm_start_sec=args.bgm_start,
         bgm_volume=args.bgm_volume,
+        micro_sfx=not args.no_micro_sfx,
         **motion,
         aspect=args.aspect,
         workers=args.workers,

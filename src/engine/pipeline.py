@@ -68,6 +68,7 @@ def run_cineloom_pipeline(
     progress_cb: Optional[Callable[[int, str], None]] = None,
     shutter_angle: float | None = None,
     shutter_samples: int | None = None,
+    micro_sfx: bool = True,
 ) -> Dict[str, Any]:
     project = dict(project)
     if shutter_angle is not None:
@@ -183,6 +184,12 @@ def run_cineloom_pipeline(
     force_scenes = parse_only_scenes(only_scenes, len(bundle.timed_scenes))
     cache_report: Dict[str, Any] = {}
 
+    micro_path = None
+    if render_video and micro_sfx and project.get("micro_sfx", True):
+        from ..audio.micro_sfx import collect_events, render_track
+        events = collect_events(bundle.timed_scenes, bundle.subtitles, project)
+        if events:
+            micro_path = render_track(events, bundle.total_dur, run_dir / "micro_sfx.wav")
     if render_video:
         n_targets = len(target_aspects)
         for ti, asp in enumerate(target_aspects):
@@ -222,6 +229,7 @@ def run_cineloom_pipeline(
                 total_dur=bundle.total_dur,
                 voice_audio=bundle.voice_audio,
                 soundscape_wav=soundscape_wav,
+                micro_sfx_wav=micro_path,
                 out_mp4=out_mp4,
                 fps=fps,
                 bgm_volume=eff_bgm_volume,
