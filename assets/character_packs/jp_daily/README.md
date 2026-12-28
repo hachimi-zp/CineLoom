@@ -1,6 +1,6 @@
 # 日系清透平涂 · 学生装与常服
 
-CineLoom 使用内置 ImageGen 参照下列四张立绘重绘，补绘五官和表情，更换服装、姿势与道具。每张均为 1024 × 1536 的 RGBA 透明 PNG。下表每行的署名与使用条件适用于该行全部三张图。
+CineLoom 使用内置 ImageGen 参照角色原设重绘，补绘五官和表情，更换服装、姿势与道具。每张均为 1024 × 1536 的 RGBA 透明 PNG。下表每行的署名与使用条件适用于该行列出的所有图片。
 
 | 角色及本地参考 | 校服 | 常服一 | 常服二 | 署名与使用条件 |
 | --- | --- | --- | --- | --- |
@@ -8,13 +8,20 @@ CineLoom 使用内置 ImageGen 参照下列四张立绘重绘，补绘五官和�
 | [Claude](../pearl/claude_stand.png) | [捧书思考](claude_school_think.png) | [风衣挥手](claude_casual_coat.png) | [毛衣苦笑](claude_casual_sweat.png) | ZipZipPipe · 分享与再创作声明 |
 | [Gemini](../zipzippipe/gemini_stand.png) | [水手服眨眼](gemini_school_sailor.png) | [卫衣托腮](gemini_casual_hoodie.png) | [开衫挥手](gemini_casual_wave.png) | ZipZipPipe · 分享与再创作声明 |
 | [DeepSeek](../zipzippipe/deepseek_neutral.png) | [西装捧书](deepseek_school_blazer.png) | [开衫看笔记](deepseek_casual_cardigan.png) | [卫衣摊手](deepseek_casual_sweat.png) | 上善无形（角色原型）、ZipZipPipe（女仆造型设计） · CC BY-NC-SA 4.0 |
+| [MiMo](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/mimo/README.md) | [兔子书包比 V](mimo_school.png) | [橙色外套抱兔子](mimo_casual.png) | — | 甶丶 · CC BY-NC（未注明版本） |
+| [Kimi](../zipzippipe/kimi_stand.png) | [水手服扶耳机](kimi_school.png) | — | — | ZipZipPipe · 分享与再创作声明 |
+| [MiniMax](../zipzippipe/minimax_stand.png) | — | [棒球服比心](minimax_casual.png) | — | ZipZipPipe · 署名、非商业使用 |
+| [Qwen](../zipzippipe/qwen_stand.png) | [扶帽捧书](qwen_school.png) | [开衫持扇](qwen_casual.png) | — | ZipZipPipe · 分享与再创作声明 |
 
 ## 来源与使用声明
 
 本目录插画不适用项目代码的 MIT 许可。来源依据 [Pearl 署名说明](../pearl/README.md)、[ZipZipPipe 图库说明](../zipzippipe/README.md) 和 [AI Girls Atlas 逐图记录](https://github.com/HABAI182/ai-girls-atlas/blob/main/THIRD_PARTY_NOTICES.md)。
 
-- 四个角色的造型均参考 [ZipZipPipe 原作（Pixiv 148186519）](https://www.pixiv.net/artworks/148186519)。[GPT](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/gpt/README.md)、[Claude](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/claude/README.md) 与 [Gemini](https://github.com/HABAI182/ai-girls-atlas/blob/main/assets/zipzippipe/gemini/normal-zipzippipe-pixiv-148186519-p04.jpg) 依照 [ZipZipPipe 的分享与再创作声明](https://www.bilibili.com/video/BV1bARXBYEZz/) 保留署名与来源，商业使用授权尚未确认。
+- 首批四个角色的造型均参考 [ZipZipPipe 原作（Pixiv 148186519）](https://www.pixiv.net/artworks/148186519)。[GPT](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/gpt/README.md)、[Claude](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/claude/README.md) 与 [Gemini](https://github.com/HABAI182/ai-girls-atlas/blob/main/assets/zipzippipe/gemini/normal-zipzippipe-pixiv-148186519-p04.jpg) 依照 [ZipZipPipe 的分享与再创作声明](https://www.bilibili.com/video/BV1bARXBYEZz/) 保留署名与来源，商业使用授权尚未确认。
 - DeepSeek 原型由上善无形创作，[女仆造型](https://github.com/HABAI182/ai-girls-atlas/blob/main/assets/zipzippipe/deepseek/normal-zipzippipe-pixiv-148186519-p00.jpg) 由 ZipZipPipe 设计。依照[原型作者声明](https://www.bilibili.com/video/BV1tE9XBbErS/)，本包三张 DeepSeek 改编图沿用 [知识共享 署名－非商业性使用－相同方式共享 4.0 国际许可协议（CC BY-NC-SA 4.0）](https://creativecommons.org/licenses/by-nc-sa/4.0/)。使用时请保留两位作者署名、来源及许可链接，注明所做修改，仅限非商业使用，分享改编作品须采用相同许可。
+- 画风以项目中的 MiMo 校服及常服为参考，MiMo 角色设计参考甶丶的[原作](https://www.bilibili.com/opus/1242097128919007239)与[图鉴立绘、三视图](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/mimo/README.md)，沿用 [CC BY-NC](https://github.com/lmy414/ai-girl-stickers/issues/35)，署名、非商业使用，版本未注明。
+- Kimi、Qwen 参考 ZipZipPipe 的[角色设计](https://www.pixiv.net/artworks/148186519)，依据[作者声明](https://www.bilibili.com/video/BV1bARXBYEZz/)分享与再创作，商业用途未确认。
+- MiniMax 参考 ZipZipPipe [同系列设计](https://www.pixiv.net/artworks/148186519)，遵循[署名、非商业使用声明](https://github.com/SelinLee/ai-moe-atlas/blob/018bc3ca6c8d946006dacfc0bca7bf65a6dff4d6/public/collected/zipzippipe-minimax/evidence/source-statement-1.json)。
 
 <details>
 <summary>ImageGen 生成提示词汇总</summary>

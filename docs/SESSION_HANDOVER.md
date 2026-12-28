@@ -1,6 +1,6 @@
 # CineLoom 跨电脑交接与项目记忆文档（Antigravity & Codex 共享）
 
-> **最后更新**：2026-12-28 00:46（CST）
+> **最后更新**　2026-12-28，六张日常立绘已定稿入库。
 > **用途**：换电脑（如回公司电脑）打开仓库后，**Antigravity 与 Codex（大傻龙）第一时间阅读本文件**，即可完整接续当前进度、审美铁律、角色资产、BGM 曲库与排期选题，无需重复沟通背景。
 
 ---
@@ -16,7 +16,7 @@
    - `assets/bgm/*.mp3`（用户提供的本地 BGM 原曲，见下方第五节清单）
    - `presets/*.local.json`（绑定了本地 `.mp3` 的正式出片脚本）
    - `output/`（已渲染的 7 支现货成片 MP4 与封面）
-   - `assets/character_packs/jp_daily_candidates/`（22 张透明底候选立绘 + `@甶丶` MiMo 官方原图 `_refs/mimo/`，补绘完 6 张并过审后再正式转入 `jp_daily/` 入库）
+   - `assets/character_packs/jp_daily_candidates/` 中仍有 16 张已初审立绘待从另一台电脑补传，见第四节。旧版返工稿和参考原图留在本地。
 
 ---
 
@@ -35,7 +35,7 @@
    - 不再默认出 16:9 横屏（提速一倍）；
    - 全部文字与关键元素严格锁定手机安全区：`x ∈ [8%, 92%]`，`y ∈ [15.5%, 78%]`（有底部字幕时画面留在 `y <= 70%`）。
 2. **角色画风锁定**：
-   - 统一使用干净清爽的**日系赛璐璐平涂立绘**（对齐 `assets/character_packs/jp_daily/`、`pearl/`、`zipzippipe/`）；Qwen 指定采用**日系轻小说封面插画 + 精细钢笔线稿 + 淡彩水粉质感 + 低饱和赛璐璐上色**。
+   - 日常立绘统一参考 `jp_daily/mimo_school.png` 和 `jp_daily/mimo_casual.png` 的日系赛璐璐画风，包括 Qwen。
    - 6.5~7 头身、自然微侧 3/4 视角、自然体态；**禁止**油画厚涂反光风格，**禁止**使用 `antigravity/` 黑粗线草图。
 3. **文案、节奏与片尾铁律**：
    - **禁止强行卖萌尬词**（如“可爱拆解”“迷糊蛋”“小迷糊”）；画面可以可爱，文案必须聪明、克制、有信息密度。
@@ -48,7 +48,7 @@
 
 ---
 
-## 四、已完成资产与引擎里程碑（截至 2026-12-28 00:46）
+## 四、已完成资产与引擎里程碑（截至 2026-12-28）
 
 ### 1. 引擎已升级至 CineLoom V9.5+（全部推送至 `origin/main`）
 - **P0 + P1 全量工程升级（`e2ca8d6`）**：`--no-gpu` 与 Windows 分片容错重试、BGM 自动 RMS 高潮 Drop 分析（`--detect-beats --target-dur`）、6.5s 静态长镜头预警与全域违禁词扫描、无口播四平台发布文案包、Web 导演台 V9.5（`/api/analyze_bgm` + 新舞台控件）、`--snapshot --scene 3,5` 1.78s 单幕快拍。
@@ -60,18 +60,13 @@
 - **测试状态**：**126/126 单元测试全绿**，**36/36 SVG 审计全绿**（最新引擎代码提交 `caeb0ed`）。
 
 ### 2. AI 娘日系立绘库（`assets/character_packs/jp_daily/`）
-- **已过审入库（4 位主力 × 3 = 12 张）**：
+- **已入库 8 位角色，共 18 张**
   - `gpt`：`gpt_school_smile.png`, `gpt_casual_knit.png`, `gpt_casual_shock.png`
   - `claude`：`claude_school_think.png`, `claude_casual_coat.png`, `claude_casual_sweat.png`
   - `gemini`：`gemini_school_sailor.png`, `gemini_casual_hoodie.png`, `gemini_casual_wave.png`
   - `deepseek`：`deepseek_school_blazer.png`, `deepseek_casual_cardigan.png`, `deepseek_casual_sweat.png`
-- **其余 11 位角色候选池（`assets/character_packs/jp_daily_candidates/`，22 张透明底 PNG 已出，用户已初审并指定 6 张返工）**：
-  - **已初审过关（16 张，可直接转入 `jp_daily/`）**：`grok` (2), `kimi_casual`, `glm` (2), `seed` (2), `hunyuan` (2), `minimax_school`, `llama` (2), `mistral` (2), `wenxin` (2)。
-  - **待大傻龙重绘（6 张，因 12-28 00:35 撞上 Codex 4:00 AM 限额暂停，刷新后 3 分钟即可补齐）**：
-    1. `kimi_school.png`（参考 `zipzippipe/kimi_stand.png`，清爽日系学生装）
-    2. `minimax_casual.png`（参考 `zipzippipe/minimax_stand.png` + `minimax_school.png`，日常常服）
-    3. `qwen_school.png` & `qwen_casual.png`（参考 `zipzippipe/qwen_stand.png`，**严格按用户指定画风：日系轻小说封面插画 + 精细钢笔线稿 + 淡彩水粉质感 + 低饱和赛璐璐上色**）
-    4. `mimo_school.png` & `mimo_casual.png`（严格按 `HABAI182/ai-girls-atlas` 官方 `@甶丶` 原图 `jp_daily_candidates/_refs/mimo/mimo-adult-01.png` 与 `mimo-turnaround-02.png` 重绘：银白双马尾、橙黑 `mi` 元素、小兔子与黑白不对称袜）
+  - 新增 6 张定稿，分别为 `mimo_school.png`、`mimo_casual.png`、`kimi_school.png`、`minimax_casual.png`、`qwen_school.png`、`qwen_casual.png`。
+- **另一台电脑待补传（16 张，已初审）**：`grok` (2), `kimi_casual`, `glm` (2), `seed` (2), `hunyuan` (2), `minimax_school`, `llama` (2), `mistral` (2), `wenxin` (2)。
 
 ### 3. 成片交付与排期状态（7 支高质量竖版成片已全部通过音画终验！）
 | 期数 | 标题 | 画风 / 原创引擎 | BGM / 配音 | 状态 |
@@ -116,5 +111,5 @@
 
 1. 先 `git pull origin main`（今晚新增的四套引擎 `agi_ladder / debate_ring / midnight_chat / sensory_prism`、P0/P1 升级与 126 项单测一步拉齐）；
 2. 把家里未入库的 `assets/bgm/*.mp3`、`assets/character_packs/jp_daily_candidates/` 及 `output/` 按需带过去；
-3. 让刷新完额度的大傻龙补绘 6 张返工立绘（`kimi_school`、`minimax_casual`、轻小说水粉钢笔版 `qwen`×2、按 `@甶丶` 官方原图重绘 `mimo`×2），通过后将全部过审角色正式并入 `assets/character_packs/jp_daily/`；
+3. 只补传第四节列出的 16 张立绘及对应署名与使用条件，保留已入库的 6 张新版同名文件。
 4. 安排 **近期 A / B / C + 新片 A1 / B1 / C1 / D1**（共 **7 支现货成片**！）的四平台发布排期，并按需启动第二梯队 **A2 / B2 / C2 / D2**！
