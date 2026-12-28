@@ -78,6 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--validate", action="store_true", help="静态校验剧本结构、字数时长、SVG 合法性与关键词踩点命中")
     parser.add_argument("--audit-svg", action="store_true", help="对 assets/silhouettes/ 下全部 SVG 执行安全、viewBox 与分层骨骼体检")
     parser.add_argument("--fix-svg", action="store_true", help="配合 --audit-svg：自动规范化修复有告警/缺 viewBox 的 SVG")
+    parser.add_argument("--debug-motion", action="store_true", help="快拍叠加当前速度曲线和快门状态")
     parser.add_argument("--snapshot", action="store_true", help="秒级拍出全片各幕关键帧与 3:4 封面（供看图自检构图，不压视频）")
     parser.add_argument("--json", action="store_true", help="以结构化 JSON 格式输出结果（便于 Agent 解析）")
 
@@ -235,6 +236,8 @@ def main(argv: list[str] | None = None):
 
 def _run(args, parser):
     motion = dict(fps=args.fps, shutter_angle=args.shutter_angle, shutter_samples=args.shutter_samples)
+    if args.debug_motion and not args.snapshot:
+        parser.error("--debug-motion 仅适用于 --snapshot")
     if args.scene is not None and not args.snapshot:
         parser.error("--scene 仅适用于 --snapshot")
     if args.clear_cache:
@@ -453,7 +456,7 @@ def _run(args, parser):
 
     # 模式 1：静态校验
     if args.validate:
-        report = validate_project(project)
+        report = validate_project({**project, **{k: v for k, v in motion.items() if v is not None}})
         if args.json:
             print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
         else:
@@ -469,7 +472,7 @@ def _run(args, parser):
     if args.snapshot:
         snap_dir = OUTPUT_DIR / (args.out_name or "_snapshots")
         try:
-            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene, **motion)
+            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene, debug_motion=args.debug_motion, **motion)
         except ValueError as exc:
             parser.error(str(exc))
         if args.json:

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import json
+import wave
 import os
 import re
 import threading
@@ -13,6 +15,7 @@ from typing import Any, Dict, List
 
 from flask import Flask, jsonify, request, send_file, send_from_directory, url_for
 
+from src.audio.micro_sfx import DURATIONS, RATE, synthesize
 from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import extract_audio_from_video, list_available_bgms, list_available_sfx
 from src.config import (
@@ -182,9 +185,40 @@ def api_meta():
     )
 
 
+@app.get("/api/micro-sfx/<kind>")
+def api_micro_sfx(kind):
+    """Audition the same 48 kHz PCM that is used by the export mixer."""
+    if kind not in DURATIONS:
+        return jsonify(error="未知微音效"), 404
+    data = io.BytesIO()
+    with wave.open(data, "wb") as wav:
+        wav.setparams((2, 2, RATE, 0, "NONE", ""))
+        wav.writeframes((synthesize(kind)*32767).astype("<i2").tobytes())
+    data.seek(0)
+    return send_file(data, mimetype="audio/wav", download_name=kind+".wav")
+
+
+def _motion_options(body):
+    project = body.get("project") or {}
+    fps = body.get("fps", project.get("fps", 30))
+    if fps not in (24, 30, 60, "24", "30", "60"):
+        raise ValueError("帧率仅支持 24 / 30 / 60 fps")
+    angle = body.get("shutter_angle", project.get("shutter_angle"))
+    if angle is not None and (type(angle) not in (int, float) or not 0 <= angle <= 360):
+        raise ValueError("快门角度必须在 0–360 之间")
+    enabled = body.get("micro_sfx", project.get("micro_sfx", True))
+    if not isinstance(enabled, bool):
+        raise ValueError("微音效开关必须为布尔值")
+    return dict(fps=int(fps), shutter_angle=angle, micro_sfx=enabled)
+
+
 @app.route("/api/preview-stage", methods=["POST"])
 def api_preview_stage():
     body = request.get_json(force=True, silent=True) or {}
+    try:
+        motion = _motion_options(body)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
     project = body.get("project") or {}
     aspect = str(body.get("aspect", "16:9"))
     if not project.get("scenes"):
@@ -193,7 +227,7 @@ def api_preview_stage():
         total_dur, timed_scenes, subtitles = build_preview_timeline(project)
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
-    stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=30, aspect=aspect)
+    stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=motion["fps"], aspect=aspect, shutter_angle=motion["shutter_angle"])
     return jsonify(
         {
             "html": stage_html,
@@ -220,6 +254,10 @@ def api_preview_stage():
 def api_preview_audio():
     """合成或加载配音并返回真实对齐后的音轨与同步舞台 HTML，供导演台音画同步试听。"""
     body = request.get_json(force=True, silent=True) or {}
+    try:
+        motion = _motion_options(body)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
     project = body.get("project") or {}
     aspect = str(body.get("aspect", "16:9"))
     if not project.get("scenes"):
@@ -249,14 +287,20 @@ def api_preview_audio():
         )
         if bundle.voice_audio is None:
             track = _uploaded_track(body.get("bgm_id"))
+            if track is None and motion["micro_sfx"]:
+                from src.audio.micro_sfx import collect_events, render_track
+                events = collect_events(bundle.timed_scenes, bundle.subtitles, project)
+                if events:
+                    track = render_track(events, bundle.total_dur, work_sub / "micro_sfx.wav")
             if track is None:
                 return jsonify({"error": "无口播预览需要选择已上传的配乐。静音预览请直接点播放。"}), 400
-            audio_url = url_for("api_bgm", name=track.name)
+            audio_url = ("/files/" + track.relative_to(OUTPUT_DIR).as_posix()
+                         if track.parent == work_sub else url_for("api_bgm", name=track.name))
         else:
             rel = bundle.voice_audio.resolve().relative_to(OUTPUT_DIR.resolve())
             audio_url = "/files/" + rel.as_posix()
         stage_html = build_master_stage_html(
-            project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=30, aspect=aspect
+            project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=motion["fps"], aspect=aspect, shutter_angle=motion["shutter_angle"]
         )
         return jsonify(
             {
@@ -546,6 +590,10 @@ def api_upload_bgm():
 @app.route("/api/render", methods=["POST"])
 def api_render():
     body = request.get_json(force=True, silent=True) or {}
+    try:
+        motion = _motion_options(body)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
     project = body.get("project")
     if not project or not project.get("scenes"):
         return jsonify({"error": "缺少有效剧本 scenes 数据"}), 400
@@ -581,7 +629,7 @@ def api_render():
                 custom_bgm=str(body.get("bgm_id", "soundscape")),
                 bgm_start_sec=float(body.get("bgm_start", 0.0)),
                 bgm_volume=float(body.get("bgm_volume", 0.24)),
-                fps=int(body.get("fps", 30)),
+                **motion,
                 aspect=str(body.get("aspect", "16:9")),
                 workers=int(body.get("workers", 0)),
                 render_video=not bool(body.get("cover_only", False)),
@@ -608,6 +656,10 @@ def api_render():
 def api_batch_render():
     """P2-3 批量队列 + Series Kit 系列母版后台任务入口。"""
     body = request.get_json(force=True, silent=True) or {}
+    try:
+        motion = _motion_options(body)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
     preset_names = body.get("presets") or []
     script_paths: List[Path] = []
     for name in preset_names:
@@ -643,7 +695,7 @@ def api_batch_render():
                 align_mode=str(body.get("align_mode", "auto")),
                 custom_bgm=str(body.get("bgm_id", "soundscape")),
                 bgm_volume=float(body.get("bgm_volume", 0.24)),
-                fps=int(body.get("fps", 30)),
+                **motion,
                 use_cache=True,
                 progress_cb=_cb,
             )

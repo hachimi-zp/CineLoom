@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
@@ -143,6 +144,94 @@ def _check_puppet(rig):
                           or not vector(w.get("right"), 2) or not vector([w.get("span"), w.get("rate")], 2)):
         return "翼根、翼展或速度无效"
     return None
+
+
+_EASE_NAMES = {
+    "linear", "ease_in", "ease_out", "ease_in_out", "ease_out_back",
+    "ae_snap", "ae_charge", "ae_glide", "ae_cue_out", "ae_drop_in",
+}
+
+
+def valid_ease(value):
+    if not isinstance(value, str):
+        return False
+    if value in _EASE_NAMES:
+        return True
+    pair = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)", value.strip())
+    if pair:
+        return all(float(x) <= 100 for x in pair.groups())
+    css = re.fullmatch(r"cubic-bezier\(([^()]+)\)", value.strip())
+    if not css:
+        return False
+    parts = [x.strip() for x in css[1].split(",")]
+    if len(parts) != 4 or not all(re.fullmatch(r"[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", x)
+                                  for x in parts):
+        return False
+    a, b, c, d = map(float, parts)
+    return 0 <= a <= 1 and 0 <= c <= 1 and math.isfinite(b) and math.isfinite(d)
+
+
+def _luminance(color):
+    if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        return None
+    def component(i):
+        v = int(color[i:i+2], 16) / 255
+        return v / 12.92 if v <= .04045 else ((v+.055)/1.055)**2.4
+    return sum(component(i)*weight for i, weight in zip((1, 3, 5), (.2126, .7152, .0722)))
+
+
+def _motion_checks(project, warnings, errors):
+    reasons = set()
+    angle = project.get("shutter_angle")
+    if angle is not None and (type(angle) not in (float, int) or not 0 <= angle <= 360):
+        errors.append("shutter_angle 必须在 0–360 之间")
+    samples = project.get("shutter_samples", 5)
+    if type(samples) is not int or not 3 <= samples <= 8:
+        errors.append("shutter_samples 必须是 3–8 的整数")
+
+    def walk(obj, path):
+        if isinstance(obj, list):
+            for i, item in enumerate(obj):
+                walk(item, f"{path}[{i}]")
+        elif isinstance(obj, dict):
+            for key, value in obj.items():
+                if key == "ease" or key.endswith("_ease"):
+                    if not valid_ease(value):
+                        warnings.append(f"{path}.{key} 缓动无效，使用预设名、0–100 双数字或 cubic-bezier(...)")
+                    elif value == "ae_snap" or re.fullmatch(r"100(?:\.0+)?\s*/\s*100(?:\.0+)?", value.strip()):
+                        reasons.add("100/100")
+                if key == "spatial_board" and isinstance(value, dict):
+                    reasons.add("spatial_board")
+                    _board_contrast(value, path, warnings)
+                if key in ("transition", "default_transition") and value in (
+                    "whip_pan_left", "whip_pan_right", "whip_pan", "zoom_match", "slide_match_up"
+                ):
+                    if angle == 0:  # Omitted angle enables the automatic 180° cut.
+                        reasons.add("whip_pan" if value.startswith("whip_pan") else value)
+                walk(value, f"{path}.{key}")
+
+    walk(project, "project")
+    if reasons and angle in (None, 0):
+        warnings.append(f"{'、'.join(sorted(reasons))} 使用 0° 快门，建议开启 180° 动态模糊（--shutter-angle 180）")
+
+
+def _board_contrast(board, path, warnings):
+    dark = board.get("theme") == "slate_lab"
+    colors = board.get("colors", {})
+    if not isinstance(colors, dict):
+        warnings.append(f"{path}.spatial_board.colors 应为颜色对象")
+        return
+    paper, ink, accent, warn = (("#EDF2F7", "#182436", "#3567B4", "#BB4956") if dark else
+                                ("#F6F5F1", "#181A1F", "#1F8A70", "#D94E3B"))
+    background = _luminance(colors.get("paper", paper))
+    for role, default, threshold in (("ink", ink, 4.5), ("accent", accent, 3), ("warn", warn, 3)):
+        level = _luminance(colors.get(role, default))
+        if level is None or background is None:
+            warnings.append(f"{path}.spatial_board 颜色应为 #RRGGBB，无法核验 70/20/10 对比度")
+            break
+        ratio = (max(level, background)+.05)/(min(level, background)+.05)
+        if ratio < threshold:
+            warnings.append(f"{path}.spatial_board 70/20/10 配色中 {role} 与纸面对比度 {ratio:.2f}:1，建议至少 {threshold}:1")
 
 
 def validate_project(project: Dict[str, Any]) -> ValidationReport:
@@ -486,6 +575,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             if kw and kw not in plain_scene_text and clean_for_count(kw) not in clean_scene_text:
                 warnings.append(f"{tag} milestones[{m_idx}] on_keyword=「{kw}」未在本幕台词中命中")
 
+    _motion_checks(project, warnings, errors)
     missing_assets = list(dict.fromkeys(missing_assets))
     return ValidationReport(
         ok=len(errors) == 0,

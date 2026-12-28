@@ -91,14 +91,12 @@ git fetch origin
 
 ## 四、资产与引擎里程碑（2026-12-28 快照）
 
-### 1. 引擎已升级至 CineLoom V9.5+（全部推送至 `origin/main`）
-- **P0 + P1 全量工程升级（`e2ca8d6`）**：`--no-gpu` 与 Windows 分片容错重试、BGM 自动 RMS 高潮 Drop 分析（`--detect-beats --target-dur`）、6.5s 静态长镜头预警与全域违禁词扫描、无口播四平台发布文案包、Web 导演台 V9.5（`/api/analyze_bgm` + 新舞台控件）、`--snapshot --scene 3,5` 1.78s 单幕快拍。
-- **新增的四套视觉引擎**：
-  - `web/stage/agi_ladder.js`（`agi_stage` + `agi_poster`，破云高空高度计 + 昼夜平流层跃迁）
-  - `web/stage/debate_ring.js`（`debate_stage` + `debate_poster`，霓虹漫画辩论擂台 + 闪电 VS 交锋）
-  - `web/stage/midnight_chat.js`（`chat_stage` + `midnight_poster`，03:00 深夜微光聊天窗 + 新建对话记忆星尘消散）
-  - `web/stage/sensory_prism.js`（`prism_stage` + `prism_poster`，日光白金棱镜折射 + 五感解锁画廊 + 实时扩散去噪动画）
-- **测试状态**：**126/126 单元测试全绿**，**36/36 SVG 审计全绿**（最新引擎代码提交 `caeb0ed`）。
+### 1. 引擎已升级至 CineLoom V10.0（全三轮 P0 / P1 / P2 完工并合入 `origin/main`）
+- **V10.0 P0 丝滑动效地基（`db91886`）**：AE 双数字贝塞尔曲线内核（`aeEase(X, Y)` + 5 大预设 + `sampleCurveVelocity`）、180° 快门自适应多子帧动态模糊与 60fps 渲染管线（含 `scene_cache.py` 参数哈希）、动量匹配峰值切镜转场（`whip_pan_left/right`、`zoom_match`、`slide_match_up`）及样片剧本 `presets/motion_v10.json`（详见 [docs/MOTION_V10.md](MOTION_V10.md)）。
+- **V10.0 P1 3D 共享空间白板与微音效（`9b2c638`）**：`web/stage/spatial_board.js` + `src/engine/spatial_board.py`（70/20/10 纸艺网格世界、跨幕无硬切绝对时间镜头轨、Unified Parent `Δt=0` 卡片、3D 立体柱块、实时速度曲线盒、AI 娘 2.5D 亚克力立牌、`spatial_poster` 封面）、`src/audio/micro_sfx.py`（8 种 48kHz 立体声微音效 + 自动事件轨 + 外部音频峰值对齐 + FFmpeg 混音），标杆剧本 `presets/spatial_board_demo.json`（详见 [docs/SPATIAL_BOARD.md](SPATIAL_BOARD.md)）。
+- **V10.0 P2 Harness 动效铁律与导演台升级**：`validator.py` 接入 `ease` / `shutter_angle` / 70/20/10 对比度体检；`--snapshot --debug-motion` 叠加实时 `v(t)` 曲线与快门/采样 HUD；Web 导演台新增「动效与声音」面板（AE 曲线 + 实时速度山峰图、`180°` 模糊、`24/30/60 fps`、微音效 `/api/micro-sfx/<kind>` 试听、空间白板节点跳转）；动效铁律已沉淀至 `.agents/skills/cineloom-director/SKILL.md` 与 `AGENTS.md`。
+- **V9.5 工程升级与四套专用竖屏舞台（`e2ca8d6` / `caeb0ed`）**：`--no-gpu` 与 Windows 分片容错重试、BGM RMS 高潮分析、6.5s 静态幕预警与全域违禁词扫描、无口播发布文案包，以及 `agi_ladder`、`debate_ring`、`midnight_chat`、`sensory_prism` 四套舞台。
+- **测试状态**：**143/143 单元测试全绿**，**36/36 SVG 审计全绿**。
 
 ### 2. AI 娘日系立绘库（`assets/character_packs/jp_daily/`）
 - **已入库 8 位角色，共 18 张**

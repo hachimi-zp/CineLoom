@@ -239,6 +239,14 @@
   .pose-grid button {flex-direction:column;padding:6px;justify-content:end}
   .pose-grid img {height:94px;width:100%;object-fit:contain;object-position:center bottom}
   .pose-grid button[aria-pressed=true] {border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+  .velocityBox{background:#111d25;border-radius:10px;padding:10px 12px;margin:10px 0;color:#83e4c9;font:12px monospace}
+  #motionGraph{width:100%;display:block;margin-top:6px}
+  #motionSpeed{float:right;color:#ffcb70}
+  #motionPanel .motionRow{display:flex;align-items:center;gap:8px;margin:6px 0}
+  #motionPanel .motionRow>:first-child{flex:1;min-width:0}
+  #motionPanel #fpsSelect{width:95px}
+  #motionPanel small{display:block;font-size:11px;color:var(--muted);margin:3px 0 12px}
+  #motionPanel select{min-width:0;max-width:100%}
 </style>
 </head>
 <body class="home">
@@ -347,6 +355,7 @@
           <option value="hallucination_poster">测谎仪实验海报</option>
           <option value="agi_poster">高空阶梯海报</option>
           <option value="midnight_poster">深夜对话海报</option>
+          <option value="spatial_poster">空间白板海报</option>
           <option value="prism_poster">日光棱镜海报</option>
           <option value="debate_poster">辩论擂台海报</option>
           <option value="arena_poster">RPG 能力卡牌海报</option>
@@ -551,6 +560,46 @@
 
   <!-- 右侧：剪影资产库 + 多画幅并行渲染与音频控制 -->
   <div>
+    <section class="panel" id="motionPanel">
+      <div class="panel-h">动效与声音 <span class="badge badge-ok" id="motionScene"></span></div>
+      <label for="motionTarget">当前幕 · 调整对象</label>
+      <select id="motionTarget" onchange="showMotionEase()"></select>
+      <label for="motionEase">AE 速度曲线</label>
+      <select id="motionEase" onchange="applyMotionEase(this.value)">
+        <option value="100/100">100/100 · 急推急停</option>
+        <option value="100/33">100/33 · 蓄力加速</option>
+        <option value="33/100">33/100 · 轻推缓停</option>
+        <option value="0/100">0/100 · 快速入场</option>
+        <option value="100/0">100/0 · 加速离场</option>
+        <option value="ease_in_out">标准缓入缓出</option>
+        <option value="linear">匀速</option>
+      </select>
+      <div class="velocityBox">
+        <div>速度 v(t) <output id="motionSpeed"></output></div>
+        <canvas id="motionGraph" width="520" height="124" aria-label="归一化速度曲线"></canvas>
+      </div>
+      <div class="motionRow">
+        <label class="inline-check"><input type="checkbox" id="motionBlur" onchange="setMotionBlur(this.checked)">180° 动态模糊</label>
+        <select id="fpsSelect" aria-label="预览与导出帧率" onchange="PROJECT.fps=Number(this.value); showMotionEase(); schedulePreview()">
+          <option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option>
+        </select>
+      </div>
+      <small id="angleHint"></small>
+      <label class="inline-check"><input type="checkbox" checked id="microSfx" onchange="PROJECT.micro_sfx=this.checked; stopPlay(); resetAudioPreview()">微音效 · Micro-SFX</label>
+      <div class="motionRow">
+        <select id="microKind" aria-label="试听音效">
+          <option value="card_pop">卡片弹出</option><option value="ui_tick">刻度轻响</option>
+          <option value="whoosh_fast">快速甩镜</option><option value="whoosh_soft">缓推镜头</option>
+          <option value="shutter_snap">快门</option><option value="chime_hit">提示铃</option>
+          <option value="sub_drop">低频下潜</option><option value="riser_short">短促抬升</option>
+        </select>
+        <button class="btn btn-sm" id="microPlay" onclick="auditionMicro()">▶ 试听</button>
+      </div>
+      <div id="nodeNav" hidden>
+        <label for="nodeJump">空间白板 · 跳到节点</label>
+        <select id="nodeJump" onchange="jumpBoard(this.value)"></select>
+      </div>
+    </section>
     <details class="panel" id="poseLibrary">
       <summary style="cursor:pointer;font-size:14px;font-weight:bold">角色动作库</summary>
       <details class="studio-options" id="actionLibrary">
@@ -679,7 +728,7 @@
       </div>
       <div id="sfxStatus" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
 
-      <div class="row-3">
+      <div class="row-2">
         <div>
           <label>BGM 音量</label>
           <input type="number" id="bgmVol" value="0.24" step="0.02" min="0" max="1">
@@ -687,13 +736,6 @@
         <div>
           <label>起点(秒)</label>
           <input type="number" id="bgmStart" onchange="updateTrack()" value="0" step="0.0001" min="0">
-        </div>
-        <div>
-          <label>帧率 FPS</label>
-          <select id="fpsSelect">
-            <option value="30" selected>30 fps</option>
-            <option value="24">24 fps</option>
-          </select>
         </div>
       </div>
 
@@ -805,6 +847,7 @@
   </div>
 </div>
 
+<script src="/web/stage/core.js"></script>
 <script>
 let META = null;
 let PROJECT = null;
@@ -814,6 +857,115 @@ let STAGE_META = { total_dur: 50, scenes: [] };
 let PLAY_TIMER = null;
 let CURRENT_T = 0.5;
 let REFRESH_DEBOUNCE = null;
+
+const motionEl = id => document.getElementById(id);
+const selectedFPS = () => Number(motionEl('fpsSelect').value);
+let motionTargets = [];
+const microPlayer = new Audio();
+async function auditionMicro() {
+  microPlayer.pause();
+  microPlayer.src = '/api/micro-sfx/' + encodeURIComponent(motionEl('microKind').value);
+  try { await microPlayer.play(); }
+  catch (err) { if(err.name!=='AbortError') alert('无法试听音效，请检查本地服务'); }
+}
+function setMotionBlur(checked) {
+  PROJECT.shutter_angle = checked ? 180 : 0;
+  syncShutter();
+  schedulePreview();
+}
+function syncShutter() {
+  const angle = PROJECT.shutter_angle;
+  motionEl('motionBlur').checked = angle===180;
+  motionEl('angleHint').textContent = angle==null ? '自动模式 · 仅峰值切镜使用 180°' :
+    angle===0 ? '全片关闭，含峰值切镜' : '全片 ' + angle + '° · 静止帧自动单次采样';
+}
+function hydrateMotion(sc) {
+  const comp = sc.composition || sc.params?.composition;
+  const b = comp?.spatial_board;
+  motionEl('motionScene').textContent = '第 ' + (CURRENT_IDX+1) + ' 幕';
+  motionTargets = [];
+  function add(name,obj,key='ease',fallback='ease_in_out') {
+    motionTargets.push({name,obj,key,fallback});
+  }
+  if (b) {
+    if (b.camera_stops?.length) b.camera_stops.forEach((k,i)=>add('机位 '+(i+1),k,'ease',b.ease || '80/80'));
+    else add('白板镜头',b,'ease','80/80');
+    for (const n of b.nodes || []) {
+      if(n.kind==='curve_plot')add(n.title || n.id,n,'ease','80/80');
+      if(n.motion_ease)add(n.title || n.id,n,'motion_ease');
+    }
+  } else if (comp) {
+    for(const [i,a] of (comp.assets||[]).entries()) {
+      const title='素材 '+(i+1);
+      for(const item of [a,a.vertical].filter(Boolean)){
+        const name=title+(item===a?'':' · 竖屏');
+        if(item.path)add(name+'路径',item.path,'ease',a.path_ease || a.ease);
+        item.keyframes?.slice(1).forEach((k,j)=>add(name+'关键帧 '+(j+2),k,'ease',a.path_ease || a.ease));
+      }
+      if(a.enter_at!=null)add(title+'入场',a,'enter_ease',a.ease || 'ease_out');
+      if(a.exit_at!=null)add(title+'退场',a,'exit_ease',a.ease || 'ease_out');
+      if(a.motion?.type && a.motion.type!=='static')add(title+'运动',a.motion,'ease',a.ease);
+    }
+    if(comp.camera!==false)add('相机',comp,'camera');
+  }
+  const trans=sc.transition || sc.params?.transition || PROJECT.default_transition || 'crossfade';
+  if(!b && CURRENT_IDX && !['none','whip_pan_left','whip_pan_right','zoom_match','slide_match_up'].includes(trans))
+    add('普通转场',sc,'transition_ease',sc.params?.transition_ease || comp?.transition_ease ||
+      (['diagonal_slash','horizontal_wipe'].includes(trans)?'ease_in_out':'ease_out'));
+  fillSelect('motionTarget',motionTargets.map(({name},id)=>({id,name})));
+  if(!motionTargets.length)motionEl('motionTarget').add(new Option('本幕无可编辑曲线',''));
+  motionEl('motionTarget').disabled = !motionTargets.length;
+  motionEl('motionEase').disabled = !motionTargets.length;
+  showMotionEase();
+}
+function showMotionEase() {
+  const target=motionTargets[motionEl('motionTarget').selectedIndex];
+  const select=motionEl('motionEase');
+  select.querySelector('[data-custom]')?.remove();
+  const spec=target && ((target.key==='camera'?target.obj.camera?.ease:target.obj[target.key]) || target.fallback);
+  if(spec && !Array.from(select.options).some(o=>o.value===spec)){
+    const opt=new Option(spec,spec); opt.dataset.custom='1';select.add(opt);
+  }
+  select.value=spec || '';
+  drawMotion(.5);
+}
+function drawMotion(phase) {
+  const graph=motionEl('motionGraph'), ctx=graph.getContext('2d');
+  ctx.clearRect(0,0,graph.width,graph.height);
+  ctx.save();ctx.translate(7,7);
+  const v=CineCore.velocityGraph(ctx,motionEl('motionEase').value,phase,506,110,1/selectedFPS());
+  ctx.restore();
+  motionEl('motionSpeed').textContent=v.toFixed(2)+'×';
+}
+function applyMotionEase(value) {
+  const target=motionTargets[motionEl('motionTarget').selectedIndex];
+  if(!target)return;
+  if(target.key==='camera')target.obj.camera={...target.obj.camera,ease:value};
+  else target.obj[target.key]=value;
+  drawMotion(.5);schedulePreview();
+}
+function hydrateNodes() {
+  const items=[];
+  PROJECT.scenes.forEach((sc,i)=>{
+    const b=sc.composition?.spatial_board || sc.params?.composition?.spatial_board;
+    for(const n of b?.nodes || [])items.push({id:JSON.stringify([i,n.id]),name:(i+1)+' · '+(n.title || n.id)});
+  });
+  motionEl('nodeNav').hidden=!items.length;
+  fillSelect('nodeJump',[{id:'',name:'选择节点…'},...items]);
+}
+function jumpBoard(value) {
+  if(!value)return;
+  const [i,id]=JSON.parse(value);
+  const config=motionEl('previewFrame').contentWindow?.__CINELOOM_CONFIG;
+  const scene=config?.scenes[i], board=scene?.composition?.spatial_board;
+  const node=board?.nodes?.find(n=>n.id===id);
+  if(!board || !node)return;
+  const key=board.track.find(k=>[].concat(k.focus_node||[]).includes(id) && k.start>=scene.start);
+  const time=Math.min(config.total_dur-.01,Math.max(node.enter+.55,key?.end || 0));
+  const idx=config.scenes.findIndex(s=>time>=s.start && time<s.end);
+  CURRENT_IDX=idx>=0?idx:i;
+  renderSceneList();hydrateSceneEditor();onScrub(time);
+}
 
 async function init() {
   fillSelect('cyberLayout', [{id:'', name:'关闭 · 恢复原构图'},
@@ -915,6 +1067,9 @@ function newProject() {
   addHybridScene(true);
 }
 function hydrateProjectUI() {
+  motionEl('fpsSelect').value=String(PROJECT.fps || 30);
+  motionEl('microSfx').checked=PROJECT.micro_sfx!==false;
+  syncShutter();
   const cover = PROJECT.cover || {};
   document.getElementById('coverTheme').value = cover.theme || 'sunset_stars';
   document.getElementById('coverEyebrow').value = cover.eyebrow ?? '';
@@ -1345,6 +1500,7 @@ function updatePaceBadge() {
 }
 
 function renderSceneList() {
+  hydrateNodes();
   const el = document.getElementById('sceneList');
   el.innerHTML = '';
   (PROJECT.scenes || []).forEach((sc, idx) => {
@@ -1353,7 +1509,7 @@ function renderSceneList() {
     const isHybrid = !!sc.composition;
     const layout = sc.composition?.print_stage?.layout;
     const printNames = {title:'片头', orchard:'树下', macro:'特写', victory:'近景', split:'分屏'};
-    const modeTag = stageEngines[stageEngine(sc.composition)]?.name || CYBER_NAMES[sc.composition?.cyber_stage?.layout] || printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
+    const modeTag = sc.composition?.spatial_board ? "空间白板" : stageEngines[stageEngine(sc.composition)]?.name || CYBER_NAMES[sc.composition?.cyber_stage?.layout] || printNames[layout] || (isHybrid ? ('Hybrid · ' + ((sc.composition.sky && sc.composition.sky.preset) || 'custom')) : sc.scene_id);
     const camTag = isHybrid && sc.composition.camera && sc.composition.camera.preset ? sc.composition.camera.preset : '';
     card.innerHTML = `
       <div class="scene-top">
@@ -1384,6 +1540,7 @@ function hydrateSceneEditor() {
   const sc = scenes[CURRENT_IDX];
   const isHybrid = !!sc.composition;
 
+  hydrateMotion(sc);
   document.getElementById('editorTitle').textContent = `编辑第 ${CURRENT_IDX + 1} 幕 · ${sc.chapter || ''}`;
   document.getElementById('edChapter').value = sc.chapter || '';
   document.getElementById('sceneBeats').value = sc.beats ?? '';
@@ -1502,6 +1659,7 @@ function applySceneBasic() {
   sc.year_sub = document.getElementById('edYearSub').value.trim();
   sc.mood = document.getElementById('edMood').value;
   sc.transition = document.getElementById('edTransition').value;
+  hydrateMotion(sc);
   sc.subtitle_style = document.getElementById('edSubStyle').value;
   sc.is_quote_climax = document.getElementById('edQuoteClimax').checked;
   sc.lines = document.getElementById('edLines').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -2055,7 +2213,7 @@ async function refreshPreview() {
 
   const res = await fetch('/api/preview-stage', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ project: PROJECT, aspect: PREVIEW_MODE }),
+    body: JSON.stringify({ project: PROJECT, fps:selectedFPS(), aspect: PREVIEW_MODE }),
   });
   const data = await res.json();
   if (data.error) return;
@@ -2123,7 +2281,7 @@ async function syncAudioPreview() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         project: PROJECT,
-        aspect: PREVIEW_MODE,
+        fps:selectedFPS(), aspect: PREVIEW_MODE,
         bgm_id: document.getElementById('bgmSelect').value,
         tts_provider: document.getElementById('ttsProvider').value,
         voice: document.getElementById('edgeVoice').value,
@@ -2289,7 +2447,9 @@ function seekStage(tSec) {
   updateTimeLabel();
   const win = document.getElementById('previewFrame').contentWindow;
   if (win && typeof win.__renderAt === 'function') {
-    win.__renderAt(CURRENT_T, Math.round(CURRENT_T * 30));
+    win.__renderAt(CURRENT_T, Math.round(CURRENT_T * selectedFPS()));
+    const sc=STAGE_META.scenes[CURRENT_IDX];
+    if(sc && CURRENT_T>=sc.start && CURRENT_T<=sc.end)drawMotion((CURRENT_T-sc.start)/(sc.end-sc.start));
     if (!PLAY_TIMER) syncDragOverlay();
   }
 }
@@ -2565,6 +2725,7 @@ async function startBatchRender() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       presets: checked,
+      shutter_angle:PROJECT?.shutter_angle, micro_sfx:motionEl('microSfx').checked,
       series_kit: kit,
       tts_provider: document.getElementById('ttsProvider').value,
       voice: document.getElementById('edgeVoice').value,

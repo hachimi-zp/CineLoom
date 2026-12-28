@@ -281,6 +281,7 @@ def build_master_stage_html(
     aspect: str = "16:9",
     shutter_angle: float | None = None,
     shutter_samples: int | None = None,
+    debug_motion: bool = False,
 ) -> str:
     """组装自包含的 16:9 (1920x1080) 或 9:16 (1080x1920) 舞台页面。"""
     norm_aspect = "9:16" if aspect == "9:16" else "16:9"
@@ -337,6 +338,7 @@ def build_master_stage_html(
         "subtitles": subs_payload,
         "total_dur": round(total_dur, 4),
         "fps": fps,
+        "debug_motion": debug_motion,
         "shutter_angle": project.get("shutter_angle") if shutter_angle is None else shutter_angle,
         "shutter_samples": project.get("shutter_samples", 5) if shutter_samples is None else shutter_samples,
         "force_blur": bool(project.get("force_blur")),

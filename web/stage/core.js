@@ -73,6 +73,32 @@
     curves.set(spec,curve);
     return curve(t);
   }
+  // Shared by director and snapshots. Keep the zero line visible for overshoot curves.
+  function velocityGraph(ctx, spec, phase, w, h, dt=1/60) {
+    const speed = t => spec ? sampleCurveVelocity(spec,t,dt) : 0;
+    const values = Array.from({length:121}, (_,i)=>speed(i/120));
+    const lo = Math.min(0,...values), hi = Math.max(1,...values);
+    const y = v => h-3-(v-lo)/(hi-lo)*(h-6);
+    ctx.save();
+    ctx.strokeStyle = '#45555a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const fraction of [0,.25,.5,.75,1]) {
+      ctx.moveTo(w*fraction,0); ctx.lineTo(w*fraction,h);
+    }
+    ctx.moveTo(0,y(0)); ctx.lineTo(w,y(0)); ctx.stroke();
+    ctx.beginPath();
+    values.forEach((v,i)=>ctx.lineTo(i*w/120,y(v)));
+    ctx.strokeStyle = '#83e4c9';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    const v = speed(phase);
+    ctx.fillStyle = '#ffcb70';
+    ctx.beginPath(); ctx.arc(phase*w,y(v),5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    return v;
+  }
+
   function sampleCurveVelocity(spec,t,dt=1/60){
     const step=Number.isFinite(dt)&&dt>0?dt:1/60;
     const a=clamp(t-step,0,1),b=clamp(t+step,0,1);
@@ -569,7 +595,7 @@
     easeOut,
     easeInOut,
     easeOutBack,
-    cubicBezier, aeEase, sampleCurveVelocity, applyEase,
+    cubicBezier, aeEase, sampleCurveVelocity, applyEase, velocityGraph,
     hexToRgb,
     mixRGB,
     rgbaFromHex,

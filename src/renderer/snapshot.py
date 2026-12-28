@@ -146,6 +146,7 @@ def render_project_snapshots(
     fps: int = 30,
     shutter_angle: float | None = None,
     shutter_samples: int | None = None,
+    debug_motion: bool = False,
 ) -> Dict[str, Any]:
     """
     秒级导出全片各幕关键帧 + 3:4 封面，供视觉审查与构图微调。
@@ -170,7 +171,8 @@ def render_project_snapshots(
         w, h = ASPECT_DIMENSIONS[asp]
         tag = "16x9" if asp == "16:9" else "9x16"
         stage_html = build_master_stage_html(project, scenes, subs, total_dur, fps=fps, aspect=asp,
-                                             shutter_angle=shutter_angle, shutter_samples=shutter_samples)
+                                             shutter_angle=shutter_angle, shutter_samples=shutter_samples,
+                                             debug_motion=debug_motion)
         shot_specs: List[Tuple[float, Path]] = []
         meta_rows: List[Dict[str, Any]] = []
 

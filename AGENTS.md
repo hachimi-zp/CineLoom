@@ -1,10 +1,10 @@
 # AGENTS.md — CineLoom (影织) Engineering & Handoff Guide
 
-This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom** (`V9.5`).
+This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom** (`V10.0`).
 
-> **⚡ Cross-Machine Active Handoff (READ FIRST)**: Before starting new episodes or refactors on another machine, read **[docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)** for the latest completed episodes, creator style iron-rules, BGM library table, approved `jp_daily/` portraits, and prioritized `A1/B1/C1/D1` & `A2/B2/C2/D2` production queue.
+> **⚡ Cross-Machine Active Handoff (READ FIRST)**: Before starting new episodes or refactors on another machine, read **[docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)** for the latest completed episodes, creator style iron-rules, BGM library table, approved `jp_daily/` portraits, and prioritized production queue.
 >
-> **🚀 V10 Motion-Craft & Spatial-Board Roadmap (Codex Spec)**: See **[docs/CODEX_ROADMAP_V10.md](docs/CODEX_ROADMAP_V10.md)** for the user-approved P0/P1/P2 engineering spec (AE dual-number cubic-bezier curves, 180° shutter motion blur + 60fps, momentum-match `CUT @ PEAK` transitions, `spatial_board` 3D shared-space whiteboard + AI-girl standees, `micro_sfx.py` UI/motion SFX synthesizer, and Harness guardrails).
+> **✅ V10 Motion-Craft, Spatial Board & Micro-SFX (Complete)**: P0/P1/P2 from **[docs/CODEX_ROADMAP_V10.md](docs/CODEX_ROADMAP_V10.md)** are implemented and verified. See **[docs/MOTION_V10.md](docs/MOTION_V10.md)** and **[docs/SPATIAL_BOARD.md](docs/SPATIAL_BOARD.md)** for concise usage guides.
 
 ---
 
@@ -27,20 +27,20 @@ A single JSON storyboard (`presets/*.json`) drives:
 Use the local virtual environment (`.venv`) — Python 3.10+ (tested on Python 3.14 on macOS):
 
 ```bash
-# Run full unit test suite (currently 44 tests, ~7-10s)
+# Run full unit test suite (currently 143 tests)
 .venv/bin/python -m unittest discover -s tests -v
 
 # Audit all built-in SVGs for safety, viewBox, and rig structure
 .venv/bin/python cineloom.py --audit-svg
 
-# Validate a preset JSON statically (schema, assets, durations, keywords)
-.venv/bin/python cineloom.py --script presets/last_pearl_v80_beat_sync.json --validate --json
+# Validate a preset JSON statically (schema, assets, durations, keywords, V10 motion/contrast checks)
+.venv/bin/python cineloom.py --script presets/spatial_board_demo.json --validate --json
 
-# Fast keyframe snapshot preview (writes JPEGs without rendering full MP4)
-.venv/bin/python cineloom.py --script presets/last_pearl_v80_beat_sync.json --snapshot --aspect 16:9 --out-name _snap_check
+# Fast keyframe snapshot preview with V10 motion velocity HUD overlay
+.venv/bin/python cineloom.py --script presets/spatial_board_demo.json --snapshot --debug-motion --fps 60 --shutter-angle 180 --aspect both --out-name _snap_check
 
-# Render a full 1080p MP4 (parallel headless Chrome + FFmpeg)
-.venv/bin/python cineloom.py --script presets/last_pearl_v80_beat_sync.json --aspect 16:9
+# Render a full 1080p 60fps MP4 with 180° adaptive shutter blur & micro-SFX
+.venv/bin/python cineloom.py --script presets/spatial_board_demo.json --aspect 16:9 --fps 60 --shutter-angle 180 --bgm-file none
 
 # Detect BPM & beat timestamps of any local MP3/WAV BGM
 .venv/bin/python cineloom.py --detect-beats /path/to/track.mp3 --json
@@ -66,14 +66,16 @@ CineLoom/
 │   ├── config.py                     # Paths (EDITORIAL_DIR, CHARACTER_PACKS_DIR, ...), presets, APP_VERSION
 │   ├── audio/
 │   │   ├── beat_sync.py              # V8.0: NumPy spectral-flux BPM/beat detector + 124 BPM OP BGM synthesizer
+│   │   ├── micro_sfx.py              # V10.0: 8-type 48kHz UI/motion micro-SFX synthesizer + auto event track + peak alignment
 │   │   ├── soundscape.py             # Mood-driven orchestral/Foley soundscape synthesizer
 │   │   ├── tts.py                    # Seed-Audio / Doubao / Edge-TTS / custom audio router
 │   │   └── aligner.py                # 3-tier forced alignment (native bounds -> Whisper -> NumPy VAD)
 │   ├── engine/
 │   │   ├── timeline.py               # TimedScene/TimedSubtitle, keyword cues, V8.0 BPM `beats` scene builder
+│   │   ├── spatial_board.py          # V10.0: Multi-scene shared-world absolute-time camera track compiler
 │   │   ├── stage_builder.py          # Self-contained HTML assembler; base64-inlines assets, packs & rigs
-│   │   ├── pipeline.py               # End-to-end orchestration (voice/beat_sync -> BGM -> cover -> MP4 -> pack)
-│   │   ├── validator.py              # Static storyboard/asset/keyword validator
+│   │   ├── pipeline.py               # End-to-end orchestration (voice/beat_sync -> BGM -> micro_sfx -> cover -> MP4 -> pack)
+│   │   ├── validator.py              # Static storyboard/asset/keyword/V10 motion & 70/20/10 contrast validator
 │   │   ├── vtracer_rig.py            # V7.1: HD layered matting/defringe, VTracer flat/cel, 3-view sheet splitter,
 │   │   │                             #       Multi-Pose pack protocol, automatic head-proportion body-type scaling
 │   │   ├── svg_rig.py / svg_audit.py # Layered SVG `<g data-pivot>` extractor & security/quality auditor
@@ -89,16 +91,17 @@ CineLoom/
 │       ├── scene_cache.py            # Per-scene content-hash chunk cache (`--only-scenes`)
 │       └── browser.py                # Cross-platform Chrome/Edge/Chromium discovery
 ├── web/stage/
-│   ├── core.js                       # Canvas2D viewport, easing, RNG, film grain, clouds/hills/birds
-│   ├── hybrid_engine.js              # Main 2.5D parallax composer, rig wave animation, proportional actor scaling
-│   ├── cinema_fx.js                  # sunburst_rays, volumetric_beams, diagonal_split, formula_write,
+│   │   ├── core.js                   # Canvas2D viewport, V10 AE cubic-bezier solver & velocityGraph, RNG, film grain
+│   │   ├── spatial_board.js          # V10.0: 3D tilted shared-space 70/20/10 whiteboard + 2.5D AI-girl standees
+│   │   ├── hybrid_engine.js          # Main 2.5D parallax composer, rig wave animation, proportional actor scaling
+│   │   ├── cinema_fx.js              # sunburst_rays, volumetric_beams, diagonal_split, formula_write,
 │   │                                 # V8.0 editorial_quote (typewriter serif + soft scrim), flash_card
-│   ├── story_primitives.js           # fractal_tree (hero + climb_zoom), quill_manuscript (real quill_src tracking),
+│   │   ├── story_primitives.js       # fractal_tree (hero + climb_zoom), quill_manuscript (real quill_src tracking),
 │   │                                 # wave_zeros (true superscript), portrait_parade (custom src + beat pop)
-│   ├── actor_engine.js               # Pure-vector procedural fallback actors
-│   ├── infographic_engine.js         # big_stat, callout, scroll_card, stroke_paths, crowd_sim, compare
-│   ├── runtime.js                    # Timeline playback, transitions (`diagonal_slash`, `light_leak`, ...), HUD
-│   └── stage.css                     # 16:9 / 9:16 layout, subtitles, HUD
+│   │   ├── actor_engine.js           # Pure-vector procedural fallback actors
+│   │   ├── infographic_engine.js     # big_stat, callout, scroll_card, stroke_paths, crowd_sim, compare
+│   │   ├── runtime.js                # Timeline playback, V10 180° shutter sampling, momentum cuts, --debug-motion HUD
+│   │   └── stage.css                 # 16:9 / 9:16 layout, subtitles, HUD
 ├── assets/
 │   ├── editorial/                    # V8.0 non-AI-girl editorial silkscreen assets (riemann_window, hilbert_podium,
 │   │                                 # quill_pen, scholars/{euclid,euler,gauss,riemann,hilbert,hardy,turing,bombe})
@@ -133,6 +136,25 @@ CineLoom/
 - **Important CDP Transport Invariant** (`src/renderer/video.py` & `snapshot.py`):
   - Always write `stage.html` into the worker's temp profile dir and launch Chrome directly with `stage_file.as_uri()` (NEVER send multi-MB HTML strings via CDP `Page.setDocumentContent`, which hits macOS `Errno 55 No buffer space available` under 4 parallel workers).
 
+### C. V10.0 Motion Craft, Spatial Whiteboard, Micro-SFX & Harness Contracts
+- **AE Dual-Number Speed Curves (`web/stage/core.js`)**: `aeEase(X, Y)` maps `X/Y` (`0..100`) to `cubic-bezier(X/100, 0, 1 - Y/100, 1)` via hybrid Newton-bisection solver (`< 1e-5` error, safe on degenerate `0/100` & `100/0` endpoints).
+  - Named aliases: `ae_snap` (`100/100`), `ae_charge` (`100/33`), `ae_glide` (`33/100`), `ae_cue_out` (`0/100`), `ae_drop_in` (`100/0`). Also accepts arbitrary `"X/Y"` strings, CSS `"cubic-bezier(...)"`, and legacy names.
+  - `sampleCurveVelocity(spec, t, dt)` and `velocityGraph(ctx, spec, phase, w, h, dt)` are shared between `--debug-motion` snapshots and the Web Studio side panel.
+- **180° Adaptive Shutter Motion Blur & 60fps (`runtime.js`, `video.py`, `scene_cache.py`)**:
+  - CLI flags: `--fps {24,30,60}`, `--shutter-angle <0..360>`, `--shutter-samples <3..8>` (default `5`), `--debug-motion` (with `--snapshot`). All three parameters are hashed into `scene_cache.py`.
+  - Adaptive fast path: static/hold frames execute 1 draw call; moving cameras/assets/transitions accumulate `N` subframes across `[t - shutterDur/2, t + shutterDur/2]`. Omitted `shutter_angle` auto-enables `180°` exclusively on momentum cuts; explicit `0` disables all blur.
+- **Momentum-Match `CUT @ PEAK` Transitions (`runtime.js`, `src/config.py`)**:
+  - `whip_pan_left`, `whip_pan_right`, `zoom_match` (`1.38x -> 0.78x`, subframe sampling clamped to avoid crossing hard cut), `slide_match_up` (declared on the **incoming** scene).
+- **3D Perspective Shared-Space Whiteboard (`web/stage/spatial_board.js`, `src/engine/spatial_board.py`)**:
+  - Consecutive scenes sharing `composition.spatial_board.world` compile into one seekable absolute-time camera track (random-access & multi-worker safe, zero crossfade/hard cut).
+  - Node kinds: `card`, `timeline_node`, `bar_3d`, `curve_plot`, `character_standee` (renders `jp_daily/` portraits as 2.5D acrylic standees). Unified Parent (`Δt = 0.00s`) keeps every card element locked together.
+  - Themes: `paper_studio` & `slate_lab` following **70 / 20 / 10** contrast rules (`validator.py` enforces `ink >= 4.5:1`, `accent/warn >= 3:1` against `paper`). Cover template: `spatial_poster`.
+- **Millisecond Micro-SFX (`src/audio/micro_sfx.py`)**:
+  - 8 built-in 48kHz stereo procedural SFX: `whoosh_fast`, `whoosh_soft`, `card_pop`, `ui_tick`, `shutter_snap`, `chime_hit`, `sub_drop`, `riser_short`, plus peak-aligned local `assets/sfx/*.wav|mp3`.
+  - Auto-extracts transition, camera glide, and board entrance cues + explicit `sfx_events` (`t`/`at`/`on_keyword`). Mixed into FFmpeg (`micro_sfx.wav`), toggleable via `--no-micro-sfx` or `"micro_sfx": false`, and auditionable in Web Studio via `GET /api/micro-sfx/<kind>`.
+- **Web Director Studio V10 (`app.py`, `web/index.html`)**:
+  - Right-hand "动效与声音" panel controls per-target AE curves (with live Canvas `v(t)` preview), `180°` blur, `24/30/60 fps`, micro-SFX toggle & audition, and `spatial_board` node jumping.
+
 ---
 
 ## 5. Strict Guardrails for Agents
@@ -144,9 +166,8 @@ CineLoom/
 
 ---
 
-## 6. Suggested Next Steps for Codex
+## 6. Suggested Next Steps
 
-1. **Web Studio V8.0 UI Integration (`app.py` + `web/index.html`)**: Expose `audio_mode: "beat_sync"`, external BGM upload + `/api/detect_beats` BPM readout, and `assets/editorial/` asset picker in the local Web Director Studio.
-2. **Exact Onset-List Scene Locking**: Extend `timeline.py` so scenes can lock directly to `beat_info["beat_times"]` from real variable-tempo MP3 tracks (not only fixed `60 / bpm`), preventing long-song tempo drift.
-3. **9:16 Vertical Polishing for V8.0 Primitives**: Fine-tune `editorial_quote`, `flash_card`, and `portrait_parade` custom `src` heights for `1080×1920` vertical mobile safe zones and add a vertical snapshot test.
-4. **Audio-Reactive Visual Pulse**: Pass beat timestamps into `window.__CINELOOM_CONFIG.beats` so `sunburst_rays`, `fractal_tree` pearls, and `portrait_parade` transitions pulse subtly on every kick drum automatically.
+1. **Complete `jp_daily/` Portrait Pack Sync**: Follow the checklist at the top of [docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md) to finish adding the remaining 16 approved portraits from home.
+2. **Tier-2 Episode Production (`A2/B2/C2/D2`)**: Produce the next 4 flagship episodes in `docs/SESSION_HANDOVER.md`, leveraging V10 `spatial_board` + `180°` 60fps motion blur + `micro_sfx` where visual explanation shines.
+3. **Exact Onset-List Scene Locking & Audio-Reactive Pulse**: Extend `timeline.py` / `window.__CINELOOM_CONFIG.beats` so variable-tempo MP3 tracks can lock cuts directly to detected `beat_times` and drive subtle kick-synced visual pulses.

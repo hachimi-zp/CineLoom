@@ -187,6 +187,7 @@
       const blur = angle > 0 && (match || fade || config.force_blur || sc.params?.force_blur ||
         comp?.force_blur || (comp && HYBRID?.isMoving(comp, t, (t-sc.start)/dur, dur, fps)));
       const n = blur ? C.clamp(Math.round(samples ?? config.shutter_samples) || 5, 3, 8) : 1;
+      global.__lastShutterAngle = angle;
       global.__lastShutterSamples = n;
       lastSceneIndex = sc.index;
       updateOverlay(sc, t, C.clamp((t-sc.start)/dur, 0, 1), frameIdx);
@@ -206,7 +207,79 @@
       }
       ctx.drawImage(accumulation.canvas, 0, 0);
     };
-    global.__renderAt = (t, fi) => global.__renderShutterAt(t, fi);
+    function motionProbe(t) {
+      const sc=sceneAt(t), comp=sc.composition || sc.params?.composition || {};
+      const match=matchAt(sc,t);
+      if (match) {
+        const dt=t-match.incoming.start;
+        const span=Math.min(.22,(match.incoming.end-match.incoming.start)/2,
+          (match.outgoing.end-match.outgoing.start)/2);
+        return [dt<0?'100/0':'0/100',dt/span+(dt<0?1:0)];
+      }
+      const age=t-sc.start, p=age/Math.max(.1,sc.end-sc.start);
+      const kind=transition(sc);
+      if(sc.index && kind!=='none' && !matches.has(kind) && age<fadeTime(kind)){
+        const u=age/fadeTime(kind);
+        const base=['horizontal_wipe','diagonal_slash'].includes(kind)?'ease_in_out':'ease_out';
+        return [sc.params?.transition_ease || comp.transition_ease || base,kind==='dip_black'?(2*u)%1:u];
+      }
+      const board=comp.spatial_board;
+      if(board) {
+        const key=board.track.find(k=>k.start<=t && t<k.end);
+        if(key)return [key.ease || '80/80',(t-key.start)/(key.end-key.start)];
+        const node=board.nodes.find(n=>t>=n.enter && t<n.enter+.48);
+        if(node)return ['0/100',(t-node.enter)/.48];
+        const active=board.nodes.filter(n=>[].concat(board.focus_node||[]).includes(n.id));
+        const curve=active.find(n=>n.kind==='curve_plot');
+        if(curve)return [curve.ease || '80/80',((t-curve.enter)%3)/3];
+        const slider=active.find(n=>n.motion_ease && n.motion_ease!=='linear');
+        if(slider)return [slider.motion_ease,1-Math.abs(t%2-1)];
+        return [null,1];
+      }
+      for(const a of comp.assets || []) {
+        const v=HEIGHT>WIDTH?a.vertical:null;
+        const path=v?.path || a.path;
+        for(const side of ['enter','exit']){
+          const start=a[side+'_at'], len=Math.max(.02,a[side==='enter'?'fade_in':'fade_out']??.12);
+          if(p>=start && p<start+len)return [a[side+'_ease']||a.ease||'ease_out',(p-start)/len];
+        }
+        const keys=v?.keyframes || a.keyframes || [];
+        for(let i=1;i<keys.length;i++){
+          const start=keys[i-1].at??(i-1)/(keys.length-1),end=keys[i].at??i/(keys.length-1);
+          if(p>=start && p<end)return [keys[i].ease||a.path_ease||a.ease||'ease_in_out',(p-start)/(end-start)];
+        }
+        if(path){
+          const start=path.start??0,end=path.end??1;
+          if(p>=start && p<end)return [path.ease || a.path_ease || a.ease || 'ease_in_out',(p-start)/(end-start)];
+        }
+        if(a.motion?.ease)return [a.motion.ease,p];
+      }
+      if(comp.camera===false || comp.camera?.preset==='static' || !sc.composition)return [null,1];
+      return [comp.camera?.ease || 'ease_in_out',p];
+    }
+
+    function drawProbe(t) {
+      const [spec,phase]=motionProbe(t);
+      ctx.save();
+      ctx.translate(WIDTH-432,20);
+      ctx.fillStyle='rgba(14,25,32,.95)';
+      ctx.beginPath();ctx.roundRect(0,0,410,162,16);ctx.fill();
+      ctx.translate(20,47);
+      const value=C.velocityGraph(ctx,spec,phase,370,69,1/fps);
+      ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='bold 23px monospace';
+      ctx.fillStyle='#83e4c9';
+      ctx.fillText(spec || 'HOLD',0,-22,206);
+      ctx.fillStyle='#ffcb70';
+      ctx.fillText('v(t) '+value.toFixed(2)+'x',218,-22,155);
+      ctx.fillStyle='#ffffff';
+      ctx.fillText(global.__lastShutterAngle+'°   /   '+global.__lastShutterSamples+' samples   /   '+fps+' fps',0,92,370);
+      ctx.restore();
+    }
+
+    global.__renderAt = (t, fi) => {
+      global.__renderShutterAt(t, fi);
+      if (config.debug_motion && SCENES.length) drawProbe(t);
+    };
 
     function paint(t, frameIdx, collect) {
       const cur = sceneAt(t);
