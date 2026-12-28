@@ -1,6 +1,6 @@
 # CineLoom 换机交接
 
-**2026-12-28 · 回家后先补传 16 张日常立绘。** [上次提交 a810738](https://github.com/hachimi-zp/CineLoom/commit/a810738) 已收录 6 张定稿，并验证导演台能读取。当前 [日常立绘库](../assets/character_packs/jp_daily/README.md) 有 **8 位角色、18 张图**，补齐后应为 **15 位角色、34 张图**。计数仅含 `jp_daily/`。
+**2026-12-28 21:00 · 全部 16 张日常立绘已补传完成！** 当前 [日常立绘库](../assets/character_packs/jp_daily/README.md) 已完整收录 **15 位角色、34 张图**（原 12 张主力 + 6 张 MiMo 风格基准定稿 + 本轮补齐的 16 张日常立绘），6 张基准定稿均保持原字节未改动。计数仅含 `jp_daily/`。
 
 ## 一、回家后的操作顺序
 
@@ -99,13 +99,10 @@ git fetch origin
 - **测试状态**：**143/143 单元测试全绿**，**36/36 SVG 审计全绿**。
 
 ### 2. AI 娘日系立绘库（`assets/character_packs/jp_daily/`）
-- **已入库 8 位角色，共 18 张**
-  - `gpt`：`gpt_school_smile.png`, `gpt_casual_knit.png`, `gpt_casual_shock.png`
-  - `claude`：`claude_school_think.png`, `claude_casual_coat.png`, `claude_casual_sweat.png`
-  - `gemini`：`gemini_school_sailor.png`, `gemini_casual_hoodie.png`, `gemini_casual_wave.png`
-  - `deepseek`：`deepseek_school_blazer.png`, `deepseek_casual_cardigan.png`, `deepseek_casual_sweat.png`
-  - 新增 6 张定稿，分别为 `mimo_school.png`、`mimo_casual.png`、`kimi_school.png`、`minimax_casual.png`、`qwen_school.png`、`qwen_casual.png`。
-- **另一台电脑待补传（16 张，已初审）**：`grok` (2), `kimi_casual`, `glm` (2), `seed` (2), `hunyuan` (2), `minimax_school`, `llama` (2), `mistral` (2), `wenxin` (2)。
+- **已全部入库 15 位角色，共 34 张（1024×1536 RGBA 透明 PNG）**
+  - 主力 4 位 × 3（12 张）：`gpt`、`claude`、`gemini`、`deepseek`
+  - MiMo 风格基准定稿（6 张）：`mimo_school.png`、`mimo_casual.png`、`kimi_school.png`、`minimax_casual.png`、`qwen_school.png`、`qwen_casual.png`
+  - 其余 9 位角色补齐（16 张，已入库）：`grok` (2), `kimi_casual`, `glm` (2), `seed` (2), `hunyuan` (2), `minimax_school`, `llama` (2), `mistral` (2), `wenxin` (2)。
 
 ### 3. 成片交付与排期状态（7 支高质量竖版成片已全部通过音画终验！）
 | 期数 | 标题 | 画风 / 原创引擎 | BGM / 配音 | 状态 |
