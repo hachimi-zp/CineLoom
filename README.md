@@ -1,5 +1,7 @@
 # CineLoom · 影织
 
+[换机交接与立绘同步清单](docs/SESSION_HANDOVER.md)
+
 CineLoom 是一款本地 2.5D 动画工具。用一份 JSON 剧本编排插画、剪影、运镜、字幕和声音，导出 16:9 横屏视频、9:16 竖屏视频和 3:4 封面。可以在浏览器中预览和编辑，也可以用命令行批量渲染。
 
 ![CineLoom 动画示例](docs/preview/demo_reel.gif)

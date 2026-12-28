@@ -1,22 +1,63 @@
-# CineLoom 跨电脑交接与项目记忆文档（Antigravity & Codex 共享）
+# CineLoom 换机交接
 
-> **最后更新**　2026-12-28，六张日常立绘已定稿入库。
-> **用途**：换电脑（如回公司电脑）打开仓库后，**Antigravity 与 Codex（大傻龙）第一时间阅读本文件**，即可完整接续当前进度、审美铁律、角色资产、BGM 曲库与排期选题，无需重复沟通背景。
+**2026-12-28 · 回家后先补传 16 张日常立绘。** [上次提交 a810738](https://github.com/hachimi-zp/CineLoom/commit/a810738) 已收录 6 张定稿，并验证导演台能读取。当前 [日常立绘库](../assets/character_packs/jp_daily/README.md) 有 **8 位角色、18 张图**，补齐后应为 **15 位角色、34 张图**。计数仅含 `jp_daily/`。
 
----
+## 一、回家后的操作顺序
 
-## 一、换电脑开机同步检查（重要）
+### 1. 先同步，再整理本地图
 
-1. **拉取最新代码**：
-   ```powershell
-   git pull origin main
-   ```
-2. **注意本地未入库文件（被 `.gitignore` 保护，换电脑时需自行拷贝或重新放入）**：
-   - `.env`（TTS / LLM 密钥，严禁提交到 git）
-   - `assets/bgm/*.mp3`（用户提供的本地 BGM 原曲，见下方第五节清单）
-   - `presets/*.local.json`（绑定了本地 `.mp3` 的正式出片脚本）
-   - `output/`（已渲染的 7 支现货成片 MP4 与封面）
-   - `assets/character_packs/jp_daily_candidates/` 中仍有 16 张已初审立绘待从另一台电脑补传，见第四节。旧版返工稿和参考原图留在本地。
+在家里原来的 CineLoom 仓库根目录运行以下命令。候选目录被 Git 忽略，即使工作区显示干净，也请先把 `assets/character_packs/jp_daily_candidates/` 备份到仓库外。仅克隆新仓库无法找回这批文件。
+
+```powershell
+git status -sb
+git fetch origin
+```
+
+确认已妥善保存本地修改后，切到主分支并快进同步。若提示分叉或同名文件会被覆盖，先保留本地文件并比较差异，避免强制重置或清理忽略文件。
+
+```powershell
+git switch main
+git pull --ff-only origin main
+```
+
+### 2. 只补下表中的 16 张
+
+从 `assets/character_packs/jp_daily_candidates/` 逐张核对，复制到 `assets/character_packs/jp_daily/`。表中是目标文件名，家里原稿的实际文件名尚未核对。若有多版，按初审结果选图。已有同名文件时先比较内容。
+
+| 角色 | 校服 | 常服 |
+| --- | --- | --- |
+| Grok | `grok_school.png` | `grok_casual.png` |
+| Kimi | 已入库 | `kimi_casual.png` |
+| GLM | `glm_school.png` | `glm_casual.png` |
+| Seed | `seed_school.png` | `seed_casual.png` |
+| 混元 | `hunyuan_school.png` | `hunyuan_casual.png` |
+| MiniMax | `minimax_school.png` | 已入库 |
+| Llama | `llama_school.png` | `llama_casual.png` |
+| Mistral | `mistral_school.png` | `mistral_casual.png` |
+| 文心 | `wenxin_school.png` | `wenxin_casual.png` |
+
+**保留以下 6 张仓库定稿，勿用旧候选覆盖。** MiMo 两张是画风基准，另外四张已经按这套画风重绘通过。Qwen 的旧水粉稿已弃用。
+
+| 角色 | 已确认的文件 |
+| --- | --- |
+| MiMo | [校服](../assets/character_packs/jp_daily/mimo_school.png) · [常服](../assets/character_packs/jp_daily/mimo_casual.png) |
+| Kimi | [校服](../assets/character_packs/jp_daily/kimi_school.png) |
+| MiniMax | [常服](../assets/character_packs/jp_daily/minimax_casual.png) |
+| Qwen | [校服](../assets/character_packs/jp_daily/qwen_school.png) · [常服](../assets/character_packs/jp_daily/qwen_casual.png) |
+
+### 3. 核对后提交
+
+- [ ] 检查透明背景、手指和发梢边缘，核对角色与服装。现有日常立绘规格为 1024 × 1536 的 RGBA PNG。
+- [ ] 在[立绘库说明](../assets/character_packs/jp_daily/README.md)补齐每张图的作者、参考来源和使用条件。运行 `python app.py`，在导演台检查新增缩略图和插入效果。
+- [ ] 由于角色目录默认被忽略，用 `git add -f --` 后接逐个核对过的目标路径，仅添加正式文件。一起更新立绘库说明和本文的进度，运行 `git diff --cached --name-status` 审核暂存清单。完整补传时应新增 16 张 PNG，以上 6 张应无修改。
+- [ ] 提交并推送后，运行下面的命令核对远端日常立绘数量。若只补齐一部分，在本文记录缺项。
+
+```powershell
+git fetch origin
+(git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily/ | Where-Object { $_ -like '*.png' }).Count
+```
+
+**继续留在本地**　候选旧稿、参考原图、`.env`、原始配乐、`presets/*.local.json` 和 `output/` 下的成片与封面。七支成片的进度见第四节，音轨清单见第五节。
 
 ---
 
@@ -48,11 +89,11 @@
 
 ---
 
-## 四、已完成资产与引擎里程碑（截至 2026-12-28）
+## 四、资产与引擎里程碑（2026-12-28 快照）
 
 ### 1. 引擎已升级至 CineLoom V9.5+（全部推送至 `origin/main`）
 - **P0 + P1 全量工程升级（`e2ca8d6`）**：`--no-gpu` 与 Windows 分片容错重试、BGM 自动 RMS 高潮 Drop 分析（`--detect-beats --target-dur`）、6.5s 静态长镜头预警与全域违禁词扫描、无口播四平台发布文案包、Web 导演台 V9.5（`/api/analyze_bgm` + 新舞台控件）、`--snapshot --scene 3,5` 1.78s 单幕快拍。
-- **今晚新增 4 套全新原创视觉引擎**：
+- **新增的四套视觉引擎**：
   - `web/stage/agi_ladder.js`（`agi_stage` + `agi_poster`，破云高空高度计 + 昼夜平流层跃迁）
   - `web/stage/debate_ring.js`（`debate_stage` + `debate_poster`，霓虹漫画辩论擂台 + 闪电 VS 交锋）
   - `web/stage/midnight_chat.js`（`chat_stage` + `midnight_poster`，03:00 深夜微光聊天窗 + 新建对话记忆星尘消散）
@@ -106,10 +147,3 @@
 - **D2**《2026 极简 AI 个人工作流：把每天 4 小时重复杂活，压缩成 15 分钟》 ← `user_bgm_this_is_my_life.mp3`
 
 ---
-
-## 七、明日回公司电脑的建议起手动作
-
-1. 先 `git pull origin main`（今晚新增的四套引擎 `agi_ladder / debate_ring / midnight_chat / sensory_prism`、P0/P1 升级与 126 项单测一步拉齐）；
-2. 把家里未入库的 `assets/bgm/*.mp3`、`assets/character_packs/jp_daily_candidates/` 及 `output/` 按需带过去；
-3. 只补传第四节列出的 16 张立绘及对应署名与使用条件，保留已入库的 6 张新版同名文件。
-4. 安排 **近期 A / B / C + 新片 A1 / B1 / C1 / D1**（共 **7 支现货成片**！）的四平台发布排期，并按需启动第二梯队 **A2 / B2 / C2 / D2**！
