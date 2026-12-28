@@ -195,7 +195,7 @@ CineLoom/
 # 运行全部 143 项自动化单元测试
 python -m unittest discover -s tests -v
 
-# 运行全部 36 项 SVG 安全与骨骼结构审计
+# 运行全部 32 项内置剪影 SVG 安全与骨骼结构审计
 python cineloom.py --audit-svg --json
 ```
 
