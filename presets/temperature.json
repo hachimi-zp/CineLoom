@@ -1,0 +1,391 @@
+{
+  "title": "同一句提示词，为什么答案会变？",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0,
+    "vignette": false
+  },
+  "default_transition": "none",
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "为什么答案会变？",
+    "subtitle": "同一句提示词，两种结局",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_casual_coat.png"
+      },
+      {
+        "title": "GEMINI",
+        "src": "character_packs/jp_daily/gemini_casual_wave.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "开场",
+      "duration_sec": 4.0,
+      "transition": "none",
+      "composition": {
+        "temperature_stage": {
+          "layout": "fork",
+          "captions": [
+            "同一句话，问了两遍。",
+            "怎么连主角都换了？"
+          ],
+          "beat": 2.138,
+          "cast": [
+            {
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_coat.png"
+            },
+            {
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.2,
+          "type": "card_pop",
+          "gain": 0.42
+        },
+        {
+          "t": 2.138,
+          "type": "card_pop",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "填空",
+      "duration_sec": 3.9,
+      "transition": "zoom_match",
+      "composition": {
+        "temperature_stage": {
+          "layout": "window",
+          "captions": [
+            "来，接个下句。",
+            "窗台上，来了一只……"
+          ],
+          "beat": 1.749
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 1.749,
+          "type": "ui_tick",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "猜测",
+      "duration_sec": 3.7,
+      "transition": "none",
+      "composition": {
+        "temperature_stage": {
+          "layout": "guess",
+          "captions": [
+            "你猜是猫？",
+            "模型也觉得，猫最有可能。"
+          ],
+          "beat": 1.23
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.3,
+          "type": "card_pop",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "概率",
+      "duration_sec": 5.35,
+      "transition": "whip_pan_left",
+      "composition": {
+        "temperature_stage": {
+          "layout": "odds",
+          "captions": [
+            "假设只有三个选项。",
+            "猫占六成，狗占三成，鸟占一成。"
+          ],
+          "beat": 1.962
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 1.962,
+          "type": "ui_tick",
+          "gain": 0.42
+        },
+        {
+          "t": 2.962,
+          "type": "ui_tick",
+          "gain": 0.42
+        },
+        {
+          "t": 3.962,
+          "type": "ui_tick",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "抽样",
+      "duration_sec": 5.35,
+      "transition": "slide_match_up",
+      "composition": {
+        "temperature_stage": {
+          "layout": "machine",
+          "captions": [
+            "按这个比例装进抽奖机。",
+            "转一下，抽出来的，偏偏是狗。"
+          ],
+          "beat": 2.483,
+          "cast": [
+            {
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_coat.png"
+            },
+            {
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 2.483,
+          "type": "whoosh_fast",
+          "gain": 0.42
+        },
+        {
+          "t": 3.083,
+          "type": "ui_tick",
+          "gain": 0.42
+        },
+        {
+          "t": 3.733,
+          "type": "card_pop",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "温度",
+      "duration_sec": 5.4,
+      "transition": "zoom_match",
+      "composition": {
+        "temperature_stage": {
+          "layout": "dial",
+          "captions": [
+            "你可能见过一个参数，叫温度。",
+            "它能改变每个选项被抽中的概率。"
+          ],
+          "beat": 2.726
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 1.4,
+          "type": "card_pop",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "降温",
+      "duration_sec": 5.85,
+      "transition": "none",
+      "composition": {
+        "temperature_stage": {
+          "layout": "cool",
+          "captions": [
+            "把温度从一调到零点五。",
+            "猫的胜算，就从六成升到了将近八成。"
+          ],
+          "beat": 2.273
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.5,
+          "type": "whoosh_soft",
+          "gain": 0.42
+        },
+        {
+          "t": 2,
+          "type": "ui_tick",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "升温",
+      "duration_sec": 5.0,
+      "transition": "none",
+      "composition": {
+        "temperature_stage": {
+          "layout": "hot",
+          "captions": [
+            "反过来，调到二。",
+            "连那只小鸟，也有了接近两成的机会。"
+          ],
+          "beat": 1.822
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.45,
+          "type": "whoosh_soft",
+          "gain": 0.42
+        },
+        {
+          "t": 1.8,
+          "type": "ui_tick",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "上下文",
+      "duration_sec": 5.4,
+      "transition": "whip_pan_left",
+      "composition": {
+        "temperature_stage": {
+          "layout": "append",
+          "captions": [
+            "抽到的字，会被接回原句。",
+            "接着，模型再算下一步的概率。"
+          ],
+          "beat": 2.548
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.7,
+          "type": "card_pop",
+          "gain": 0.42
+        },
+        {
+          "t": 2.548,
+          "type": "ui_tick",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "分岔",
+      "duration_sec": 4.1,
+      "transition": "none",
+      "composition": {
+        "temperature_stage": {
+          "layout": "stories",
+          "captions": [
+            "猫，打了个哈欠。",
+            "狗，叼走了我的拖鞋。"
+          ],
+          "beat": 1.776
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.28,
+          "type": "card_pop",
+          "gain": 0.42
+        },
+        {
+          "t": 1.776,
+          "type": "card_pop",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "反例",
+      "duration_sec": 5.95,
+      "transition": "zoom_match",
+      "composition": {
+        "temperature_stage": {
+          "layout": "mistake",
+          "captions": [
+            "所以，调低温度，能让答案更集中。",
+            "可要是模型一开始就猜错了呢？"
+          ],
+          "beat": 3.276,
+          "cast": [
+            {
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_coat.png"
+            },
+            {
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 3.276,
+          "type": "sub_drop",
+          "gain": 0.42
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "结论",
+      "duration_sec": 3.0,
+      "transition": "none",
+      "composition": {
+        "temperature_stage": {
+          "layout": "end",
+          "captions": [
+            "它可能只是，更稳定地答错。"
+          ],
+          "beat": 0.2,
+          "cast": [
+            {
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_coat.png"
+            },
+            {
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.52,
+          "type": "shutter_snap",
+          "gain": 0.42
+        }
+      ]
+    }
+  ],
+  "shutter_angle": 180
+}

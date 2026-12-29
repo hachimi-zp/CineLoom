@@ -454,6 +454,15 @@ def _dialogue_subtitles(scenes: Sequence[TimedScene]) -> List[TimedSubtitle]:
     result = []
     for index, scene in enumerate(scenes):
         comp = scene.composition or {}
+        sample = comp.get("temperature_stage") or {}
+        captions = sample.get("captions", [])
+        if captions:
+            bounds = [scene.start_sec, scene.end_sec]
+            if len(captions) == 2:
+                bounds.insert(1, scene.start_sec + sample["beat"])
+            for start, end, text in zip(bounds, bounds[1:], captions):
+                result.append(TimedSubtitle(start, end, text, scene_index=index))
+            continue
         stage = comp.get("space_stage") or comp.get("dialogue_stage") or {}
         line = stage.get("line")
         if line:

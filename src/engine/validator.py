@@ -30,7 +30,7 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
-DEDICATED_STAGES = ("spatial_board", "space_stage", "dialogue_stage", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
+DEDICATED_STAGES = ("temperature_stage", "spatial_board", "space_stage", "dialogue_stage", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
                     "micro_stage", "shatter_stage", "cyber_stage")
 
 
@@ -409,6 +409,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                         check_image_asset(stage["character"].get("src"), f"{tag} shatter_stage.character.src")
                     check_image_list(stage.get("cast", []), f"{tag} shatter_stage.cast")
             for field, layouts in (("dialogue_stage", {"portrait", "duet", "experiment", "chart", "timeline", "comic"}),
+                                   ("temperature_stage", {"fork", "window", "guess", "odds", "machine", "dial",
+                                                          "cool", "hot", "append", "stories", "mistake", "end"}),
                                    ("micro_stage", VALID_MICRO_LAYOUTS),
                                    ("arena_stage", VALID_ARENA_LAYOUTS),
                                    ("room_stage", VALID_ROOM_LAYOUTS),
@@ -427,6 +429,17 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     for key in fields:
                         check_image_asset(stage.get(key), f"{tag} {field}.{key}")
                     check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
+                    if field == "temperature_stage":
+                        captions = stage.get("captions")
+                        if not isinstance(captions, list) or not 1 <= len(captions) <= 2 or not all(
+                            isinstance(line, str) and line.strip() for line in captions
+                        ):
+                            errors.append(f"{tag} temperature_stage.captions 需要一至两句旁白")
+                        elif audio_mode == "dialogue":
+                            total_chars += sum(len(clean_for_count(line)) for line in captions)
+                        beat = stage.get("beat")
+                        if not isinstance(beat, (int, float)) or idx >= len(durations) or not 0 <= beat < durations[idx]:
+                            errors.append(f"{tag} temperature_stage.beat 应在本幕内")
                     if field == "dialogue_stage":
                         cast = stage.get("cast")
                         count = 2 if stage.get("layout") == "duet" else 1
