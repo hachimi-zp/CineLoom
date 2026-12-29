@@ -91,6 +91,20 @@ def collect_events(scenes, subtitles=(), project=None):
             if a <= k["start"] < b and k["end"] > k["start"]:
                 fast = k["ease"] in ("100/100", "ae_snap")
                 add((k["start"] + k["end"])/2, "whoosh_fast" if fast else "whoosh_soft", .34)
+        atlas = comp.get("atlas_stage") or {}
+        for n in atlas.get("nodes", []):
+            if a <= n["enter"] < b:
+                sfx_kind = "sub_drop" if n["kind"] in ("voxel_stack", "gpu_prop") else (
+                    "ui_tick" if n["kind"] == "bracket_node" else "card_pop"
+                )
+                add(n["enter"], sfx_kind, .42 if sfx_kind == "sub_drop" else .52)
+            elim_t = n.get("eliminated_abs")
+            if elim_t is not None and a <= elim_t < b:
+                add(elim_t, "shutter_snap", .44)
+        for k in atlas.get("track", []):
+            if a <= k["start"] < b and k["end"] > k["start"]:
+                fast = k.get("ease") in ("100/100", "ae_snap")
+                add((k["start"] + k["end"])/2, "whoosh_fast" if fast else "whoosh_soft", .36)
         for source in (sc.params, comp):
             explicit(source.get("sfx_events", []), a, b, [s for s in subtitles if s.scene_index == sc.index])
     return sorted(events)

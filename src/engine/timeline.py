@@ -148,7 +148,9 @@ def _resolve_trigger_time(
 def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[TimedSubtitle]) -> None:
     """用对齐后的精确时间戳回填 milestones、sequence_extinguish 和 cues。"""
     from .spatial_board import compile_boards
+    from .spatial_atlas import compile_atlases
     compile_boards(timed_scenes)
+    compile_atlases(timed_scenes)
     for sc in timed_scenes:
         sc_subs = [sb for sb in subtitles if sb.scene_index == sc.index]
         span = max(0.1, sc.end_sec - sc.start_sec)
@@ -454,7 +456,7 @@ def _dialogue_subtitles(scenes: Sequence[TimedScene]) -> List[TimedSubtitle]:
     result = []
     for index, scene in enumerate(scenes):
         comp = scene.composition or {}
-        sample = comp.get("temperature_stage") or {}
+        sample = comp.get("temperature_stage") or comp.get("temperature_v3_stage") or {}
         captions = sample.get("captions", [])
         if captions:
             bounds = [scene.start_sec, scene.end_sec]

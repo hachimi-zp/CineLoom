@@ -1,0 +1,490 @@
+{
+  "title": "开源与闭源的 365 天：AI 进化图谱",
+  "audio_mode": "narrated",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "开源与闭源的 365 天",
+    "subtitle": "真 3D 空间图谱 · AI 进化编年史",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_casual_coat.png"
+      },
+      {
+        "title": "GEMINI",
+        "src": "character_packs/jp_daily/gemini_casual_wave.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "chapter": "一句话改图",
+      "scene_id": "hybrid",
+      "lines": [
+        "一句简单的提示词，",
+        "把整个 AI 绘图行业按下了【加速键】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "intro_showcase",
+          "theme": "atlas_light",
+          "show_grid": false,
+          "caption_style": "outline",
+          "tilt_x_deg": 0,
+          "yaw_deg": 0,
+          "zoom": 1.0,
+          "focus_node": ["prompt_hero"],
+          "nodes": [
+            {
+              "id": "prompt_hero",
+              "kind": "prompt_showcase",
+              "full_bleed": true,
+              "src": "character_packs/jp_daily/mimo_school.png",
+              "prompt": "把背景换成雪山与极光",
+              "gallery": [
+                "character_packs/jp_daily/claude_casual_coat.png",
+                "character_packs/jp_daily/gemini_casual_wave.png",
+                "character_packs/jp_daily/gpt_school_smile.png",
+                "character_packs/jp_daily/deepseek_school_blazer.png",
+                "character_packs/jp_daily/qwen_school.png",
+                "character_packs/jp_daily/kimi_school.png"
+              ],
+              "wx": 0,
+              "wy": 0,
+              "w": 1460,
+              "h": 820,
+              "at": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "闭源横扫榜单",
+      "scene_id": "hybrid",
+      "transition": "zoom_match",
+      "lines": [
+        "闭源巨头把原生生图直接焊进旗舰模型，",
+        "一度横扫全球【盲测榜单】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "closed_lead",
+          "theme": "atlas_light",
+          "show_grid": true,
+          "caption_style": "outline",
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "focus_node": ["hero_gpt4o"],
+              "tilt_x_deg": 0,
+              "yaw_deg": 0,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.48,
+              "duration": 0.85,
+              "focus_node": ["arena_board"],
+              "tilt_x_deg": 18,
+              "yaw_deg": -6,
+              "zoom": 0.98,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "hero_gpt4o",
+              "kind": "model_card",
+              "meta": "OPENAI · 2025.03.25",
+              "badge": "闭源",
+              "title": "GPT-4o",
+              "title_size": 86,
+              "subtitle": "原生图像生成 · gpt-image-1",
+              "watermark": "openai",
+              "accent_bar": false,
+              "wx": 0,
+              "wy": 0,
+              "w": 660,
+              "h": 380,
+              "at": 0.04
+            },
+            {
+              "id": "arena_board",
+              "kind": "leaderboard",
+              "tag": "ARENA TEXT-TO-IMAGE · 2025–2026",
+              "title": "全球盲测综合评分",
+              "rows": [
+                { "rank": 1, "name": "GPT-4o Native", "score": 1342 },
+                { "rank": 2, "name": "Gemini 2.5 Flash", "score": 1326 },
+                { "rank": 3, "name": "Seedream 4.0", "score": 1308 },
+                { "rank": 4, "name": "FLUX.2 [Pro]", "score": 1289 },
+                { "rank": 5, "name": "Qwen-Image", "score": 1269 }
+              ],
+              "footer": "Elo Blind Benchmark · 开源与闭源差距正在以月为单位缩小",
+              "wx": 1180,
+              "wy": 40,
+              "w": 760,
+              "h": 440,
+              "at": 0.42
+            }
+          ],
+          "edges": [
+            { "from": "hero_gpt4o", "to": "arena_board", "style": "orthogonal", "elbow": "horizontal", "at": 0.44 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "开源全面反扑",
+      "scene_id": "hybrid",
+      "transition": "whip_pan_left",
+      "lines": [
+        "可短短一年内，开源阵营沿着时间线全面反扑，",
+        "参数体量从【两百亿】一路卷到【八百亿】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "main_atlas",
+          "theme": "atlas_light",
+          "show_grid": true,
+          "caption_style": "outline",
+          "headline": "开源与闭源的时间线交锋",
+          "number": "01  /  04",
+          "focus_node": ["m_qwen", "m_seed", "m_hunyuan", "m_flux", "vx_20b", "vx_80b", "vx_32b"],
+          "tilt_x_deg": 42,
+          "yaw_deg": -16,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "timeline_spines": [
+            {
+              "x1": -1420,
+              "y1": 0,
+              "x2": 1680,
+              "y2": 0,
+              "color": "#188868",
+              "ticks": [
+                { "wx": -1120, "label": "2025.05" },
+                { "wx": -540, "label": "2025.09" },
+                { "wx": 80, "label": "2025.11" },
+                { "wx": 680, "label": "2026.01", "major": true },
+                { "wx": 1260, "label": "2026.03" }
+              ],
+              "at": 0.02
+            }
+          ],
+          "nodes": [
+            {
+              "id": "m_qwen",
+              "kind": "model_card",
+              "meta": "ALIBABA · 2025.08",
+              "badge": "Apache 2.0",
+              "title": "Qwen-Image",
+              "subtitle": "中文字体渲染突破",
+              "thumb": "character_packs/jp_daily/qwen_school.png",
+              "watermark": "open",
+              "wx": -1130,
+              "wy": -315,
+              "w": 440,
+              "h": 235,
+              "at": 0.06
+            },
+            {
+              "id": "vx_20b",
+              "kind": "voxel_stack",
+              "label": "200亿",
+              "cols": 2,
+              "rows": 2,
+              "layers": 2,
+              "wx": -760,
+              "wy": -135,
+              "w": 130,
+              "h": 130,
+              "at": 0.14
+            },
+            {
+              "id": "m_seed",
+              "kind": "model_card",
+              "meta": "BYTEDANCE · 2025.09",
+              "badge": "闭源",
+              "title": "Seedream 4.0",
+              "subtitle": "高美感多图一致生成",
+              "thumb": "character_packs/jp_daily/seed_school.png",
+              "watermark": "gemini",
+              "wx": -460,
+              "wy": -360,
+              "w": 450,
+              "h": 240,
+              "at": 0.18
+            },
+            {
+              "id": "m_hunyuan",
+              "kind": "model_card",
+              "meta": "TENCENT · 2025.10",
+              "badge": "开源",
+              "title": "Hunyuan 3.0",
+              "subtitle": "原生多模态 80B MoE",
+              "thumb": "character_packs/jp_daily/hunyuan_school.png",
+              "watermark": "open",
+              "wx": -360,
+              "wy": 290,
+              "w": 450,
+              "h": 240,
+              "at": 0.24
+            },
+            {
+              "id": "vx_80b",
+              "kind": "voxel_stack",
+              "label": "800亿",
+              "color": "#D94436",
+              "cols": 3,
+              "rows": 3,
+              "layers": 4,
+              "wx": -40,
+              "wy": -220,
+              "w": 195,
+              "h": 195,
+              "at": 0.30
+            },
+            {
+              "id": "m_flux",
+              "kind": "model_card",
+              "meta": "BFL · 2025.11",
+              "badge": "非商用许可",
+              "badge_color": "#C97A1E",
+              "title": "FLUX.2",
+              "subtitle": "32B 顶级写实光影",
+              "watermark": "flux",
+              "wx": 220,
+              "wy": 310,
+              "w": 430,
+              "h": 230,
+              "at": 0.36
+            },
+            {
+              "id": "vx_32b",
+              "kind": "voxel_stack",
+              "label": "320亿",
+              "cols": 3,
+              "rows": 2,
+              "layers": 3,
+              "wx": 340,
+              "wy": -155,
+              "w": 175,
+              "h": 130,
+              "at": 0.42
+            }
+          ],
+          "edges": [
+            { "from": "m_qwen", "x2": -1130, "y2": 0, "style": "orthogonal", "at": 0.08 },
+            { "from": "m_seed", "x2": -460, "y2": 0, "style": "orthogonal", "at": 0.20 },
+            { "from": "m_hunyuan", "x2": -360, "y2": 0, "style": "orthogonal", "at": 0.26 },
+            { "from": "m_flux", "x2": 220, "y2": 0, "style": "orthogonal", "at": 0.38 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "16G 显存反杀",
+      "scene_id": "hybrid",
+      "lines": [
+        "更致命的是轻量化路线：",
+        "【六十亿】参数配合【16G 家用显卡】，普通电脑也能本地秒出图。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "main_atlas",
+          "headline": "轻量化破局 · 家用显卡本地可跑",
+          "number": "02  /  04",
+          "focus_node": ["m_zimage", "vx_6b", "gpu_16g", "m_klein", "stand_claude"],
+          "tilt_x_deg": 40,
+          "yaw_deg": -14,
+          "zoom": 0.98,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "m_zimage",
+              "kind": "model_card",
+              "meta": "ALIBABA · 2025.12",
+              "badge": "Apache 2.0",
+              "title": "Z-Image Turbo",
+              "subtitle": "8 步极速出图 · 消费级神卡友好",
+              "thumb": "character_packs/jp_daily/mimo_casual.png",
+              "watermark": "open",
+              "wx": 820,
+              "wy": 310,
+              "w": 460,
+              "h": 240,
+              "at": 0.06
+            },
+            {
+              "id": "vx_6b",
+              "kind": "voxel_stack",
+              "label": "60亿",
+              "color": "#188868",
+              "cols": 2,
+              "rows": 1,
+              "layers": 1,
+              "wx": 600,
+              "wy": 150,
+              "w": 115,
+              "h": 75,
+              "at": 0.14
+            },
+            {
+              "id": "gpu_16g",
+              "kind": "gpu_prop",
+              "label": "16G VRAM",
+              "color": "#188868",
+              "wx": 1240,
+              "wy": 250,
+              "w": 310,
+              "h": 195,
+              "at": 0.24
+            },
+            {
+              "id": "m_klein",
+              "kind": "model_card",
+              "meta": "BFL · 2026.02",
+              "badge": "Apache 2.0",
+              "title": "FLUX.2 [klein]",
+              "subtitle": "轻量蒸馏 · 商用完全开放",
+              "watermark": "flux",
+              "wx": 1060,
+              "wy": -300,
+              "w": 440,
+              "h": 230,
+              "at": 0.18
+            },
+            {
+              "id": "stand_claude",
+              "kind": "character_standee",
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "color": "#D94436",
+              "wx": 1520,
+              "wy": -220,
+              "w": 350,
+              "h": 540,
+              "at": 0.26
+            }
+          ],
+          "edges": [
+            { "from": "m_zimage", "x2": 820, "y2": 0, "style": "orthogonal", "at": 0.08 },
+            { "from": "m_klein", "x2": 1060, "y2": 0, "style": "orthogonal", "at": 0.20 },
+            { "from": "m_zimage", "to": "gpu_16g", "style": "dashed", "at": 0.28 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "社区残酷淘汰赛",
+      "scene_id": "hybrid",
+      "lines": [
+        "而在大厂看不见的社区角落里，",
+        "上百个微调分支残酷淘汰，跑出了生态最强的【开源底座】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "main_atlas",
+          "headline": "社区微调生态 · 残酷淘汰赛",
+          "number": "03  /  04",
+          "focus_node": ["br1", "br2", "br3", "br4", "br5", "br6", "win1", "win2"],
+          "tilt_x_deg": 38,
+          "yaw_deg": 10,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "nodes": [
+            { "id": "br1", "kind": "bracket_node", "title": "Branch A1", "tag": "LoRA", "src": "character_packs/jp_daily/grok_school.png", "wx": -920, "wy": 1020, "w": 195, "h": 225, "at": 0.04, "eliminated_at": 0.34 },
+            { "id": "br2", "kind": "bracket_node", "title": "Branch A2", "tag": "LoRA", "src": "character_packs/jp_daily/llama_school.png", "wx": -640, "wy": 1020, "w": 195, "h": 225, "at": 0.08, "eliminated_at": 0.42 },
+            { "id": "br3", "kind": "bracket_node", "title": "Branch A3", "tag": "LoRA", "src": "character_packs/jp_daily/mistral_school.png", "wx": -360, "wy": 1020, "w": 195, "h": 225, "at": 0.12 },
+            { "id": "br4", "kind": "bracket_node", "title": "Branch B1", "tag": "LoRA", "src": "character_packs/jp_daily/glm_school.png", "wx": 140, "wy": 1020, "w": 195, "h": 225, "at": 0.16, "eliminated_at": 0.38 },
+            { "id": "br5", "kind": "bracket_node", "title": "Branch B2", "tag": "LoRA", "src": "character_packs/jp_daily/wenxin_school.png", "wx": 420, "wy": 1020, "w": 195, "h": 225, "at": 0.20, "eliminated_at": 0.48 },
+            { "id": "br6", "kind": "bracket_node", "title": "Branch B3", "tag": "LoRA", "src": "character_packs/jp_daily/minimax_casual.png", "wx": 700, "wy": 1020, "w": 195, "h": 225, "at": 0.24 },
+            {
+              "id": "win1",
+              "kind": "bracket_node",
+              "title": "Animagine XL",
+              "tag": "WINNER",
+              "tag_color": "#188868",
+              "winner": true,
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "wx": -640,
+              "wy": 1460,
+              "w": 240,
+              "h": 270,
+              "at": 0.46
+            },
+            {
+              "id": "win2",
+              "kind": "bracket_node",
+              "title": "Pony / Illustrious",
+              "tag": "WINNER",
+              "tag_color": "#188868",
+              "winner": true,
+              "src": "character_packs/jp_daily/kimi_school.png",
+              "wx": 420,
+              "wy": 1460,
+              "w": 240,
+              "h": 270,
+              "at": 0.54
+            }
+          ],
+          "edges": [
+            { "from": "br1", "to": "win1", "style": "bracket", "mid_y": 1245, "at": 0.22 },
+            { "from": "br2", "to": "win1", "style": "bracket", "mid_y": 1245, "at": 0.24 },
+            { "from": "br3", "to": "win1", "style": "bracket", "mid_y": 1245, "at": 0.26 },
+            { "from": "br4", "to": "win2", "style": "bracket", "mid_y": 1245, "at": 0.28 },
+            { "from": "br5", "to": "win2", "style": "bracket", "mid_y": 1245, "at": 0.30 },
+            { "from": "br6", "to": "win2", "style": "bracket", "mid_y": 1245, "at": 0.32 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "全景图谱收束",
+      "scene_id": "hybrid",
+      "lines": [
+        "闭源定义上限，开源定义生态。",
+        "这场技术竞速，才刚刚开始。关注我，下一幕继续。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "main_atlas",
+          "headline": "闭源定义上限 · 开源定义生态",
+          "number": "04  /  04",
+          "focus_node": ["m_qwen", "m_seed", "vx_80b", "gpu_16g", "stand_claude", "win1", "win2", "stand_gemini"],
+          "tilt_x_deg": 44,
+          "yaw_deg": -8,
+          "zoom": 0.94,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "stand_gemini",
+              "kind": "character_standee",
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "color": "#188868",
+              "wx": 1120,
+              "wy": 1460,
+              "w": 360,
+              "h": 550,
+              "at": 0.14
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "at": 0.08, "type": "whoosh_fast", "gain": 0.48 },
+        { "at": 0.58, "type": "chime_hit", "gain": 0.50 }
+      ]
+    }
+  ]
+}

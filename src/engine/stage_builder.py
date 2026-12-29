@@ -130,7 +130,7 @@ def iter_scene_assets(sc: TimedScene):
                      *(shatter.get("cast") or [])):
             if isinstance(item, dict) and item.get("src"):
                 yield "asset", {"src": item["src"], "rig": False}
-    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage", "agi_stage", "debate_stage", "chat_stage", "prism_stage", "dialogue_stage", "temperature_stage"):
+    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage", "agi_stage", "debate_stage", "chat_stage", "prism_stage", "dialogue_stage", "temperature_stage", "temperature_v3_stage"):
         stage = comp.get(stage_key)
         if not isinstance(stage, dict):
             continue
@@ -150,6 +150,13 @@ def iter_scene_assets(sc: TimedScene):
     for node in (comp.get("spatial_board") or {}).get("nodes", []):
         if node.get("src"):
             yield "asset", {"src": node["src"], "rig": False}
+    for node in (comp.get("atlas_stage") or {}).get("nodes", []):
+        for key in ("src", "thumb"):
+            if node.get(key):
+                yield "asset", {"src": node[key], "rig": False}
+        for g_src in node.get("gallery") or []:
+            if isinstance(g_src, str) and g_src.strip():
+                yield "asset", {"src": g_src.strip(), "rig": False}
     cyber = comp.get("cyber_stage")
     if isinstance(cyber, dict):
         for field in ("think_src", "point_src", "src"):
@@ -497,7 +504,9 @@ window.__CINELOOM_CONFIG = {config_json};
 {js_lab}
 {js_room}
 {_read_stage_file('spatial_board.js')}
+{_read_stage_file('spatial_atlas.js')}
 {_read_stage_file('temperature.js')}
+{_read_stage_file('temperature_v3.js')}
 {_read_stage_file('agi_ladder.js')}
 {_read_stage_file('debate_ring.js')}
 {_read_stage_file('midnight_chat.js')}

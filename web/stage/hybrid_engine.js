@@ -231,7 +231,12 @@
         });
       }
       for (const node of comp?.spatial_board?.nodes || []) if (node.src) needed.add(node.src);
-      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage, comp?.dialogue_stage, comp?.temperature_stage]) {
+      for (const node of comp?.atlas_stage?.nodes || []) {
+        if (node.src) needed.add(node.src);
+        if (node.thumb) needed.add(node.thumb);
+        for (const gSrc of node.gallery || []) if (typeof gSrc === 'string' && gSrc) needed.add(gSrc);
+      }
+      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage, comp?.dialogue_stage, comp?.temperature_stage, comp?.temperature_v3_stage]) {
         if (!stage) continue;
         const { guide_src, src, cast, rows } = stage;
         if (stage === comp.dialogue_stage && stage.layout === "comic") {
@@ -1223,7 +1228,9 @@
 
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
-    const dedicated = (comp.temperature_stage && global.CineTemperature) ||
+    const dedicated = (comp.atlas_stage && global.CineSpatialAtlas) ||
+                      (comp.temperature_v3_stage && global.CineTemperatureV3) ||
+                      (comp.temperature_stage && global.CineTemperature) ||
                       (comp.spatial_board && global.CineSpatialBoard) ||
                       (comp.dialogue_stage?.layout === 'comic' && global.CineComic) ||
                       (comp.dialogue_stage && global.CineDialogue) ||
@@ -1464,7 +1471,9 @@
       if (s.layout==='comic') return elapsed<.23 || (s.recap && elapsed>=dur-s.recap && elapsed<dur-s.recap+.36);
       return elapsed<.25 || Math.abs(C.sampleCurveVelocity(s.ease||'ease_out',p)*(s.zoom??.042)*900)>dur*fps;
     }
+    if (comp.temperature_v3_stage) return global.CineTemperatureV3.moving(comp.temperature_v3_stage, p*dur, dur);
     if (comp.temperature_stage) return global.CineTemperature.moving(comp.temperature_stage, p*dur, dur);
+    if (comp.atlas_stage) return global.CineSpatialAtlas.moving(comp.atlas_stage, t);
     if (comp.spatial_board) return global.CineSpatialBoard.moving(comp.spatial_board, t);
     const dt = .5/fps, dp = dt/dur;
     const lo = C.clamp(p-dp, 0, 1), hi = C.clamp(p+dp, 0, 1);

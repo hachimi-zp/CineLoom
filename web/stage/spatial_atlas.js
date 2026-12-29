@@ -1,0 +1,1222 @@
+// CineLoom V11 Spatial Atlas: True 3D Perspective Infinite Timeline, Model Cards,
+// 3D Extruded Voxel Stacks, Dual-Fan GPU Props, Tournament Elimination Brackets,
+// Leaderboards, Prompt Showcases & 2.5D AI-Girl Standees.
+// 100% deterministic, random-access seekable, compatible with 60fps + 180° shutter blur.
+window.CineSpatialAtlas = (() => {
+  'use strict';
+  const C = window.CineCore;
+  const RAD = Math.PI / 180;
+  const TAU = Math.PI * 2;
+
+  const THEMES = {
+    atlas_light: {
+      bgCenter: '#F7F7F5',
+      bgEdge: '#E7E8E6',
+      grid: '#DCDEDB',
+      gridMajor: '#CACDC8',
+      ink: '#15181E',
+      muted: '#5D6570',
+      accent: '#188868',
+      warn: '#D94436',
+      gold: '#E5B422',
+      cardBg: '#FFFFFF',
+    },
+    paper_studio: {
+      bgCenter: '#FAF8F2',
+      bgEdge: '#E8E4D8',
+      grid: '#E4E0D4',
+      gridMajor: '#D2CDBE',
+      ink: '#181A1F',
+      muted: '#5A635E',
+      accent: '#1F8A70',
+      warn: '#D94E3B',
+      gold: '#E5B422',
+      cardBg: '#FFFEFA',
+    },
+    slate_lab: {
+      bgCenter: '#F1F5F9',
+      bgEdge: '#DCE4EE',
+      grid: '#D7E0EC',
+      gridMajor: '#BFCDE0',
+      ink: '#162235',
+      muted: '#53647A',
+      accent: '#2F65B5',
+      warn: '#C24653',
+      gold: '#D99E26',
+      cardBg: '#FFFFFF',
+    },
+  };
+
+  const focusIds = (k) => [].concat(k?.focus_node || []);
+  const cardCache = new Map();
+
+  function shotPose(atlas, k, W, H) {
+    const ids = focusIds(k);
+    const list = atlas.nodes.filter((n) => ids.includes(n.id));
+    const portrait = H > W;
+    const tilt = (k.tilt_x_deg ?? 34) * RAD;
+    const yaw = (k.yaw_deg ?? -12) * RAD;
+
+    let x = k.cam_x ?? 0;
+    let y = k.cam_y ?? 0;
+    let z = k.zoom ?? 1;
+
+    if (list.length) {
+      const l = Math.min(...list.map((n) => n.wx - n.w * 0.5));
+      const r = Math.max(...list.map((n) => n.wx + n.w * 0.5));
+      const u = Math.min(...list.map((n) => n.wy - n.h * 0.5));
+      const d = Math.max(...list.map((n) => n.wy + n.h * 0.5));
+      if (k.cam_x == null) x = (l + r) * 0.5;
+      if (k.cam_y == null) y = (u + d) * 0.5;
+
+      const co = Math.abs(Math.cos(yaw)), si = Math.abs(Math.sin(yaw));
+      const bw = Math.max(120, (r - l) * co + (d - u) * si);
+      const bh = Math.max(120, ((d - u) * co + (r - l) * si) * Math.max(0.48, Math.cos(tilt)));
+      const fit = Math.min((W * (portrait ? 0.78 : 0.80)) / bw, (H * (portrait ? 0.50 : 0.68)) / bh);
+      z = fit * (k.zoom ?? 1);
+      if (portrait) z = Math.min(fit * 1.15, z);
+    }
+    return { x, y, z, tilt, yaw };
+  }
+
+  function cameraAt(atlas, t, W, H) {
+    const track = atlas.track || [atlas];
+    let cur = shotPose(atlas, track[0], W, H);
+    for (const k of track.slice(1)) {
+      if (t <= k.start) break;
+      const dest = shotPose(atlas, k, W, H);
+      if (t >= k.end) { cur = dest; continue; }
+      const p = C.applyEase((t - k.start) / Math.max(0.01, k.end - k.start), k.ease || '100/100');
+      cur = {
+        x: C.lerp(cur.x, dest.x, p),
+        y: C.lerp(cur.y, dest.y, p),
+        z: C.lerp(cur.z, dest.z, p),
+        tilt: C.lerp(cur.tilt, dest.tilt, p),
+        yaw: C.lerp(cur.yaw, dest.yaw, p),
+      };
+      break;
+    }
+    return cur;
+  }
+
+  function probe(atlas, t) {
+    for (const k of (atlas.track || []).slice(1)) {
+      if (t >= k.start && t < k.end) {
+        return [k.ease || '100/100', (t - k.start) / Math.max(0.01, k.end - k.start)];
+      }
+    }
+    for (const n of atlas.nodes || []) {
+      if (t >= n.enter && t < n.enter + 0.48) return ['0/100', (t - n.enter) / 0.48];
+      if (n.eliminated_abs != null && t >= n.eliminated_abs && t < n.eliminated_abs + 0.36) {
+        return ['0/100', (t - n.eliminated_abs) / 0.36];
+      }
+    }
+    return [null, 1];
+  }
+
+  function moving(atlas, t) {
+    return probe(atlas, t)[0] !== null;
+  }
+
+  function font(size, weight = 700, mono = false) {
+    return `${weight} ${size}px ${mono ? 'Menlo,Consolas,' : '"SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",'}sans-serif`;
+  }
+
+  // Exact 3D pinhole projection: (wx, wy, wz) -> [sx, sy, depth, scale]
+  // wz is vertical height UP from the tilted drafting plane!
+  function makeProjector(cam, W, H) {
+    const co = Math.cos(cam.yaw), si = Math.sin(cam.yaw);
+    const cs = Math.cos(cam.tilt), sn = Math.sin(cam.tilt);
+    const vertical = H > W;
+    const focal = Math.max(W, H) * 1.48; // Strong cinematic perspective foreshortening!
+    const cy = H * (vertical ? 0.475 : 0.495);
+
+    return function proj(wx, wy, wz = 0) {
+      const dx = (wx - cam.x) * cam.z;
+      const dy = (wy - cam.y) * cam.z;
+      const dz = wz * cam.z;
+      const rx = dx * co - dy * si;
+      const ry = dy * co + dx * si;
+      // Camera looks down onto plane tilted by `tilt`:
+      // ry > 0 is closer to viewer (lower on screen), ry < 0 is farther away (higher on screen).
+      const depth = ry * sn + dz * cs;
+      const denom = Math.max(focal * 0.22, focal - depth);
+      const q = focal / denom;
+      const sx = W * 0.5 + rx * q;
+      const sy = cy + (ry * cs - dz * sn) * q;
+      return [sx, sy, depth, cam.z * q];
+    };
+  }
+
+  // Draw a 2D offscreen canvas texture onto a TRUE 3D-projected perspective plane via sub-triangle warping!
+  // Subdividing (nx x ny) projects every grid vertex through the exact pinhole camera -> zero affine shear error!
+  function drawPerspectivePlane(ctx, tex, proj, wx, wy, wz, w, h, nx = 6, ny = 4, alpha = 1) {
+    if (alpha <= 0.01) return;
+    const tw = tex.width, th = tex.height;
+    const x0 = wx - w * 0.5, y0 = wy - h * 0.5;
+
+    // Precompute projected grid vertices
+    const pts = [];
+    for (let j = 0; j <= ny; j++) {
+      const row = [];
+      const vy = y0 + (j / ny) * h;
+      for (let i = 0; i <= nx; i++) {
+        const vx = x0 + (i / nx) * w;
+        const p = proj(vx, vy, wz);
+        row.push([p[0], p[1], (i / nx) * tw, (j / ny) * th]);
+      }
+      pts.push(row);
+    }
+
+    function drawTri(a, b, c) {
+      const [x0, y0, u0, v0] = a;
+      const [x1, y1, u1, v1] = b;
+      const [x2, y2, u2, v2] = c;
+      const denom = u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1);
+      if (Math.abs(denom) < 1e-6) return;
+
+      // Expand clip triangle slightly (0.55px) from centroid to eliminate Skia sub-pixel seams
+      const cx = (x0 + x1 + x2) / 3, cy = (y0 + y1 + y2) / 3;
+      const pad = (x, y) => {
+        const dx = x - cx, dy = y - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        return [x + (dx / len) * 0.6, y + (dy / len) * 0.6];
+      };
+      const [px0, py0] = pad(x0, y0);
+      const [px1, py1] = pad(x1, y1);
+      const [px2, py2] = pad(x2, y2);
+
+      const m11 = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
+      const m12 = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
+      const m13 = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom;
+      const m21 = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
+      const m22 = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
+      const m23 = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(px0, py0);
+      ctx.lineTo(px1, py1);
+      ctx.lineTo(px2, py2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.transform(m11, m21, m12, m22, m13, m23);
+      ctx.drawImage(tex, 0, 0);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const tl = pts[j][i], tr = pts[j][i + 1], br = pts[j + 1][i + 1], bl = pts[j + 1][i];
+        drawTri(tl, tr, br);
+        drawTri(tl, br, bl);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Geometric brand watermarks clipped softly inside model_card (replicates GPT-4o / FLUX / Qwen style!)
+  function drawBrandWatermark(c, kind, w, h, color) {
+    c.save();
+    c.globalAlpha = 0.095;
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    const cx = w * 0.62, cy = h * 0.56, r = Math.min(w, h) * 0.42;
+    c.translate(cx, cy);
+    if (kind === 'openai' || kind === 'gpt') {
+      // Interlocking 6-petal hexagonal knot
+      c.lineWidth = r * 0.16;
+      for (let i = 0; i < 6; i++) {
+        c.save();
+        c.rotate((i * Math.PI) / 3);
+        c.beginPath();
+        c.roundRect(-r * 0.28, -r * 0.85, r * 0.56, r * 0.92, r * 0.28);
+        c.stroke();
+        c.restore();
+      }
+    } else if (kind === 'claude') {
+      // 12-ray sunburst asterisk
+      c.lineWidth = r * 0.14;
+      c.lineCap = 'round';
+      for (let i = 0; i < 12; i++) {
+        const ang = (i * TAU) / 12;
+        c.beginPath();
+        c.moveTo(Math.cos(ang) * r * 0.24, Math.sin(ang) * r * 0.24);
+        c.lineTo(Math.cos(ang) * r * 0.95, Math.sin(ang) * r * 0.95);
+        c.stroke();
+      }
+    } else if (kind === 'gemini') {
+      // 4-point star sparkle
+      c.beginPath();
+      c.moveTo(0, -r);
+      c.quadraticCurveTo(r * 0.18, -r * 0.18, r, 0);
+      c.quadraticCurveTo(r * 0.18, r * 0.18, 0, r);
+      c.quadraticCurveTo(-r * 0.18, r * 0.18, -r, 0);
+      c.quadraticCurveTo(-r * 0.18, -r * 0.18, 0, -r);
+      c.fill();
+    } else if (kind === 'flux' || kind === 'open') {
+      // Bold diagonal precision stripes
+      c.lineWidth = r * 0.20;
+      for (let i = -2; i <= 2; i++) {
+        c.beginPath();
+        c.moveTo(i * r * 0.42 - r * 0.5, r * 0.9);
+        c.lineTo(i * r * 0.42 + r * 0.5, -r * 0.9);
+        c.stroke();
+      }
+    } else {
+      // Architectural concentric rings
+      c.lineWidth = r * 0.12;
+      c.beginPath(); c.arc(0, 0, r * 0.85, 0, TAU); c.stroke();
+      c.beginPath(); c.arc(0, 0, r * 0.48, 0, TAU); c.stroke();
+    }
+    c.restore();
+  }
+
+  // Render crisp 2x card texture into an offscreen canvas (cached for static cards!)
+  function renderCardTexture(n, palette, image, animProgress = 1, eliminatedU = 0) {
+    const scale = 2;
+    const pad = 22;
+    const cw = Math.ceil((n.w + pad * 2) * scale);
+    const ch = Math.ceil((n.h + pad * 2) * scale);
+    const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase' || (n.kind === 'bracket_node' && n.eliminated_abs != null);
+    const cacheKey = isDynamic ? null : `${n.id}|${n.w}|${n.h}|${palette.ink}|${n.thumb || ''}|${n.src || ''}`;
+    if (cacheKey && cardCache.has(cacheKey)) return cardCache.get(cacheKey);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const c = canvas.getContext('2d');
+    c.scale(scale, scale);
+    c.translate(pad, pad);
+
+    const W = n.w, H = n.h;
+    const accent = n.color || palette.accent;
+    const r = n.kind === 'bracket_node' ? 14 : 20;
+
+    // Grounded soft shadow + clean black-stroked editorial card body
+    c.save();
+    c.shadowColor = 'rgba(18, 22, 28, 0.13)';
+    c.shadowBlur = 18;
+    c.shadowOffsetX = 0;
+    c.shadowOffsetY = 9;
+    c.beginPath();
+    c.roundRect(0, 0, W, H, r);
+    c.fillStyle = n.bg || palette.cardBg;
+    c.fill();
+    c.restore();
+
+    c.beginPath();
+    c.roundRect(0, 0, W, H, r);
+    c.fillStyle = n.bg || palette.cardBg;
+    c.fill();
+    c.lineWidth = n.winner ? 4 : 2.6;
+    c.strokeStyle = n.winner ? accent : palette.ink;
+    c.stroke();
+
+    // Clip interior for watermarks & thumbnails
+    c.save();
+    c.beginPath();
+    c.roundRect(0, 0, W, H, r);
+    c.clip();
+
+    if (n.kind === 'model_card') {
+      if (n.watermark) drawBrandWatermark(c, n.watermark, W, H, palette.ink);
+      // Top-left monospace meta (e.g. "OPENAI · 2025.03.25")
+      c.font = font(16, 700, true);
+      c.fillStyle = palette.muted;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(n.meta || n.date || '', 26, 34, W - 150);
+
+      // Top-right badge pill ("闭源" / "Apache 2.0" / "开源")
+      if (n.badge) {
+        const bCol = n.badge_color || (n.badge.includes('闭源') ? palette.ink : palette.accent);
+        c.font = font(15, 800, true);
+        const bw = Math.ceil(c.measureText(n.badge).width) + 24;
+        c.beginPath();
+        c.roundRect(W - bw - 22, 19, bw, 30, 8);
+        c.fillStyle = bCol;
+        c.fill();
+        c.fillStyle = '#FFFFFF';
+        c.textAlign = 'center';
+        c.fillText(n.badge, W - bw / 2 - 22, 35, bw - 10);
+      }
+
+      // Optional embedded thumbnail on right side of card!
+      const thumbImg = n.thumb && image(n.thumb);
+      const hasThumb = !!thumbImg;
+      const textMaxW = hasThumb ? W * 0.58 : W - 52;
+      if (hasThumb) {
+        const tx = W * 0.64, ty = 58, tw = W * 0.31, th = H - 76;
+        c.save();
+        c.beginPath();
+        c.roundRect(tx, ty, tw, th, 12);
+        c.fillStyle = '#F0F1EE';
+        c.fill();
+        c.clip();
+        const ir = thumbImg.width / Math.max(1, thumbImg.height);
+        const tr = tw / Math.max(1, th);
+        let dw = tw, dh = th, dx = tx, dy = ty;
+        if (ir > tr) { dw = th * ir; dx = tx - (dw - tw) * 0.5; }
+        else { dh = tw / ir; dy = ty - (dh - th) * 0.15; }
+        c.drawImage(thumbImg, dx, dy, dw, dh);
+        c.restore();
+        c.beginPath();
+        c.roundRect(tx, ty, tw, th, 12);
+        c.strokeStyle = palette.ink + '33';
+        c.lineWidth = 1.6;
+        c.stroke();
+      }
+
+      // Huge bold editorial title (like "GPT-4o", "FLUX.2", "Qwen-Image")
+      const titleSize = n.title_size || (W >= 540 ? 64 : 42);
+      c.font = font(titleSize, 900);
+      c.fillStyle = palette.ink;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(n.title || '', 26, H * 0.50, textMaxW);
+
+      // Subtitle / spec line
+      if (n.subtitle) {
+        c.font = font(W >= 540 ? 22 : 18, 600);
+        c.fillStyle = palette.muted;
+        c.fillText(n.subtitle, 26, H * 0.78, textMaxW);
+      }
+      // Accent strip at bottom
+      if (n.accent_bar !== false) {
+        c.fillStyle = accent;
+        c.fillRect(0, H - 6, W, 6);
+      }
+    } else if (n.kind === 'bracket_node') {
+      // Square thumbnail top + crisp model name bottom + yellow LoRA pill + red X elimination stamp!
+      const thumbImg = (n.src || n.thumb) && image(n.src || n.thumb);
+      const imgH = H - 52;
+      c.fillStyle = n.tint || '#EEF0EE';
+      c.fillRect(0, 0, W, imgH);
+      if (thumbImg) {
+        const ir = thumbImg.width / Math.max(1, thumbImg.height);
+        const tr = W / Math.max(1, imgH);
+        let dw = W, dh = imgH, dx = 0, dy = 0;
+        if (ir > tr) { dw = imgH * ir; dx = -(dw - W) * 0.5; }
+        else { dh = W / ir; dy = -(dh - imgH) * 0.12; }
+        c.save();
+        c.beginPath(); c.rect(0, 0, W, imgH); c.clip();
+        if (eliminatedU > 0.2) c.filter = `grayscale(${Math.round(eliminatedU * 75)}%)`;
+        c.drawImage(thumbImg, dx, dy, dw, dh);
+        c.restore();
+      } else {
+        c.font = font(42, 900);
+        c.fillStyle = accent;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText((n.title || '?').slice(0, 2), W / 2, imgH / 2);
+      }
+
+      // Yellow LoRA / tag badge at bottom-left of image
+      if (n.tag) {
+        c.font = font(14, 900, true);
+        const tw = Math.ceil(c.measureText(n.tag).width) + 14;
+        c.fillStyle = n.tag_color || palette.gold;
+        c.beginPath();
+        c.roundRect(10, imgH - 30, tw, 22, 5);
+        c.fill();
+        c.strokeStyle = palette.ink;
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.fillStyle = palette.ink;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(n.tag, 10 + tw / 2, imgH - 18.5);
+      }
+
+      // Divider & bottom title
+      c.strokeStyle = palette.ink;
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(0, imgH); c.lineTo(W, imgH); c.stroke();
+      c.font = font(n.winner ? 22 : 18, 850);
+      c.fillStyle = n.winner ? accent : palette.ink;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(n.title || '', W / 2, imgH + 26, W - 18);
+
+      // Animated Red Circular X Elimination Stamp (replicates 19:48!)
+      if (eliminatedU > 0.02) {
+        c.save();
+        c.translate(W - 28, 28);
+        const sc = 1.5 - 0.5 * eliminatedU;
+        c.scale(sc, sc);
+        c.globalAlpha = eliminatedU;
+        c.beginPath();
+        c.arc(0, 0, 19, 0, TAU);
+        c.fillStyle = palette.warn;
+        c.fill();
+        c.strokeStyle = '#FFFFFF';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(-7, -7); c.lineTo(7, 7);
+        c.moveTo(7, -7); c.lineTo(-7, 7);
+        c.stroke();
+        c.restore();
+      }
+    } else if (n.kind === 'leaderboard') {
+      // Arena Blind-Test Leaderboard Table (replicates 00:21!)
+      c.font = font(18, 800, true);
+      c.fillStyle = palette.accent;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(n.tag || 'ARENA LEADERBOARD', 30, 34);
+      c.font = font(30, 900);
+      c.fillStyle = palette.ink;
+      c.fillText(n.title || '盲测榜单', 30, 72, W - 60);
+
+      const rows = n.rows || [];
+      const rowH = Math.min(54, (H - 140) / Math.max(1, rows.length));
+      const maxVal = Math.max(...rows.map((r) => Number(r.score) || 1), 1);
+      const minVal = Math.min(...rows.map((r) => Number(r.score) || 0)) * 0.85;
+      rows.forEach((row, idx) => {
+        const ry = 112 + idx * rowH;
+        const barU = C.applyEase(C.clamp((animProgress - idx * 0.08) / 0.55, 0, 1), '0/100');
+        if (idx === 0) {
+          c.fillStyle = palette.accent + '14';
+          c.beginPath(); c.roundRect(22, ry - rowH * 0.42, W - 44, rowH * 0.84, 10); c.fill();
+        }
+        c.font = font(20, 800, true);
+        c.fillStyle = idx === 0 ? palette.accent : palette.muted;
+        c.textAlign = 'left';
+        c.fillText(String(row.rank ?? idx + 1).padStart(2, '0'), 34, ry);
+
+        c.font = font(21, 800);
+        c.fillStyle = palette.ink;
+        c.fillText(row.name || '', 84, ry, W * 0.34);
+
+        const bx = W * 0.46, bwMax = W * 0.36;
+        const frac = C.clamp(((Number(row.score) || 0) - minVal) / Math.max(1, maxVal - minVal), 0.15, 1);
+        c.fillStyle = '#EAECEB';
+        c.beginPath(); c.roundRect(bx, ry - 9, bwMax, 18, 9); c.fill();
+        c.fillStyle = row.color || (idx === 0 ? palette.accent : palette.ink);
+        c.beginPath(); c.roundRect(bx, ry - 9, Math.max(16, bwMax * frac * barU), 18, 9); c.fill();
+
+        c.font = font(20, 800, true);
+        c.fillStyle = idx === 0 ? palette.accent : palette.ink;
+        c.textAlign = 'right';
+        c.fillText(String(row.score || ''), W - 34, ry);
+      });
+
+      if (n.footer) {
+        c.font = font(14, 600, true);
+        c.fillStyle = palette.muted;
+        c.textAlign = 'left';
+        c.fillText(n.footer, 30, H - 24, W - 60);
+      }
+    } else if (n.kind === 'prompt_showcase') {
+      // Blurred mosaic gallery wall + crisp center hero image + ChatGPT floating prompt pill (replicates 00:05!)
+      const tileCols = 8, tileRows = 5;
+      const tw = W / tileCols, th = H / tileRows;
+      const gallery = (n.gallery || []).map((s) => image(s)).filter(Boolean);
+      c.save();
+      c.filter = 'blur(11px)';
+      for (let rIdx = 0; rIdx < tileRows; rIdx++) {
+        for (let cIdx = 0; cIdx < tileCols; cIdx++) {
+          const gImg = gallery[(rIdx * tileCols + cIdx) % Math.max(1, gallery.length)];
+          if (gImg) {
+            c.drawImage(gImg, cIdx * tw + 4, rIdx * th + 4, tw - 8, th - 8);
+          } else {
+            const hues = ['#D8E8E2', '#EEDCD6', '#DDD9EC', '#E9E4D4', '#D7E2EC'];
+            c.fillStyle = hues[(rIdx * 3 + cIdx) % hues.length];
+            c.fillRect(cIdx * tw + 6, rIdx * th + 6, tw - 12, th - 12);
+          }
+        }
+      }
+      c.restore();
+      // Soft veil so center hero pops cleanly
+      c.fillStyle = 'rgba(247, 247, 245, 0.42)';
+      c.fillRect(0, 0, W, H);
+
+      // Center crisp hero square card
+      const heroSize = Math.min(W * 0.40, H * 0.56);
+      const hx = (W - heroSize) * 0.5, hy = H * 0.11;
+      c.save();
+      c.shadowColor = 'rgba(18, 22, 28, 0.22)';
+      c.shadowBlur = 28;
+      c.shadowOffsetY = 12;
+      c.beginPath(); c.roundRect(hx, hy, heroSize, heroSize, 22);
+      c.fillStyle = '#FFFFFF'; c.fill();
+      c.restore();
+
+      const heroImg = n.src && image(n.src);
+      c.save();
+      c.beginPath(); c.roundRect(hx, hy, heroSize, heroSize, 22); c.clip();
+      c.fillStyle = '#F2F3F0';
+      c.fillRect(hx, hy, heroSize, heroSize);
+      if (heroImg) {
+        const ir = heroImg.width / Math.max(1, heroImg.height);
+        const dw = ir >= 1 ? heroSize * ir : heroSize;
+        const dh = ir >= 1 ? heroSize : heroSize / ir;
+        c.drawImage(heroImg, hx - (dw - heroSize) * 0.5, hy - (dh - heroSize) * 0.08, dw, dh);
+      }
+      c.restore();
+      c.beginPath(); c.roundRect(hx, hy, heroSize, heroSize, 22);
+      c.strokeStyle = palette.ink; c.lineWidth = 3.2; c.stroke();
+
+      // Floating ChatGPT-style prompt bar (✦ + typed prompt + circular send arrow!)
+      const pw = Math.min(W * 0.66, 620), ph = 84;
+      const px = (W - pw) * 0.5, py = hy + heroSize + 28;
+      c.save();
+      c.shadowColor = 'rgba(18, 22, 28, 0.18)';
+      c.shadowBlur = 24;
+      c.shadowOffsetY = 10;
+      c.beginPath(); c.roundRect(px, py, pw, ph, ph / 2);
+      c.fillStyle = '#FFFFFF'; c.fill();
+      c.restore();
+      c.beginPath(); c.roundRect(px, py, pw, ph, ph / 2);
+      c.strokeStyle = palette.ink; c.lineWidth = 3; c.stroke();
+
+      // Sparkle icon
+      c.fillStyle = palette.ink;
+      c.font = font(32, 900);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('✦', px + 42, py + ph / 2 + 1);
+
+      // Typewriter prompt text
+      const fullPrompt = n.prompt || '一句话重塑整个行业';
+      const typedLen = Math.max(1, Math.round(fullPrompt.length * C.clamp(animProgress * 1.45, 0, 1)));
+      c.font = font(30, 800);
+      c.fillStyle = palette.ink;
+      c.textAlign = 'left';
+      c.fillText(fullPrompt.slice(0, typedLen), px + 76, py + ph / 2 + 1, pw - 165);
+
+      // Circular send arrow button (pulses when prompt finishes typing)
+      const clicked = animProgress > 0.72;
+      const br = 28;
+      c.save();
+      c.translate(px + pw - 42, py + ph / 2);
+      const bScale = clicked ? 0.92 + 0.08 * Math.sin((animProgress - 0.72) * 20) : 1;
+      c.scale(bScale, bScale);
+      c.beginPath(); c.arc(0, 0, br, 0, TAU);
+      c.fillStyle = clicked ? palette.accent : palette.ink;
+      c.fill();
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.5; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(0, 10); c.lineTo(0, -10);
+      c.moveTo(-8, -2); c.lineTo(0, -10); c.lineTo(8, -2);
+      c.stroke();
+      c.restore();
+    } else {
+      // Standard crisp editorial card
+      c.fillStyle = accent;
+      c.beginPath(); c.roundRect(24, 24, 118, 32, 16); c.fill();
+      c.font = font(16, 800, true);
+      c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(n.tag || 'NOTE', 83, 41, 102);
+
+      c.font = font(34, 850);
+      c.fillStyle = palette.ink; c.textAlign = 'left';
+      c.fillText(n.title || '', 26, 94, W - 52);
+
+      (n.items || []).forEach((item, idx) => {
+        const iy = 148 + idx * 42;
+        c.fillStyle = accent;
+        c.beginPath(); c.arc(34, iy, 5.5, 0, TAU); c.fill();
+        c.font = font(23, 600);
+        c.fillStyle = palette.muted;
+        c.fillText(item, 54, iy, W - 78);
+      });
+    }
+
+    c.restore();
+    const result = { canvas, pad };
+    if (cacheKey) cardCache.set(cacheKey, result);
+    return result;
+  }
+
+  // Draw a TRUE 3D pinhole-projected extruded box (used for Voxel Cube Stacks & 3D GPU Hardware!)
+  function drawBox3D(ctx, proj, x0, y0, z0, sx, sy, sz, cols) {
+    // 8 vertices of box [x0..x0+sx, y0..y0+sy, z0..z0+sz]
+    const v = [
+      proj(x0, y0, z0), proj(x0 + sx, y0, z0), proj(x0 + sx, y0 + sy, z0), proj(x0, y0 + sy, z0),
+      proj(x0, y0, z0 + sz), proj(x0 + sx, y0, z0 + sz), proj(x0 + sx, y0 + sy, z0 + sz), proj(x0, y0 + sy, z0 + sz),
+    ];
+    // Faces with outward visibility determined by signed 2D screen-space area (backface culling!)
+    const faces = [
+      { idx: [4, 5, 6, 7], fill: cols.top },    // Top (+Z)
+      { idx: [3, 2, 6, 7], fill: cols.front },  // Front (+Y)
+      { idx: [1, 2, 6, 5], fill: cols.right },  // Right (+X)
+      { idx: [0, 3, 7, 4], fill: cols.left },   // Left (-X)
+      { idx: [0, 1, 5, 4], fill: cols.back },   // Back (-Y)
+    ];
+    // Sort visible faces back-to-front by average depth
+    const drawList = [];
+    for (const f of faces) {
+      const pts = f.idx.map((i) => v[i]);
+      const avgDepth = pts.reduce((a, p) => a + p[2], 0) / 4;
+      drawList.push({ pts, fill: f.fill, avgDepth });
+    }
+    drawList.sort((a, b) => a.avgDepth - b.avgDepth);
+
+    for (const f of drawList) {
+      ctx.beginPath();
+      ctx.moveTo(f.pts[0][0], f.pts[0][1]);
+      for (let i = 1; i < 4; i++) ctx.lineTo(f.pts[i][0], f.pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = f.fill;
+      ctx.fill();
+      ctx.strokeStyle = cols.edge || 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = cols.edgeWidth ?? 1.2;
+      ctx.stroke();
+    }
+    return v;
+  }
+
+  // Draw TRUE 3D Voxel Cube Stack (replicates 11:23 "60亿 / 200亿 / 320亿 / 800亿"!)
+  function drawVoxelStack(ctx, proj, n, enterU, palette) {
+    const gx = Math.max(1, Number(n.cols) || 2);
+    const gy = Math.max(1, Number(n.rows) || 2);
+    const gz = Math.max(1, Number(n.layers) || 2);
+    const cell = Math.min(n.w / gx, n.h / gy) * 0.86;
+    const gap = cell * 0.08;
+    const totW = gx * cell, totD = gy * cell;
+    const ox = n.wx - totW * 0.5, oy = n.wy - totD * 0.5;
+    const baseCols = {
+      top: n.voxel_top || '#2B303A',
+      front: n.voxel_front || '#181B22',
+      right: n.voxel_right || '#21252E',
+      left: n.voxel_left || '#12151B',
+      back: '#101218',
+      edge: 'rgba(255,255,255,0.20)',
+      edgeWidth: 1.1,
+    };
+
+    // Grounded soft shadow polygon on desk plane z=0
+    const sPts = [
+      proj(ox - 10, oy - 6, 0),
+      proj(ox + totW + 16, oy - 6, 0),
+      proj(ox + totW + 16, oy + totD + 16, 0),
+      proj(ox - 10, oy + totD + 16, 0),
+    ];
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 22, 28, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(sPts[0][0], sPts[0][1]);
+    for (let i = 1; i < 4; i++) ctx.lineTo(sPts[i][0], sPts[i][1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Build all cubes and painter-sort back-to-front by projected center depth!
+    const cubes = [];
+    for (let k = 0; k < gz; k++) {
+      const layerU = C.clamp((enterU * gz - k * 0.55) / 0.85, 0, 1);
+      if (layerU <= 0.01) continue;
+      for (let j = 0; j < gy; j++) {
+        for (let i = 0; i < gx; i++) {
+          const cx = ox + i * cell + gap * 0.5;
+          const cy = oy + j * cell + gap * 0.5;
+          const cz = k * cell + (1 - layerU) * 140;
+          const mid = proj(cx + cell * 0.5, cy + cell * 0.5, cz + cell * 0.5);
+          cubes.push({ cx, cy, cz, sz: (cell - gap) * layerU, depth: mid[2] });
+        }
+      }
+    }
+    cubes.sort((a, b) => a.depth - b.depth);
+    for (const cb of cubes) {
+      drawBox3D(ctx, proj, cb.cx, cb.cy, cb.cz, cell - gap, cell - gap, cb.sz, baseCols);
+    }
+
+    // Crisp parameter count pill floating cleanly on top face (e.g. "800亿")
+    if (n.label && enterU > 0.25) {
+      const topCenter = proj(n.wx, n.wy, gz * cell + 28);
+      const sc = topCenter[3];
+      ctx.save();
+      ctx.globalAlpha *= enterU;
+      ctx.translate(topCenter[0], topCenter[1]);
+      const fs = Math.max(15, Math.min(34, 24 * sc));
+      ctx.font = font(fs, 900, true);
+      const tw = Math.ceil(ctx.measureText(n.label).width) + 22;
+      const th = fs + 14;
+      ctx.beginPath();
+      ctx.roundRect(-tw / 2, -th / 2, tw, th, 8);
+      ctx.fillStyle = n.color || palette.ink;
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.label, 0, 1);
+      ctx.restore();
+    }
+  }
+
+  // Draw TRUE 3D Extruded Dual-Fan GPU Hardware Prop standing on the tilted desk (replicates 11:23 "16G"!)
+  function drawGpuProp(ctx, proj, n, enterU, t, palette) {
+    const gw = n.w, gd = 52, gh = n.h * 0.72;
+    const ox = n.wx - gw * 0.5, oy = n.wy - gd * 0.5, oz = (1 - enterU) * 100;
+    const cols = {
+      top: '#2C323C',
+      front: '#171A21',
+      right: '#222630',
+      left: '#12141A',
+      back: '#101217',
+      edge: 'rgba(255,255,255,0.24)',
+      edgeWidth: 1.5,
+    };
+
+    // Ground shadow
+    const sh = [
+      proj(ox - 12, oy - 12, 0), proj(ox + gw + 18, oy - 12, 0),
+      proj(ox + gw + 18, oy + gd + 22, 0), proj(ox - 12, oy + gd + 22, 0),
+    ];
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 22, 28, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(sh[0][0], sh[0][1]);
+    for (let i = 1; i < 4; i++) ctx.lineTo(sh[i][0], sh[i][1]);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha *= enterU;
+    drawBox3D(ctx, proj, ox, oy, oz, gw, gd, gh, cols);
+
+    // Dual spinning fans projected onto the front face (+Y = oy + gd)
+    const fanR = Math.min(gw * 0.19, gh * 0.36);
+    for (const fxFrac of [0.29, 0.71]) {
+      const fx = ox + gw * fxFrac, fy = oy + gd + 1, fz = oz + gh * 0.50;
+      // Draw fan ring as projected 24-gon on front face
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const ang = (i / 24) * TAU;
+        const pt = proj(fx + Math.cos(ang) * fanR, fy, fz + Math.sin(ang) * fanR);
+        if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
+      }
+      ctx.fillStyle = '#0D0F14';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 7 spinning blades
+      for (let b = 0; b < 7; b++) {
+        const ang = (b / 7) * TAU + t * 5.2;
+        const p0 = proj(fx, fy, fz);
+        const p1 = proj(fx + Math.cos(ang) * fanR * 0.84, fy, fz + Math.sin(ang) * fanR * 0.84);
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+        ctx.strokeStyle = 'rgba(210,222,228,0.52)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+      const hub = proj(fx, fy, fz);
+      ctx.beginPath();
+      ctx.arc(hub[0], hub[1], Math.max(4, fanR * 0.16 * hub[3]), 0, TAU);
+      ctx.fillStyle = palette.accent;
+      ctx.fill();
+    }
+
+    // Glowing emerald VRAM badge on top ("16G" / "24G")
+    if (n.label) {
+      const top = proj(n.wx, n.wy, oz + gh + 28);
+      const fs = Math.max(16, Math.min(34, 26 * top[3]));
+      ctx.save();
+      ctx.translate(top[0], top[1]);
+      ctx.font = font(fs, 900, true);
+      const tw = Math.ceil(ctx.measureText(n.label).width) + 24;
+      const th = fs + 14;
+      ctx.beginPath(); ctx.roundRect(-tw / 2, -th / 2, tw, th, 8);
+      ctx.fillStyle = n.color || palette.accent;
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.label, 0, 1);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Upright 2.5D AI-Girl Acrylic Standee grounded on the 3D tilted plane!
+  function drawStandee(ctx, proj, n, enterU, t, image, palette) {
+    const img = image(n.src);
+    if (!img) return;
+    const base = proj(n.wx, n.wy, 0);
+    const sc = base[3] * (0.86 + 0.14 * enterU);
+    const accent = n.color || palette.accent;
+    ctx.save();
+    ctx.translate(base[0], base[1] + (1 - enterU) * 45 * base[3]);
+    ctx.scale(sc, sc);
+    ctx.globalAlpha *= enterU;
+
+    const w = n.w, h = n.h;
+    // Soft floor shadow
+    ctx.fillStyle = 'rgba(22, 26, 32, 0.16)';
+    ctx.beginPath(); ctx.ellipse(0, 8, w * 0.48, 17, 0, 0, TAU); ctx.fill();
+    // Acrylic pedestal base
+    ctx.beginPath(); ctx.roundRect(-w * 0.42, -46, w * 0.84, 52, 16);
+    ctx.fillStyle = '#CFD2CE'; ctx.fill(); ctx.strokeStyle = palette.ink; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-w * 0.42, -54, w * 0.84, 48, 15);
+    ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = palette.ink; ctx.lineWidth = 2.2; ctx.stroke();
+
+    // Portrait standing vertically with breathing float
+    const drawH = h - 42 + Math.sin(t * 2.4 + n.wx * 0.01) * 3;
+    const drawW = drawH * (img.width / Math.max(1, img.height));
+    ctx.save();
+    ctx.shadowColor = 'rgba(20, 22, 26, 0.18)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetX = 6;
+    ctx.shadowOffsetY = 6;
+    ctx.drawImage(img, -drawW / 2, -drawH - 42, drawW, drawH);
+    ctx.restore();
+
+    // Pedestal dot & title
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.roundRect(-w * 0.34, -41, 11, 24, 5); ctx.fill();
+    ctx.font = font(24, 850, true);
+    ctx.fillStyle = palette.ink;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(n.title || '', 8, -28, w * 0.62);
+    ctx.restore();
+  }
+
+  function render(ctx, comp, t, p, image) {
+    const atlas = comp.atlas_stage;
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    const vertical = H > W;
+    const palette = { ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}) };
+
+    // 1. Clean studio radial vignette backdrop (or full-bleed prompt_showcase wall!)
+    const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter);
+    if (fullBleedPrompt) {
+      const animP = C.clamp((t - fullBleedPrompt.enter) / 1.5, 0, 1);
+      const tileCols = vertical ? 5 : 9, tileRows = vertical ? 9 : 5;
+      const tw = W / tileCols, th = H / tileRows;
+      const gallery = (fullBleedPrompt.gallery || []).map((s) => image(s)).filter(Boolean);
+      ctx.save();
+      ctx.filter = 'blur(14px)';
+      for (let rIdx = 0; rIdx < tileRows; rIdx++) {
+        for (let cIdx = 0; cIdx < tileCols; cIdx++) {
+          const gImg = gallery[(rIdx * tileCols + cIdx) % Math.max(1, gallery.length)];
+          if (gImg) ctx.drawImage(gImg, cIdx * tw + 6, rIdx * th + 6, tw - 12, th - 12);
+          else {
+            ctx.fillStyle = ['#D8E8E2', '#EEDCD6', '#DDD9EC', '#E9E4D4'][((rIdx * 3) + cIdx) % 4];
+            ctx.fillRect(cIdx * tw + 8, rIdx * th + 8, tw - 16, th - 16);
+          }
+        }
+      }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(247, 247, 245, 0.36)';
+      ctx.fillRect(0, 0, W, H);
+
+      const enterU = C.applyEase((t - fullBleedPrompt.enter) / 0.55, '0/100');
+      const heroSize = vertical ? W * 0.56 : H * 0.45;
+      const hx = (W - heroSize) * 0.5, hy = vertical ? H * 0.25 : H * 0.16;
+      ctx.save();
+      ctx.translate(W * 0.5, hy + heroSize * 0.5 + (1 - enterU) * 45);
+      ctx.scale(0.86 + 0.14 * enterU, 0.86 + 0.14 * enterU);
+      ctx.globalAlpha *= enterU;
+      ctx.save();
+      ctx.shadowColor = 'rgba(18, 22, 28, 0.26)';
+      ctx.shadowBlur = 32; ctx.shadowOffsetY = 14;
+      ctx.beginPath(); ctx.roundRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize, 26);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.restore();
+      const heroImg = fullBleedPrompt.src && image(fullBleedPrompt.src);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize, 26); ctx.clip();
+      ctx.fillStyle = '#F2F3F0'; ctx.fillRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize);
+      if (heroImg) {
+        const ir = heroImg.width / Math.max(1, heroImg.height);
+        const dw = ir >= 1 ? heroSize * ir : heroSize;
+        const dh = ir >= 1 ? heroSize : heroSize / ir;
+        ctx.drawImage(heroImg, -dw / 2, -heroSize / 2 - (dh - heroSize) * 0.08, dw, dh);
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.roundRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize, 26);
+      ctx.strokeStyle = palette.ink; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.restore();
+
+      // Floating ChatGPT-style prompt bar
+      const pw = vertical ? W * 0.78 : Math.min(W * 0.48, 720), ph = vertical ? 92 : 96;
+      const px = (W - pw) * 0.5, py = hy + heroSize + (vertical ? 44 : 42);
+      const pillU = C.applyEase((t - fullBleedPrompt.enter - 0.15) / 0.55, '0/100');
+      ctx.save();
+      ctx.translate(0, (1 - pillU) * 36);
+      ctx.globalAlpha *= pillU;
+      ctx.save();
+      ctx.shadowColor = 'rgba(18, 22, 28, 0.20)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12;
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph / 2);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph / 2);
+      ctx.strokeStyle = palette.ink; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = palette.ink;
+      ctx.font = font(34, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✦', px + 46, py + ph / 2 + 1);
+      const fullText = fullBleedPrompt.prompt || '把背景换成雪山';
+      const typed = Math.max(1, Math.round(fullText.length * C.clamp(animP * 1.4, 0, 1)));
+      ctx.font = font(vertical ? 32 : 34, 850); ctx.fillStyle = palette.ink; ctx.textAlign = 'left';
+      ctx.fillText(fullText.slice(0, typed), px + 84, py + ph / 2 + 1, pw - 176);
+      const clicked = animP > 0.72;
+      ctx.save();
+      ctx.translate(px + pw - 48, py + ph / 2);
+      const bs = clicked ? 0.92 + 0.08 * Math.sin((animP - 0.72) * 20) : 1;
+      ctx.scale(bs, bs);
+      ctx.beginPath(); ctx.arc(0, 0, 32, 0, TAU);
+      ctx.fillStyle = clicked ? palette.accent : palette.ink; ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, -11);
+      ctx.moveTo(-9, -2); ctx.lineTo(0, -11); ctx.lineTo(9, -2); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    } else {
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, W * 0.05, W * 0.5, H * 0.48, Math.max(W, H) * 0.72);
+      bg.addColorStop(0, palette.bgCenter);
+      bg.addColorStop(1, palette.bgEdge);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const cam = cameraAt(atlas, t, W, H);
+    const proj = makeProjector(cam, W, H);
+
+    // 2. Infinite 3D Perspective Drafting Grid (only when tilted or requested)
+    if (!fullBleedPrompt && atlas.show_grid !== false) {
+      const step = 72 * Math.pow(2, Math.round(Math.log2(Math.max(0.2, 1 / Math.max(0.15, cam.z)))));
+      const ox = Math.floor(cam.x / step) * step;
+      const oy = Math.floor(cam.y / step) * step;
+      const count = 34;
+      const span = step * count;
+      ctx.save();
+      for (let i = -count; i <= count; i++) {
+        const major = i % 4 === 0;
+        ctx.strokeStyle = major ? palette.gridMajor : palette.grid;
+        ctx.lineWidth = major ? 1.4 : 0.9;
+        const x = ox + i * step;
+        const y = oy + i * step;
+        const a1 = proj(x, oy - span, 0), a2 = proj(x, oy + span, 0);
+        ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
+        const b1 = proj(ox - span, y, 0), b2 = proj(ox + span, y, 0);
+        ctx.beginPath(); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Clip vertical 9:16 canvas region cleanly inside mobile safe zone
+    ctx.save();
+    if (vertical && atlas.clip_vertical !== false) {
+      ctx.beginPath();
+      ctx.rect(W * 0.05, H * 0.145, W * 0.90, H * 0.65);
+      ctx.clip();
+    }
+
+    // 3. Dated Timeline Spines (replicates 11:23 & 19:48 bold green highway!)
+    for (const sp of atlas.timeline_spines || []) {
+      if (t < sp.enter) continue;
+      const u = C.applyEase((t - sp.enter) / 0.72, '100/100');
+      const col = sp.color || palette.accent;
+      const ex = C.lerp(sp.x1, sp.x2, u), ey = C.lerp(sp.y1, sp.y2, u);
+      // Sample polyline along spine for exact perspective curvature/thickness
+      const p1 = proj(sp.x1, sp.y1, 1), p2 = proj(ex, ey, 1);
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(2.5, 4.8 * ((p1[3] + p2[3]) * 0.5));
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]);
+      ctx.stroke();
+
+      // Directional arrowhead at tip
+      const ang = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
+      const aw = Math.max(10, 15 * p2[3]);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(p2[0], p2[1]);
+      ctx.lineTo(p2[0] - Math.cos(ang - 0.45) * aw, p2[1] - Math.sin(ang - 0.45) * aw);
+      ctx.lineTo(p2[0] - Math.cos(ang + 0.45) * aw, p2[1] - Math.sin(ang + 0.45) * aw);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dated milestone ticks along spine
+      for (const tk of sp.ticks || []) {
+        const tx = tk.wx ?? C.lerp(sp.x1, sp.x2, tk.at ?? 0.5);
+        const ty = tk.wy ?? C.lerp(sp.y1, sp.y2, tk.at ?? 0.5);
+        const frac = Math.hypot(tx - sp.x1, ty - sp.y1) / Math.max(1, Math.hypot(sp.x2 - sp.x1, sp.y2 - sp.y1));
+        if (frac > u + 0.02) continue;
+        const tp = proj(tx, ty, 2);
+        const r = Math.max(4, 6.5 * tp[3]);
+        ctx.beginPath(); ctx.arc(tp[0], tp[1], r, 0, TAU);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, 3 * tp[3]); ctx.stroke();
+
+        if (tk.label) {
+          const lp = proj(tx, ty + (tk.offset_y ?? 42), 2);
+          ctx.font = font(Math.max(12, Math.min(26, 20 * lp[3])), 800, true);
+          ctx.fillStyle = tk.major ? palette.ink : palette.muted;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(tk.label, lp[0], lp[1]);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 4. Orthogonal / Bracket / Dashed Connectors on Plane z=1
+    const byId = new Map((atlas.nodes || []).map((n) => [n.id, n]));
+    for (const ed of atlas.edges || []) {
+      const a = ed.from ? byId.get(ed.from) : null;
+      const b = ed.to ? byId.get(ed.to) : null;
+      const readyAt = Math.max(ed.enter, a ? a.enter : 0, b ? b.enter : 0);
+      if (t < readyAt) continue;
+      const u = C.applyEase((t - readyAt) / 0.45, '0/100');
+
+      const x1 = a ? a.wx : Number(ed.x1), y1 = a ? a.wy : Number(ed.y1);
+      const x2 = b ? b.wx : Number(ed.x2), y2 = b ? b.wy : Number(ed.y2);
+      const col = ed.color || palette.accent;
+
+      let worldPts;
+      if (ed.style === 'orthogonal' || ed.style === 'bracket') {
+        if (ed.elbow === 'horizontal') {
+          const mx = ed.mid_x != null ? Number(ed.mid_x) : (x1 + x2) * 0.5;
+          worldPts = [[x1, y1], [mx, y1], [mx, y2], [x2, y2]];
+        } else {
+          const my = ed.mid_y != null ? Number(ed.mid_y) : (y1 + y2) * 0.5;
+          worldPts = [[x1, y1], [x1, my], [x2, my], [x2, y2]];
+        }
+      } else {
+        worldPts = [[x1, y1], [x2, y2]];
+      }
+
+      const scrPts = worldPts.map(([px, py]) => proj(px, py, 1));
+      ctx.save();
+      ctx.globalAlpha *= u;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(2, (ed.width || 3.2) * ((scrPts[0][3] + scrPts[scrPts.length - 1][3]) * 0.5));
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      if (ed.style === 'dashed') {
+        ctx.setLineDash([12, 9]);
+        ctx.lineDashOffset = -t * 42;
+      }
+      ctx.beginPath();
+      ctx.moveTo(scrPts[0][0], scrPts[0][1]);
+      for (let i = 1; i < scrPts.length; i++) ctx.lineTo(scrPts[i][0], scrPts[i][1]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Render Flat 3D-Perspective Plane Cards FIRST (sorted back-to-front by camera depth),
+    //    then Upright 3D Objects (Voxel Stacks, GPU Props, AI-Girl Standees) sorted back-to-front!
+    const flatNodes = [];
+    const uprightNodes = [];
+    for (const n of atlas.nodes || []) {
+      if (t < n.enter) continue;
+      if (n.kind === 'prompt_showcase' && n.full_bleed) continue;
+      const centerDepth = proj(n.wx, n.wy, n.wz || 0)[2];
+      const item = { n, depth: centerDepth };
+      if (n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
+        uprightNodes.push(item);
+      } else {
+        flatNodes.push(item);
+      }
+    }
+    flatNodes.sort((a, b) => a.depth - b.depth);
+    uprightNodes.sort((a, b) => a.depth - b.depth);
+
+    const boundsOut = [];
+    for (const { n } of flatNodes) {
+      const enterU = C.applyEase((t - n.enter) / 0.48, '0/100');
+      const animP = C.clamp((t - n.enter) / 1.4, 0, 1);
+      const elimU = n.eliminated_abs != null && t >= n.eliminated_abs
+        ? C.applyEase((t - n.eliminated_abs) / 0.34, '0/100')
+        : 0;
+      const { canvas: tex, pad } = renderCardTexture(n, palette, image, animP, elimU);
+      const liftZ = (n.wz || 0) + (1 - enterU) * 65;
+      const scalePop = 0.88 + 0.12 * enterU;
+      const drawW = (n.w + pad * 2) * scalePop;
+      const drawH = (n.h + pad * 2) * scalePop;
+      const subdivX = n.w >= 600 ? 8 : 6;
+      const subdivY = n.h >= 400 ? 6 : 4;
+      drawPerspectivePlane(ctx, tex, proj, n.wx, n.wy, liftZ, drawW, drawH, subdivX, subdivY, enterU);
+
+      // Record screen bounds for automated testing
+      const corners = [
+        proj(n.wx - n.w * 0.5, n.wy - n.h * 0.5, liftZ),
+        proj(n.wx + n.w * 0.5, n.wy - n.h * 0.5, liftZ),
+        proj(n.wx + n.w * 0.5, n.wy + n.h * 0.5, liftZ),
+        proj(n.wx - n.w * 0.5, n.wy + n.h * 0.5, liftZ),
+      ];
+      boundsOut.push({ id: n.id, points: corners.map((c) => [c[0], c[1]]) });
+    }
+
+    for (const { n } of uprightNodes) {
+      const enterU = C.applyEase((t - n.enter) / 0.52, '0/100');
+      if (n.kind === 'voxel_stack') drawVoxelStack(ctx, proj, n, enterU, palette);
+      else if (n.kind === 'gpu_prop') drawGpuProp(ctx, proj, n, enterU, t, palette);
+      else if (n.kind === 'character_standee') drawStandee(ctx, proj, n, enterU, t, image, palette);
+    }
+
+    ctx.restore();
+    window.__atlasBounds = boundsOut;
+
+    // 6. Subtle Editorial Top Header (only if headline set)
+    if (atlas.headline) {
+      const padX = vertical ? W * 0.09 : 72;
+      const topY = vertical ? H * 0.165 : 62;
+      ctx.save();
+      ctx.fillStyle = palette.accent;
+      ctx.beginPath(); ctx.roundRect(padX, topY - 16, 7, 32, 3); ctx.fill();
+      ctx.font = font(vertical ? 34 : 32, 850);
+      ctx.fillStyle = palette.ink;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(atlas.headline, padX + 20, topY + 1, W - padX * 2 - 150);
+      if (atlas.number && !window.__CINELOOM_CONFIG?.debug_motion) {
+        ctx.font = font(21, 800, true);
+        ctx.fillStyle = palette.accent;
+        ctx.textAlign = 'right';
+        ctx.fillText(atlas.number, W - padX, topY + 1);
+      }
+      ctx.restore();
+    }
+
+    // 7. Minimal Cinematic Outlined Subtitles (leaves 95% of screen open, matching BV16tx566EwW!)
+    let capText = atlas.caption || '';
+    if (atlas.sync_subtitles !== false) {
+      const subs = window.__CINELOOM_CONFIG?.subtitles || [];
+      const active = subs.find((s) => t >= s.start - 0.04 && t <= s.end + 0.08);
+      if (active) capText = active.plain || active.text || String(active.html || '').replace(/<[^>]+>/g, '') || capText;
+    }
+    if (capText) {
+      const capY = vertical ? H * 0.755 : H - 62;
+      const capSize = vertical ? 38 : 40;
+      const styleMode = atlas.caption_style || 'outline';
+      ctx.save();
+      ctx.font = font(capSize, 850);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (styleMode === 'pill') {
+        const bw = Math.min(W * 0.84, Math.ceil(ctx.measureText(capText).width) + 64);
+        ctx.beginPath(); ctx.roundRect((W - bw) / 2, capY - 34, bw, 68, 16);
+        ctx.fillStyle = palette.ink; ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(capText, W / 2, capY + 1, bw - 40);
+      } else {
+        // Pure cinematic white text with crisp charcoal outline & soft shadow (like BV16tx566EwW!)
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = vertical ? 9 : 10;
+        ctx.strokeStyle = 'rgba(20, 24, 30, 0.88)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.strokeText(capText, W / 2, capY, W * 0.86);
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(capText, W / 2, capY, W * 0.86);
+      }
+      ctx.restore();
+    }
+  }
+
+  return { render, cameraAt, probe, moving };
+})();

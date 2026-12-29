@@ -175,7 +175,7 @@ window.CineSpatialBoard = (() => {
           const [x,y]=point(u);shape(x-10,y-10,20,20,col,10);
           text(label,52,base+21,20,col);
         };
-        plot(f,h/2+40,A,'位移   s(t)');plot(x=>v(x)/peak,h-45,R,'速度   v(t)');
+        plot(f,h/2+40,A,n.label_a || '位移   s(t)');plot(x=>v(x)/peak,h-45,R,n.label_b || '速度   v(t)');
         shape(52+span*f(u)-12,143,24,24,ink,6);
       } else {
         (n.items||[]).forEach((s,j)=>{
@@ -219,8 +219,14 @@ window.CineSpatialBoard = (() => {
     text(b.number,W-left,top,27,A,'right',140);
     const bottom=vertical?H*.747:H-75;
     const width=Math.min(W*.80,1120);
+    let capText = b.caption || '';
+    if (b.sync_subtitles) {
+      const subs = window.__CINELOOM_CONFIG?.subtitles || [];
+      const active = subs.find(s => t >= s.start - 0.05 && t <= s.end + 0.08);
+      if (active) capText = active.plain || active.text || String(active.html || '').replace(/<[^>]+>/g, '') || capText;
+    }
     shape((W-width)/2,bottom-42,width,84,ink,18);
-    text(b.caption,W/2,bottom,vertical?34:38,white,'center',width-55,650);
+    text(capText,W/2,bottom,vertical?34:38,white,'center',width-55,650);
     shape((W-width)/2+16,bottom+34,(width-32)*p,5,A,2);
   }
   return {render,camera,moving};

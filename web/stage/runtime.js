@@ -109,7 +109,7 @@
         return;
       }
       if (comp && HYBRID) {
-        const board = comp.chat_stage || comp.temperature_stage || comp.dialogue_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
+        const board = comp.chat_stage || comp.temperature_stage || comp.temperature_v3_stage || comp.dialogue_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
         HYBRID.renderHybridScene(ctx, board, t, p, sc.cues || [], collectBoxes, frameIdx, GLOBAL_POST_FX);
         return;
       }
@@ -252,7 +252,9 @@
         if(s.layout==='comic')return age<.23?[s.ease||'ease_out',age/.23]:[null,1];
         return [s.ease||'ease_out',p];
       }
+      if(comp.temperature_v3_stage) return global.CineTemperatureV3.probe(comp.temperature_v3_stage, age, sc.end-sc.start);
       if(comp.temperature_stage) return global.CineTemperature.probe(comp.temperature_stage, age, sc.end-sc.start);
+      if(comp.atlas_stage) return global.CineSpatialAtlas.probe(comp.atlas_stage, t);
       const board=comp.spatial_board;
       if(board) {
         const key=board.track.find(k=>k.start<=t && t<k.end);
@@ -416,7 +418,7 @@
       stageEl.classList.toggle('shatter', shatter);
       stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
       const board = cur.composition || cur.params?.composition;
-      stageEl.classList.toggle('full-canvas', !!(board?.temperature_stage || board?.spatial_board || board?.space_stage || board?.agi_stage || board?.debate_stage || board?.prism_stage || board?.dialogue_stage));
+      stageEl.classList.toggle('full-canvas', !!(board?.atlas_stage || board?.temperature_stage || board?.temperature_v3_stage || board?.spatial_board || board?.space_stage || board?.agi_stage || board?.debate_stage || board?.prism_stage || board?.dialogue_stage));
       stageEl.classList.toggle('room', !!(cur.composition || cur.params?.composition)?.room_stage);
       const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
       stageEl.classList.toggle('lab', lab || !!board?.chat_stage);

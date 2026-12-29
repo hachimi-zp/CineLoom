@@ -1,0 +1,436 @@
+{
+  "title": "为什么你的 AI 越聊越笨？",
+  "audio_mode": "narrated",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "AI 为什么越聊越笨？",
+    "subtitle": "上下文窗口的 3 个隐藏真相",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "title": "GEMINI",
+        "src": "character_packs/jp_daily/gemini_casual_wave.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "chapter": "全局总览",
+      "scene_id": "hybrid",
+      "lines": [
+        "聊到二十轮，AI 突然【失忆】答非所问？",
+        "不是变笨了，是【上下文窗口】塞满了。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "theme": "paper_studio",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "为什么你的 AI 越聊越笨？",
+          "caption": "不是变笨了，是上下文窗口悄悄塞满了。",
+          "number": "01    /    08",
+          "focus_node": ["p1", "p2", "p3", "p4"],
+          "tilt_x_deg": 25,
+          "yaw_deg": -5,
+          "zoom": 1.0,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "p1",
+              "kind": "timeline_node",
+              "tag": "PART 01",
+              "title": "全量重读",
+              "items": ["AI 没有长期记忆"],
+              "wx": -690,
+              "wy": -1080,
+              "w": 400,
+              "h": 215,
+              "at": 0.04
+            },
+            {
+              "id": "p2",
+              "kind": "timeline_node",
+              "tag": "PART 02",
+              "title": "噪音膨胀",
+              "items": ["废话稀释注意力"],
+              "wx": -230,
+              "wy": -1080,
+              "w": 400,
+              "h": 215,
+              "at": 0.16
+            },
+            {
+              "id": "p3",
+              "kind": "timeline_node",
+              "tag": "PART 03",
+              "title": "中段遗忘",
+              "items": ["首尾牢，中间忘"],
+              "wx": 230,
+              "wy": -1080,
+              "w": 400,
+              "h": 215,
+              "at": 0.28
+            },
+            {
+              "id": "p4",
+              "kind": "timeline_node",
+              "tag": "PART 04",
+              "title": "三步洁癖",
+              "items": ["给 AI 减负提效"],
+              "wx": 690,
+              "wy": -1080,
+              "w": 400,
+              "h": 215,
+              "color": "#D94E3B",
+              "at": 0.40
+            }
+          ],
+          "edges": [
+            { "from": "p1", "to": "p2", "at": 0.18 },
+            { "from": "p2", "to": "p3", "at": 0.30 },
+            { "from": "p3", "to": "p4", "at": 0.42 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "真相 01 · 全量重读",
+      "scene_id": "hybrid",
+      "lines": [
+        "真相一，AI 没有长期记忆，",
+        "每次发言都在【重读全部】记录。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "真相 01 · AI 没有长期记忆",
+          "caption": "每次发消息，模型都要把前文从头重算一遍。",
+          "number": "02    /    08",
+          "focus_node": ["c1", "claude"],
+          "tilt_x_deg": 22,
+          "yaw_deg": 6,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "c1",
+              "kind": "card",
+              "tag": "TRUTH 01",
+              "title": "每发一句，全量重读",
+              "items": [
+                "上下文窗口只是一块临时黑板",
+                "第 20 轮 = 把前 19 轮重新算一遍",
+                "所有历史消息都在抢有限算力"
+              ],
+              "motion_ease": "100/100",
+              "wx": -920,
+              "wy": 40,
+              "w": 660,
+              "h": 385,
+              "at": 0.10
+            },
+            {
+              "id": "claude",
+              "kind": "character_standee",
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "color": "#1F8A70",
+              "wx": -310,
+              "wy": 40,
+              "w": 430,
+              "h": 650,
+              "at": 0.22
+            }
+          ],
+          "edges": [
+            { "from": "p1", "to": "c1", "at": 0.12 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "真相 02 · 噪音膨胀",
+      "scene_id": "hybrid",
+      "lines": [
+        "真相二，报错和废话堆在黑板上，",
+        "聊到八十轮，【噪音飙升八倍】。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "真相 02 · 噪音按轮次爆炸",
+          "caption": "报错日志和废弃尝试全留着，有效信息被淹没。",
+          "number": "03    /    08",
+          "focus_node": ["b1", "gpt"],
+          "tilt_x_deg": 27,
+          "yaw_deg": -6,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "b1",
+              "kind": "bar_3d",
+              "tag": "TRUTH 02",
+              "title": "上下文噪音倍数",
+              "values": [1, 3, 8],
+              "labels": ["前 10 轮", "第 30 轮", "第 80 轮"],
+              "color": "#D94E3B",
+              "wx": 420,
+              "wy": 40,
+              "w": 680,
+              "h": 480,
+              "at": 0.12
+            },
+            {
+              "id": "gpt",
+              "kind": "character_standee",
+              "title": "GPT",
+              "src": "character_packs/jp_daily/gpt_casual_shock.png",
+              "color": "#D94E3B",
+              "wx": 1030,
+              "wy": 40,
+              "w": 430,
+              "h": 650,
+              "at": 0.24
+            }
+          ],
+          "edges": [
+            { "from": "p2", "to": "b1", "at": 0.12 },
+            { "from": "c1", "to": "b1", "at": 0.16 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "真相 03 · 中段遗忘",
+      "scene_id": "hybrid",
+      "lines": [
+        "真相三，注意力天生偏心：",
+        "首尾记得牢，【中段最易失忆】。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "真相 03 · 注意力天生偏心",
+          "caption": "系统提示和最新一句权重最高，中间规则最易漏看。",
+          "number": "04    /    08",
+          "focus_node": ["cv1"],
+          "tilt_x_deg": 20,
+          "yaw_deg": 5,
+          "zoom": 0.98,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "cv1",
+              "kind": "curve_plot",
+              "tag": "TRUTH 03",
+              "title": "注意力高度集中，边缘优先",
+              "ease": "100/100",
+              "label_a": "累计上下文",
+              "label_b": "注意力峰值",
+              "wx": 1820,
+              "wy": 40,
+              "w": 760,
+              "h": 490,
+              "at": 0.12
+            }
+          ],
+          "edges": [
+            { "from": "p3", "to": "cv1", "at": 0.12 },
+            { "from": "b1", "to": "cv1", "at": 0.16 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "解法 01 · 换题新开",
+      "scene_id": "hybrid",
+      "lines": [
+        "解法第一步：只要换任务，",
+        "立刻【新开对话】清空旧噪音。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "三步上下文洁癖 · 01 换题新开",
+          "caption": "一个任务一条干净线程，别在旧楼里硬聊新需求。",
+          "number": "05    /    08",
+          "focus_node": ["s1"],
+          "tilt_x_deg": 24,
+          "yaw_deg": -7,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "s1",
+              "kind": "card",
+              "tag": "STEP 01",
+              "title": "换任务，立刻新开",
+              "items": [
+                "一件事独占一个干净对话",
+                "切换主题别把旧上下文带过去",
+                "瞬间归零历史报错噪音"
+              ],
+              "wx": -740,
+              "wy": 1300,
+              "w": 640,
+              "h": 310,
+              "at": 0.12
+            }
+          ],
+          "edges": [
+            { "from": "c1", "to": "s1", "at": 0.14 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "解法 02 · 定时压缩",
+      "scene_id": "hybrid",
+      "lines": [
+        "第二步：每聊十轮压出十行【摘要】，",
+        "带着结论进新窗口。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "三步上下文洁癖 · 02 定时压缩",
+          "caption": "留下已验证的决策和现状，扔掉中间绕过的弯路。",
+          "number": "06    /    08",
+          "focus_node": ["s2"],
+          "tilt_x_deg": 22,
+          "yaw_deg": 4,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "s2",
+              "kind": "card",
+              "tag": "STEP 02",
+              "title": "每十轮，压一次摘要",
+              "items": [
+                "让 AI 提炼目标、进度与已定方案",
+                "丢弃试错过程和废弃代码片段",
+                "把浓缩摘要贴进新窗口继续干"
+              ],
+              "wx": 120,
+              "wy": 1300,
+              "w": 640,
+              "h": 310,
+              "at": 0.12
+            }
+          ],
+          "edges": [
+            { "from": "s1", "to": "s2", "at": 0.12 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "解法 03 · 结论外挂",
+      "scene_id": "hybrid",
+      "lines": [
+        "第三步：把铁律写进文档或【Skill】，",
+        "按需读取，不靠聊天硬背。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "三步上下文洁癖 · 03 结论外挂",
+          "caption": "把反复提醒的规则沉淀成文件，越用越稳。",
+          "number": "07    /    08",
+          "focus_node": ["s3", "gemini"],
+          "tilt_x_deg": 25,
+          "yaw_deg": -5,
+          "zoom": 0.96,
+          "ease": "100/100",
+          "nodes": [
+            {
+              "id": "s3",
+              "kind": "card",
+              "tag": "STEP 03",
+              "title": "铁律写进外挂文件",
+              "items": [
+                "把审美红线沉淀成 Skill 或规则文档",
+                "每次开工按需加载，不被挤出窗口",
+                "对话永远保持轻量和高命中率"
+              ],
+              "color": "#D94E3B",
+              "wx": 1000,
+              "wy": 1300,
+              "w": 640,
+              "h": 310,
+              "at": 0.12
+            },
+            {
+              "id": "gemini",
+              "kind": "character_standee",
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "color": "#1F8A70",
+              "wx": 1620,
+              "wy": 1280,
+              "w": 430,
+              "h": 650,
+              "at": 0.22
+            }
+          ],
+          "edges": [
+            { "from": "s2", "to": "s3", "at": 0.12 },
+            { "from": "p4", "to": "s3", "at": 0.16 }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "全景收束",
+      "scene_id": "hybrid",
+      "lines": [
+        "模型上限看参数，实战上限看【上下文管理】。",
+        "关注我，下一幕继续。"
+      ],
+      "composition": {
+        "spatial_board": {
+          "world": "context_window",
+          "isolate": false,
+          "sync_subtitles": true,
+          "headline": "管好上下文，AI 才越用越聪明",
+          "caption": "模型上限看参数，实战上限看上下文管理。关注我，下一幕继续。",
+          "number": "08    /    08",
+          "focus_node": ["p1", "p4", "c1", "b1", "cv1", "s1", "s3", "gemini"],
+          "tilt_x_deg": 28,
+          "yaw_deg": 0,
+          "zoom": 0.96,
+          "ease": "100/100"
+        }
+      },
+      "sfx_events": [
+        { "at": 0.08, "type": "whoosh_soft", "gain": 0.50 },
+        { "at": 0.65, "type": "chime_hit", "gain": 0.48 }
+      ]
+    }
+  ]
+}

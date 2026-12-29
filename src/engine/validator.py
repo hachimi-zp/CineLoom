@@ -30,7 +30,7 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
-DEDICATED_STAGES = ("temperature_stage", "spatial_board", "space_stage", "dialogue_stage", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
+DEDICATED_STAGES = ("temperature_stage", "temperature_v3_stage", "spatial_board", "atlas_stage", "space_stage", "dialogue_stage", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
                     "micro_stage", "shatter_stage", "cyber_stage")
 
 
@@ -200,9 +200,10 @@ def _motion_checks(project, warnings, errors):
                         warnings.append(f"{path}.{key} 缓动无效，使用预设名、0–100 双数字或 cubic-bezier(...)")
                     elif value == "ae_snap" or re.fullmatch(r"100(?:\.0+)?\s*/\s*100(?:\.0+)?", value.strip()):
                         reasons.add("100/100")
-                if key == "spatial_board" and isinstance(value, dict):
-                    reasons.add("spatial_board")
-                    _board_contrast(value, path, warnings)
+                if key in ("spatial_board", "atlas_stage") and isinstance(value, dict):
+                    reasons.add(key)
+                    if key == "spatial_board":
+                        _board_contrast(value, path, warnings)
                 if key in ("transition", "default_transition") and value in (
                     "whip_pan_left", "whip_pan_right", "whip_pan", "zoom_match", "slide_match_up"
                 ):
@@ -283,7 +284,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         # 按 +14% 中文自然解说实测语速（约 4.8 字/秒）估算
         est_dur = (total_chars / 4.8 + len(flat_lines) * 0.22 + 1.15) if flat_lines else 0.0
 
-    if not is_no_voice and flat_lines:
+    is_long_form = str(project.get("format", "")).strip().lower() in ("long_form", "long", "documentary")
+    if not is_no_voice and flat_lines and not is_long_form:
         if est_dur > 60.0:
             warnings.append(f"预计总时长 {est_dur:.1f}s（{total_chars} 字），超过 60s 上限，建议精简至 170~205 字")
         elif total_chars < 90:
@@ -305,6 +307,21 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     check_image_asset(node.get("src"), "spatial_board")
         except (TypeError, KeyError, ValueError, AttributeError) as exc:
             errors.append(f"spatial_board 配置无效 {exc}")
+
+    if any(isinstance(s, dict) and isinstance(s.get("composition"), dict)
+           and "atlas_stage" in s["composition"] for s in scenes):
+        from .timeline import build_preview_timeline
+        try:
+            _, compiled, _ = build_preview_timeline(project)
+            for sc in compiled:
+                for node in ((sc.composition or {}).get("atlas_stage") or {}).get("nodes", []):
+                    for key in ("src", "thumb"):
+                        check_image_asset(node.get(key), f"atlas_stage.{key}")
+                    for g_src in node.get("gallery") or []:
+                        if isinstance(g_src, str):
+                            check_image_asset(g_src, "atlas_stage.gallery")
+        except (TypeError, KeyError, ValueError, AttributeError) as exc:
+            errors.append(f"atlas_stage 配置无效 {exc}")
 
     def check_image_list(images: Any, field: str) -> None:
         if not isinstance(images, list):
@@ -411,6 +428,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             for field, layouts in (("dialogue_stage", {"portrait", "duet", "experiment", "chart", "timeline", "comic"}),
                                    ("temperature_stage", {"fork", "window", "guess", "odds", "machine", "dial",
                                                           "cool", "hot", "append", "stories", "mistake", "end"}),
+                                   ("temperature_v3_stage", {"fork", "window", "guess", "odds", "machine", "dial",
+                                                             "cool", "hot", "append", "stories", "mistake", "end"}),
                                    ("micro_stage", VALID_MICRO_LAYOUTS),
                                    ("arena_stage", VALID_ARENA_LAYOUTS),
                                    ("room_stage", VALID_ROOM_LAYOUTS),
@@ -429,17 +448,17 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     for key in fields:
                         check_image_asset(stage.get(key), f"{tag} {field}.{key}")
                     check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
-                    if field == "temperature_stage":
+                    if field in ("temperature_stage", "temperature_v3_stage"):
                         captions = stage.get("captions")
                         if not isinstance(captions, list) or not 1 <= len(captions) <= 2 or not all(
                             isinstance(line, str) and line.strip() for line in captions
                         ):
-                            errors.append(f"{tag} temperature_stage.captions 需要一至两句旁白")
+                            errors.append(f"{tag} {field}.captions 需要一至两句旁白")
                         elif audio_mode == "dialogue":
                             total_chars += sum(len(clean_for_count(line)) for line in captions)
                         beat = stage.get("beat")
                         if not isinstance(beat, (int, float)) or idx >= len(durations) or not 0 <= beat < durations[idx]:
-                            errors.append(f"{tag} temperature_stage.beat 应在本幕内")
+                            errors.append(f"{tag} {field}.beat 应在本幕内")
                     if field == "dialogue_stage":
                         cast = stage.get("cast")
                         count = 2 if stage.get("layout") == "duet" else 1
