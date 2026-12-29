@@ -409,7 +409,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     scan_copy(stage, f"{tag} {key}")
                     layouts.append(str(stage.get("layout", "")))
         gradual = any(x in ("quiet_question", "outro") or x.endswith("_outro") for x in layouts)
-        if idx < len(durations) and durations[idx] > 6.5 and not gradual:
+        if idx < len(durations) and durations[idx] > 6.5 and not gradual and not is_long_form and audio_mode != "dialogue":
             warnings.append(f"{tag} 无口播单幕长达 {durations[idx]:.2f}s（超过 6.5s），节奏可能停滞，建议拆幕或缩短拍数")
         if not comp and sid not in CLASSIC_SCENE_IDS:
             errors.append(f"{tag} 未提供 composition，且 scene_id='{sid}' 不是内置经典场景（可选: {', '.join(CLASSIC_SCENE_IDS)}）")

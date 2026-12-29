@@ -456,6 +456,14 @@ def _dialogue_subtitles(scenes: Sequence[TimedScene]) -> List[TimedSubtitle]:
     result = []
     for index, scene in enumerate(scenes):
         comp = scene.composition or {}
+        atlas = comp.get("atlas_stage") or {}
+        timed_caps = atlas.get("timed_captions")
+        if isinstance(timed_caps, list) and timed_caps:
+            for item in timed_caps:
+                st = scene.start_sec + float(item["start"])
+                ed = scene.start_sec + float(item["end"])
+                result.append(TimedSubtitle(st, ed, str(item["text"]), scene_index=index))
+            continue
         sample = comp.get("temperature_stage") or comp.get("temperature_v3_stage") or {}
         captions = sample.get("captions", [])
         if captions:

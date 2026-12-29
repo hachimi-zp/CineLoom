@@ -1,0 +1,1748 @@
+{
+  "title": "AI 混战 1000 天：15 个顶流模型如何改写算力史？",
+  "format": "long_form",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "AI 混战 1000 天",
+    "subtitle": "15 个顶流模型如何改写算力史",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_casual_coat.png"
+      },
+      {
+        "title": "DEEPSEEK",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "chapter": "奇点降临",
+      "scene_id": "hybrid",
+      "duration_sec": 12.36,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "intro_singularity",
+          "theme": "atlas_light",
+          "show_grid": false,
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.5,
+              "end": 4.97,
+              "text": "2022 年底，一个极简的黑色对话框悄然上线。"
+            },
+            {
+              "start": 4.97,
+              "end": 8.329,
+              "text": "谁也没想到，这一句简单的提问，"
+            },
+            {
+              "start": 8.329,
+              "end": 12.32,
+              "text": "会把人类拖进算力史上最疯狂的一千天。"
+            }
+          ],
+          "tilt_x_deg": 0,
+          "yaw_deg": 0,
+          "zoom": 1.0,
+          "focus_node": [
+            "singularity_prompt"
+          ],
+          "nodes": [
+            {
+              "id": "singularity_prompt",
+              "kind": "prompt_showcase",
+              "full_bleed": true,
+              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "prompt": "Hello, World — 写一首关于未来的诗",
+              "gallery": [
+                "character_packs/jp_daily/claude_casual_coat.png",
+                "character_packs/jp_daily/gemini_casual_wave.png",
+                "character_packs/jp_daily/deepseek_school_blazer.png",
+                "character_packs/jp_daily/qwen_school.png",
+                "character_packs/jp_daily/kimi_school.png",
+                "character_packs/jp_daily/mimo_school.png",
+                "character_packs/jp_daily/seed_school.png",
+                "character_packs/jp_daily/glm_school.png",
+                "character_packs/jp_daily/hunyuan_school.png",
+                "character_packs/jp_daily/minimax_casual.png",
+                "character_packs/jp_daily/grok_school.png",
+                "character_packs/jp_daily/llama_school.png"
+              ],
+              "wx": 0,
+              "wy": 0,
+              "w": 1460,
+              "h": 820,
+              "at": 0.0
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.25,
+          "type": "whoosh_soft",
+          "gain": 0.45
+        },
+        {
+          "t": 1.4,
+          "type": "ui_tick",
+          "gain": 0.32
+        },
+        {
+          "t": 2.4,
+          "type": "ui_tick",
+          "gain": 0.32
+        },
+        {
+          "t": 3.4,
+          "type": "shutter_snap",
+          "gain": 0.46
+        }
+      ]
+    },
+    {
+      "chapter": "硅谷三巨头",
+      "scene_id": "hybrid",
+      "duration_sec": 16.24,
+      "transition": "zoom_match",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "theme": "atlas_light",
+          "show_grid": true,
+          "caption_style": "outline",
+          "headline": "第一阶段 · 硅谷闭源三巨头",
+          "number": "01  /  06",
+          "timed_captions": [
+            {
+              "start": 0.0,
+              "end": 5.02,
+              "text": "最初的牌桌，几乎由硅谷闭源巨头一手垄断。"
+            },
+            {
+              "start": 5.02,
+              "end": 8.207,
+              "text": "GPT-4 拉高了通用智力的天花板，"
+            },
+            {
+              "start": 8.207,
+              "end": 11.217,
+              "text": "Claude 拿下代码与审美王座，"
+            },
+            {
+              "start": 11.217,
+              "end": 15.82,
+              "text": "而 Gemini 把原生多模态和超长上下文直接拉满。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "focus_node": [
+                "m_gpt4",
+                "st_gpt"
+              ],
+              "tilt_x_deg": 24,
+              "yaw_deg": -8,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.36,
+              "duration": 0.95,
+              "focus_node": [
+                "m_claude",
+                "st_claude"
+              ],
+              "tilt_x_deg": 28,
+              "yaw_deg": 5,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.68,
+              "duration": 0.95,
+              "focus_node": [
+                "m_gemini",
+                "st_gemini"
+              ],
+              "tilt_x_deg": 26,
+              "yaw_deg": -6,
+              "zoom": 0.96,
+              "ease": "100/100"
+            }
+          ],
+          "timeline_spines": [
+            {
+              "x1": -1520,
+              "y1": -1150,
+              "x2": 1820,
+              "y2": -1150,
+              "color": "#188868",
+              "ticks": [
+                {
+                  "wx": -1120,
+                  "label": "2023.03 · GPT-4",
+                  "major": true
+                },
+                {
+                  "wx": 0,
+                  "label": "2024 · CLAUDE"
+                },
+                {
+                  "wx": 1140,
+                  "label": "2025 · GEMINI"
+                }
+              ],
+              "at": 0.02
+            }
+          ],
+          "nodes": [
+            {
+              "id": "m_gpt4",
+              "kind": "model_card",
+              "meta": "OPENAI · 2023.03",
+              "badge": "闭源",
+              "title": "GPT-4",
+              "title_size": 68,
+              "subtitle": "定义通用智力天花板",
+              "watermark": "openai",
+              "wx": -1160,
+              "wy": -1460,
+              "w": 520,
+              "h": 280,
+              "at": 0.04
+            },
+            {
+              "id": "st_gpt",
+              "kind": "character_standee",
+              "title": "GPT",
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "color": "#188868",
+              "wx": -640,
+              "wy": -1420,
+              "w": 360,
+              "h": 550,
+              "at": 0.1
+            },
+            {
+              "id": "m_claude",
+              "kind": "model_card",
+              "meta": "ANTHROPIC · 2024",
+              "badge": "闭源",
+              "title": "Claude",
+              "title_size": 64,
+              "subtitle": "代码架构与审美王座",
+              "watermark": "claude",
+              "color": "#D94E3B",
+              "wx": -40,
+              "wy": -1460,
+              "w": 520,
+              "h": 280,
+              "at": 0.34
+            },
+            {
+              "id": "st_claude",
+              "kind": "character_standee",
+              "title": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_coat.png",
+              "color": "#D94E3B",
+              "wx": 480,
+              "wy": -1420,
+              "w": 360,
+              "h": 550,
+              "at": 0.4
+            },
+            {
+              "id": "m_gemini",
+              "kind": "model_card",
+              "meta": "GOOGLE · 2025",
+              "badge": "闭源",
+              "title": "Gemini",
+              "title_size": 64,
+              "subtitle": "原生多模态 · 百万上下文",
+              "watermark": "gemini",
+              "color": "#2F65B5",
+              "wx": 1080,
+              "wy": -1460,
+              "w": 520,
+              "h": 280,
+              "at": 0.66
+            },
+            {
+              "id": "st_gemini",
+              "kind": "character_standee",
+              "title": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "color": "#2F65B5",
+              "wx": 1600,
+              "wy": -1420,
+              "w": 360,
+              "h": 550,
+              "at": 0.72
+            }
+          ],
+          "edges": [
+            {
+              "from": "m_gpt4",
+              "x2": -1160,
+              "y2": -1150,
+              "style": "orthogonal",
+              "at": 0.06
+            },
+            {
+              "from": "m_claude",
+              "x2": -40,
+              "y2": -1150,
+              "style": "orthogonal",
+              "at": 0.36
+            },
+            {
+              "from": "m_gemini",
+              "x2": 1080,
+              "y2": -1150,
+              "style": "orthogonal",
+              "at": 0.68
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "开源星火",
+      "scene_id": "hybrid",
+      "duration_sec": 18.06,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "第二阶段 · 开源星火与参数军备",
+          "number": "02  /  06",
+          "timed_captions": [
+            {
+              "start": 0.52,
+              "end": 3.335,
+              "text": "高墙之内，闭源按字计费；高墙之外，"
+            },
+            {
+              "start": 3.335,
+              "end": 7.31,
+              "text": "一场开源星火却从 Llama 权重流出开始蔓延。"
+            },
+            {
+              "start": 7.31,
+              "end": 12.314,
+              "text": "欧洲黑马 Mistral 用极简架构证明小模型也能打，"
+            },
+            {
+              "start": 12.314,
+              "end": 15.465,
+              "text": "Grok 靠海量实时数据杀入战局，"
+            },
+            {
+              "start": 15.465,
+              "end": 18.02,
+              "text": "开源参数一路卷到四千亿体量。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.05,
+              "focus_node": [
+                "m_llama",
+                "st_llama",
+                "vx_7b"
+              ],
+              "tilt_x_deg": 42,
+              "yaw_deg": -15,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.38,
+              "duration": 0.95,
+              "focus_node": [
+                "m_mistral",
+                "st_mistral",
+                "vx_70b"
+              ],
+              "tilt_x_deg": 40,
+              "yaw_deg": -12,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.7,
+              "duration": 0.95,
+              "focus_node": [
+                "m_grok",
+                "st_grok",
+                "vx_405b",
+                "m_mistral"
+              ],
+              "tilt_x_deg": 43,
+              "yaw_deg": -16,
+              "zoom": 0.95,
+              "ease": "100/100"
+            }
+          ],
+          "timeline_spines": [
+            {
+              "x1": -2050,
+              "y1": 0,
+              "x2": 2950,
+              "y2": 0,
+              "color": "#188868",
+              "ticks": [
+                {
+                  "wx": -1620,
+                  "label": "2023.03 · Llama"
+                },
+                {
+                  "wx": -860,
+                  "label": "2024.04 · Mistral"
+                },
+                {
+                  "wx": -60,
+                  "label": "2024.08 · 405B"
+                },
+                {
+                  "wx": 960,
+                  "label": "2025.01 · DeepSeek",
+                  "major": true
+                },
+                {
+                  "wx": 2180,
+                  "label": "2025–2026 · Qwen & 端侧",
+                  "major": true
+                }
+              ],
+              "at": 0.02
+            }
+          ],
+          "nodes": [
+            {
+              "id": "m_llama",
+              "kind": "model_card",
+              "meta": "META · 2023–2024",
+              "badge": "开源先驱",
+              "title": "Llama",
+              "subtitle": "引爆全球开源权重生态",
+              "thumb": "character_packs/jp_daily/llama_school.png",
+              "watermark": "open",
+              "wx": -1620,
+              "wy": -330,
+              "w": 460,
+              "h": 240,
+              "at": 0.06
+            },
+            {
+              "id": "st_llama",
+              "kind": "character_standee",
+              "title": "LLAMA",
+              "src": "character_packs/jp_daily/llama_school.png",
+              "color": "#2F65B5",
+              "wx": -2040,
+              "wy": -260,
+              "w": 320,
+              "h": 490,
+              "at": 0.12
+            },
+            {
+              "id": "vx_7b",
+              "kind": "voxel_stack",
+              "label": "70亿",
+              "cols": 2,
+              "rows": 1,
+              "layers": 1,
+              "wx": -1250,
+              "wy": -155,
+              "w": 115,
+              "h": 75,
+              "at": 0.16
+            },
+            {
+              "id": "m_mistral",
+              "kind": "model_card",
+              "meta": "MISTRAL AI · 2024",
+              "badge": "Apache 2.0",
+              "title": "Mistral",
+              "subtitle": "欧洲黑马 · 极简高效小钢炮",
+              "thumb": "character_packs/jp_daily/mistral_school.png",
+              "watermark": "flux",
+              "wx": -860,
+              "wy": 320,
+              "w": 460,
+              "h": 240,
+              "at": 0.36
+            },
+            {
+              "id": "st_mistral",
+              "kind": "character_standee",
+              "title": "MISTRAL",
+              "src": "character_packs/jp_daily/mistral_school.png",
+              "color": "#D9822B",
+              "wx": -1300,
+              "wy": 350,
+              "w": 320,
+              "h": 490,
+              "at": 0.42
+            },
+            {
+              "id": "vx_70b",
+              "kind": "voxel_stack",
+              "label": "700亿",
+              "cols": 2,
+              "rows": 2,
+              "layers": 2,
+              "wx": -470,
+              "wy": 150,
+              "w": 135,
+              "h": 135,
+              "at": 0.46
+            },
+            {
+              "id": "m_grok",
+              "kind": "model_card",
+              "meta": "xAI · 2024–2025",
+              "badge": "实时数据",
+              "badge_color": "#15181E",
+              "title": "Grok",
+              "subtitle": "十万卡集群 · 实时信息直连",
+              "thumb": "character_packs/jp_daily/grok_school.png",
+              "watermark": "open",
+              "wx": -60,
+              "wy": -340,
+              "w": 460,
+              "h": 240,
+              "at": 0.66
+            },
+            {
+              "id": "st_grok",
+              "kind": "character_standee",
+              "title": "GROK",
+              "src": "character_packs/jp_daily/grok_school.png",
+              "color": "#15181E",
+              "wx": -480,
+              "wy": -290,
+              "w": 320,
+              "h": 490,
+              "at": 0.72
+            },
+            {
+              "id": "vx_405b",
+              "kind": "voxel_stack",
+              "label": "4050亿",
+              "color": "#C97A1E",
+              "cols": 3,
+              "rows": 2,
+              "layers": 3,
+              "wx": 300,
+              "wy": -180,
+              "w": 170,
+              "h": 130,
+              "at": 0.76
+            }
+          ],
+          "edges": [
+            {
+              "from": "m_llama",
+              "x2": -1620,
+              "y2": 0,
+              "style": "orthogonal",
+              "at": 0.08
+            },
+            {
+              "from": "m_mistral",
+              "x2": -860,
+              "y2": 0,
+              "style": "orthogonal",
+              "at": 0.38
+            },
+            {
+              "from": "m_grok",
+              "x2": -60,
+              "y2": 0,
+              "style": "orthogonal",
+              "at": 0.68
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "MoE 成本革命",
+      "scene_id": "hybrid",
+      "duration_sec": 16.53,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "转折点 · 稀疏 MoE 把成本打掉九成",
+          "number": "03  /  06",
+          "timed_captions": [
+            {
+              "start": 0.0,
+              "end": 2.103,
+              "text": "真正改写规则的转折，"
+            },
+            {
+              "start": 2.103,
+              "end": 6.52,
+              "text": "发生在稀疏 MoE 架构全面成熟的那一刻。"
+            },
+            {
+              "start": 6.52,
+              "end": 9.913,
+              "text": "DeepSeek 像给巨兽装上精准开关，"
+            },
+            {
+              "start": 9.913,
+              "end": 13.815,
+              "text": "总参数六千七百亿，每次推理却只激活三百七十亿，"
+            },
+            {
+              "start": 13.815,
+              "end": 16.49,
+              "text": "硬生生把训练和推理成本打掉九成。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.0,
+              "focus_node": [
+                "m_deepseek",
+                "st_deepseek",
+                "vx_671b"
+              ],
+              "tilt_x_deg": 42,
+              "yaw_deg": -14,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.48,
+              "duration": 0.95,
+              "focus_node": [
+                "vx_671b",
+                "vx_37b",
+                "card_moe",
+                "m_deepseek"
+              ],
+              "tilt_x_deg": 40,
+              "yaw_deg": -10,
+              "zoom": 0.96,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "m_deepseek",
+              "kind": "model_card",
+              "meta": "DEEPSEEK · 2025.01",
+              "badge": "MIT 开源",
+              "title": "DeepSeek",
+              "title_size": 52,
+              "subtitle": "稀疏 MoE 推理成本雪崩",
+              "thumb": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "watermark": "open",
+              "color": "#2F65B5",
+              "wx": 960,
+              "wy": -340,
+              "w": 480,
+              "h": 245,
+              "at": 0.06
+            },
+            {
+              "id": "st_deepseek",
+              "kind": "character_standee",
+              "title": "DEEPSEEK",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "color": "#2F65B5",
+              "wx": 560,
+              "wy": -290,
+              "w": 330,
+              "h": 510,
+              "at": 0.14
+            },
+            {
+              "id": "vx_671b",
+              "kind": "voxel_stack",
+              "label": "6710亿 总参",
+              "color": "#D94436",
+              "cols": 3,
+              "rows": 3,
+              "layers": 4,
+              "wx": 1390,
+              "wy": -220,
+              "w": 200,
+              "h": 200,
+              "at": 0.24
+            },
+            {
+              "id": "vx_37b",
+              "kind": "voxel_stack",
+              "label": "370亿 激活",
+              "color": "#188868",
+              "cols": 2,
+              "rows": 1,
+              "layers": 1,
+              "wx": 1680,
+              "wy": -130,
+              "w": 115,
+              "h": 75,
+              "at": 0.5
+            },
+            {
+              "id": "card_moe",
+              "kind": "card",
+              "tag": "MOE 稀疏开关",
+              "title": "巨兽只开 5.5% 算力",
+              "items": [
+                "每次推理仅激活 37B 专家参数",
+                "训练与 API 成本直降 90%",
+                "开源推理模型正式追平闭源"
+              ],
+              "wx": 1160,
+              "wy": 310,
+              "w": 560,
+              "h": 290,
+              "at": 0.54
+            }
+          ],
+          "edges": [
+            {
+              "from": "m_deepseek",
+              "x2": 960,
+              "y2": 0,
+              "style": "orthogonal",
+              "at": 0.08
+            },
+            {
+              "from": "card_moe",
+              "x2": 1160,
+              "y2": 0,
+              "style": "orthogonal",
+              "at": 0.56
+            },
+            {
+              "from": "vx_671b",
+              "to": "vx_37b",
+              "style": "dashed",
+              "color": "#188868",
+              "at": 0.52
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "16G 显卡反杀",
+      "scene_id": "hybrid",
+      "duration_sec": 15.11,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "全尺寸开源 · 家用 16G 显卡本地秒出",
+          "number": "03  /  06",
+          "timed_captions": [
+            {
+              "start": 0.0,
+              "end": 0.794,
+              "text": "紧接着，"
+            },
+            {
+              "start": 0.794,
+              "end": 6.35,
+              "text": "Qwen 家族把全尺寸开源模型铺满从端侧到云端的每一档。"
+            },
+            {
+              "start": 6.35,
+              "end": 9.189,
+              "text": "以前需要百万机房才能跑动的智能，"
+            },
+            {
+              "start": 9.189,
+              "end": 12.028,
+              "text": "如今塞进一张十六 G 家用显卡，"
+            },
+            {
+              "start": 12.028,
+              "end": 14.69,
+              "text": "就能在普通电脑上离线秒出答案。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.0,
+              "focus_node": [
+                "m_qwen",
+                "st_qwen"
+              ],
+              "tilt_x_deg": 40,
+              "yaw_deg": -12,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.46,
+              "duration": 0.95,
+              "focus_node": [
+                "m_qwen",
+                "gpu_16g",
+                "vx_qwen",
+                "st_qwen"
+              ],
+              "tilt_x_deg": 42,
+              "yaw_deg": -15,
+              "zoom": 0.96,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "m_qwen",
+              "kind": "model_card",
+              "meta": "ALIBABA · 2024–2026",
+              "badge": "Apache 2.0",
+              "title": "Qwen",
+              "title_size": 60,
+              "subtitle": "0.5B 到旗舰全尺寸开源铺满",
+              "thumb": "character_packs/jp_daily/qwen_school.png",
+              "watermark": "open",
+              "color": "#6B52B8",
+              "wx": 2220,
+              "wy": -330,
+              "w": 480,
+              "h": 245,
+              "at": 0.06
+            },
+            {
+              "id": "st_qwen",
+              "kind": "character_standee",
+              "title": "QWEN",
+              "src": "character_packs/jp_daily/qwen_school.png",
+              "color": "#6B52B8",
+              "wx": 2680,
+              "wy": -280,
+              "w": 330,
+              "h": 510,
+              "at": 0.14
+            },
+            {
+              "id": "vx_qwen",
+              "kind": "voxel_stack",
+              "label": "7B–32B",
+              "color": "#188868",
+              "cols": 2,
+              "rows": 2,
+              "layers": 1,
+              "wx": 1960,
+              "wy": 250,
+              "w": 130,
+              "h": 110,
+              "at": 0.42
+            },
+            {
+              "id": "gpu_16g",
+              "kind": "gpu_prop",
+              "label": "16G VRAM",
+              "color": "#188868",
+              "wx": 2400,
+              "wy": 270,
+              "w": 320,
+              "h": 195,
+              "at": 0.48
+            }
+          ],
+          "edges": [
+            {
+              "from": "m_qwen",
+              "x2": 2220,
+              "y2": 0,
+              "style": "orthogonal",
+              "at": 0.08
+            },
+            {
+              "from": "vx_qwen",
+              "to": "gpu_16g",
+              "style": "dashed",
+              "at": 0.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "残酷淘汰赛",
+      "scene_id": "hybrid",
+      "duration_sec": 14.98,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "第三阶段 · 百模大洗牌与残酷淘汰",
+          "number": "04  /  06",
+          "timed_captions": [
+            {
+              "start": 0.38,
+              "end": 1.417,
+              "text": "一千天里，"
+            },
+            {
+              "start": 1.417,
+              "end": 5.77,
+              "text": "曾有几百个号称超越旗舰的套壳模型轮番登台。"
+            },
+            {
+              "start": 5.77,
+              "end": 7.338,
+              "text": "可资本退潮之后，"
+            },
+            {
+              "start": 7.338,
+              "end": 10.669,
+              "text": "缺乏核心能力的分支接连被画上红叉。"
+            },
+            {
+              "start": 10.669,
+              "end": 14.94,
+              "text": "活下来的每一家，都必须找到不可替代的生态位。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.1,
+              "focus_node": [
+                "br1",
+                "br2",
+                "br3",
+                "br4",
+                "br5",
+                "br6"
+              ],
+              "tilt_x_deg": 38,
+              "yaw_deg": 10,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.5,
+              "duration": 0.95,
+              "focus_node": [
+                "br1",
+                "br6",
+                "win_open",
+                "win_agent"
+              ],
+              "tilt_x_deg": 40,
+              "yaw_deg": 8,
+              "zoom": 0.96,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "br1",
+              "kind": "bracket_node",
+              "title": "套壳对话 A",
+              "tag": "WRAPPER",
+              "src": "character_packs/jp_daily/grok_casual.png",
+              "wx": -1660,
+              "wy": 1080,
+              "w": 190,
+              "h": 220,
+              "at": 0.04,
+              "eliminated_at": 0.3
+            },
+            {
+              "id": "br2",
+              "kind": "bracket_node",
+              "title": "微调分支 B",
+              "tag": "LoRA",
+              "src": "character_packs/jp_daily/llama_casual.png",
+              "wx": -1380,
+              "wy": 1080,
+              "w": 190,
+              "h": 220,
+              "at": 0.08,
+              "eliminated_at": 0.38
+            },
+            {
+              "id": "br3",
+              "kind": "bracket_node",
+              "title": "开源基座",
+              "tag": "BASE",
+              "src": "character_packs/jp_daily/deepseek_casual_cardigan.png",
+              "wx": -1100,
+              "wy": 1080,
+              "w": 190,
+              "h": 220,
+              "at": 0.12
+            },
+            {
+              "id": "br4",
+              "kind": "bracket_node",
+              "title": "闭源小厂 C",
+              "tag": "CLOSED",
+              "src": "character_packs/jp_daily/mistral_casual.png",
+              "wx": -620,
+              "wy": 1080,
+              "w": 190,
+              "h": 220,
+              "at": 0.16,
+              "eliminated_at": 0.34
+            },
+            {
+              "id": "br5",
+              "kind": "bracket_node",
+              "title": "刷榜模型 D",
+              "tag": "BENCH",
+              "src": "character_packs/jp_daily/qwen_casual.png",
+              "wx": -340,
+              "wy": 1080,
+              "w": 190,
+              "h": 220,
+              "at": 0.2,
+              "eliminated_at": 0.44
+            },
+            {
+              "id": "br6",
+              "kind": "bracket_node",
+              "title": "多模态原生",
+              "tag": "OMNI",
+              "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+              "wx": -60,
+              "wy": 1080,
+              "w": 190,
+              "h": 220,
+              "at": 0.24
+            },
+            {
+              "id": "win_open",
+              "kind": "bracket_node",
+              "title": "强生态开源底座",
+              "tag": "WINNER",
+              "tag_color": "#188868",
+              "winner": true,
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "wx": -1380,
+              "wy": 1520,
+              "w": 245,
+              "h": 270,
+              "at": 0.5
+            },
+            {
+              "id": "win_agent",
+              "kind": "bracket_node",
+              "title": "全场景智能体",
+              "tag": "WINNER",
+              "tag_color": "#188868",
+              "winner": true,
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "wx": -340,
+              "wy": 1520,
+              "w": 245,
+              "h": 270,
+              "at": 0.56
+            }
+          ],
+          "edges": [
+            {
+              "from": "br1",
+              "to": "win_open",
+              "style": "bracket",
+              "mid_y": 1300,
+              "at": 0.22
+            },
+            {
+              "from": "br2",
+              "to": "win_open",
+              "style": "bracket",
+              "mid_y": 1300,
+              "at": 0.24
+            },
+            {
+              "from": "br3",
+              "to": "win_open",
+              "style": "bracket",
+              "mid_y": 1300,
+              "at": 0.26
+            },
+            {
+              "from": "br4",
+              "to": "win_agent",
+              "style": "bracket",
+              "mid_y": 1300,
+              "at": 0.28
+            },
+            {
+              "from": "br5",
+              "to": "win_agent",
+              "style": "bracket",
+              "mid_y": 1300,
+              "at": 0.3
+            },
+            {
+              "from": "br6",
+              "to": "win_agent",
+              "style": "bracket",
+              "mid_y": 1300,
+              "at": 0.32
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "东方群雄谱",
+      "scene_id": "hybrid",
+      "duration_sec": 27.2,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "生态位突围 · 东方新势力群星闪耀",
+          "number": "04  /  06",
+          "timed_captions": [
+            {
+              "start": 0.0,
+              "end": 2.226,
+              "text": "在中文与全球实战场上，"
+            },
+            {
+              "start": 2.226,
+              "end": 5.06,
+              "text": "新势力迅速撕开各自的护城河。"
+            },
+            {
+              "start": 5.06,
+              "end": 8.048,
+              "text": "Kimi 把超长研究文档做到极致，"
+            },
+            {
+              "start": 8.048,
+              "end": 10.684,
+              "text": "GLM 深耕代码与智能体调用，"
+            },
+            {
+              "start": 10.684,
+              "end": 14.55,
+              "text": "MiniMax 在语音和视频生成上一骑绝尘。"
+            },
+            {
+              "start": 14.55,
+              "end": 18.643,
+              "text": "字节 Seed 与豆包打通国民级多模态体验，"
+            },
+            {
+              "start": 18.643,
+              "end": 22.735,
+              "text": "混元和文心把大模型焊进全场景应用与知识搜索，"
+            },
+            {
+              "start": 22.735,
+              "end": 27.16,
+              "text": "而年轻的 MiMo 则用极致轻量化抢占端侧高地。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.0,
+              "focus_node": [
+                "m_kimi",
+                "st_kimi",
+                "m_glm",
+                "st_glm"
+              ],
+              "tilt_x_deg": 32,
+              "yaw_deg": -8,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.3,
+              "duration": 0.95,
+              "focus_node": [
+                "m_minimax",
+                "st_minimax",
+                "m_seed",
+                "st_seed"
+              ],
+              "tilt_x_deg": 34,
+              "yaw_deg": 6,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.58,
+              "duration": 0.95,
+              "focus_node": [
+                "m_hunyuan",
+                "st_hunyuan",
+                "m_wenxin",
+                "st_wenxin"
+              ],
+              "tilt_x_deg": 34,
+              "yaw_deg": -6,
+              "zoom": 0.96,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.8,
+              "duration": 0.9,
+              "focus_node": [
+                "m_mimo",
+                "st_mimo",
+                "m_wenxin"
+              ],
+              "tilt_x_deg": 30,
+              "yaw_deg": 7,
+              "zoom": 0.98,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "m_kimi",
+              "kind": "model_card",
+              "meta": "MOONSHOT",
+              "badge": "长上下文",
+              "title": "Kimi",
+              "subtitle": "超长研究文档与深度检索",
+              "thumb": "character_packs/jp_daily/kimi_school.png",
+              "wx": 460,
+              "wy": 1080,
+              "w": 420,
+              "h": 225,
+              "at": 0.06
+            },
+            {
+              "id": "st_kimi",
+              "kind": "character_standee",
+              "title": "KIMI",
+              "src": "character_packs/jp_daily/kimi_school.png",
+              "color": "#188868",
+              "wx": 850,
+              "wy": 1100,
+              "w": 290,
+              "h": 450,
+              "at": 0.1
+            },
+            {
+              "id": "m_glm",
+              "kind": "model_card",
+              "meta": "ZHIPU AI",
+              "badge": "智能体",
+              "title": "GLM",
+              "subtitle": "代码执行与工具链调用",
+              "thumb": "character_packs/jp_daily/glm_school.png",
+              "color": "#2F65B5",
+              "wx": 1340,
+              "wy": 1080,
+              "w": 420,
+              "h": 225,
+              "at": 0.14
+            },
+            {
+              "id": "st_glm",
+              "kind": "character_standee",
+              "title": "GLM",
+              "src": "character_packs/jp_daily/glm_school.png",
+              "color": "#2F65B5",
+              "wx": 1730,
+              "wy": 1100,
+              "w": 290,
+              "h": 450,
+              "at": 0.18
+            },
+            {
+              "id": "m_minimax",
+              "kind": "model_card",
+              "meta": "MINIMAX",
+              "badge": "音视频",
+              "badge_color": "#D94436",
+              "title": "MiniMax",
+              "subtitle": "高表现力语音与视频生成",
+              "thumb": "character_packs/jp_daily/minimax_casual.png",
+              "color": "#D94436",
+              "wx": 2220,
+              "wy": 1080,
+              "w": 420,
+              "h": 225,
+              "at": 0.28
+            },
+            {
+              "id": "st_minimax",
+              "kind": "character_standee",
+              "title": "MINIMAX",
+              "src": "character_packs/jp_daily/minimax_casual.png",
+              "color": "#D94436",
+              "wx": 2610,
+              "wy": 1100,
+              "w": 290,
+              "h": 450,
+              "at": 0.32
+            },
+            {
+              "id": "m_seed",
+              "kind": "model_card",
+              "meta": "BYTEDANCE",
+              "badge": "国民多模态",
+              "title": "Seed / 豆包",
+              "subtitle": "语音 · 视觉 · 全场景入口",
+              "thumb": "character_packs/jp_daily/seed_school.png",
+              "color": "#0D7899",
+              "wx": 460,
+              "wy": 1660,
+              "w": 420,
+              "h": 225,
+              "at": 0.36
+            },
+            {
+              "id": "st_seed",
+              "kind": "character_standee",
+              "title": "SEED",
+              "src": "character_packs/jp_daily/seed_school.png",
+              "color": "#0D7899",
+              "wx": 850,
+              "wy": 1680,
+              "w": 290,
+              "h": 450,
+              "at": 0.4
+            },
+            {
+              "id": "m_hunyuan",
+              "kind": "model_card",
+              "meta": "TENCENT",
+              "badge": "全场景 3D",
+              "title": "混元",
+              "subtitle": "3D 生成 · 绘图与生态融合",
+              "thumb": "character_packs/jp_daily/hunyuan_school.png",
+              "color": "#2F65B5",
+              "wx": 1340,
+              "wy": 1660,
+              "w": 420,
+              "h": 225,
+              "at": 0.56
+            },
+            {
+              "id": "st_hunyuan",
+              "kind": "character_standee",
+              "title": "混元",
+              "src": "character_packs/jp_daily/hunyuan_school.png",
+              "color": "#2F65B5",
+              "wx": 1730,
+              "wy": 1680,
+              "w": 290,
+              "h": 450,
+              "at": 0.6
+            },
+            {
+              "id": "m_wenxin",
+              "kind": "model_card",
+              "meta": "BAIDU",
+              "badge": "知识搜索",
+              "title": "文心",
+              "subtitle": "中文知识图谱与检索增强",
+              "thumb": "character_packs/jp_daily/wenxin_school.png",
+              "color": "#2F65B5",
+              "wx": 2220,
+              "wy": 1660,
+              "w": 420,
+              "h": 225,
+              "at": 0.64
+            },
+            {
+              "id": "st_wenxin",
+              "kind": "character_standee",
+              "title": "文心",
+              "src": "character_packs/jp_daily/wenxin_school.png",
+              "color": "#2F65B5",
+              "wx": 2610,
+              "wy": 1680,
+              "w": 290,
+              "h": 450,
+              "at": 0.68
+            },
+            {
+              "id": "m_mimo",
+              "kind": "model_card",
+              "meta": "XIAOMI · NEW",
+              "badge": "端侧轻量化",
+              "badge_color": "#D9822B",
+              "title": "MiMo",
+              "subtitle": "极致效率 · 手机与端侧新星",
+              "thumb": "character_packs/jp_daily/mimo_school.png",
+              "color": "#D9822B",
+              "wx": 3080,
+              "wy": 1660,
+              "w": 420,
+              "h": 225,
+              "at": 0.78
+            },
+            {
+              "id": "st_mimo",
+              "kind": "character_standee",
+              "title": "MIMO",
+              "src": "character_packs/jp_daily/mimo_school.png",
+              "color": "#D9822B",
+              "wx": 3470,
+              "wy": 1680,
+              "w": 290,
+              "h": 450,
+              "at": 0.82
+            }
+          ],
+          "edges": [
+            {
+              "from": "m_kimi",
+              "to": "m_glm",
+              "style": "dashed",
+              "at": 0.16
+            },
+            {
+              "from": "m_glm",
+              "to": "m_minimax",
+              "style": "dashed",
+              "at": 0.3
+            },
+            {
+              "from": "m_seed",
+              "to": "m_hunyuan",
+              "style": "dashed",
+              "at": 0.58
+            },
+            {
+              "from": "m_hunyuan",
+              "to": "m_wenxin",
+              "style": "dashed",
+              "at": 0.66
+            },
+            {
+              "from": "m_wenxin",
+              "to": "m_mimo",
+              "style": "dashed",
+              "at": 0.8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "榜单反超时刻",
+      "scene_id": "hybrid",
+      "duration_sec": 13.58,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "第五阶段 · 2026 全球盲测榜单",
+          "number": "05  /  06",
+          "timed_captions": [
+            {
+              "start": 0.0,
+              "end": 3.306,
+              "text": "翻开 2026 年的全球盲测榜单，"
+            },
+            {
+              "start": 3.306,
+              "end": 5.64,
+              "text": "一个惊人的事实摆在眼前。"
+            },
+            {
+              "start": 5.64,
+              "end": 10.367,
+              "text": "开源与闭源之间的代差，已经从最初的整整两年，"
+            },
+            {
+              "start": 10.367,
+              "end": 13.16,
+              "text": "压缩到了以周甚至以天计算。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.05,
+              "focus_node": [
+                "arena_2026"
+              ],
+              "tilt_x_deg": 20,
+              "yaw_deg": -5,
+              "zoom": 0.98,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.52,
+              "duration": 0.9,
+              "focus_node": [
+                "arena_2026",
+                "card_gap"
+              ],
+              "tilt_x_deg": 24,
+              "yaw_deg": 4,
+              "zoom": 0.96,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "arena_2026",
+              "kind": "leaderboard",
+              "tag": "GLOBAL ARENA BENCHMARK · 2026",
+              "title": "闭源与开源旗舰同台竞技",
+              "rows": [
+                {
+                  "rank": 1,
+                  "name": "Gemini / GPT / Claude 旗舰",
+                  "score": 1418
+                },
+                {
+                  "rank": 2,
+                  "name": "DeepSeek 开源推理旗舰",
+                  "score": 1409,
+                  "color": "#2F65B5"
+                },
+                {
+                  "rank": 3,
+                  "name": "Qwen / Kimi / Seed 第一梯队",
+                  "score": 1396,
+                  "color": "#188868"
+                },
+                {
+                  "rank": 4,
+                  "name": "GLM / 混元 / MiniMax 专精强项",
+                  "score": 1384,
+                  "color": "#6B52B8"
+                },
+                {
+                  "rank": 5,
+                  "name": "MiMo / Mistral 轻量端侧",
+                  "score": 1352,
+                  "color": "#D9822B"
+                }
+              ],
+              "footer": "趋势示意 · 开源与闭源的代差正以周为单位被迅速抹平",
+              "wx": -860,
+              "wy": 2360,
+              "w": 840,
+              "h": 450,
+              "at": 0.06
+            },
+            {
+              "id": "card_gap",
+              "kind": "card",
+              "tag": "代差压缩",
+              "title": "从落后两年到按周追平",
+              "color": "#D94436",
+              "items": [
+                "2023：开源落后闭源约 18–24 个月",
+                "2025：MoE 与开源权重直接击穿门槛",
+                "2026：生态、成本与工作流决定胜负"
+              ],
+              "wx": 160,
+              "wy": 2360,
+              "w": 560,
+              "h": 310,
+              "at": 0.5
+            }
+          ],
+          "edges": [
+            {
+              "from": "arena_2026",
+              "to": "card_gap",
+              "style": "orthogonal",
+              "elbow": "horizontal",
+              "at": 0.52
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "十五强全图谱",
+      "scene_id": "hybrid",
+      "duration_sec": 15.08,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "十五条路线 · 拼出今日 AI 版图",
+          "number": "06  /  06",
+          "timed_captions": [
+            {
+              "start": 0.44,
+              "end": 4.385,
+              "text": "十五个模型，十五条截然不同的技术路线，"
+            },
+            {
+              "start": 4.385,
+              "end": 7.5,
+              "text": "共同拼出了今天的人工智能版图。"
+            },
+            {
+              "start": 7.5,
+              "end": 12.182,
+              "text": "没有谁能永远通吃全场，但算力与智慧的门槛，"
+            },
+            {
+              "start": 12.182,
+              "end": 15.04,
+              "text": "正在以肉眼可见的速度归零。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.2,
+              "focus_node": [
+                "m_gpt4",
+                "m_claude",
+                "m_gemini",
+                "m_deepseek",
+                "m_qwen"
+              ],
+              "tilt_x_deg": 42,
+              "yaw_deg": -10,
+              "zoom": 0.94,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.5,
+              "duration": 1.2,
+              "focus_node": [
+                "win_open",
+                "m_kimi",
+                "m_minimax",
+                "m_seed",
+                "m_mimo",
+                "arena_2026"
+              ],
+              "tilt_x_deg": 42,
+              "yaw_deg": 8,
+              "zoom": 0.94,
+              "ease": "100/100"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "chapter": "新时代收束",
+      "scene_id": "hybrid",
+      "duration_sec": 13.43,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "ai_1000days",
+          "headline": "AI 混战 1000 天 · 算力门槛正在归零",
+          "number": "END",
+          "timed_captions": [
+            {
+              "start": 0.0,
+              "end": 5.013,
+              "text": "前五百天，世界在比谁能造出最强的神；后五百天，"
+            },
+            {
+              "start": 5.013,
+              "end": 9.59,
+              "text": "胜负在于谁能把 AI 变成自己的外挂大脑。"
+            },
+            {
+              "start": 9.59,
+              "end": 11.78,
+              "text": "关注我，下一幕继续。"
+            }
+          ],
+          "camera_stops": [
+            {
+              "at": 0.0,
+              "duration": 1.15,
+              "focus_node": [
+                "card_finale"
+              ],
+              "tilt_x_deg": 18,
+              "yaw_deg": 0,
+              "zoom": 0.98,
+              "ease": "100/100"
+            },
+            {
+              "at": 0.48,
+              "duration": 1.35,
+              "focus_node": [
+                "m_gpt4",
+                "st_gemini",
+                "st_llama",
+                "vx_671b",
+                "st_qwen",
+                "win_open",
+                "st_mimo",
+                "arena_2026",
+                "card_finale"
+              ],
+              "tilt_x_deg": 45,
+              "yaw_deg": -6,
+              "zoom": 0.95,
+              "ease": "100/100"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "card_finale",
+              "kind": "model_card",
+              "meta": "2022.11  →  2026 · 1000 DAYS",
+              "badge": "15 MODELS",
+              "title": "旧时代造神 · 新时代外挂大脑",
+              "title_size": 46,
+              "subtitle": "把十五强变成你的专属工作流 · 关注我，下一幕继续",
+              "watermark": "claude",
+              "color": "#188868",
+              "wx": 1220,
+              "wy": 2360,
+              "w": 840,
+              "h": 310,
+              "at": 0.04
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "at": 0.06,
+          "type": "chime_hit",
+          "gain": 0.48
+        },
+        {
+          "at": 0.5,
+          "type": "whoosh_soft",
+          "gain": 0.5
+        },
+        {
+          "at": 0.72,
+          "type": "sub_drop",
+          "gain": 0.46
+        }
+      ]
+    }
+  ]
+}

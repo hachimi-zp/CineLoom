@@ -64,8 +64,8 @@ window.CineSpatialAtlas = (() => {
     if (list.length) {
       const l = Math.min(...list.map((n) => n.wx - n.w * 0.5));
       const r = Math.max(...list.map((n) => n.wx + n.w * 0.5));
-      const u = Math.min(...list.map((n) => n.wy - n.h * 0.5));
-      const d = Math.max(...list.map((n) => n.wy + n.h * 0.5));
+      const u = Math.min(...list.map((n) => n.kind === 'character_standee' ? n.wy - n.h * 1.15 : n.wy - n.h * 0.5));
+      const d = Math.max(...list.map((n) => n.kind === 'character_standee' ? n.wy + 95 : n.wy + n.h * 0.5));
       if (k.cam_x == null) x = (l + r) * 0.5;
       if (k.cam_y == null) y = (u + d) * 0.5;
 
@@ -889,6 +889,8 @@ window.CineSpatialAtlas = (() => {
     // 1. Clean studio radial vignette backdrop (or full-bleed prompt_showcase wall!)
     const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter);
     if (fullBleedPrompt) {
+      ctx.fillStyle = palette.bgCenter;
+      ctx.fillRect(0, 0, W, H);
       const animP = C.clamp((t - fullBleedPrompt.enter) / 1.5, 0, 1);
       const tileCols = vertical ? 5 : 9, tileRows = vertical ? 9 : 5;
       const tw = W / tileCols, th = H / tileRows;
@@ -1160,19 +1162,25 @@ window.CineSpatialAtlas = (() => {
     ctx.restore();
     window.__atlasBounds = boundsOut;
 
-    // 6. Subtle Editorial Top Header (only if headline set)
+    // 6. Subtle Editorial Top Header with soft frosted paper backing so distant 3D nodes never clash
     if (atlas.headline) {
-      const padX = vertical ? W * 0.09 : 72;
-      const topY = vertical ? H * 0.165 : 62;
+      const padX = vertical ? W * 0.08 : 68;
+      const topY = vertical ? H * 0.165 : 60;
       ctx.save();
+      ctx.font = font(vertical ? 32 : 30, 850);
+      const tw = Math.min(W - padX * 2 - 170, Math.ceil(ctx.measureText(atlas.headline).width));
+      ctx.fillStyle = palette.bgCenter + 'E6';
+      ctx.beginPath(); ctx.roundRect(padX - 12, topY - 26, tw + 48, 52, 12); ctx.fill();
       ctx.fillStyle = palette.accent;
-      ctx.beginPath(); ctx.roundRect(padX, topY - 16, 7, 32, 3); ctx.fill();
-      ctx.font = font(vertical ? 34 : 32, 850);
+      ctx.beginPath(); ctx.roundRect(padX, topY - 15, 7, 30, 3); ctx.fill();
       ctx.fillStyle = palette.ink;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(atlas.headline, padX + 20, topY + 1, W - padX * 2 - 150);
+      ctx.fillText(atlas.headline, padX + 20, topY + 1, W - padX * 2 - 165);
       if (atlas.number && !window.__CINELOOM_CONFIG?.debug_motion) {
         ctx.font = font(21, 800, true);
+        const nw = Math.ceil(ctx.measureText(atlas.number).width) + 22;
+        ctx.fillStyle = palette.bgCenter + 'E6';
+        ctx.beginPath(); ctx.roundRect(W - padX - nw + 8, topY - 20, nw, 40, 10); ctx.fill();
         ctx.fillStyle = palette.accent;
         ctx.textAlign = 'right';
         ctx.fillText(atlas.number, W - padX, topY + 1);
@@ -1180,11 +1188,11 @@ window.CineSpatialAtlas = (() => {
       ctx.restore();
     }
 
-    // 7. Minimal Cinematic Outlined Subtitles (leaves 95% of screen open, matching BV16tx566EwW!)
+    // 7. Minimal Cinematic Outlined Subtitles (strict half-open interval prevents multi-subframe ghosting!)
     let capText = atlas.caption || '';
     if (atlas.sync_subtitles !== false) {
       const subs = window.__CINELOOM_CONFIG?.subtitles || [];
-      const active = subs.find((s) => t >= s.start - 0.04 && t <= s.end + 0.08);
+      const active = subs.find((s) => t >= s.start && t < s.end);
       if (active) capText = active.plain || active.text || String(active.html || '').replace(/<[^>]+>/g, '') || capText;
     }
     if (capText) {
