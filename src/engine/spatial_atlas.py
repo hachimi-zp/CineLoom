@@ -9,6 +9,7 @@ ATLAS_NODE_KINDS = {
     "voxel_stack",
     "gpu_prop",
     "memory_module",
+    "journey_prop",
     "bracket_node",
     "leaderboard",
     "prompt_showcase",
@@ -160,6 +161,14 @@ def compile_atlases(scenes, subtitles=()):
                 **raw,
                 "enter": to_abs_time(raw, 0.0),
             }
+            if kind == "journey_prop":
+                if raw.get("prop") not in ("keyboard", "earth", "servers", "tokens", "attention",
+                                           "decode", "stream", "timing", "letter"):
+                    raise ValueError("atlas_stage 未知的旅程道具")
+                times = [float(x) for x in raw.get("beats", [])]
+                if any(not 0 <= x <= dur for x in times) or times != sorted(times):
+                    raise ValueError("atlas_stage 道具节拍无效")
+                node.update(beats=times, origin=start, span=dur)
             if "bit_groups" in raw and (type(raw["bit_groups"]) is not int or raw["bit_groups"] not in (1, 2, 4, 8)):
                 raise ValueError("atlas_stage bit_groups 仅支持 1、2、4、8")
             if "eliminated_at" in raw:

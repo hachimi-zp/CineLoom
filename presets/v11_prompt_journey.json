@@ -1,0 +1,3432 @@
+{
+  "title": "一条提示词的环球旅行",
+  "format": "long_form",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "提示词的环球旅行",
+    "subtitle": "从回车键到第一个字",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "title": "DEEPSEEK",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "起飞前的提问",
+      "duration_sec": 9.4,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "intro_singularity",
+          "theme": "atlas_light",
+          "show_grid": false,
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.25,
+              "end": 2.346,
+              "text": "请用六个字，说一句晚安"
+            },
+            {
+              "start": 2.826,
+              "end": 6.232,
+              "text": "按下回车，屏幕上只剩一个闪动的光标"
+            },
+            {
+              "start": 6.422,
+              "end": 9.014,
+              "text": "第一个字出现之前，这句话去了哪儿？"
+            }
+          ],
+          "tilt_x_deg": 0,
+          "yaw_deg": 0,
+          "zoom": 1.0,
+          "focus_node": [
+            "singularity_prompt"
+          ],
+          "nodes": [
+            {
+              "id": "singularity_prompt",
+              "kind": "prompt_showcase",
+              "full_bleed": true,
+              "style": "kinetic_trilogy",
+              "date_tag": "NIGHT FLIGHT    /    23:58",
+              "prompt": "请用六个字，说一句晚安。",
+              "beat1_end": 2.95,
+              "beat2_end": 6.4,
+              "total_dur": 9.4,
+              "hero_title": "一条提示词的环球旅行",
+              "hero_subtitle": "从回车键到第一个字",
+              "wx": 0,
+              "wy": 0,
+              "w": 1460,
+              "h": 820,
+              "at": 0.0,
+              "status_text": "正在发送…",
+              "center_text": "一句晚安，经过了哪里？",
+              "kicker": "NIGHT FLIGHT    /    23:58",
+              "count": 6,
+              "unit": "个字",
+              "wave_models": [
+                {
+                  "name": "浏览器",
+                  "tag": "加密请求",
+                  "color": "#08765F",
+                  "x": -0.34,
+                  "y": -0.25
+                },
+                {
+                  "name": "路由器",
+                  "tag": "转发数据",
+                  "color": "#CF4B2C",
+                  "x": -0.02,
+                  "y": -0.29
+                },
+                {
+                  "name": "数据中心",
+                  "tag": "远端机房",
+                  "color": "#6354A4",
+                  "x": 0.31,
+                  "y": -0.24
+                },
+                {
+                  "name": "上下文",
+                  "tag": "上轮对话",
+                  "color": "#17232A",
+                  "x": -0.39,
+                  "y": -0.02
+                },
+                {
+                  "name": "调度器",
+                  "tag": "批量计算",
+                  "color": "#08765F",
+                  "x": 0.38,
+                  "y": 0
+                },
+                {
+                  "name": "分词器",
+                  "tag": "文字切片",
+                  "color": "#CF4B2C",
+                  "x": -0.26,
+                  "y": 0.22
+                },
+                {
+                  "name": "注意力",
+                  "tag": "信息汇合",
+                  "color": "#6354A4",
+                  "x": 0.03,
+                  "y": 0.25
+                },
+                {
+                  "name": "预填充",
+                  "tag": "并行计算",
+                  "color": "#17232A",
+                  "x": 0.31,
+                  "y": 0.22
+                },
+                {
+                  "name": "缓存",
+                  "tag": "保存键值",
+                  "color": "#08765F",
+                  "x": -0.18,
+                  "y": -0.1
+                },
+                {
+                  "name": "采样",
+                  "tag": "选择分支",
+                  "color": "#CF4B2C",
+                  "x": 0.18,
+                  "y": -0.09
+                },
+                {
+                  "name": "解码",
+                  "tag": "逐步生成",
+                  "color": "#6354A4",
+                  "x": -0.16,
+                  "y": 0.09
+                },
+                {
+                  "name": "流式",
+                  "tag": "分段传输",
+                  "color": "#17232A",
+                  "x": 0.17,
+                  "y": 0.1
+                }
+              ]
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "请",
+              "t": 0.298
+            },
+            {
+              "text": "用",
+              "t": 0.487
+            },
+            {
+              "text": "六",
+              "t": 0.675
+            },
+            {
+              "text": "个",
+              "t": 0.84
+            },
+            {
+              "text": "字",
+              "t": 0.947
+            },
+            {
+              "text": "说",
+              "t": 1.454
+            },
+            {
+              "text": "一",
+              "t": 1.619
+            },
+            {
+              "text": "句",
+              "t": 1.737
+            },
+            {
+              "text": "晚安",
+              "t": 1.855
+            },
+            {
+              "text": "按",
+              "t": 2.874
+            },
+            {
+              "text": "下回",
+              "t": 3.086
+            },
+            {
+              "text": "车",
+              "t": 3.464
+            },
+            {
+              "text": "屏幕",
+              "t": 4.03
+            },
+            {
+              "text": "上",
+              "t": 4.395
+            },
+            {
+              "text": "只",
+              "t": 4.714
+            },
+            {
+              "text": "剩",
+              "t": 4.855
+            },
+            {
+              "text": "一个",
+              "t": 5.044
+            },
+            {
+              "text": "闪动",
+              "t": 5.244
+            },
+            {
+              "text": "的",
+              "t": 5.657
+            },
+            {
+              "text": "光标",
+              "t": 5.74
+            },
+            {
+              "text": "第一个",
+              "t": 6.47
+            },
+            {
+              "text": "字",
+              "t": 6.824
+            },
+            {
+              "text": "出现",
+              "t": 6.989
+            },
+            {
+              "text": "之前",
+              "t": 7.307
+            },
+            {
+              "text": "这",
+              "t": 7.979
+            },
+            {
+              "text": "句",
+              "t": 8.133
+            },
+            {
+              "text": "话",
+              "t": 8.239
+            },
+            {
+              "text": "去",
+              "t": 8.451
+            },
+            {
+              "text": "了",
+              "t": 8.581
+            },
+            {
+              "text": "哪儿",
+              "t": 8.675
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "ui_tick",
+          "t": 0.42,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 0.96,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 1.58,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.07,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.55,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.3,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.12,
+          "gain": 0.27
+        },
+        {
+          "type": "whoosh_soft",
+          "t": 2.89,
+          "gain": 0.46
+        },
+        {
+          "type": "whoosh_soft",
+          "t": 6.32,
+          "gain": 0.46
+        },
+        {
+          "type": "shutter_snap",
+          "t": 7.48,
+          "gain": 0.35
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "回车键上的行李",
+      "duration_sec": 11.6,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "keyboard",
+              "kind": "journey_prop",
+              "wx": -176,
+              "wy": 42,
+              "w": 648,
+              "h": 270,
+              "t": 0.05,
+              "prop": "keyboard",
+              "beats": [
+                0.33,
+                5.187,
+                7.65
+              ],
+              "present": true
+            },
+            {
+              "id": "claude",
+              "kind": "character_standee",
+              "wx": -720,
+              "wy": 179,
+              "w": 320,
+              "h": 556,
+              "t": 0.2,
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "title": "CLAUDE",
+              "color": "#CF4B2C"
+            },
+            {
+              "id": "bag",
+              "kind": "model_card",
+              "wx": 491,
+              "wy": -31,
+              "w": 528,
+              "h": 283,
+              "t": 5.22,
+              "title": "隔着八个时区",
+              "meta": "CONTEXT    /    上一轮对话",
+              "subtitle": "你们俩的距离",
+              "color": "#CF4B2C",
+              "badge_color": "#CF4B2C",
+              "title_size": 52
+            }
+          ],
+          "edges": [
+            {
+              "t": 4.99,
+              "style": "straight",
+              "x1": 144,
+              "y1": 42,
+              "x2": 303,
+              "y2": 42,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#CF4B2C"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0,
+              "cam_x": -72,
+              "cam_y": 52,
+              "zoom": 2.13,
+              "tilt_x_deg": 18,
+              "yaw_deg": -18,
+              "ease": "56/72",
+              "arc": 0,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 0.04,
+              "duration": 2.46,
+              "cam_x": -327,
+              "cam_y": -75,
+              "zoom": 1.29,
+              "tilt_x_deg": 33,
+              "yaw_deg": 8,
+              "ease": "54/67",
+              "arc": 95,
+              "lens": 1.12,
+              "dolly": 0.84,
+              "orbit_node": "keyboard"
+            },
+            {
+              "t": 2.57,
+              "duration": 2.31,
+              "cam_x": -401,
+              "cam_y": -106,
+              "zoom": 1.28,
+              "tilt_x_deg": 38,
+              "yaw_deg": 1,
+              "ease": "54/67",
+              "arc": -50,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 4.9,
+              "duration": 1.95,
+              "cam_x": -32,
+              "cam_y": -42,
+              "zoom": 1.04,
+              "tilt_x_deg": 28,
+              "yaw_deg": -7,
+              "ease": "54/67",
+              "arc": 80,
+              "lens": 1.6,
+              "dolly": 0.87
+            },
+            {
+              "t": 7.34,
+              "duration": 2.65,
+              "cam_x": 347,
+              "cam_y": -15,
+              "zoom": 1.46,
+              "tilt_x_deg": 26,
+              "yaw_deg": 3,
+              "ease": "54/67",
+              "arc": 53,
+              "lens": 1.25,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "gesture",
+              "target": "claude",
+              "t": 0.23,
+              "duration": 2.5,
+              "gesture": "wave",
+              "emotion": "curious"
+            },
+            {
+              "type": "read",
+              "target": "bag",
+              "t": 7.58,
+              "duration": 3.71,
+              "ramp": 0.63
+            }
+          ],
+          "timeline_spines": [],
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.547,
+              "text": "把时间放慢。跟着这架小纸飞机"
+            },
+            {
+              "start": 3.547,
+              "end": 4.997,
+              "text": "去看一次云端对话"
+            },
+            {
+              "start": 5.187,
+              "end": 7.46,
+              "text": "出发时，它还带着一件行李"
+            },
+            {
+              "start": 7.65,
+              "end": 9.502,
+              "text": "比如上一轮，你说"
+            },
+            {
+              "start": 9.502,
+              "end": 11.176,
+              "text": "你们俩正隔着八个时区"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "把",
+              "t": 0.378
+            },
+            {
+              "text": "时间",
+              "t": 0.543
+            },
+            {
+              "text": "放慢",
+              "t": 0.956
+            },
+            {
+              "text": "跟着",
+              "t": 1.944
+            },
+            {
+              "text": "这",
+              "t": 2.203
+            },
+            {
+              "text": "架",
+              "t": 2.333
+            },
+            {
+              "text": "小",
+              "t": 2.521
+            },
+            {
+              "text": "纸",
+              "t": 2.71
+            },
+            {
+              "text": "飞机",
+              "t": 2.852
+            },
+            {
+              "text": "去",
+              "t": 3.547
+            },
+            {
+              "text": "看",
+              "t": 3.701
+            },
+            {
+              "text": "一次",
+              "t": 3.901
+            },
+            {
+              "text": "云端",
+              "t": 4.149
+            },
+            {
+              "text": "对话",
+              "t": 4.502
+            },
+            {
+              "text": "出发",
+              "t": 5.235
+            },
+            {
+              "text": "时",
+              "t": 5.636
+            },
+            {
+              "text": "它",
+              "t": 6.131
+            },
+            {
+              "text": "还",
+              "t": 6.261
+            },
+            {
+              "text": "带",
+              "t": 6.402
+            },
+            {
+              "text": "着",
+              "t": 6.567
+            },
+            {
+              "text": "一",
+              "t": 6.662
+            },
+            {
+              "text": "件",
+              "t": 6.78
+            },
+            {
+              "text": "行李",
+              "t": 6.957
+            },
+            {
+              "text": "比如上",
+              "t": 7.698
+            },
+            {
+              "text": "一",
+              "t": 8.205
+            },
+            {
+              "text": "轮",
+              "t": 8.335
+            },
+            {
+              "text": "你",
+              "t": 8.818
+            },
+            {
+              "text": "说",
+              "t": 8.924
+            },
+            {
+              "text": "你们",
+              "t": 9.502
+            },
+            {
+              "text": "俩",
+              "t": 9.679
+            },
+            {
+              "text": "正隔",
+              "t": 9.95
+            },
+            {
+              "text": "着",
+              "t": 10.28
+            },
+            {
+              "text": "八",
+              "t": 10.398
+            },
+            {
+              "text": "个",
+              "t": 10.564
+            },
+            {
+              "text": "时区",
+              "t": 10.658
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "ui_tick",
+          "t": 0.33,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 0.62,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 0.81,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 1.42,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.31,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.98,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "两条可能的路线",
+      "duration_sec": 13.0,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "earth",
+              "kind": "journey_prop",
+              "wx": 1884,
+              "wy": 4,
+              "w": 524,
+              "h": 530,
+              "t": 0.29,
+              "prop": "earth",
+              "beats": [
+                0.33,
+                5.136,
+                8.903
+              ],
+              "present": false
+            },
+            {
+              "id": "packets",
+              "kind": "voxel_stack",
+              "wx": 2379,
+              "wy": -52,
+              "w": 223,
+              "h": 131,
+              "t": 1.94,
+              "cols": 4,
+              "rows": 2,
+              "layers": 1,
+              "label": "数据包",
+              "voxel_top": "#08765F",
+              "color": "#08765F"
+            },
+            {
+              "id": "path0",
+              "kind": "model_card",
+              "wx": 2785,
+              "wy": -218,
+              "w": 386,
+              "h": 220,
+              "t": 5.09,
+              "title": "海底光缆",
+              "meta": "ROUTE    /    路径示意",
+              "subtitle": "跨洋传输",
+              "color": "#CF4B2C",
+              "badge_color": "#CF4B2C",
+              "title_size": 44
+            },
+            {
+              "id": "path1",
+              "kind": "model_card",
+              "wx": 2785,
+              "wy": 149,
+              "w": 386,
+              "h": 220,
+              "t": 7,
+              "title": "同城机房",
+              "meta": "ROUTE    /    路径示意",
+              "subtitle": "就近接入",
+              "color": "#08765F",
+              "badge_color": "#08765F",
+              "title_size": 44
+            }
+          ],
+          "edges": [
+            {
+              "t": 4.7299999999999995,
+              "style": "straight",
+              "x1": 2415,
+              "y1": -27,
+              "x2": 2633,
+              "y2": -218,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#CF4B2C"
+            },
+            {
+              "t": 6.64,
+              "style": "straight",
+              "x1": 2415,
+              "y1": -27,
+              "x2": 2633,
+              "y2": 149,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#08765F"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 1885,
+              "cam_y": -14,
+              "zoom": 1.47,
+              "tilt_x_deg": 25,
+              "yaw_deg": -8,
+              "ease": "56/72",
+              "arc": 104,
+              "lens": 1.24,
+              "dolly": 0.57
+            },
+            {
+              "t": 1.86,
+              "duration": 2.95,
+              "cam_x": 2086,
+              "cam_y": -47,
+              "zoom": 1.39,
+              "tilt_x_deg": 38,
+              "yaw_deg": 7,
+              "ease": "54/67",
+              "arc": -95,
+              "lens": 1.14,
+              "dolly": 1,
+              "orbit_node": "earth"
+            },
+            {
+              "t": 4.96,
+              "duration": 1.74,
+              "cam_x": 2309,
+              "cam_y": -89,
+              "zoom": 1.16,
+              "tilt_x_deg": 25,
+              "yaw_deg": -7,
+              "ease": "54/67",
+              "arc": 90,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 6.99,
+              "duration": 1.63,
+              "cam_x": 2478,
+              "cam_y": 5,
+              "zoom": 1.24,
+              "tilt_x_deg": 29,
+              "yaw_deg": 4,
+              "ease": "54/67",
+              "arc": -52,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 8.8,
+              "duration": 3.72,
+              "cam_x": 2220,
+              "cam_y": -30,
+              "zoom": 1.09,
+              "tilt_x_deg": 32,
+              "yaw_deg": 1,
+              "ease": "54/67",
+              "arc": 72,
+              "lens": 1.58,
+              "dolly": 0.92
+            }
+          ],
+          "actions": [],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 347,
+            "y1": -15,
+            "duration": 1.64,
+            "x2": 2200,
+            "y2": 0,
+            "arc": 104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.609,
+              "text": "浏览器把请求加密，数据分成小包"
+            },
+            {
+              "start": 3.609,
+              "end": 4.946,
+              "text": "交给路由器转发"
+            },
+            {
+              "start": 5.136,
+              "end": 7.035,
+              "text": "它可能穿过海底光缆"
+            },
+            {
+              "start": 7.035,
+              "end": 8.713,
+              "text": "也可能只去隔壁城市"
+            },
+            {
+              "start": 8.903,
+              "end": 11.699,
+              "text": "目的地，取决于服务部署在哪里"
+            },
+            {
+              "start": 11.699,
+              "end": 12.574,
+              "text": "网络怎么走"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "浏览器",
+              "t": 0.378
+            },
+            {
+              "text": "把",
+              "t": 1.027
+            },
+            {
+              "text": "请求",
+              "t": 1.156
+            },
+            {
+              "text": "加密",
+              "t": 1.498
+            },
+            {
+              "text": "数据",
+              "t": 2.265
+            },
+            {
+              "text": "分成",
+              "t": 2.642
+            },
+            {
+              "text": "小包",
+              "t": 2.96
+            },
+            {
+              "text": "交给",
+              "t": 3.609
+            },
+            {
+              "text": "路由器",
+              "t": 3.963
+            },
+            {
+              "text": "转发",
+              "t": 4.423
+            },
+            {
+              "text": "它",
+              "t": 5.184
+            },
+            {
+              "text": "可能",
+              "t": 5.337
+            },
+            {
+              "text": "穿过",
+              "t": 5.62
+            },
+            {
+              "text": "海底",
+              "t": 5.927
+            },
+            {
+              "text": "光缆",
+              "t": 6.292
+            },
+            {
+              "text": "也",
+              "t": 7.035
+            },
+            {
+              "text": "可能",
+              "t": 7.177
+            },
+            {
+              "text": "只",
+              "t": 7.483
+            },
+            {
+              "text": "去",
+              "t": 7.637
+            },
+            {
+              "text": "隔壁",
+              "t": 7.814
+            },
+            {
+              "text": "城市",
+              "t": 8.179
+            },
+            {
+              "text": "目的地",
+              "t": 8.951
+            },
+            {
+              "text": "取决于",
+              "t": 9.741
+            },
+            {
+              "text": "服务",
+              "t": 10.272
+            },
+            {
+              "text": "部署",
+              "t": 10.637
+            },
+            {
+              "text": "在",
+              "t": 10.92
+            },
+            {
+              "text": "哪里",
+              "t": 11.074
+            },
+            {
+              "text": "网络",
+              "t": 11.699
+            },
+            {
+              "text": "怎么",
+              "t": 12.041
+            },
+            {
+              "text": "走",
+              "t": 12.276
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.16,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.07,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "机房里的队伍",
+      "duration_sec": 11.5,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "servers",
+              "kind": "journey_prop",
+              "wx": 3915,
+              "wy": 133,
+              "w": 538,
+              "h": 400,
+              "t": 0.29,
+              "prop": "servers",
+              "beats": [
+                0.33,
+                2.97,
+                6.922
+              ],
+              "present": false
+            },
+            {
+              "id": "q0",
+              "kind": "model_card",
+              "wx": 4471,
+              "wy": -225,
+              "w": 313,
+              "h": 175,
+              "t": 2.94,
+              "title": "改代码",
+              "meta": "REQUEST   /   01",
+              "subtitle": "",
+              "color": "#08765F",
+              "badge_color": "#08765F",
+              "title_size": 37
+            },
+            {
+              "id": "q1",
+              "kind": "model_card",
+              "wx": 4471,
+              "wy": -9,
+              "w": 313,
+              "h": 175,
+              "t": 4.12,
+              "title": "翻译小说",
+              "meta": "REQUEST   /   02",
+              "subtitle": "",
+              "color": "#08765F",
+              "badge_color": "#08765F",
+              "title_size": 37
+            },
+            {
+              "id": "q2",
+              "kind": "model_card",
+              "wx": 4471,
+              "wy": 207,
+              "w": 313,
+              "h": 175,
+              "t": 5.66,
+              "title": "说晚安",
+              "meta": "REQUEST   /   03",
+              "subtitle": "",
+              "color": "#CF4B2C",
+              "badge_color": "#CF4B2C",
+              "title_size": 37
+            },
+            {
+              "id": "batch",
+              "kind": "gpu_prop",
+              "wx": 4990,
+              "wy": 61,
+              "w": 398,
+              "h": 251,
+              "t": 6.86,
+              "label": "GPU"
+            }
+          ],
+          "edges": [
+            {
+              "t": 6.88,
+              "style": "straight",
+              "x1": 4625,
+              "y1": -225,
+              "x2": 4853,
+              "y2": 0,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#08765F"
+            },
+            {
+              "t": 6.9799999999999995,
+              "style": "straight",
+              "x1": 4625,
+              "y1": -9,
+              "x2": 4853,
+              "y2": 0,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#08765F"
+            },
+            {
+              "t": 7.08,
+              "style": "straight",
+              "x1": 4625,
+              "y1": 207,
+              "x2": 4853,
+              "y2": 0,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#08765F"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 3971,
+              "cam_y": -38,
+              "zoom": 1.57,
+              "tilt_x_deg": 43,
+              "yaw_deg": -20,
+              "ease": "56/72",
+              "arc": -104,
+              "lens": 1.15,
+              "dolly": 0.58
+            },
+            {
+              "t": 1.7,
+              "duration": 1.83,
+              "cam_x": 4159,
+              "cam_y": -61,
+              "zoom": 1.33,
+              "tilt_x_deg": 37,
+              "yaw_deg": 7,
+              "ease": "54/67",
+              "arc": -52,
+              "lens": 1.35,
+              "dolly": 0.92,
+              "orbit_node": "servers"
+            },
+            {
+              "t": 3.87,
+              "duration": 2.75,
+              "cam_x": 4435,
+              "cam_y": -14,
+              "zoom": 1.24,
+              "tilt_x_deg": 22,
+              "yaw_deg": -2,
+              "ease": "54/67",
+              "arc": 72,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 6.73,
+              "duration": 1.82,
+              "cam_x": 4700,
+              "cam_y": -11,
+              "zoom": 1.2,
+              "tilt_x_deg": 36,
+              "yaw_deg": -13,
+              "ease": "54/67",
+              "arc": 118,
+              "lens": 1.09,
+              "dolly": 0.86
+            },
+            {
+              "t": 8.61,
+              "duration": 2.69,
+              "cam_x": 4894,
+              "cam_y": -46,
+              "zoom": 1.42,
+              "tilt_x_deg": 40,
+              "yaw_deg": 13,
+              "ease": "54/67",
+              "arc": -55,
+              "lens": 1.6,
+              "dolly": 1,
+              "orbit_node": "batch"
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "batch",
+              "t": 7.38,
+              "duration": 3.96,
+              "ramp": 0.63
+            }
+          ],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 2220,
+            "y1": -30,
+            "duration": 1.64,
+            "x2": 4400,
+            "y2": 0,
+            "arc": -104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.78,
+              "text": "到了机房，先别急着找显卡"
+            },
+            {
+              "start": 2.97,
+              "end": 5.86,
+              "text": "有人在改代码，有人在翻译小说"
+            },
+            {
+              "start": 5.86,
+              "end": 6.732,
+              "text": "你也在排队"
+            },
+            {
+              "start": 6.922,
+              "end": 9.847,
+              "text": "调度器可以把几条请求凑成一批"
+            },
+            {
+              "start": 9.847,
+              "end": 11.083,
+              "text": "让显卡一起算"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "到",
+              "t": 0.378
+            },
+            {
+              "text": "了",
+              "t": 0.555
+            },
+            {
+              "text": "机房",
+              "t": 0.661
+            },
+            {
+              "text": "先",
+              "t": 1.392
+            },
+            {
+              "text": "别",
+              "t": 1.604
+            },
+            {
+              "text": "急",
+              "t": 1.781
+            },
+            {
+              "text": "着",
+              "t": 1.923
+            },
+            {
+              "text": "找",
+              "t": 2.029
+            },
+            {
+              "text": "显卡",
+              "t": 2.194
+            },
+            {
+              "text": "有人",
+              "t": 3.018
+            },
+            {
+              "text": "在",
+              "t": 3.348
+            },
+            {
+              "text": "改代",
+              "t": 3.49
+            },
+            {
+              "text": "码",
+              "t": 3.82
+            },
+            {
+              "text": "有人",
+              "t": 4.362
+            },
+            {
+              "text": "在",
+              "t": 4.645
+            },
+            {
+              "text": "翻译",
+              "t": 4.799
+            },
+            {
+              "text": "小说",
+              "t": 5.082
+            },
+            {
+              "text": "你",
+              "t": 5.86
+            },
+            {
+              "text": "也",
+              "t": 5.966
+            },
+            {
+              "text": "在",
+              "t": 6.072
+            },
+            {
+              "text": "排队",
+              "t": 6.214
+            },
+            {
+              "text": "调度器",
+              "t": 6.97
+            },
+            {
+              "text": "可以",
+              "t": 7.666
+            },
+            {
+              "text": "把",
+              "t": 7.878
+            },
+            {
+              "text": "几条",
+              "t": 8.055
+            },
+            {
+              "text": "请求",
+              "t": 8.444
+            },
+            {
+              "text": "凑成",
+              "t": 8.845
+            },
+            {
+              "text": "一批",
+              "t": 9.163
+            },
+            {
+              "text": "让",
+              "t": 9.847
+            },
+            {
+              "text": "显卡",
+              "t": 10.001
+            },
+            {
+              "text": "一起",
+              "t": 10.437
+            },
+            {
+              "text": "算",
+              "t": 10.755
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.03,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.21,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.75,
+          "gain": 0.27
+        },
+        {
+          "type": "shutter_snap",
+          "t": 7.72,
+          "gain": 0.29
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "文字变成向量",
+      "duration_sec": 10.3,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "tokens",
+              "kind": "journey_prop",
+              "wx": 6600,
+              "wy": 0,
+              "w": 890,
+              "h": 410,
+              "t": 0.29,
+              "prop": "tokens",
+              "beats": [
+                0.33,
+                2.481,
+                5.446
+              ],
+              "present": false
+            },
+            {
+              "id": "deepseek",
+              "kind": "character_standee",
+              "wx": 5885,
+              "wy": 201,
+              "w": 320,
+              "h": 556,
+              "t": 0.54,
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "title": "DEEPSEEK",
+              "color": "#6354A4"
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 6463,
+              "cam_y": -32,
+              "zoom": 1.19,
+              "tilt_x_deg": 34,
+              "yaw_deg": -4,
+              "ease": "56/72",
+              "arc": 104,
+              "lens": 1.21,
+              "dolly": 0.55
+            },
+            {
+              "t": 1.77,
+              "duration": 2.9,
+              "cam_x": 6600,
+              "cam_y": -12,
+              "zoom": 1.8,
+              "tilt_x_deg": 24,
+              "yaw_deg": 2,
+              "ease": "54/67",
+              "arc": 44,
+              "lens": 1.5,
+              "dolly": 1
+            },
+            {
+              "t": 4.87,
+              "duration": 2.77,
+              "cam_x": 6588,
+              "cam_y": 15,
+              "zoom": 1.83,
+              "tilt_x_deg": 32,
+              "yaw_deg": -3,
+              "ease": "54/67",
+              "arc": -33,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 7.76,
+              "duration": 2.370000000000001,
+              "cam_x": 6463,
+              "cam_y": -18,
+              "zoom": 1.16,
+              "tilt_x_deg": 29,
+              "yaw_deg": 1,
+              "ease": "54/67",
+              "arc": 34,
+              "lens": 1.68,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "gesture",
+              "target": "deepseek",
+              "t": 0.5700000000000001,
+              "duration": 2.5,
+              "gesture": "wave",
+              "emotion": "curious"
+            }
+          ],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 4894,
+            "y1": -46,
+            "duration": 1.64,
+            "x2": 6600,
+            "y2": 0,
+            "arc": 104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.291,
+              "text": "可显卡怎么读懂晚安呢？"
+            },
+            {
+              "start": 2.481,
+              "end": 5.256,
+              "text": "先把文字切成小片，叫做词元"
+            },
+            {
+              "start": 5.446,
+              "end": 8.722,
+              "text": "每一片都有编号。模型再把编号"
+            },
+            {
+              "start": 8.722,
+              "end": 9.892,
+              "text": "换成一串数字"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "可",
+              "t": 0.378
+            },
+            {
+              "text": "显卡",
+              "t": 0.531
+            },
+            {
+              "text": "怎么",
+              "t": 1.121
+            },
+            {
+              "text": "读",
+              "t": 1.369
+            },
+            {
+              "text": "懂",
+              "t": 1.51
+            },
+            {
+              "text": "晚安",
+              "t": 1.675
+            },
+            {
+              "text": "呢",
+              "t": 2.029
+            },
+            {
+              "text": "先",
+              "t": 2.529
+            },
+            {
+              "text": "把",
+              "t": 2.765
+            },
+            {
+              "text": "文字",
+              "t": 2.906
+            },
+            {
+              "text": "切成",
+              "t": 3.272
+            },
+            {
+              "text": "小片",
+              "t": 3.614
+            },
+            {
+              "text": "叫做",
+              "t": 4.333
+            },
+            {
+              "text": "词元",
+              "t": 4.652
+            },
+            {
+              "text": "每",
+              "t": 5.494
+            },
+            {
+              "text": "一片",
+              "t": 5.694
+            },
+            {
+              "text": "都",
+              "t": 6.048
+            },
+            {
+              "text": "有",
+              "t": 6.143
+            },
+            {
+              "text": "编号",
+              "t": 6.296
+            },
+            {
+              "text": "模型",
+              "t": 7.307
+            },
+            {
+              "text": "再",
+              "t": 7.72
+            },
+            {
+              "text": "把",
+              "t": 7.85
+            },
+            {
+              "text": "编号",
+              "t": 7.991
+            },
+            {
+              "text": "换成",
+              "t": 8.722
+            },
+            {
+              "text": "一",
+              "t": 9.052
+            },
+            {
+              "text": "串",
+              "t": 9.159
+            },
+            {
+              "text": "数字",
+              "t": 9.359
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.92,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.72,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.98,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "两处关键线索",
+      "duration_sec": 13.4,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "attention",
+              "kind": "journey_prop",
+              "wx": 8800,
+              "wy": 0,
+              "w": 924,
+              "h": 478,
+              "t": 0.29,
+              "prop": "attention",
+              "beats": [
+                0.33,
+                2.945,
+                8.854
+              ],
+              "present": false
+            },
+            {
+              "id": "kimi",
+              "kind": "character_standee",
+              "wx": 9543,
+              "wy": 180,
+              "w": 320,
+              "h": 556,
+              "t": 0.54,
+              "src": "character_packs/jp_daily/kimi_casual.png",
+              "title": "KIMI",
+              "color": "#08765F"
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 8946,
+              "cam_y": -32,
+              "zoom": 1.19,
+              "tilt_x_deg": 34,
+              "yaw_deg": -4,
+              "ease": "56/72",
+              "arc": -104,
+              "lens": 1.21,
+              "dolly": 0.55
+            },
+            {
+              "t": 1.77,
+              "duration": 2.9,
+              "cam_x": 8800,
+              "cam_y": -12,
+              "zoom": 1.8,
+              "tilt_x_deg": 24,
+              "yaw_deg": 2,
+              "ease": "54/67",
+              "arc": 44,
+              "lens": 1.5,
+              "dolly": 1
+            },
+            {
+              "t": 4.87,
+              "duration": 2.77,
+              "cam_x": 8788,
+              "cam_y": 15,
+              "zoom": 1.69,
+              "tilt_x_deg": 32,
+              "yaw_deg": -3,
+              "ease": "54/67",
+              "arc": -33,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 7.76,
+              "duration": 5.470000000000001,
+              "cam_x": 8946,
+              "cam_y": -18,
+              "zoom": 1.16,
+              "tilt_x_deg": 29,
+              "yaw_deg": 1,
+              "ease": "54/67",
+              "arc": 34,
+              "lens": 1.68,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "gesture",
+              "target": "kimi",
+              "t": 0.5700000000000001,
+              "duration": 2.5,
+              "gesture": "wave",
+              "emotion": "curious"
+            }
+          ],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 6463,
+            "y1": -18,
+            "duration": 1.64,
+            "x2": 8800,
+            "y2": 0,
+            "arc": -104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.755,
+              "text": "现在，镜头钻进模型里面"
+            },
+            {
+              "start": 2.945,
+              "end": 6.669,
+              "text": "看这两处。六个字，限制了长度"
+            },
+            {
+              "start": 6.669,
+              "end": 8.664,
+              "text": "八个时区，暗示着距离"
+            },
+            {
+              "start": 8.854,
+              "end": 11.591,
+              "text": "注意力机制，让不同位置的信息"
+            },
+            {
+              "start": 11.591,
+              "end": 12.98,
+              "text": "有机会汇到一起"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "现在",
+              "t": 0.378
+            },
+            {
+              "text": "镜头",
+              "t": 1.156
+            },
+            {
+              "text": "钻进",
+              "t": 1.569
+            },
+            {
+              "text": "模型",
+              "t": 1.935
+            },
+            {
+              "text": "里面",
+              "t": 2.324
+            },
+            {
+              "text": "看",
+              "t": 2.993
+            },
+            {
+              "text": "这",
+              "t": 3.229
+            },
+            {
+              "text": "两",
+              "t": 3.347
+            },
+            {
+              "text": "处",
+              "t": 3.559
+            },
+            {
+              "text": "六",
+              "t": 4.393
+            },
+            {
+              "text": "个",
+              "t": 4.606
+            },
+            {
+              "text": "字",
+              "t": 4.7
+            },
+            {
+              "text": "限制",
+              "t": 5.207
+            },
+            {
+              "text": "了",
+              "t": 5.549
+            },
+            {
+              "text": "长度",
+              "t": 5.632
+            },
+            {
+              "text": "八个",
+              "t": 6.669
+            },
+            {
+              "text": "时区",
+              "t": 6.941
+            },
+            {
+              "text": "暗示",
+              "t": 7.66
+            },
+            {
+              "text": "着",
+              "t": 8.014
+            },
+            {
+              "text": "距离",
+              "t": 8.143
+            },
+            {
+              "text": "注意力",
+              "t": 8.902
+            },
+            {
+              "text": "机制",
+              "t": 9.35
+            },
+            {
+              "text": "让",
+              "t": 10.022
+            },
+            {
+              "text": "不同",
+              "t": 10.187
+            },
+            {
+              "text": "位置",
+              "t": 10.482
+            },
+            {
+              "text": "的",
+              "t": 10.789
+            },
+            {
+              "text": "信息",
+              "t": 10.883
+            },
+            {
+              "text": "有",
+              "t": 11.591
+            },
+            {
+              "text": "机会",
+              "t": 11.756
+            },
+            {
+              "text": "汇",
+              "t": 12.168
+            },
+            {
+              "text": "到",
+              "t": 12.286
+            },
+            {
+              "text": "一起",
+              "t": 12.428
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.85,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.75,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 10.13,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "把计算存起来",
+      "duration_sec": 13.1,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "prefill",
+              "kind": "gpu_prop",
+              "wx": 8258,
+              "wy": 1782,
+              "w": 416,
+              "h": 264,
+              "t": 0.56,
+              "label": "预填充"
+            },
+            {
+              "id": "dimm",
+              "kind": "memory_module",
+              "wx": 8734,
+              "wy": 2404,
+              "w": 515,
+              "h": 178,
+              "t": 0.71,
+              "label": "KV CACHE"
+            },
+            {
+              "id": "kv0",
+              "kind": "voxel_stack",
+              "wx": 8800,
+              "wy": 1576,
+              "w": 298,
+              "h": 154,
+              "t": 4.64,
+              "cols": 4,
+              "rows": 2,
+              "layers": 2,
+              "label": "K  /  键",
+              "color": "#08765F",
+              "voxel_top": "#08765F",
+              "voxel_front": "#17232A"
+            },
+            {
+              "id": "kv1",
+              "kind": "voxel_stack",
+              "wx": 8800,
+              "wy": 1903,
+              "w": 298,
+              "h": 154,
+              "t": 5.1499999999999995,
+              "cols": 4,
+              "rows": 2,
+              "layers": 2,
+              "label": "V  /  值",
+              "color": "#6354A4",
+              "voxel_top": "#6354A4",
+              "voxel_front": "#17232A"
+            },
+            {
+              "id": "next",
+              "kind": "model_card",
+              "wx": 9343,
+              "wy": 1700,
+              "w": 540,
+              "h": 291,
+              "t": 8.96,
+              "title": "下一个词元",
+              "meta": "PREFILL    /    概率示意",
+              "subtitle": "月   42%    /    晚   27%    /    其他   31%",
+              "color": "#CF4B2C",
+              "badge_color": "#CF4B2C",
+              "title_size": 50
+            }
+          ],
+          "edges": [
+            {
+              "t": 4.14,
+              "style": "straight",
+              "x1": 8387,
+              "y1": 1720,
+              "x2": 8800,
+              "y2": 1576,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#08765F"
+            },
+            {
+              "t": 8.52,
+              "style": "straight",
+              "x1": 8943,
+              "y1": 1576,
+              "x2": 9206,
+              "y2": 1721,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#08765F"
+            },
+            {
+              "t": 4.14,
+              "style": "straight",
+              "x1": 8387,
+              "y1": 1720,
+              "x2": 8800,
+              "y2": 1903,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#6354A4"
+            },
+            {
+              "t": 8.52,
+              "style": "straight",
+              "x1": 8943,
+              "y1": 1903,
+              "x2": 9206,
+              "y2": 1721,
+              "width": 4,
+              "flow": 0.78,
+              "color": "#6354A4"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 8358,
+              "cam_y": 1659,
+              "zoom": 1.44,
+              "tilt_x_deg": 39,
+              "yaw_deg": 10,
+              "ease": "56/72",
+              "arc": 104,
+              "lens": 1.11,
+              "dolly": 0.52
+            },
+            {
+              "t": 1.77,
+              "duration": 2.68,
+              "cam_x": 8440,
+              "cam_y": 1682,
+              "zoom": 1.33,
+              "tilt_x_deg": 46,
+              "yaw_deg": -20,
+              "ease": "54/67",
+              "arc": 126,
+              "lens": 1.08,
+              "dolly": 0.93,
+              "orbit_node": "prefill"
+            },
+            {
+              "t": 4.58,
+              "duration": 2.19,
+              "cam_x": 8687,
+              "cam_y": 1713,
+              "zoom": 1.35,
+              "tilt_x_deg": 33,
+              "yaw_deg": 12,
+              "ease": "54/67",
+              "arc": 114,
+              "lens": 1.12,
+              "dolly": 0.75
+            },
+            {
+              "t": 6.92,
+              "duration": 1.75,
+              "cam_x": 8836,
+              "cam_y": 1682,
+              "zoom": 1.37,
+              "tilt_x_deg": 40,
+              "yaw_deg": -7,
+              "ease": "54/67",
+              "arc": -76,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 8.8,
+              "duration": 1.74,
+              "cam_x": 9174,
+              "cam_y": 1709,
+              "zoom": 1.19,
+              "tilt_x_deg": 25,
+              "yaw_deg": 5,
+              "ease": "54/67",
+              "arc": 66,
+              "lens": 1.25,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "prefill",
+              "t": 1.69,
+              "duration": 3.07,
+              "ramp": 0.63
+            },
+            {
+              "type": "read",
+              "target": "next",
+              "t": 9.44,
+              "duration": 3.55,
+              "ramp": 0.63
+            }
+          ],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 8946,
+            "y1": -18,
+            "duration": 1.64,
+            "x2": 8800,
+            "y2": 1720,
+            "arc": 104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.722,
+              "text": "这一轮处理叫预填充"
+            },
+            {
+              "start": 2.722,
+              "end": 4.688,
+              "text": "许多位置可以并行计算"
+            },
+            {
+              "start": 4.878,
+              "end": 7.508,
+              "text": "算过的键和值，存进缓存"
+            },
+            {
+              "start": 7.508,
+              "end": 8.736,
+              "text": "后面还能接着用"
+            },
+            {
+              "start": 8.927,
+              "end": 11.357,
+              "text": "直到这里，模型才算出了"
+            },
+            {
+              "start": 11.357,
+              "end": 12.691,
+              "text": "下一个词元的概率"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "这",
+              "t": 0.378
+            },
+            {
+              "text": "一",
+              "t": 0.543
+            },
+            {
+              "text": "轮",
+              "t": 0.649
+            },
+            {
+              "text": "处理",
+              "t": 0.802
+            },
+            {
+              "text": "叫",
+              "t": 1.38
+            },
+            {
+              "text": "预填充",
+              "t": 1.581
+            },
+            {
+              "text": "许多",
+              "t": 2.722
+            },
+            {
+              "text": "位置",
+              "t": 3.123
+            },
+            {
+              "text": "可以",
+              "t": 3.606
+            },
+            {
+              "text": "并行",
+              "t": 3.854
+            },
+            {
+              "text": "计算",
+              "t": 4.231
+            },
+            {
+              "text": "算",
+              "t": 4.926
+            },
+            {
+              "text": "过",
+              "t": 5.221
+            },
+            {
+              "text": "的",
+              "t": 5.327
+            },
+            {
+              "text": "键",
+              "t": 5.433
+            },
+            {
+              "text": "和",
+              "t": 5.61
+            },
+            {
+              "text": "值",
+              "t": 5.799
+            },
+            {
+              "text": "存进",
+              "t": 6.294
+            },
+            {
+              "text": "缓存",
+              "t": 6.671
+            },
+            {
+              "text": "后面",
+              "t": 7.508
+            },
+            {
+              "text": "还",
+              "t": 7.886
+            },
+            {
+              "text": "能",
+              "t": 8.039
+            },
+            {
+              "text": "接着",
+              "t": 8.181
+            },
+            {
+              "text": "用",
+              "t": 8.452
+            },
+            {
+              "text": "直到",
+              "t": 8.975
+            },
+            {
+              "text": "这里",
+              "t": 9.27
+            },
+            {
+              "text": "模型",
+              "t": 9.954
+            },
+            {
+              "text": "才",
+              "t": 10.319
+            },
+            {
+              "text": "算出",
+              "t": 10.473
+            },
+            {
+              "text": "了",
+              "t": 10.874
+            },
+            {
+              "text": "下",
+              "t": 11.357
+            },
+            {
+              "text": "一个",
+              "t": 11.593
+            },
+            {
+              "text": "词元",
+              "t": 11.782
+            },
+            {
+              "text": "的",
+              "t": 12.135
+            },
+            {
+              "text": "概率",
+              "t": 12.218
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.79,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.3,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 9.63,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "月光还是月亮",
+      "duration_sec": 12.0,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "decode",
+              "kind": "journey_prop",
+              "wx": 6600,
+              "wy": 1720,
+              "w": 802,
+              "h": 428,
+              "t": 0.29,
+              "prop": "decode",
+              "beats": [
+                0.33,
+                2.811,
+                7.112
+              ],
+              "present": false
+            },
+            {
+              "id": "gemini",
+              "kind": "character_standee",
+              "wx": 5894,
+              "wy": 1929,
+              "w": 320,
+              "h": 556,
+              "t": 0.54,
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "title": "GEMINI",
+              "color": "#6354A4"
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 6464,
+              "cam_y": 1688,
+              "zoom": 1.19,
+              "tilt_x_deg": 34,
+              "yaw_deg": -4,
+              "ease": "56/72",
+              "arc": -104,
+              "lens": 1.21,
+              "dolly": 0.55
+            },
+            {
+              "t": 1.77,
+              "duration": 2.9,
+              "cam_x": 6600,
+              "cam_y": 1708,
+              "zoom": 1.8,
+              "tilt_x_deg": 24,
+              "yaw_deg": 2,
+              "ease": "54/67",
+              "arc": 44,
+              "lens": 1.5,
+              "dolly": 1
+            },
+            {
+              "t": 4.87,
+              "duration": 2.77,
+              "cam_x": 6642,
+              "cam_y": 1735,
+              "zoom": 1.83,
+              "tilt_x_deg": 32,
+              "yaw_deg": -3,
+              "ease": "54/67",
+              "arc": -33,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 7.76,
+              "duration": 4.07,
+              "cam_x": 6464,
+              "cam_y": 1702,
+              "zoom": 1.16,
+              "tilt_x_deg": 29,
+              "yaw_deg": 1,
+              "ease": "54/67",
+              "arc": 34,
+              "lens": 1.68,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "gesture",
+              "target": "gemini",
+              "t": 0.5700000000000001,
+              "duration": 2.5,
+              "gesture": "wave",
+              "emotion": "curious"
+            }
+          ],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 9174,
+            "y1": 1709,
+            "duration": 1.64,
+            "x2": 6600,
+            "y2": 1720,
+            "arc": -104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.621,
+              "text": "假设这次，开头选中了月"
+            },
+            {
+              "start": 2.811,
+              "end": 5.462,
+              "text": "把月接回去，再算下一步"
+            },
+            {
+              "start": 5.462,
+              "end": 6.922,
+              "text": "月光，还是月亮？"
+            },
+            {
+              "start": 7.112,
+              "end": 10.164,
+              "text": "这一次，选亮。后面的生成"
+            },
+            {
+              "start": 10.164,
+              "end": 11.608,
+              "text": "就沿着这条路继续"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "假设",
+              "t": 0.378
+            },
+            {
+              "text": "这",
+              "t": 0.802
+            },
+            {
+              "text": "次",
+              "t": 0.991
+            },
+            {
+              "text": "开头",
+              "t": 1.475
+            },
+            {
+              "text": "选中",
+              "t": 1.828
+            },
+            {
+              "text": "了",
+              "t": 2.194
+            },
+            {
+              "text": "月",
+              "t": 2.3
+            },
+            {
+              "text": "把",
+              "t": 2.859
+            },
+            {
+              "text": "月",
+              "t": 3.012
+            },
+            {
+              "text": "接",
+              "t": 3.201
+            },
+            {
+              "text": "回去",
+              "t": 3.39
+            },
+            {
+              "text": "再",
+              "t": 4.062
+            },
+            {
+              "text": "算下",
+              "t": 4.215
+            },
+            {
+              "text": "一",
+              "t": 4.592
+            },
+            {
+              "text": "步",
+              "t": 4.71
+            },
+            {
+              "text": "月光",
+              "t": 5.462
+            },
+            {
+              "text": "还是",
+              "t": 6.17
+            },
+            {
+              "text": "月亮",
+              "t": 6.417
+            },
+            {
+              "text": "这",
+              "t": 7.16
+            },
+            {
+              "text": "一次",
+              "t": 7.349
+            },
+            {
+              "text": "选亮",
+              "t": 8.021
+            },
+            {
+              "text": "后面",
+              "t": 9.032
+            },
+            {
+              "text": "的",
+              "t": 9.398
+            },
+            {
+              "text": "生成",
+              "t": 9.48
+            },
+            {
+              "text": "就",
+              "t": 10.164
+            },
+            {
+              "text": "沿着",
+              "t": 10.294
+            },
+            {
+              "text": "这",
+              "t": 10.601
+            },
+            {
+              "text": "条",
+              "t": 10.718
+            },
+            {
+              "text": "路",
+              "t": 10.931
+            },
+            {
+              "text": "继续",
+              "t": 11.06
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.99,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.05,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.85,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "分段寄回",
+      "duration_sec": 8.4,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "stream",
+              "kind": "journey_prop",
+              "wx": 4400,
+              "wy": 1720,
+              "w": 862,
+              "h": 413,
+              "t": 0.29,
+              "prop": "stream",
+              "beats": [
+                0.33,
+                3.901
+              ],
+              "present": false
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 4440,
+              "cam_y": 1688,
+              "zoom": 1.36,
+              "tilt_x_deg": 34,
+              "yaw_deg": -4,
+              "ease": "56/72",
+              "arc": 104,
+              "lens": 1.21,
+              "dolly": 0.55
+            },
+            {
+              "t": 1.77,
+              "duration": 2.9,
+              "cam_x": 4400,
+              "cam_y": 1708,
+              "zoom": 1.57,
+              "tilt_x_deg": 24,
+              "yaw_deg": 2,
+              "ease": "54/67",
+              "arc": 44,
+              "lens": 1.5,
+              "dolly": 1
+            },
+            {
+              "t": 4.87,
+              "duration": 2.77,
+              "cam_x": 4388,
+              "cam_y": 1735,
+              "zoom": 1.69,
+              "tilt_x_deg": 32,
+              "yaw_deg": -3,
+              "ease": "54/67",
+              "arc": -33,
+              "lens": 1.25,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 6464,
+            "y1": 1702,
+            "duration": 1.64,
+            "x2": 4400,
+            "y2": 1720,
+            "arc": 104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 1.887,
+              "text": "你看到月亮的时候"
+            },
+            {
+              "start": 1.887,
+              "end": 3.711,
+              "text": "后半句可能还没写好"
+            },
+            {
+              "start": 3.901,
+              "end": 6.767,
+              "text": "流式传输，能把已经生成的内容"
+            },
+            {
+              "start": 6.767,
+              "end": 8.011,
+              "text": "分段送回屏幕"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "你",
+              "t": 0.378
+            },
+            {
+              "text": "看到",
+              "t": 0.496
+            },
+            {
+              "text": "月亮",
+              "t": 0.802
+            },
+            {
+              "text": "的",
+              "t": 1.121
+            },
+            {
+              "text": "时候",
+              "t": 1.203
+            },
+            {
+              "text": "后",
+              "t": 1.887
+            },
+            {
+              "text": "半句",
+              "t": 2.041
+            },
+            {
+              "text": "可能",
+              "t": 2.595
+            },
+            {
+              "text": "还",
+              "t": 2.843
+            },
+            {
+              "text": "没",
+              "t": 2.984
+            },
+            {
+              "text": "写好",
+              "t": 3.114
+            },
+            {
+              "text": "流",
+              "t": 3.949
+            },
+            {
+              "text": "式",
+              "t": 4.138
+            },
+            {
+              "text": "传输",
+              "t": 4.279
+            },
+            {
+              "text": "能",
+              "t": 5.081
+            },
+            {
+              "text": "把",
+              "t": 5.211
+            },
+            {
+              "text": "已经",
+              "t": 5.376
+            },
+            {
+              "text": "生成",
+              "t": 5.647
+            },
+            {
+              "text": "的",
+              "t": 6.024
+            },
+            {
+              "text": "内容",
+              "t": 6.119
+            },
+            {
+              "text": "分段",
+              "t": 6.767
+            },
+            {
+              "text": "送",
+              "t": 7.133
+            },
+            {
+              "text": "回",
+              "t": 7.322
+            },
+            {
+              "text": "屏幕",
+              "t": 7.487
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 1.34,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.49,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.64,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "两种等待",
+      "duration_sec": 9.8,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "timing",
+              "kind": "journey_prop",
+              "wx": 2200,
+              "wy": 1720,
+              "w": 872,
+              "h": 430,
+              "t": 0.29,
+              "prop": "timing",
+              "beats": [
+                0.33,
+                5.006
+              ],
+              "present": false
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 2138,
+              "cam_y": 1688,
+              "zoom": 1.36,
+              "tilt_x_deg": 34,
+              "yaw_deg": -4,
+              "ease": "56/72",
+              "arc": -104,
+              "lens": 1.21,
+              "dolly": 0.55
+            },
+            {
+              "t": 1.77,
+              "duration": 2.9,
+              "cam_x": 2200,
+              "cam_y": 1708,
+              "zoom": 1.57,
+              "tilt_x_deg": 24,
+              "yaw_deg": 2,
+              "ease": "54/67",
+              "arc": 44,
+              "lens": 1.5,
+              "dolly": 1
+            },
+            {
+              "t": 4.87,
+              "duration": 2.77,
+              "cam_x": 2188,
+              "cam_y": 1735,
+              "zoom": 1.69,
+              "tilt_x_deg": 32,
+              "yaw_deg": -3,
+              "ease": "54/67",
+              "arc": -33,
+              "lens": 1.25,
+              "dolly": 1
+            },
+            {
+              "t": 7.76,
+              "duration": 1.870000000000001,
+              "cam_x": 2200,
+              "cam_y": 1702,
+              "zoom": 0.95,
+              "tilt_x_deg": 29,
+              "yaw_deg": 1,
+              "ease": "54/67",
+              "arc": 34,
+              "lens": 1.68,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 4388,
+            "y1": 1735,
+            "duration": 1.64,
+            "x2": 2200,
+            "y2": 1720,
+            "arc": -104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.394,
+              "text": "所以，开头等了多久"
+            },
+            {
+              "start": 2.394,
+              "end": 4.816,
+              "text": "要看网络、排队和预填充"
+            },
+            {
+              "start": 5.006,
+              "end": 7.448,
+              "text": "开头之后，字蹦得有多快"
+            },
+            {
+              "start": 7.448,
+              "end": 9.387,
+              "text": "还得看后续解码和传输"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "所以",
+              "t": 0.378
+            },
+            {
+              "text": "开头",
+              "t": 1.109
+            },
+            {
+              "text": "等",
+              "t": 1.475
+            },
+            {
+              "text": "了",
+              "t": 1.604
+            },
+            {
+              "text": "多久",
+              "t": 1.699
+            },
+            {
+              "text": "要",
+              "t": 2.394
+            },
+            {
+              "text": "看",
+              "t": 2.524
+            },
+            {
+              "text": "网络",
+              "t": 2.701
+            },
+            {
+              "text": "排队",
+              "t": 3.338
+            },
+            {
+              "text": "和",
+              "t": 3.975
+            },
+            {
+              "text": "预填",
+              "t": 4.128
+            },
+            {
+              "text": "充",
+              "t": 4.482
+            },
+            {
+              "text": "开头",
+              "t": 5.054
+            },
+            {
+              "text": "之后",
+              "t": 5.408
+            },
+            {
+              "text": "字",
+              "t": 6.092
+            },
+            {
+              "text": "蹦",
+              "t": 6.28
+            },
+            {
+              "text": "得",
+              "t": 6.445
+            },
+            {
+              "text": "有",
+              "t": 6.528
+            },
+            {
+              "text": "多快",
+              "t": 6.693
+            },
+            {
+              "text": "还",
+              "t": 7.448
+            },
+            {
+              "text": "得",
+              "t": 7.578
+            },
+            {
+              "text": "看",
+              "t": 7.719
+            },
+            {
+              "text": "后续",
+              "t": 7.967
+            },
+            {
+              "text": "解码",
+              "t": 8.32
+            },
+            {
+              "text": "和",
+              "t": 8.686
+            },
+            {
+              "text": "传输",
+              "t": 8.816
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.1,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.3,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.6,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.6,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.6,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "八个时区之外",
+      "duration_sec": 9.8,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "nightflight",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "letter",
+              "kind": "journey_prop",
+              "wx": 0,
+              "wy": 1720,
+              "w": 894,
+              "h": 515,
+              "t": 0.29,
+              "prop": "letter",
+              "beats": [
+                0.33,
+                3.405,
+                6.653
+              ],
+              "present": false
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.64,
+              "cam_x": 42,
+              "cam_y": 1690,
+              "zoom": 1.14,
+              "tilt_x_deg": 41,
+              "yaw_deg": 9,
+              "ease": "56/72",
+              "arc": 104,
+              "lens": 1.25,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.7,
+              "duration": 4.6,
+              "cam_x": 0,
+              "cam_y": 1703,
+              "zoom": 1.55,
+              "tilt_x_deg": 26,
+              "yaw_deg": 0,
+              "ease": "54/67",
+              "arc": 42,
+              "lens": 1.53,
+              "dolly": 1
+            },
+            {
+              "t": 6.34,
+              "duration": 3.41,
+              "cam_x": 0,
+              "cam_y": 1721,
+              "zoom": 1.69,
+              "tilt_x_deg": 23,
+              "yaw_deg": 0,
+              "ease": "54/67",
+              "arc": 0,
+              "lens": 1.69,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "timeline_spines": [],
+          "flight": {
+            "x1": 2200,
+            "y1": 1702,
+            "duration": 1.64,
+            "x2": 0,
+            "y2": 1720,
+            "arc": 104
+          },
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.215,
+              "text": "现在，回到你按下回车的那个晚上"
+            },
+            {
+              "start": 3.405,
+              "end": 6.133,
+              "text": "隔着八个时区，那句晚安终于到了"
+            },
+            {
+              "start": 6.653,
+              "end": 8.135,
+              "text": "月亮，替我抱你"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "现在",
+              "t": 0.378
+            },
+            {
+              "text": "回到",
+              "t": 1.203
+            },
+            {
+              "text": "你",
+              "t": 1.522
+            },
+            {
+              "text": "按",
+              "t": 1.628
+            },
+            {
+              "text": "下",
+              "t": 1.817
+            },
+            {
+              "text": "回车",
+              "t": 2.005
+            },
+            {
+              "text": "的",
+              "t": 2.371
+            },
+            {
+              "text": "那个",
+              "t": 2.465
+            },
+            {
+              "text": "晚上",
+              "t": 2.677
+            },
+            {
+              "text": "隔",
+              "t": 3.453
+            },
+            {
+              "text": "着",
+              "t": 3.63
+            },
+            {
+              "text": "八个",
+              "t": 3.76
+            },
+            {
+              "text": "时区",
+              "t": 4.007
+            },
+            {
+              "text": "那",
+              "t": 4.738
+            },
+            {
+              "text": "句",
+              "t": 4.88
+            },
+            {
+              "text": "晚安",
+              "t": 4.998
+            },
+            {
+              "text": "终于",
+              "t": 5.41
+            },
+            {
+              "text": "到",
+              "t": 5.717
+            },
+            {
+              "text": "了",
+              "t": 5.929
+            },
+            {
+              "text": "月亮",
+              "t": 6.701
+            },
+            {
+              "text": "替",
+              "t": 7.361
+            },
+            {
+              "text": "我",
+              "t": 7.515
+            },
+            {
+              "text": "抱",
+              "t": 7.621
+            },
+            {
+              "text": "你",
+              "t": 7.857
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.35,
+          "gain": 0.36
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.77,
+          "gain": 0.19
+        }
+      ]
+    }
+  ]
+}

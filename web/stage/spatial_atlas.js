@@ -1427,7 +1427,7 @@ window.CineSpatialAtlas = (() => {
           ctx.save();
           ctx.globalAlpha = subA * 0.85;
           ctx.font = font(24, 650); ctx.fillStyle = '#475569'; ctx.textAlign = 'center';
-          ctx.fillText('正在改写算力与智能的边界…', 0, 96);
+          ctx.fillText(fullBleedPrompt.status_text || '正在改写算力与智能的边界…', 0, 96);
           ctx.restore();
         }
         ctx.restore();
@@ -1520,7 +1520,7 @@ window.CineSpatialAtlas = (() => {
         ctx.restore();
         ctx.fillStyle = '#FFFFFF';
         ctx.font = font(26, 850); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('✦  一句提问 · 引爆全球', 0, 1);
+        ctx.fillText(fullBleedPrompt.center_text || '✦  一句提问 · 引爆全球', 0, 1, 340);
         ctx.restore();
       }
 
@@ -1538,13 +1538,13 @@ window.CineSpatialAtlas = (() => {
 
         // Rapid counting odometer: 0001 -> 1000
         const countP = 1 - Math.pow(1 - C.clamp(b3t / 1.45, 0, 1), 3);
-        const dayVal = Math.max(1, Math.round(1 + 999 * countP));
-        const dayStr = String(dayVal).padStart(4, '0');
+        const dayVal = Math.max(1, Math.round(1 + ((fullBleedPrompt.count || 1000) - 1) * countP));
+        const dayStr = String(dayVal).padStart(fullBleedPrompt.count < 100 ? 2 : 4, '0');
 
         ctx.font = font(18, 800, true);
         ctx.fillStyle = palette.accent;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('COMPUTE HISTORY  ·  2022 — 2026', 0, -172);
+        ctx.fillText(fullBleedPrompt.kicker || 'COMPUTE HISTORY  ·  2022 — 2026', 0, -172);
 
         // Massive crisp number + DAYS badge (optically centered lockup)
         ctx.font = font(196, 950, true);
@@ -1554,12 +1554,13 @@ window.CineSpatialAtlas = (() => {
 
         // Emerald pill "DAYS"
         ctx.save();
+        if (fullBleedPrompt.count < 100) ctx.translate(-112, 0);
         ctx.beginPath(); ctx.roundRect(184, -96, 152, 66, 16);
         ctx.fillStyle = palette.accent; ctx.fill();
         ctx.fillStyle = '#FFFFFF';
         ctx.font = font(34, 900, true);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('DAYS', 260, -62);
+        ctx.fillText(fullBleedPrompt.unit || 'DAYS', 260, -62, 132);
         ctx.restore();
 
         // Crisp emerald divider wipe
@@ -1886,7 +1887,7 @@ window.CineSpatialAtlas = (() => {
       if (n.kind === 'prompt_showcase' && n.full_bleed) continue;
       const centerDepth = proj(n.wx, n.wy, n.wz || 0)[2];
       const item = { n, depth: centerDepth };
-      if (n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
+      if (n.kind === 'journey_prop' || n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
         uprightNodes.push(item);
       } else {
         flatNodes.push(item);
@@ -1942,6 +1943,11 @@ window.CineSpatialAtlas = (() => {
       const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.52, '0/100');
       const base = proj(n.wx,n.wy);
       if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+      if (n.kind === 'journey_prop') {
+        if (Math.abs(base[1]-H/2) > H/2 + (n.h+240)*base[3]) continue;
+        window.CineJourney.draw(ctx, proj, n, t, enterU, {drawBox3D, polygon, foot});
+        continue;
+      }
       if (n.kind === 'memory_module') {
         nearProp(ctx,proj,n,g=>drawModule(g,proj,n,enterU,palette));
         continue;
@@ -1953,6 +1959,7 @@ window.CineSpatialAtlas = (() => {
     }
 
     ctx.restore();
+    if (atlas.flight) window.CineJourney.fly(ctx,proj,atlas.flight,t-atlas.scene_start);
     if (foreground) {
       rackFocus(ctx,focus);
       foreground();

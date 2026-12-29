@@ -184,3 +184,27 @@ class AtlasMotion(unittest.TestCase):
             delete track[1].arc;
           }
         """], check=True, cwd=BASE_DIR)
+
+    def test_prompt_journey_preset_and_props(self):
+        from src.engine.stage_builder import build_master_stage_html
+
+        preset = json.loads((PRESETS_DIR / "v11_prompt_journey.json").read_text(encoding="utf-8"))
+        report = validate_project(preset)
+        self.assertTrue(report.ok, f"v11_prompt_journey 校验失败: {report.errors}")
+        self.assertEqual(report.errors, [])
+        self.assertEqual(report.warnings, [])
+        self.assertEqual(report.missing_assets, [])
+        total, scenes, subs = build_preview_timeline(preset)
+        self.assertEqual(len(scenes), 11)
+        self.assertGreater(total, 110.0)
+        html = build_master_stage_html(preset, scenes, subs, total, fps=60, aspect="16:9")
+        self.assertIn("window.CineJourney", html)
+
+        for bad in ({"prop": "unknown", "beats": []}, {"prop": "earth", "beats": [3.0, 1.0]}):
+            with self.subTest(bad=bad):
+                project = fixture()
+                project["scenes"][0]["composition"]["atlas_stage"]["nodes"].append(
+                    {"id": "jp_bad", "kind": "journey_prop", "wx": 0, "wy": 0, "w": 400, "h": 300, **bad}
+                )
+                with self.assertRaisesRegex(ValueError, "atlas_stage"):
+                    build_preview_timeline(project)
