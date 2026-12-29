@@ -1017,7 +1017,7 @@
     {
       "chapter": "残酷淘汰赛",
       "scene_id": "hybrid",
-      "duration_sec": 14.98,
+      "duration_sec": 14.39,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -1026,28 +1026,28 @@
           "number": "04  /  06",
           "timed_captions": [
             {
-              "start": 0.38,
-              "end": 1.417,
+              "start": 0.54,
+              "end": 1.48,
               "text": "一千天里，"
             },
             {
-              "start": 1.417,
-              "end": 5.77,
+              "start": 1.48,
+              "end": 5.62,
               "text": "曾有几百个号称超越旗舰的套壳模型轮番登台。"
             },
             {
-              "start": 5.77,
-              "end": 7.338,
+              "start": 5.62,
+              "end": 7.15,
               "text": "可资本退潮之后，"
             },
             {
-              "start": 7.338,
-              "end": 10.669,
+              "start": 7.15,
+              "end": 10.26,
               "text": "缺乏核心能力的分支接连被画上红叉。"
             },
             {
-              "start": 10.669,
-              "end": 14.94,
+              "start": 10.26,
+              "end": 14.35,
               "text": "活下来的每一家，都必须找到不可替代的生态位。"
             }
           ],
@@ -1072,8 +1072,8 @@
               "ease": "100/100"
             },
             {
-              "t": 10.2,
-              "duration": 0.95,
+              "t": 9.86,
+              "duration": 0.9,
               "focus_node": [
                 "br1",
                 "br6",
@@ -1100,8 +1100,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "t": 0.8,
-              "eliminated_t": 7.3
+              "t": 0.7,
+              "eliminated_t": 7.15
             },
             {
               "id": "br2",
@@ -1113,8 +1113,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "t": 1.4,
-              "eliminated_t": 8.1
+              "t": 1.3,
+              "eliminated_t": 7.85
             },
             {
               "id": "br3",
@@ -1126,7 +1126,7 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "t": 2.0
+              "t": 1.9
             },
             {
               "id": "br4",
@@ -1138,8 +1138,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "t": 2.6,
-              "eliminated_t": 8.8
+              "t": 2.5,
+              "eliminated_t": 8.55
             },
             {
               "id": "br5",
@@ -1151,8 +1151,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "t": 3.2,
-              "eliminated_t": 9.5
+              "t": 3.1,
+              "eliminated_t": 9.25
             },
             {
               "id": "br6",
@@ -1164,7 +1164,7 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "t": 3.8
+              "t": 3.7
             },
             {
               "id": "win_open",
@@ -1178,7 +1178,7 @@
               "wy": 1520,
               "w": 245,
               "h": 270,
-              "t": 10.3
+              "t": 9.91
             },
             {
               "id": "win_agent",
@@ -1192,7 +1192,7 @@
               "wy": 1520,
               "w": 245,
               "h": 270,
-              "t": 10.7
+              "t": 10.31
             }
           ],
           "edges": [
@@ -1201,57 +1201,57 @@
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "flow": 1.25,
-              "t": 9.8
+              "flow": 1.2,
+              "t": 9.46
             },
             {
               "from": "br2",
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "flow": 1.25,
-              "t": 9.940000000000001
+              "flow": 1.2,
+              "t": 9.58
             },
             {
               "from": "br3",
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "flow": 1.25,
-              "t": 10.08
+              "flow": 1.2,
+              "t": 9.7
             },
             {
               "from": "br4",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "flow": 1.25,
-              "t": 10.22
+              "flow": 1.2,
+              "t": 9.82
             },
             {
               "from": "br5",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "flow": 1.25,
-              "t": 10.360000000000001
+              "flow": 1.2,
+              "t": 9.94
             },
             {
               "from": "br6",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "flow": 1.25,
-              "t": 10.5
+              "flow": 1.2,
+              "t": 10.06
             }
           ],
           "actions": [
             {
               "type": "read",
               "target": "win_open",
-              "t": 11.4,
-              "duration": 3.2,
-              "ramp": 0.48
+              "t": 10.96,
+              "duration": 3.1,
+              "ramp": 0.45
             }
           ]
         }
@@ -1260,7 +1260,7 @@
     {
       "chapter": "东方群雄谱",
       "scene_id": "hybrid",
-      "duration_sec": 27.2,
+      "duration_sec": 25.45,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -1270,49 +1270,49 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 1.95,
+              "end": 2.38,
               "text": "在中文与全球实战场上，"
             },
             {
-              "start": 1.95,
-              "end": 4.45,
+              "start": 2.38,
+              "end": 5.24,
               "text": "新势力迅速撕开各自的护城河。"
             },
             {
-              "start": 4.45,
-              "end": 7.55,
+              "start": 5.24,
+              "end": 7.94,
               "text": "Kimi 把超长研究文档做到极致，"
             },
             {
-              "start": 7.55,
-              "end": 10.45,
+              "start": 7.94,
+              "end": 10.52,
               "text": "GLM 深耕代码与智能体调用，"
             },
             {
-              "start": 10.45,
-              "end": 14.35,
+              "start": 10.52,
+              "end": 14.02,
               "text": "MiniMax 在语音和视频生成上一骑绝尘。"
             },
             {
-              "start": 14.35,
-              "end": 18.45,
+              "start": 14.02,
+              "end": 17.14,
               "text": "字节 Seed 与豆包打通国民级多模态体验，"
             },
             {
-              "start": 18.45,
-              "end": 22.55,
+              "start": 17.14,
+              "end": 21.18,
               "text": "混元和文心把大模型焊进全场景应用与知识搜索，"
             },
             {
-              "start": 22.55,
-              "end": 27.1,
+              "start": 21.18,
+              "end": 25.41,
               "text": "而年轻的 MiMo 则用极致轻量化抢占端侧高地。"
             }
           ],
           "camera_stops": [
             {
               "t": 0.0,
-              "duration": 0.95,
+              "duration": 0.9,
               "focus_node": [
                 "m_kimi",
                 "st_kimi",
@@ -1327,8 +1327,8 @@
               "ease": "100/100"
             },
             {
-              "t": 4.3,
-              "duration": 0.7,
+              "t": 5.09,
+              "duration": 0.65,
               "focus_node": [
                 "m_kimi",
                 "st_kimi"
@@ -1340,8 +1340,8 @@
               "ease": "100/100"
             },
             {
-              "t": 7.4,
-              "duration": 0.7,
+              "t": 7.79,
+              "duration": 0.65,
               "focus_node": [
                 "m_glm",
                 "st_glm"
@@ -1354,8 +1354,8 @@
               "ease": "100/100"
             },
             {
-              "t": 10.3,
-              "duration": 0.75,
+              "t": 10.37,
+              "duration": 0.7,
               "focus_node": [
                 "m_minimax",
                 "st_minimax"
@@ -1368,8 +1368,8 @@
               "ease": "100/100"
             },
             {
-              "t": 14.2,
-              "duration": 0.85,
+              "t": 13.87,
+              "duration": 0.8,
               "focus_node": [
                 "m_seed",
                 "st_seed"
@@ -1383,8 +1383,8 @@
               "ease": "100/100"
             },
             {
-              "t": 18.3,
-              "duration": 0.85,
+              "t": 16.99,
+              "duration": 0.8,
               "focus_node": [
                 "m_hunyuan",
                 "st_hunyuan",
@@ -1400,8 +1400,8 @@
               "ease": "100/100"
             },
             {
-              "t": 22.4,
-              "duration": 0.75,
+              "t": 21.03,
+              "duration": 0.7,
               "focus_node": [
                 "m_mimo",
                 "st_mimo"
@@ -1427,7 +1427,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "t": 0.8
+              "t": 0.7
             },
             {
               "id": "st_kimi",
@@ -1439,7 +1439,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "t": 1.2
+              "t": 1.1
             },
             {
               "id": "m_glm",
@@ -1454,7 +1454,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "t": 7.1
+              "t": 7.54
             },
             {
               "id": "st_glm",
@@ -1466,7 +1466,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "t": 7.3
+              "t": 7.74
             },
             {
               "id": "m_minimax",
@@ -1482,7 +1482,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "t": 10.1
+              "t": 10.12
             },
             {
               "id": "st_minimax",
@@ -1494,7 +1494,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "t": 10.3
+              "t": 10.32
             },
             {
               "id": "m_seed",
@@ -1509,7 +1509,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 14.0
+              "t": 13.62
             },
             {
               "id": "st_seed",
@@ -1521,7 +1521,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 14.2
+              "t": 13.82
             },
             {
               "id": "m_hunyuan",
@@ -1536,7 +1536,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 18.1
+              "t": 16.74
             },
             {
               "id": "st_hunyuan",
@@ -1548,7 +1548,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 18.3
+              "t": 16.94
             },
             {
               "id": "m_wenxin",
@@ -1563,7 +1563,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 19.3
+              "t": 17.94
             },
             {
               "id": "st_wenxin",
@@ -1575,7 +1575,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 19.6
+              "t": 18.14
             },
             {
               "id": "m_mimo",
@@ -1591,7 +1591,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 22.2
+              "t": 20.78
             },
             {
               "id": "st_mimo",
@@ -1603,7 +1603,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 22.4
+              "t": 20.98
             }
           ],
           "edges": [
@@ -1611,36 +1611,36 @@
               "from": "m_kimi",
               "to": "m_glm",
               "style": "dashed",
-              "flow": 1.15,
-              "t": 7.2
+              "flow": 1.1,
+              "t": 7.64
             },
             {
               "from": "m_glm",
               "to": "m_minimax",
               "style": "dashed",
-              "flow": 1.15,
-              "t": 10.2
+              "flow": 1.1,
+              "t": 10.22
             },
             {
               "from": "m_seed",
               "to": "m_hunyuan",
               "style": "dashed",
-              "flow": 1.15,
-              "t": 18.2
+              "flow": 1.1,
+              "t": 16.84
             },
             {
               "from": "m_hunyuan",
               "to": "m_wenxin",
               "style": "dashed",
-              "flow": 1.15,
-              "t": 19.5
+              "flow": 1.1,
+              "t": 18.04
             },
             {
               "from": "m_wenxin",
               "to": "m_mimo",
               "style": "dashed",
-              "flow": 1.15,
-              "t": 22.3
+              "flow": 1.1,
+              "t": 20.88
             }
           ]
         }
@@ -1649,7 +1649,7 @@
     {
       "chapter": "榜单反超时刻",
       "scene_id": "hybrid",
-      "duration_sec": 13.58,
+      "duration_sec": 12.45,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -1659,29 +1659,29 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 3.306,
+              "end": 2.86,
               "text": "翻开 2026 年的全球盲测榜单，"
             },
             {
-              "start": 3.306,
-              "end": 5.64,
+              "start": 2.86,
+              "end": 5.26,
               "text": "一个惊人的事实摆在眼前。"
             },
             {
-              "start": 5.64,
-              "end": 10.367,
+              "start": 5.26,
+              "end": 9.43,
               "text": "开源与闭源之间的代差，已经从最初的整整两年，"
             },
             {
-              "start": 10.367,
-              "end": 13.16,
+              "start": 9.43,
+              "end": 12.034,
               "text": "压缩到了以周甚至以天计算。"
             }
           ],
           "camera_stops": [
             {
               "t": 0.0,
-              "duration": 0.95,
+              "duration": 0.9,
               "focus_node": [
                 "arena_2026"
               ],
@@ -1694,7 +1694,7 @@
               "ease": "100/100"
             },
             {
-              "t": 5.6,
+              "t": 5.26,
               "duration": 0.85,
               "focus_node": [
                 "arena_2026",
@@ -1751,7 +1751,7 @@
               "wy": 2360,
               "w": 840,
               "h": 450,
-              "t": 0.3
+              "t": 0.25
             },
             {
               "id": "card_gap",
@@ -1768,7 +1768,7 @@
               "wy": 2360,
               "w": 560,
               "h": 310,
-              "t": 5.6
+              "t": 5.26
             }
           ],
           "edges": [
@@ -1777,24 +1777,24 @@
               "to": "card_gap",
               "style": "orthogonal",
               "elbow": "horizontal",
-              "flow": 1.2,
-              "t": 5.7
+              "flow": 1.15,
+              "t": 5.36
             }
           ],
           "actions": [
             {
               "type": "read",
               "target": "arena_2026",
-              "t": 1.0,
-              "duration": 4.2,
-              "ramp": 0.48
+              "t": 0.95,
+              "duration": 3.91,
+              "ramp": 0.45
             },
             {
               "type": "read",
               "target": "card_gap",
-              "t": 9.3,
-              "duration": 3.8,
-              "ramp": 0.48
+              "t": 8.83,
+              "duration": 3.4,
+              "ramp": 0.45
             }
           ]
         }
@@ -1803,7 +1803,7 @@
     {
       "chapter": "十五强全图谱",
       "scene_id": "hybrid",
-      "duration_sec": 15.08,
+      "duration_sec": 15.22,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -1812,30 +1812,30 @@
           "number": "06  /  06",
           "timed_captions": [
             {
-              "start": 0.15,
-              "end": 4.385,
+              "start": 0.46,
+              "end": 3.99,
               "text": "十五个模型，十五条截然不同的技术路线，"
             },
             {
-              "start": 4.385,
-              "end": 7.5,
+              "start": 3.99,
+              "end": 6.97,
               "text": "共同拼出了今天的人工智能版图。"
             },
             {
-              "start": 7.5,
-              "end": 12.182,
+              "start": 6.97,
+              "end": 11.28,
               "text": "没有谁能永远通吃全场，但算力与智慧的门槛，"
             },
             {
-              "start": 12.182,
-              "end": 15.04,
+              "start": 11.28,
+              "end": 15.18,
               "text": "正在以肉眼可见的速度归零。"
             }
           ],
           "camera_stops": [
             {
               "t": 0.0,
-              "duration": 1.1,
+              "duration": 1.05,
               "focus_node": [
                 "m_gpt4",
                 "m_claude",
@@ -1852,8 +1852,8 @@
               "ease": "100/100"
             },
             {
-              "t": 7.4,
-              "duration": 1.1,
+              "t": 6.87,
+              "duration": 1.05,
               "focus_node": [
                 "win_open",
                 "m_kimi",
@@ -1877,7 +1877,7 @@
     {
       "chapter": "新时代收束",
       "scene_id": "hybrid",
-      "duration_sec": 13.43,
+      "duration_sec": 12.04,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -1886,25 +1886,25 @@
           "number": "END",
           "timed_captions": [
             {
-              "start": 0.35,
-              "end": 5.013,
+              "start": 0.0,
+              "end": 4.03,
               "text": "前五百天，世界在比谁能造出最强的神；后五百天，"
             },
             {
-              "start": 5.013,
-              "end": 9.59,
+              "start": 4.03,
+              "end": 8.17,
               "text": "胜负在于谁能把 AI 变成自己的外挂大脑。"
             },
             {
-              "start": 9.59,
-              "end": 11.78,
+              "start": 8.17,
+              "end": 10.388,
               "text": "关注我，下一幕继续。"
             }
           ],
           "camera_stops": [
             {
               "t": 0.0,
-              "duration": 1.0,
+              "duration": 0.95,
               "focus_node": [
                 "card_finale"
               ],
@@ -1917,8 +1917,8 @@
               "ease": "100/100"
             },
             {
-              "t": 9.1,
-              "duration": 1.45,
+              "t": 7.77,
+              "duration": 1.4,
               "focus_node": [
                 "m_gpt4",
                 "st_gemini",
@@ -1954,16 +1954,16 @@
               "wy": 2360,
               "w": 840,
               "h": 310,
-              "t": 0.3
+              "t": 0.25
             }
           ],
           "actions": [
             {
               "type": "read",
               "target": "card_finale",
-              "t": 4.6,
-              "duration": 4.2,
-              "ramp": 0.5
+              "t": 3.73,
+              "duration": 3.74,
+              "ramp": 0.45
             }
           ]
         }

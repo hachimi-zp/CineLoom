@@ -51,14 +51,15 @@ Before designing a new episode, open both approved benchmarks:
 
 For 1.5–3 minute documentaries (`"format": "long_form"`, `"audio_mode": "dialogue"`):
 
-1. **Split into 3–4 Acts (30–50s each)** and synthesize with Volcengine Ark **`Doubao-Seed-Audio-1.5`** (`susu_female`).
+1. **Split into 3–4 Acts (30–50s each)** and synthesize **`act1` first** with Volcengine Ark **`Doubao-Seed-Audio-1.5`** (`susu_female`).
 2. **Backup Originals Before Any Edit**: Always archive `act1..actN` (`*_v1_backup.mp3`) immediately after a good take.
-3. **Voice-Cloning Consistency Rule (Critical!)**: `Doubao-Seed-Audio-1.5` samples slight voice variations per call. Whenever re-synthesizing a single act (to fix one word or pacing), pass a 10-second base64 `data:audio/mp3;base64,...` clip of `act1.wav` as `role: "reference_audio"` in `content` so the new act clones the **exact** warm timbre and cadence of Act 1.
+3. **Mandatory All-Act Voice-Cloning Consistency Rule (Critical!)**: `Doubao-Seed-Audio-1.5` samples slight voice variations on every independent call. NEVER generate `act2..actN` independently without a voice reference — ALWAYS pass a 10-second base64 `data:audio/mp3;base64,...` clip of `act1.wav` as `role: "reference_audio"` when generating `act2`, `act3`, ..., `actN` (and on any partial re-synthesis), then listen to every inter-act seam (`±6s` around each boundary) to verify 100% seamless timbre across the entire film.
 4. **Chinese TTS Pronunciation Dictionary**:
    - Write **`千问`** instead of `Qwen` in spoken narration text (and match subtitle text to `千问家族...` for clean reading).
    - Spell out large Chinese numerals cleanly (`六千七百亿`, `三百七十亿`, `十六 G`) instead of raw digits so prosody stays natural.
-5. **Exact Alignment & 4-Movement BGM**:
+5. **Exact Alignment, Spoken `t:` Lock & 4-Movement BGM**:
    - Normalize per-act RMS to match `act1`, align each act with `align_lines_to_audio(..., align_mode="vad")` (target >90% pause hits), stitch acts with `0.42s` breathing gaps + `1.65s` tail into `narration.wav`, and write exact per-scene `duration_sec` & `timed_captions` into the preset.
+   - Lock EVERY `camera_stop`, node entrance, red-`×` `eliminated_t`, and `read`/`explode` action to **exact spoken seconds (`t:`)** computed from `timed_captions` (never rough `at:` percentages), and give each spotlighted model in a rapid roll-call its own dedicated camera stop rather than diagonally framing distant cards.
    - Compose a 112 BPM 4-movement documentary BGM (`bgm_volume: 0.24`) whose musical intensity shifts on the exact act boundary timestamps (`act1` airy bells → `act2` pulse bass/pluck → `act3` energetic 4-on-the-floor clash → `act4` warm panoramic reprise).
 
 ## 4. Mandatory Verification Gate
