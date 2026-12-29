@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+from functools import lru_cache
 import shutil
 import subprocess
 import tempfile
@@ -62,15 +63,31 @@ def find_browser_executable() -> str:
             return found_env
         raise FileNotFoundError(f"环境变量 CINELOOM_BROWSER 指定的浏览器不存在: {env_override}")
 
-    for path in _candidate_browser_paths():
-        if os.path.exists(path):
-            return path
+    return _working_browser()
 
+
+@lru_cache(maxsize=1)
+def _working_browser() -> str:
+    candidates = [p for p in _candidate_browser_paths() if os.path.isfile(p)]
     for cmd in ("microsoft-edge", "msedge", "google-chrome", "google-chrome-stable", "chrome", "chromium", "chromium-browser"):
         found = shutil.which(cmd)
         if found:
-            return found
+            candidates.append(found)
 
+    failures = []
+    for path in dict.fromkeys(candidates):
+        try:
+            with tempfile.TemporaryDirectory(prefix="cineloom_probe_") as folder:
+                png = Path(folder) / "probe.png"
+                render_html_to_png("<body style='background:#173245'></body>", png, 320, 240,
+                                   browser_exe=path, timeout=8)
+                with Image.open(png) as im:
+                    im.verify()
+            return path
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            failures.append(f"{path}: {str(exc)[:200]}")
+    if failures:
+        raise RuntimeError("没有通过截图自检的浏览器\n" + "\n".join(failures))
     raise FileNotFoundError(
         "未找到本机 Chrome / Microsoft Edge / Chromium 浏览器。"
         "请安装任一 Chromium 内核浏览器，或在 .env 中设置 CINELOOM_BROWSER=/path/to/chrome。"
@@ -83,12 +100,31 @@ def render_html_to_png(
     width: int,
     height: int,
     browser_exe: str | None = None,
+    *, timeout: float = 60,
 ) -> Path:
     """用无头 Chromium 渲染单张高清 PNG（支持 3:4 竖版电影封面与 16:9 静帧）。"""
-    exe = browser_exe or find_browser_executable()
+    if browser_exe is None:
+        exe = find_browser_executable()
+        try:
+            return render_html_to_png(html_content, out_png, width, height, browser_exe=exe, timeout=timeout)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired):
+            if os.getenv("CINELOOM_BROWSER", "").strip():
+                raise
+            for candidate in _candidate_browser_paths():
+                if candidate == exe or not os.path.isfile(candidate):
+                    continue
+                try:
+                    return render_html_to_png(html_content, out_png, width, height, browser_exe=candidate, timeout=timeout)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                    continue
+            raise
+    exe = browser_exe
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    tmp_html = out_png.with_suffix(".html")
-    tmp_html.write_text(html_content, encoding="utf-8")
+    with tempfile.NamedTemporaryFile("w", suffix=".html", dir=out_png.parent,
+                                     encoding="utf-8", delete=False) as page:
+        tmp_html = Path(page.name)
+        page.write(html_content)
+    shot = tmp_html.with_suffix(".png")
 
     tmp_profile = Path(tempfile.mkdtemp(prefix="cineloom_shot_"))
     cmd = [
@@ -101,28 +137,25 @@ def render_html_to_png(
         "--force-device-scale-factor=1",
         f"--user-data-dir={tmp_profile}",
         f"--window-size={width},{height}",
-        f"--screenshot={str(out_png.resolve())}",
+        f"--screenshot={str(shot.resolve())}",
         tmp_html.resolve().as_uri(),
     ]
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        result = subprocess.run(cmd, capture_output=True, text=True, errors='replace', timeout=timeout)
+        if not shot.exists() or not shot.stat().st_size:
+            raise RuntimeError(f"浏览器截图渲染失败: {result.stderr or result.stdout}")
+        with Image.open(shot) as original:
+            original.load()
+            if original.size != (width, height):
+                img = original.convert("RGB")
+                img = img.crop((0, 0, min(width, img.width), min(height, img.height)))
+                img = img.resize((width, height), Image.Resampling.LANCZOS)
+                img.save(shot, "PNG", optimize=True)
+        shot.replace(out_png)
     finally:
         shutil.rmtree(tmp_profile, ignore_errors=True)
-    if not out_png.exists() or out_png.stat().st_size == 0:
-        raise RuntimeError(f"浏览器截图渲染失败: {result.stderr or result.stdout}")
-
-    with Image.open(out_png) as img:
-        img = img.convert("RGB")
-        if img.size != (width, height):
-            img = img.crop((0, 0, min(width, img.width), min(height, img.height)))
-            if img.size != (width, height):
-                img = img.resize((width, height), Image.Resampling.LANCZOS)
-            img.save(out_png, "PNG", optimize=True)
-
-    try:
-        tmp_html.unlink()
-    except OSError:
-        pass
+        tmp_html.unlink(missing_ok=True)
+        shot.unlink(missing_ok=True)
     return out_png
 
 

@@ -505,6 +505,7 @@ window.__CINELOOM_CONFIG = {config_json};
 {js_room}
 {_read_stage_file('spatial_board.js')}
 {_read_stage_file('journey.js')}
+{_read_stage_file('lab_props.js')}
 {_read_stage_file('spatial_atlas.js')}
 {_read_stage_file('temperature.js')}
 {_read_stage_file('temperature_v3.js')}

@@ -1,0 +1,434 @@
+{
+  "title": "一张桌子上的 AI 实验室",
+  "format": "long_form",
+  "audio_mode": "silent",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "桌面实验室",
+    "subtitle": "七个看得见的 AI 概念",
+    "cast": []
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "分词",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "headline": "分词   /   TOKENS",
+          "number": "01    /    07",
+          "caption": "一句话可以拆成哪些小块？",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "tokens",
+              "kind": "lab_prop",
+              "prop": "tokens",
+              "w": 640,
+              "h": 360,
+              "wx": 0,
+              "wy": 0,
+              "t": 0,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": 0,
+              "cam_y": -43,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "glide",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": 0,
+              "cam_y": -53,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "tokens",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "上下文",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "headline": "上下文   /   LIBRARY",
+          "number": "02    /    07",
+          "caption": "把前文留在手边，随时取用。",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "library",
+              "kind": "lab_prop",
+              "prop": "library",
+              "w": 640,
+              "h": 360,
+              "wx": 1260,
+              "wy": 620,
+              "t": 0.31,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": 1260,
+              "cam_y": 533,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "sweep",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": 1260,
+              "cam_y": 523,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "library",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "多模态",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "engineering",
+          "finish": "studio",
+          "headline": "多模态   /   MULTIMODAL",
+          "number": "03    /    07",
+          "caption": "图像、文字、声音，一起进入模型。",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "multimodal",
+              "kind": "lab_prop",
+              "prop": "multimodal",
+              "w": 640,
+              "h": 360,
+              "wx": 2350,
+              "wy": 320,
+              "t": 0.31,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": 2350,
+              "cam_y": 233,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "dive",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": 2350,
+              "cam_y": 223,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "multimodal",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "蒸馏",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "engineering",
+          "finish": "studio",
+          "headline": "蒸馏   /   DISTILL",
+          "number": "04    /    07",
+          "caption": "小模型跟着大模型的示范学习。",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "distill",
+              "kind": "lab_prop",
+              "prop": "distill",
+              "w": 640,
+              "h": 360,
+              "wx": 2750,
+              "wy": 1390,
+              "t": 0.31,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": 2750,
+              "cam_y": 1303,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "sweep",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": 2750,
+              "cam_y": 1293,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "distill",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "推理",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "blueprint",
+          "finish": "studio",
+          "headline": "推理   /   REASONING",
+          "number": "05    /    07",
+          "caption": "有几条路，哪条更说得通？",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "reasoning",
+              "kind": "lab_prop",
+              "prop": "reasoning",
+              "w": 640,
+              "h": 360,
+              "wx": 1490,
+              "wy": 1710,
+              "t": 0.31,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": 1490,
+              "cam_y": 1623,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "dive",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": 1490,
+              "cam_y": 1613,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "reasoning",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "幻觉",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "blueprint",
+          "finish": "studio",
+          "headline": "幻觉   /   PUZZLE",
+          "number": "06    /    07",
+          "caption": "答案看似完整，中间却藏着猜测。",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "puzzle",
+              "kind": "lab_prop",
+              "prop": "puzzle",
+              "w": 640,
+              "h": 360,
+              "wx": 340,
+              "wy": 1370,
+              "t": 0.31,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": 340,
+              "cam_y": 1327,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "sweep",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": 340,
+              "cam_y": 1317,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "puzzle",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "智能体",
+      "duration_sec": 3.15,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "lab",
+          "theme": "night_desk",
+          "finish": "studio",
+          "headline": "智能体   /   AGENT",
+          "number": "07    /    07",
+          "caption": "从给出建议，到调用工具完成任务。",
+          "caption_style": "outline",
+          "show_grid": true,
+          "nodes": [
+            {
+              "id": "agent",
+              "kind": "lab_prop",
+              "prop": "agent",
+              "w": 640,
+              "h": 360,
+              "wx": -710,
+              "wy": 2110,
+              "t": 0.31,
+              "duration": 2.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0.78,
+              "cam_x": -710,
+              "cam_y": 2023,
+              "zoom": 1.63,
+              "tilt_x_deg": 39,
+              "yaw_deg": -14,
+              "lens": 1.5,
+              "move": "dive",
+              "ease": "48/72"
+            },
+            {
+              "t": 0.87,
+              "duration": 1.85,
+              "cam_x": -710,
+              "cam_y": 2013,
+              "zoom": 1.85,
+              "tilt_x_deg": 43,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "agent",
+              "lens": 1.5,
+              "ease": "38/55"
+            }
+          ],
+          "portrait_zoom": 0.68
+        }
+      }
+    }
+  ]
+}

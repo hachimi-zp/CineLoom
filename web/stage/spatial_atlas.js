@@ -33,6 +33,18 @@ window.CineSpatialAtlas = (() => {
       gold: '#E5B422',
       cardBg: '#FFFEFA',
     },
+    engineering: {
+      bgCenter:'#324256',bgEdge:'#0D1722',grid:'#425267',gridMajor:'#586D83',
+      ink:'#142437',muted:'#4B6073',accent:'#146D7F',warn:'#B33C24',gold:'#DA9335',cardBg:'#F5FAFC',light:'#65E6DF',
+    },
+    night_desk: {
+      bgCenter:'#42354D',bgEdge:'#161627',grid:'#52455B',gridMajor:'#625467',
+      ink:'#32203A',muted:'#745C6B',accent:'#A74B31',warn:'#C63D28',gold:'#FFC878',cardBg:'#FFF9F0',light:'#FFCA83',
+    },
+    blueprint: {
+      bgCenter:'#174B80',bgEdge:'#0B2750',grid:'#235A8D',gridMajor:'#3C70A8',
+      ink:'#102D51',muted:'#415C79',accent:'#196594',warn:'#C33F38',gold:'#FFBA51',cardBg:'#F4FBFF',light:'#A5E7FF',
+    },
     slate_lab: {
       bgCenter: '#F1F5F9',
       bgEdge: '#DCE4EE',
@@ -87,20 +99,38 @@ window.CineSpatialAtlas = (() => {
       if (t <= k.start) break;
       const dest = shotPose(atlas, k, W, H);
       if (t >= k.end) { cur = dest; continue; }
-      const p = C.applyEase((t - k.start) / Math.max(0.01, k.end - k.start), k.ease || '100/100');
+      const u = (t-k.start)/(k.end-k.start);
+      const p = C.applyEase(u, k.ease || (k.move ? '56/70' : '100/100'));
       const source = cur;
       // Endpoint-preserving dolly and perpendicular quadratic control point.
       const arch = 4*p*(1-p);
       const dx = dest.x-source.x, dy = dest.y-source.y;
-      const bend = (k.arc || 0)*arch / (Math.hypot(dx,dy) || 1);
+      const bend = (k.arc ?? (k.move==='sweep' ? Math.min(310, .21*Math.hypot(dx,dy)) : 0))*arch / (Math.hypot(dx,dy) || 1);
       cur = {
         x: C.lerp(cur.x, dest.x, p) - dy*bend,
         y: C.lerp(cur.y, dest.y, p) + dx*bend,
-        z: C.lerp(cur.z, dest.z, p) * C.lerp(1, k.dolly ?? 1, arch),
+        z: C.lerp(cur.z, dest.z, p) * C.lerp(1, k.dolly ?? (k.move==='dive' ? .48 : k.move==='sweep' ? .87 : 1), arch),
         lens: C.lerp(cur.lens, dest.lens, p),
         tilt: C.lerp(cur.tilt, dest.tilt, p),
         yaw: C.lerp(cur.yaw, dest.yaw, p),
       };
+      if (k.move==='rebound') {
+        // One small overshoot with zero velocity at both ends.
+        const kick = Math.sin(Math.PI*u)**2 * Math.max(0,u-.34)**2;
+        cur.x += dx*.85*kick;
+        cur.y += dy*.85*kick;
+        cur.z *= 1 + .70*kick;
+      }
+      if (k.move==='orbit') cur.yaw += arch*.34;
+      if (k.move==='follow') {
+        const [x,y,h]=window.CineJourney.position(k.flight,u);
+        const lift = h*Math.tan(cur.tilt);
+        // Flight and easing may have different speed curves. Pin the plane to
+        // the optical center at half-time, then hand back to the arrival framing.
+        const lock = Math.sin(Math.PI*u)**2;
+        cur.x = C.lerp(cur.x,x-lift*Math.sin(cur.yaw),lock);
+        cur.y = C.lerp(cur.y,y-lift*Math.cos(cur.yaw),lock);
+      }
       if (k.pivot) {
         // Track the pivot between its endpoint screen positions, even as the
         // lens changes. Invert the ground-plane pinhole projection at each phase.
@@ -255,7 +285,7 @@ window.CineSpatialAtlas = (() => {
   function probe(atlas, t) {
     for (const k of (atlas.track || []).slice(1)) {
       if (t >= k.start && t < k.end) {
-        return [k.ease || '100/100', (t - k.start) / Math.max(0.01, k.end - k.start)];
+        return [k.ease || (k.move ? '56/70' : '100/100'), (t - k.start) / Math.max(0.01, k.end - k.start)];
       }
     }
     for (const n of atlas.nodes || []) {
@@ -674,7 +704,7 @@ window.CineSpatialAtlas = (() => {
         c.font = font(20, 800, true);
         c.fillStyle = idx === 0 ? palette.accent : palette.muted;
         c.textAlign = 'left';
-        c.fillText(String(row.rank ?? idx + 1).padStart(2, '0'), 34, ry);
+        c.fillText(n.illustrative ? '•' : String(row.rank ?? idx + 1).padStart(2, '0'), 34, ry);
 
         c.font = font(21, 800);
         c.fillStyle = palette.ink;
@@ -690,14 +720,16 @@ window.CineSpatialAtlas = (() => {
         c.font = font(20, 800, true);
         c.fillStyle = idx === 0 ? palette.accent : palette.ink;
         c.textAlign = 'right';
-        c.fillText(String(row.score || ''), W - 34, ry);
+        if (!n.illustrative) c.fillText(String(row.score ?? ''), W - 34, ry);
       });
 
-      if (n.footer) {
+      if (n.footer || n.source) {
         c.font = font(14, 600, true);
         c.fillStyle = palette.muted;
         c.textAlign = 'left';
-        c.fillText(n.footer, 30, H - 24, W - 60);
+        const credit = n.source && !n.illustrative ?
+          String(n.source).replace(/^https?:\/\//,'').split('/')[0]+' · '+(n.as_of || '') : '';
+        c.fillText([credit,n.footer].filter(Boolean).join('   /   '), 30, H - 24, W - 60);
       }
     } else if (n.kind === 'prompt_showcase') {
       // Blurred mosaic gallery wall + crisp center hero image + ChatGPT floating prompt pill (replicates 00:05!)
@@ -1296,6 +1328,28 @@ window.CineSpatialAtlas = (() => {
     ctx.restore();
   }
 
+  // The editor's node size includes interaction padding. Check the actual base
+  // of the prop in perspective rather than treating that size as a billboard.
+  function overlapsCaption(n,proj,left,right,top,bottom) {
+    const [x,y,,s]=proj(n.wx,n.wy,n.wz);
+    const intersects=(l,r,a,b)=>l<right && r>left && a<bottom && b>top;
+    if (n.kind==='character_standee')
+      return intersects(x-n.w*s/2,x+n.w*s/2,y-n.h*s,y);
+    if (n.kind==='journey_prop' && n.prop==='earth')
+      return Math.hypot(x-C.clamp(x,left,right),y-C.clamp(y,top,bottom))<231*s;
+    const size=Math.min(n.w/640,n.h/360);
+    const box=n.kind==='lab_prop' ? [312*size,122*size,320*size] :
+      n.kind==='journey_prop' && n.prop==='servers' ? [258,85,356] : null;
+    if (box) {
+      const pts=[];
+      for (const dx of [-box[0],box[0]]) for (const dy of [-box[1],box[1]])
+        for (const dz of [0,box[2]]) pts.push(proj(n.wx+dx,n.wy+dy,n.wz+dz));
+      const xx=pts.map(p=>p[0]), yy=pts.map(p=>p[1]);
+      return intersects(Math.min(...xx),Math.max(...xx),Math.min(...yy),Math.max(...yy));
+    }
+    return intersects(x-n.w*s/2,x+n.w*s/2,y-n.h*s/2,y+n.h*s/2);
+  }
+
   function render(ctx, comp, t, p, image) {
     const atlas = comp.atlas_stage;
     const W = ctx.canvas.width, H = ctx.canvas.height;
@@ -1771,6 +1825,11 @@ window.CineSpatialAtlas = (() => {
     // 2. Infinite 3D Perspective Drafting Grid (only when tilted or requested)
     if (!fullBleedPrompt && atlas.show_grid !== false) {
       drawGrid(ctx, cam, proj, palette);
+      if (palette.light) {
+        const lamp=ctx.createRadialGradient(W*.19,0,0,W*.19,0,W*.65);
+        lamp.addColorStop(0,palette.light+'35');lamp.addColorStop(1,palette.light+'00');
+        ctx.fillStyle=lamp;ctx.fillRect(0,0,W,H);
+      }
     }
 
     // Clip vertical 9:16 canvas region cleanly inside mobile safe zone
@@ -1887,7 +1946,7 @@ window.CineSpatialAtlas = (() => {
       if (n.kind === 'prompt_showcase' && n.full_bleed) continue;
       const centerDepth = proj(n.wx, n.wy, n.wz || 0)[2];
       const item = { n, depth: centerDepth };
-      if (n.kind === 'journey_prop' || n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
+      if (n.kind === 'journey_prop' || n.kind === 'lab_prop' || n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
         uprightNodes.push(item);
       } else {
         flatNodes.push(item);
@@ -1943,9 +2002,14 @@ window.CineSpatialAtlas = (() => {
       const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.52, '0/100');
       const base = proj(n.wx,n.wy);
       if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+      if (n.kind === 'lab_prop') {
+        window.CineLab.draw(ctx,proj,n,t,enterU,{drawBox3D,foot,polygon});
+        continue;
+      }
       if (n.kind === 'journey_prop') {
         if (Math.abs(base[1]-H/2) > H/2 + (n.h+240)*base[3]) continue;
-        window.CineJourney.draw(ctx, proj, n, t, enterU, {drawBox3D, polygon, foot});
+        const airborne=atlas.flight && t-atlas.scene_start < atlas.flight.duration;
+        window.CineJourney.draw(ctx, proj, n, t, enterU, {drawBox3D, polygon, foot}, airborne);
         continue;
       }
       if (n.kind === 'memory_module') {
@@ -1973,7 +2037,7 @@ window.CineSpatialAtlas = (() => {
       ctx.save();
       ctx.font = font(vertical ? 32 : 30, 850);
       const tw = Math.min(W - padX * 2 - 170, Math.ceil(ctx.measureText(atlas.headline).width));
-      ctx.fillStyle = palette.bgCenter + 'E6';
+      ctx.fillStyle = palette.cardBg + 'E6';
       ctx.beginPath(); ctx.roundRect(padX - 12, topY - 26, tw + 48, 52, 12); ctx.fill();
       ctx.fillStyle = palette.accent;
       ctx.beginPath(); ctx.roundRect(padX, topY - 15, 7, 30, 3); ctx.fill();
@@ -1983,7 +2047,7 @@ window.CineSpatialAtlas = (() => {
       if (atlas.number && !window.__CINELOOM_CONFIG?.debug_motion) {
         ctx.font = font(21, 800, true);
         const nw = Math.ceil(ctx.measureText(atlas.number).width) + 22;
-        ctx.fillStyle = palette.bgCenter + 'E6';
+        ctx.fillStyle = palette.cardBg + 'E6';
         ctx.beginPath(); ctx.roundRect(W - padX - nw + 8, topY - 20, nw, 40, 10); ctx.fill();
         ctx.fillStyle = palette.accent;
         ctx.textAlign = 'right';
@@ -1993,6 +2057,7 @@ window.CineSpatialAtlas = (() => {
     }
 
     // 7. Minimal Cinematic Outlined Subtitles (strict half-open interval prevents multi-subframe ghosting!)
+    if (window.__reviewBounds) window.__reviewBounds = [];
     let capText = atlas.caption || '';
     if (atlas.sync_subtitles !== false) {
       const subs = window.__CINELOOM_CONFIG?.subtitles || [];
@@ -2005,6 +2070,13 @@ window.CineSpatialAtlas = (() => {
       const styleMode = atlas.caption_style || 'outline';
       ctx.save();
       ctx.font = font(capSize, 850);
+      if (window.__reviewBounds && !foreground && !fullBleedPrompt) {
+        const half = Math.min(W*.43,ctx.measureText(capText).width*.5+16);
+        for (const {n} of uprightNodes) {
+          if (overlapsCaption(n,proj,W/2-half,W/2+half,capY-32,capY+32))
+            window.__reviewBounds.push(n.id);
+        }
+      }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       if (styleMode === 'pill') {

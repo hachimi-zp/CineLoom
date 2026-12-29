@@ -79,6 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--audit-svg", action="store_true", help="对 assets/silhouettes/ 下全部 SVG 执行安全、viewBox 与分层骨骼体检")
     parser.add_argument("--fix-svg", action="store_true", help="配合 --audit-svg：自动规范化修复有告警/缺 viewBox 的 SVG")
     parser.add_argument("--debug-motion", action="store_true", help="快拍叠加当前速度曲线和快门状态")
+    parser.add_argument("--review", action="store_true", help="按落稳、读卡和拆解自动快拍，并导出审片报告 review.json")
     parser.add_argument("--snapshot", action="store_true", help="秒级拍出全片各幕关键帧与 3:4 封面（供看图自检构图，不压视频）")
     parser.add_argument("--json", action="store_true", help="以结构化 JSON 格式输出结果（便于 Agent 解析）")
 
@@ -236,6 +237,8 @@ def main(argv: list[str] | None = None):
 
 def _run(args, parser):
     motion = dict(fps=args.fps, shutter_angle=args.shutter_angle, shutter_samples=args.shutter_samples)
+    if args.review:
+        args.snapshot = True
     if args.debug_motion and not args.snapshot:
         parser.error("--debug-motion 仅适用于 --snapshot")
     if args.scene is not None and not args.snapshot:
@@ -472,13 +475,15 @@ def _run(args, parser):
     if args.snapshot:
         snap_dir = OUTPUT_DIR / (args.out_name or "_snapshots")
         try:
-            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene, debug_motion=args.debug_motion, **motion)
+            snap = render_project_snapshots(project, aspect=args.aspect, out_dir=snap_dir, scene=args.scene, debug_motion=args.debug_motion, review=args.review, **motion)
         except ValueError as exc:
             parser.error(str(exc))
         if args.json:
             print(json.dumps(snap, ensure_ascii=False, indent=2))
         else:
             print(f"[CineLoom 快拍完成] 目录: {snap['snapshot_dir']}（预计全片 {snap['est_duration_sec']}s）")
+            if args.review:
+                print(f"  审片报告 {snap['review_path']} · {len(snap['issues'])} 条待确认")
             if snap["cover_path"]:
                 print(f"  3:4 封面: {snap['cover_path']}")
             for asp, rows in snap["frames"].items():

@@ -40,6 +40,7 @@ async def _capture_shots_async(
     shots: List[Tuple[float, Path]],
     max_edge: int = 1280,
     fps: int = 30,
+    review_rows: list | None = None,
 ) -> List[Path]:
     exe = find_browser_executable()
     port = _free_port()
@@ -113,9 +114,14 @@ async def _capture_shots_async(
                 )
                 await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
 
-                for t_sec, out_jpg in shots:
+                if review_rows is not None:
+                    await cdp("Runtime.evaluate", {"expression": "window.__reviewBounds = []"})
+                for index, (t_sec, out_jpg) in enumerate(shots):
                     fi = int(round(t_sec * fps))
                     await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec}, {fi})"})
+                    if review_rows is not None:
+                        bounds = await cdp("Runtime.evaluate", {"expression": "window.__reviewBounds", "returnByValue": True})
+                        review_rows[index]["occlusion"] = bounds["result"]["value"]
                     res = await cdp("Page.captureScreenshot", {"format": "jpeg", "quality": 90})
                     raw = base64.b64decode(res["data"])
                     out_jpg.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +156,7 @@ def render_project_snapshots(
     shutter_angle: float | None = None,
     shutter_samples: int | None = None,
     debug_motion: bool = False,
+    review: bool = False,
 ) -> Dict[str, Any]:
     """
     秒级导出全片各幕关键帧 + 3:4 封面，供视觉审查与构图微调。
@@ -169,6 +176,9 @@ def render_project_snapshots(
             raise ValueError(f"--scene 需要 1 到 {len(scenes)} 的幕号，多个用逗号分隔") from None
     aspects = ["16:9", "9:16"] if aspect == "both" else (["9:16"] if aspect == "9:16" else ["16:9"])
 
+    if review:
+        from ..engine.director_review import review_project
+        report = review_project(project, aspect, scenes)
     frames_out: Dict[str, List[Dict[str, Any]]] = {}
     for asp in aspects:
         w, h = ASPECT_DIMENSIONS[asp]
@@ -182,6 +192,13 @@ def render_project_snapshots(
         for sc in scenes:
             if selected is not None and sc.index not in selected:
                 continue
+            if review:
+                points = [p for p in report["shots"] if p["scene_index"] == sc.index]
+                for i, point in enumerate(points, 1):
+                    path = target_dir / f"review_{sc.index+1:02d}_{i:02d}_{tag}.jpg"
+                    shot_specs.append((point["time_sec"], path))
+                    meta_rows.append({**point, "path": str(path.resolve())})
+                continue
             t_pick = sc.start_sec + (sc.end_sec - sc.start_sec) * max(0.1, min(0.9, sample_progress))
             jpg_p = target_dir / f"scene_{sc.index + 1:02d}_{tag}.jpg"
             shot_specs.append((t_pick, jpg_p))
@@ -194,7 +211,13 @@ def render_project_snapshots(
                 }
             )
 
-        asyncio.run(_capture_shots_async(stage_html, w, h, shot_specs, fps=fps))
+        options = {"review_rows": meta_rows} if review else {}
+        asyncio.run(_capture_shots_async(stage_html, w, h, shot_specs, fps=fps, **options))
+        if review:
+            for row in meta_rows:
+                for target in row["occlusion"]:
+                    report["issues"].append({"scene_index": row["scene_index"], "time_sec": row["time_sec"],
+                                             "code": "occlusion", "message": f"{asp} 字幕可能遮住 {target}"})
         frames_out[asp] = meta_rows
 
     cover_path = ""
@@ -203,7 +226,16 @@ def render_project_snapshots(
         render_html_to_png(build_vertical_cover_html(project), cov_png, 1080, 1440)
         cover_path = str(cov_png.resolve())
 
+    extra = {}
+    if review:
+        path = target_dir / "review.json"
+        if selected is not None:
+            report["issues"] = [it for it in report["issues"] if it["scene_index"] in selected]
+            report["shots"] = [it for it in report["shots"] if it["scene_index"] in selected]
+        extra = {"review_path": str(path.resolve()), "issues": report["issues"]}
+        path.write_text(json.dumps({**report, "frames": frames_out}, ensure_ascii=False, indent=2), encoding="utf8")
     return {
+        **extra,
         "snapshot_dir": str(target_dir.resolve()),
         "est_duration_sec": round(total_dur, 2),
         "scene_count": len(scenes),

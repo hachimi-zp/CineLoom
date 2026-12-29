@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Sequence, Set, Tuple
 
@@ -139,6 +139,21 @@ def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
     from ..engine.stage_builder import iter_scene_assets
     from ..engine.vtracer_rig import resolve_character_pack_pose
 
+    atlas = (sc.composition or {}).get("atlas_stage")
+    if atlas:
+        # The compiler shares a world across scenes. Future entrances cannot affect
+        # earlier frames, except when an already scheduled camera targets them.
+        until = sc.end_sec + .05
+        active = dict(atlas)
+        for key in ("track", "motion"):
+            active[key] = [x for x in atlas.get(key, []) if x["start"] <= until]
+        focus = set()
+        for stop in active["track"]:
+            ids = stop.get("focus_node") or []
+            focus.update([ids] if isinstance(ids, str) else ids)
+        for key in ("nodes", "edges", "timeline_spines"):
+            active[key] = [x for x in atlas.get(key, []) if x.get("enter", 0) <= until or x.get("id") in focus]
+        sc = replace(sc, composition={**sc.composition, "atlas_stage": active})
     asset_fps: Dict[str, Any] = {}
     for kind, obj in iter_scene_assets(sc):
         if kind == "actor":

@@ -342,6 +342,17 @@ def api_preview_audio():
         return jsonify({"error": f"配音预览失败: {exc}"}), 400
 
 
+@app.route("/api/director-review", methods=["POST"])
+def api_director_review():
+    from src.engine.director_review import review_project
+    body = request.get_json(force=True, silent=True) or {}
+    project = body.get("project") or {}
+    try:
+        return jsonify(review_project(project, body.get("aspect", "16:9")))
+    except (TypeError, KeyError, ValueError, AttributeError, IndexError) as exc:
+        return jsonify(error=str(exc)), 400
+
+
 @app.route("/api/validate", methods=["POST"])
 def api_validate():
     body = request.get_json(force=True, silent=True) or {}
@@ -613,7 +624,7 @@ def api_render():
     JOBS[job_id] = {
         "status": "running",
         "progress": 2,
-        "message": "启动 CineLoom V5.0 多画幅并行渲染流水线…",
+        "message": f"启动 CineLoom {APP_VERSION} 并行渲染…",
         "result": None,
         "error": None,
     }

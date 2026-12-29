@@ -25,7 +25,7 @@ STAGE_DIR = WEB_DIR / "stage"
 for _d in (PRESETS_DIR, SILHOUETTES_DIR, CHARACTERS_DIR, CHARACTER_PACKS_DIR, EDITORIAL_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "V11.0 · Spatial Atlas 真 3D 空间图谱与微音效"
+APP_VERSION = "V12 预览版 · 空间运镜与分镜审片"
 
 ASPECT_DIMENSIONS = {
     "16:9": (1920, 1080),

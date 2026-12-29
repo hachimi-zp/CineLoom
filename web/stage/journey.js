@@ -28,22 +28,23 @@ window.CineJourney = (() => {
     }
     g.restore();
   }
+  function position(f,q) {
+    const v=ease(q,1,'56/72'),lift=Math.sin(Math.PI*v);
+    return [mix(f.x1,f.x2,v),mix(f.y1,f.y2,v)+lift*f.arc,65+145*lift];
+  }
   function fly(g,proj,f,t) {
     if(t<0 || t>=f.duration)return;
     const u=t/f.duration;
-    const point=q=>{
-      const v=ease(q,1,'56/72'),lift=Math.sin(Math.PI*v);
-      return proj(mix(f.x1,f.x2,v),mix(f.y1,f.y2,v)+lift*f.arc,65+145*lift);
-    };
+    const point=q=>proj(...position(f,q));
     g.save();g.globalAlpha*=Math.min(1,u*7,(1-u)*6);
     const [x,y,,s]=point(u), b=point(Math.min(.999,u+.01));
-    g.setLineDash([9,8]);line(g,Array.from({length:29},(_,i)=>point(u*i/28)),coral,3);
+    if(f.trail!==false){g.setLineDash([9,8]);line(g,Array.from({length:29},(_,i)=>point(u*i/28)),coral,3);}
     g.setLineDash([]);plane(g,x,y,C.clamp(s*1.45,.8,2.25),Math.atan2(b[1]-y,b[0]-x));g.restore();
   }
   const dark={top:'#536473',front:'#192633',left:'#0F1B27',right:'#293D4D',back:ink,edge:'#859298',brushed:true};
   const light={...dark,top:'#FFFEF6',front:'#CFD7D5',left:'#9CAEA9',right:'#D9E1DA',edge:'#647371'};
   const jade={...dark,top:'#0D9674',front:'#055B49',left:'#053F34',right:'#117561',edge:'#9ACCBF'};
-  function keyboard(g,P,n,t,D) {
+  function keyboard(g,P,n,t,D,showPlane) {
     const x=n.wx,y=n.wy;
     D.foot(g,P,x,y,655,270,55);
     D.drawBox3D(g,P,x-323,y-130,0,646,260,24,light);
@@ -61,7 +62,7 @@ window.CineJourney = (() => {
         left+=w+7;
       });
     }
-    if(t>1.4) {
+    if(showPlane && t>1.4) {
       const p=ease(t-1.4,2.4,'40/70'),a=P(x+201-356*p,y+85-193*p,55+p*250);
       plane(g,a[0],a[1]+7*Math.sin(t*3),a[3]*1.28,-.37);
     }
@@ -104,7 +105,7 @@ window.CineJourney = (() => {
     }
     g.fill();
   }
-  function globe(g,t,span) {
+  function globe(g,t,span,story,showPlane) {
     g.save();earth(g,t,span);g.restore();
     const point=u=>[-185+369*u,57-322*Math.sin(Math.PI*u)-95*u];
     const u=ease(t-1.35,span*.65,'41/54');
@@ -114,7 +115,7 @@ window.CineJourney = (() => {
       dot(g,x,y,15+4*Math.sin(t*5),'#F875333D');dot(g,x,y,10,'white');dot(g,x,y,6,coral);
     }
     const [x,y]=point(u);
-    plane(g,x,y,.81,Math.atan2(-322*Math.PI*Math.cos(Math.PI*u)-95,369));
+    if(showPlane)plane(g,x,y,.81,Math.atan2(-322*Math.PI*Math.cos(Math.PI*u)-95,369));
   }
   function servers(g,P,n,t,D) {
     for (const i of [-1,0,1]) {
@@ -144,18 +145,24 @@ window.CineJourney = (() => {
     for(let i=0;i<3;i++)dot(g,31-w/2+14*i,39-h/2,4,i===0?teal:'#C4D1CC');
     text(g,num,w/2-45,40-h/2,16,ink,54,true);
   }
-  function tokens(g,t,b) {
+  function tokens(g,t,b,story,showPlane) {
     plaque(g,890,410,'TOKENIZER    /    分词示意','04');
     const words=['请','用','六个','字','，','说','一句','晚安'];
     const split=ease(t-b[1],1.5);
     const row=ease(t-b[2]+.16,1.2);
     const num=ease(t-b[2]-2,1.85);
+    const open=story ? ease(t-1.82,.81,'36/69') : 1;
+    if(showPlane && open<1) {
+      g.save();g.globalAlpha*=1-open;
+      plane(g,0,-24-32*Math.sin(open*Math.PI),1.12,-.19);g.restore();
+    }
     words.forEach((word,i)=>{
-      const x=(i-3.5)*101,y=-24-row*26;
+      const x=(i-3.5)*101*open,y=-24-row*26-32*Math.sin(open*Math.PI)*(i%2?1:-1);
       const col=i===2?coral:i===7?teal:ink;
       g.save();g.globalAlpha*=split;
       box(g,x-45,y-39,90,78,12,col);g.restore();
-      text(g,word,x,y,32,split>.52?'white':col);
+      g.save();g.globalAlpha*=open;
+      text(g,word,x,y,32,split>.52?'white':col);g.restore();
       g.save();g.globalAlpha*=row;
       line(g,[[x,y+42],[x,y+70]],'#8A9B9F',1.6);
       text(g,['038','021','306','091','006','313','107','802'][i],x,y+93,24,teal,87,true);
@@ -253,7 +260,7 @@ window.CineJourney = (() => {
     text(g,v>.35?'后续速度  /  解码与传输':'首个词元延迟  /  TTFT',0,151,26,ink);
   }
 
-  function letter(g,t,b) {
+  function letter(g,t,b,story,showPlane) {
     g.save();g.shadowColor='#0F132440';g.shadowBlur=36;g.shadowOffsetY=18;
     box(g,-447,-254,894,515,24,'#FAFAF7',ink);g.restore();
     const sky=g.createLinearGradient(0,-250,0,238);
@@ -277,29 +284,52 @@ window.CineJourney = (() => {
         }
       }
     }
-    const u=ease(t-1,5.3,'42/64');
-    if(u<1)plane(g,-517+1050*u,-57-135*Math.sin(u*Math.PI),.55,-.47*Math.cos(Math.PI*u));
     const lineT=b[2];
+    if (story) {
+      // A bank across the skyline, a folded envelope, then the six-character note.
+      const u=ease(t-1.35,lineT-2.05,'42/64');
+      const fold=ease(t-lineT+1.16,.52), unfold=ease(t-lineT+.53,.67);
+      if(showPlane && fold<1) {
+        g.save();g.globalAlpha*=1-fold;
+        plane(g,-510*(1-u),-37+95*u-139*Math.sin(Math.PI*u),.66+.25*u,-.54*Math.cos(Math.PI*u));
+        g.restore();
+      }
+      if(fold>0) {
+        g.save();g.translate(0,51);g.globalAlpha*=fold;
+        const w=132+502*unfold, h=79+36*unfold;
+        g.save();g.shadowColor='#13233977';g.shadowBlur=18;g.shadowOffsetY=9;
+        box(g,-w/2,-h/2,w,h,10,'#FFF5DE','#FFCA76');g.restore();
+        g.save();g.globalAlpha*=1-unfold;
+        line(g,[[-w/2+5,-h/2+4],[0,9-h*unfold],[w/2-5,-h/2+4]],'#DDA55C',3);
+        dot(g,0,9-h*unfold,10,coral);g.restore();g.restore();
+      }
+    } else {
+      const u=ease(t-1,5.3,'42/64');
+      if(showPlane && u<1)plane(g,-517+1050*u,-57-135*Math.sin(u*Math.PI),.55,-.47*Math.cos(Math.PI*u));
+    }
     for(let j=0;j<6;j++){
       const f=ease(t-lineT-[0,.14,.5,.66,.88,1.11][j],.45,'30/80');
-      g.save();g.globalAlpha=f;text(g,'月亮替我抱你'[j],(j-2.5)*93,50+(1-f)*25,67,'#FFFBEC');g.restore();
+      g.save();g.globalAlpha=f;text(g,'月亮替我抱你'[j],(j-2.5)*93,50+(1-f)*25,67,story?ink:'#FFFBEC');g.restore();
     }
     g.restore();
   }
   const props={tokens,attention,decode,stream,timing,letter,earth:globe};
-  function draw(g,P,n,t,u,D) {
+  function draw(g,P,n,t,u,D,airborne=false) {
     const age=t-n.origin;
+    // The camera sees multiple desks during a handoff. Only the active desk
+    // owns the plane, and flight owns it exclusively while crossing the gap.
+    const showPlane=!airborne && age>=0 && age<n.span;
     g.save();g.globalAlpha*=u;
-    if(n.prop==='keyboard')keyboard(g,P,n,age,D);
+    if(n.prop==='keyboard')keyboard(g,P,n,age,D,showPlane);
     else if(n.prop==='servers')servers(g,P,n,age,D);
     else {
       const [x,y,,s]=P(n.wx,n.wy,n.wz);
       D.foot(g,P,n.wx,n.wy+n.h*.37,n.w*.78,42,n.h*.5,.57);
       g.translate(x,y+(1-u)*36);
       g.scale(s*(.9+u*.1),s*(.9+u*.1));
-      props[n.prop](g,age,n.prop==='earth'?n.span:n.beats);
+      props[n.prop](g,age,n.prop==='earth'?n.span:n.beats,n.paper_story,showPlane);
     }
     g.restore();
   }
-  return {draw,fly};
+  return {draw,fly,position};
 })();

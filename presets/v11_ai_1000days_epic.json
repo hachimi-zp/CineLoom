@@ -846,14 +846,9 @@
           "number": "03  /  06",
           "timed_captions": [
             {
-              "start": 0.0,
-              "end": 0.423,
-              "text": "紧接着，"
-            },
-            {
-              "start": 0.423,
+              "start": 0,
               "end": 5.53,
-              "text": "千问家族把全尺寸开源模型铺满从端侧到云端的每一档。"
+              "text": "紧接着，千问家族把全尺寸开源模型铺满从端侧到云端的每一档。"
             },
             {
               "start": 5.53,
@@ -978,8 +973,8 @@
               "id": "mem_fg",
               "kind": "memory_module",
               "present": true,
-              "wx": 2940,
-              "wy": 620,
+              "wx": 3200,
+              "wy": 480,
               "w": 360,
               "h": 210,
               "t": 7.9
@@ -1327,7 +1322,6 @@
               "ease": "100/100"
             },
             {
-              "t": 5.09,
               "duration": 0.65,
               "focus_node": [
                 "m_kimi",
@@ -1337,10 +1331,11 @@
               "yaw_deg": -6,
               "zoom": 1.02,
               "lens": 1.24,
-              "ease": "100/100"
+              "ease": "52/69",
+              "arrive_on": "Kimi",
+              "move": "rebound"
             },
             {
-              "t": 7.79,
               "duration": 0.65,
               "focus_node": [
                 "m_glm",
@@ -1351,10 +1346,11 @@
               "zoom": 1.02,
               "lens": 1.24,
               "arc": -160,
-              "ease": "100/100"
+              "ease": "52/69",
+              "arrive_on": "GLM",
+              "move": "sweep"
             },
             {
-              "t": 10.37,
               "duration": 0.7,
               "focus_node": [
                 "m_minimax",
@@ -1365,10 +1361,11 @@
               "zoom": 1.02,
               "lens": 1.24,
               "arc": 180,
-              "ease": "100/100"
+              "ease": "52/69",
+              "arrive_on": "MiniMax",
+              "move": "sweep"
             },
             {
-              "t": 13.87,
               "duration": 0.8,
               "focus_node": [
                 "m_seed",
@@ -1380,10 +1377,11 @@
               "lens": 1.24,
               "arc": -220,
               "dolly": 0.88,
-              "ease": "100/100"
+              "ease": "52/69",
+              "arrive_on": "Seed",
+              "move": "sweep"
             },
             {
-              "t": 16.99,
               "duration": 0.8,
               "focus_node": [
                 "m_hunyuan",
@@ -1397,10 +1395,11 @@
               "lens": 1.24,
               "arc": 200,
               "dolly": 0.9,
-              "ease": "100/100"
+              "ease": "52/69",
+              "arrive_on": "混元",
+              "move": "sweep"
             },
             {
-              "t": 21.03,
               "duration": 0.7,
               "focus_node": [
                 "m_mimo",
@@ -1411,7 +1410,9 @@
               "zoom": 1.04,
               "lens": 1.22,
               "arc": -160,
-              "ease": "100/100"
+              "ease": "52/69",
+              "arrive_on": "MiMo",
+              "move": "sweep"
             }
           ],
           "nodes": [
@@ -1454,7 +1455,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "t": 7.54
+              "t": 7.37
             },
             {
               "id": "st_glm",
@@ -1466,7 +1467,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "t": 7.74
+              "t": 7.37
             },
             {
               "id": "m_minimax",
@@ -1482,7 +1483,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "t": 10.12
+              "t": 9.95
             },
             {
               "id": "st_minimax",
@@ -1494,7 +1495,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "t": 10.32
+              "t": 9.95
             },
             {
               "id": "m_seed",
@@ -1509,7 +1510,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 13.62
+              "t": 13.45
             },
             {
               "id": "st_seed",
@@ -1521,7 +1522,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 13.82
+              "t": 13.45
             },
             {
               "id": "m_hunyuan",
@@ -1530,25 +1531,25 @@
               "badge": "全场景 3D",
               "title": "混元",
               "subtitle": "3D 生成 · 绘图与生态融合",
-              "thumb": "character_packs/jp_daily/hunyuan_school.png",
+              "thumb": "character_packs/jp_daily/hunyuan_casual.png",
               "color": "#2F65B5",
               "wx": 1340,
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 16.74
+              "t": 16.57
             },
             {
               "id": "st_hunyuan",
               "kind": "character_standee",
               "title": "混元",
-              "src": "character_packs/jp_daily/hunyuan_school.png",
+              "src": "character_packs/jp_daily/hunyuan_casual.png",
               "color": "#2F65B5",
               "wx": 1730,
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 16.94
+              "t": 16.57
             },
             {
               "id": "m_wenxin",
@@ -1563,7 +1564,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 17.94
+              "t": 16.57
             },
             {
               "id": "st_wenxin",
@@ -1575,7 +1576,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 18.14
+              "t": 16.57
             },
             {
               "id": "m_mimo",
@@ -1591,7 +1592,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "t": 20.78
+              "t": 20.61
             },
             {
               "id": "st_mimo",
@@ -1603,7 +1604,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "t": 20.98
+              "t": 20.61
             }
           ],
           "edges": [
@@ -1713,8 +1714,8 @@
             {
               "id": "arena_2026",
               "kind": "leaderboard",
-              "tag": "GLOBAL ARENA BENCHMARK · 2026",
-              "title": "闭源与开源旗舰同台竞技",
+              "tag": "ILLUSTRATION   /   非实测排名",
+              "title": "模型阵营 · 趋势示意",
               "rows": [
                 {
                   "rank": 1,
@@ -1746,12 +1747,13 @@
                   "color": "#D9822B"
                 }
               ],
-              "footer": "趋势示意 · 开源与闭源的代差正以周为单位被迅速抹平",
+              "footer": "示意图 · 长条仅作视觉对比，不代表实测分数或名次",
               "wx": -860,
               "wy": 2360,
               "w": 840,
               "h": 450,
-              "t": 0.25
+              "t": 0.25,
+              "illustrative": true
             },
             {
               "id": "card_gap",
@@ -1844,12 +1846,13 @@
                 "m_qwen"
               ],
               "tilt_x_deg": 42,
-              "yaw_deg": -10,
+              "yaw_deg": -3,
               "zoom": 0.94,
               "lens": 1.18,
               "arc": -340,
               "dolly": 0.84,
-              "ease": "100/100"
+              "ease": "100/100",
+              "cam_y": -1050
             },
             {
               "t": 6.87,

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from math import isfinite
 
+ATLAS_THEMES = {"atlas_light", "paper_studio", "slate_lab", "engineering", "night_desk", "blueprint"}
+CAMERA_MOVES = {"glide", "sweep", "rebound", "orbit", "dive", "follow"}
+LAB_PROPS = {"tokens", "library", "puzzle", "distill", "multimodal", "agent", "reasoning"}
+
 ATLAS_NODE_KINDS = {
+    "lab_prop",
     "model_card",
     "voxel_stack",
     "gpu_prop",
@@ -126,7 +131,7 @@ def compile_atlases(scenes, subtitles=()):
 
         if atlas.get("finish", "flat") not in ("flat", "studio"):
             raise ValueError("atlas_stage finish 无效")
-        if atlas.get("theme", "atlas_light") not in ("atlas_light", "paper_studio", "slate_lab"):
+        if atlas.get("theme", "atlas_light") not in ATLAS_THEMES:
             raise ValueError("atlas_stage 主题无效")
 
         for raw in atlas.get("nodes", []):
@@ -161,6 +166,18 @@ def compile_atlases(scenes, subtitles=()):
                 **raw,
                 "enter": to_abs_time(raw, 0.0),
             }
+            if kind == "lab_prop":
+                if raw.get("prop") not in LAB_PROPS:
+                    raise ValueError("atlas_stage 未知道具")
+                if "words" in raw:
+                    words = raw["words"]
+                    if not isinstance(words, list) or not 1 <= len(words) <= 6 or not all(
+                            isinstance(w, str) and 1 <= len(w) <= 2 for w in words):
+                        raise ValueError("atlas_stage tokens 需要 1~6 个短词，每个最多两字")
+                cycle = float(raw.get("duration", 3))
+                if not .1 <= cycle <= 120:
+                    raise ValueError("atlas_stage 道具时长无效")
+                node.update(duration=cycle)
             if kind == "journey_prop":
                 if raw.get("prop") not in ("keyboard", "earth", "servers", "tokens", "attention",
                                            "decode", "stream", "timing", "letter"):
@@ -168,6 +185,10 @@ def compile_atlases(scenes, subtitles=()):
                 times = [float(x) for x in raw.get("beats", [])]
                 if any(not 0 <= x <= dur for x in times) or times != sorted(times):
                     raise ValueError("atlas_stage 道具节拍无效")
+                if raw.get("paper_story") and (
+                    raw["prop"] not in ("tokens", "letter") or len(times) < 3 or times[2] <= 2.05
+                ):
+                    raise ValueError("atlas_stage 纸飞机叙事需要分词或回信道具及三个有效节拍")
                 node.update(beats=times, origin=start, span=dur)
             if "bit_groups" in raw and (type(raw["bit_groups"]) is not int or raw["bit_groups"] not in (1, 2, 4, 8)):
                 raise ValueError("atlas_stage bit_groups 仅支持 1、2、4、8")
@@ -222,12 +243,29 @@ def compile_atlases(scenes, subtitles=()):
                     raise ValueError("atlas_stage flow 时长无效")
             edges.append(edge)
 
+        for cap in atlas.get("timed_captions", []):
+            if not 0 <= float(cap["start"]) < float(cap["end"]) <= dur + .001:
+                raise ValueError("atlas_stage 字幕时间越界或时长无效")
         stops = atlas.get("camera_stops") or [atlas]
         for stop in stops:
             opts = {
                 k: stop.get(k, atlas.get(k))
                 for k in ("focus_node", "cam_x", "cam_y", "zoom", "tilt_x_deg", "yaw_deg", "ease")
             }
+            move = stop.get("move", "glide")
+            if move not in CAMERA_MOVES:
+                raise ValueError(f"atlas_stage 未知运镜 {move}")
+            if move != "glide":
+                opts["move"] = move
+            if move == "orbit" and "orbit_node" not in stop:
+                raise ValueError("atlas_stage orbit 需要 orbit_node")
+            if move == "follow":
+                flight = atlas.get("flight") or {}
+                if not all(isfinite(float(flight.get(k, "nan"))) for k in ("x1", "x2", "y1", "y2", "arc")):
+                    raise ValueError("atlas_stage follow 需要 flight 坐标")
+                if not 0 < float(flight.get("duration", 0)) <= dur:
+                    raise ValueError("atlas_stage flight 时长无效")
+                opts["flight"] = {k: float(flight[k]) for k in ("x1", "x2", "y1", "y2", "arc", "duration")}
             if "orbit_node" in stop:
                 target = next((n for n in nodes if n["id"] == stop["orbit_node"]), None)
                 if not target:
@@ -249,8 +287,33 @@ def compile_atlases(scenes, subtitles=()):
                     v = opts[field] = float(opts[field])
                     if not isfinite(v) or (field == "zoom" and v <= 0):
                         raise ValueError(f"atlas_stage 镜头参数 {field} 无效")
-            t_stop = to_abs_time(stop, 0.0)
-            length = min(float(stop.get("duration", 0.95)), start + dur - t_stop) if keys else 0.0
+            length = float(stop.get("duration", .95)) if keys else 0.0
+            if not isfinite(length) or (keys and length <= 0):
+                raise ValueError("atlas_stage 镜头时长无效")
+            if "arrive_on" in stop:
+                if not keys:
+                    raise ValueError("atlas_stage 首个机位没有出发点，请从第二个机位使用 arrive_on")
+                # Match the subtitle onset, or a supplied word mark for sub-line accuracy.
+                cue = stop["arrive_on"]
+                if isinstance(cue, str) and cue:
+                    matches = [float(c["start"]) for c in atlas.get("timed_captions", []) if cue in c["text"]]
+                    occurrence = stop.get("occurrence", 1)
+                    if type(occurrence) is not int or not 1 <= occurrence <= len(matches):
+                        raise ValueError(f"atlas_stage 未命中落点字幕 {cue}")
+                    arrival = start + matches[occurrence - 1]
+                elif isinstance(cue, dict) and "on_word" in cue:
+                    arrival = to_abs_time(cue)
+                else:
+                    raise ValueError("atlas_stage arrive_on 需要字幕关键词或 on_word")
+                earliest = max(start, keys[-1]["end"] if keys else start)
+                t_stop = max(earliest, arrival - length)
+                length = arrival - t_stop
+                opts["cue"] = cue
+            else:
+                t_stop = to_abs_time(stop, 0.0)
+                length = min(length, start + dur - t_stop)
+            if move == "follow" and (abs(t_stop-start) > .001 or abs(length-float(flight["duration"])) > .001):
+                raise ValueError("atlas_stage follow 须与 flight 同时起止")
             if keys and (length <= 0 or t_stop < keys[-1]["end"] - 1e-6):
                 raise ValueError("atlas_stage 镜头时段重叠或时长无效")
             keys.append({**opts, "start": t_stop, "end": t_stop + length})

@@ -566,8 +566,35 @@
   <div>
     <section class="panel" id="motionPanel">
       <div class="panel-h">动效与声音 <span class="badge badge-ok" id="motionScene"></span></div>
+      <div id="atlasTools" hidden>
+        <label for="atlasTheme">桌面光影</label>
+        <select id="atlasTheme" onchange="updateAtlas('theme',this.value)">
+          <option value="">沿用场景组</option>
+          <option value="atlas_light">白色网格</option><option value="paper_studio">暖白纸面</option>
+          <option value="slate_lab">浅灰工作台</option><option value="engineering">深色工程桌</option>
+          <option value="blueprint">实验室蓝图</option><option value="night_desk">夜间书桌</option>
+        </select>
+        <div class="motionRow">
+          <button type="button" class="btn btn-sm" onclick="reviewAtlas()">审片与素材清单</button>
+          <button type="button" class="btn btn-sm" onclick="queueCurrentScene()">仅重渲本幕</button>
+        </div>
+        <small id="reviewInfo" role="status"></small>
+        <select id="reviewPoints" aria-label="审片跳转" hidden onchange="jumpReview(this.value)"></select>
+        <details id="assetUsage" hidden><summary>图像使用记录</summary><small id="assetUsageText" style="white-space:pre-line;overflow-wrap:anywhere"></small></details>
+      </div>
       <label for="motionTarget">当前幕 · 调整对象</label>
       <select id="motionTarget" onchange="showMotionEase()"></select>
+      <div id="atlasMovePanel" hidden>
+        <label for="atlasMove">运镜</label>
+        <select id="atlasMove" onchange="updateAtlas('move',this.value)">
+          <option value="glide">平移</option><option value="sweep">弧线掠过</option>
+          <option value="rebound">惯性回弹</option><option value="dive">拉远俯冲</option>
+          <option value="orbit">绕物环拍</option><option value="follow">纸飞机跟拍</option>
+        </select>
+        <label for="arrivalCue">镜头落点</label>
+        <select id="arrivalCue" onchange="setArrival(this.value)"></select>
+        <small id="arrivalHint"></small>
+      </div>
       <label for="motionEase">AE 速度曲线</label>
       <select id="motionEase" onchange="applyMotionEase(this.value)">
         <option value="100/100">100/100 · 急推急停</option>
@@ -613,6 +640,10 @@
           <option value="">全部</option><option value="gpt">GPT</option><option value="claude">Claude</option>
           <option value="gemini">Gemini</option><option value="deepseek">DeepSeek</option>
         </select>
+        <div id="atlasPortraitPick" hidden>
+          <label for="atlasPortrait">替换本幕立绘 · 保留原位置和机位</label>
+          <select id="atlasPortrait"></select>
+        </div>
         <div class="pose-grid" id="actionGrid"></div>
         <small id="actionStatus" role="status"></small>
       </details>
@@ -891,7 +922,21 @@ function hydrateMotion(sc) {
   function add(name,obj,key='ease',fallback='ease_in_out') {
     motionTargets.push({name,obj,key,fallback});
   }
-  if (b) {
+  const atlas=comp?.atlas_stage;
+  motionEl('atlasTools').hidden=!atlas;
+  const pick=motionEl('atlasPortrait');
+  motionEl('atlasPortraitPick').hidden=!atlas;
+  pick.replaceChildren();
+  for(const n of atlas?.nodes||[])if(n.kind==='character_standee')
+    pick.add(new Option(n.title || n.id,n.id));
+  if(!pick.length)pick.add(new Option('本幕没有立绘，请选择有人物的分镜',''));
+  if(atlas) {
+    motionEl('atlasTheme').value=atlas.theme || '';
+    for(const [i,k] of (atlas.camera_stops||[]).entries()) {
+      add('镜头 '+(i+1)+(k.arrive_on?' · '+(k.arrive_on.on_word || k.arrive_on):''),k,'ease',
+          atlas.ease || (k.move && k.move!=='glide'?'56/70':'100/100'));
+    }
+  } else if (b) {
     if (b.camera_stops?.length) b.camera_stops.forEach((k,i)=>add('机位 '+(i+1),k,'ease',b.ease || '80/80'));
     else add('白板镜头',b,'ease','80/80');
     for (const n of b.nodes || []) {
@@ -930,6 +975,37 @@ function hydrateMotion(sc) {
 }
 function showMotionEase() {
   const target=motionTargets[motionEl('motionTarget').selectedIndex];
+  const atlas=activeAtlas();
+  const index=atlas?.camera_stops?.indexOf(target?.obj) ?? -1;
+  motionEl('atlasMovePanel').hidden=index<0;
+  if(index>=0) {
+    const k=target.obj, select=motionEl('atlasMove');
+    select.value=k.move||'glide';
+    select.querySelector('[value="orbit"]').disabled=!k.orbit_node;
+    select.querySelector('[value="follow"]').disabled=index!==0 || !atlas.flight ||
+      Math.abs(k.duration-atlas.flight.duration)>.001 || (k.t||0)!==0;
+    const cues=motionEl('arrivalCue'), selected=k.arrive_on;
+    cues.replaceChildren();
+    if(k.t!=null || k.at!=null || !selected)cues.add(new Option('按分镜起始时间',''));
+    if(selected)cues.add(new Option('当前 · '+(selected.on_word||selected),'keep',true,true));
+    const occurrence=new Map();
+    for(const [i,c] of (atlas.timed_captions||[]).entries()) {
+      if(!c.text || c.start<=0 || c.start>=(atlas.camera_stops[index+1]?.t ?? Infinity))continue;
+      const count=atlas.timed_captions.slice(0,i+1).filter(o=>o.text.includes(c.text)).length;
+      cues.add(new Option(Number(c.start).toFixed(2)+'s · '+c.text,JSON.stringify([c.text,count])));
+    }
+    for(const word of [...(atlas.word_marks||[])].sort((a,b)=>a.t-b.t)) {
+      const count=(occurrence.get(word.text)||0)+1;
+      occurrence.set(word.text,count);
+      if(word.t<=0)continue;
+      cues.add(new Option(Number(word.t).toFixed(2)+'s · 词 · '+word.text,
+        JSON.stringify([{on_word:word.text,occurrence:count},1])));
+    }
+    cues.disabled=index===0 || !cues.length || k.move==='follow';
+    const hint=k.arrive_on ? '落点 · '+(k.arrive_on.on_word||k.arrive_on) : '由分镜时间控制';
+    motionEl('arrivalHint').textContent=hint;
+    select.disabled=index===0&&!CURRENT_IDX;
+  }
   const select=motionEl('motionEase');
   select.querySelector('[data-custom]')?.remove();
   const spec=target && ((target.key==='camera'?target.obj.camera?.ease:target.obj[target.key]) || target.fallback);
@@ -956,11 +1032,76 @@ function applyMotionEase(value) {
   if(editor && PROJECT.space?.keys?.includes(target.obj))editor.value=JSON.stringify(PROJECT.space,null,2);
   drawMotion(.5);schedulePreview();
 }
+function activeAtlas() {
+  const sc=PROJECT?.scenes?.[CURRENT_IDX];
+  return (sc?.composition||sc?.params?.composition)?.atlas_stage;
+}
+function setArrival(value) {
+  if(value==='keep')return;
+  const index=motionEl('motionTarget').selectedIndex;
+  const atlas=activeAtlas(), k=atlas.camera_stops[index];
+  const draft={...k};
+  if(!value) {delete draft.arrive_on;delete draft.occurrence;}
+  else [draft.arrive_on,draft.occurrence]=JSON.parse(value);
+  // Validate an isolated draft; a cue may precede the previous landing.
+  const project=JSON.parse(JSON.stringify(PROJECT)), sc=project.scenes[CURRENT_IDX];
+  (sc.composition||sc.params.composition).atlas_stage.camera_stops[index]=draft;
+  const payload=JSON.stringify({project});
+  fetch('/api/director-review',{method:'POST',headers:{'Content-Type':'application/json'},body:payload})
+    .then(async res=>{
+      const data=await res.json();
+      if(activeAtlas()!==atlas || atlas.camera_stops[index]!==k ||
+         motionEl('motionTarget').selectedIndex!==index || motionEl('arrivalCue').value!==value)return;
+      if(!res.ok){showMotionEase();motionEl('arrivalHint').textContent=data.error;return;}
+      atlas.camera_stops[index]=draft;
+      hydrateMotion(PROJECT.scenes[CURRENT_IDX]);motionEl('motionTarget').selectedIndex=index;
+      showMotionEase();schedulePreview();
+    }).catch(err=>{motionEl('arrivalHint').textContent=err.message;});
+}
+function updateAtlas(field,value) {
+  const input=field==='theme'?activeAtlas():motionTargets[motionEl('motionTarget').selectedIndex]?.obj;
+  if(!input)return;
+  if(value)input[field]=value;
+  else delete input[field];
+  schedulePreview();
+}
+function queueCurrentScene() {
+  motionEl('useCacheToggle').checked=true;
+  motionEl('onlyScenesInput').value=String(CURRENT_IDX+1);
+  motionEl('reviewInfo').textContent='已选第 '+(CURRENT_IDX+1)+' 幕。导出时会同时补齐失效缓存。';
+}
+function jumpReview(value) {
+  if(!value)return;
+  const [idx,time]=JSON.parse(value);
+  CURRENT_IDX=idx;
+  renderSceneList();hydrateSceneEditor();onScrub(time);
+}
+async function reviewAtlas() {
+  const info=motionEl('reviewInfo'),points=motionEl('reviewPoints');
+  info.textContent='正在检查分镜…';
+  points.hidden=true;motionEl('assetUsage').hidden=true;
+  try {
+    const res=await fetch('/api/director-review',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({project:PROJECT,aspect:PREVIEW_MODE})});
+    const data=await res.json();
+    if(!res.ok)throw Error(data.error||'检查失败');
+    points.replaceChildren(new Option('跳到镜头或提醒…',''));
+    for(const entry of [...data.issues,...data.shots]) {
+      const label=(entry.scene_index+1)+' 幕 · '+entry.time_sec.toFixed(2)+'s · '+(entry.message||entry.reason);
+      points.add(new Option(label,JSON.stringify([entry.scene_index,entry.time_sec])));
+    }
+    points.hidden=false;
+    motionEl('assetUsage').hidden=!data.assets.length;
+    motionEl('assetUsageText').textContent=data.assets.map(a=>
+      a.src.split('/').pop()+' × '+a.count+' · 第 '+a.scenes.join('、')+' 幕').join('\n');
+    info.textContent=data.shots.length+' 个审片点 · '+data.issues.length+' 条提醒 · '+data.assets.length+' 张图';
+  } catch(err){info.textContent=err.message;}
+}
 function hydrateNodes() {
   const items=[];
   for(const n of PROJECT.space?.nodes || [])items.push({id:JSON.stringify(['space',n.id]),name:'空间 · '+n.label});
   PROJECT.scenes.forEach((sc,i)=>{
-    const b=sc.composition?.spatial_board || sc.params?.composition?.spatial_board;
+    const b=sc.composition?.atlas_stage || sc.params?.composition?.atlas_stage || sc.composition?.spatial_board || sc.params?.composition?.spatial_board;
     for(const n of b?.nodes || [])items.push({id:JSON.stringify([i,n.id]),name:(i+1)+' · '+(n.title || n.id)});
   });
   motionEl('nodeNav').hidden=!items.length;
@@ -980,7 +1121,7 @@ function jumpBoard(value) {
     if(idx>=0){CURRENT_IDX=idx;renderSceneList();hydrateSceneEditor();onScrub(t);}
     return;
   }
-  const scene=config?.scenes[i], board=scene?.composition?.spatial_board;
+  const scene=config?.scenes[i], board=scene?.composition?.atlas_stage || scene?.composition?.spatial_board;
   const node=board?.nodes?.find(n=>n.id===id);
   if(!board || !node)return;
   const key=board.track.find(k=>[].concat(k.focus_node||[]).includes(id) && k.start>=scene.start);
@@ -1090,6 +1231,9 @@ function newProject() {
   addHybridScene(true);
 }
 function hydrateProjectUI() {
+  motionEl('onlyScenesInput').value='';
+  motionEl('reviewPoints').hidden=true;motionEl('assetUsage').hidden=true;
+  motionEl('reviewInfo').textContent='';
   motionEl('fpsSelect').value=String(PROJECT.fps || 30);
   motionEl('microSfx').checked=PROJECT.micro_sfx!==false;
   syncShutter();
@@ -2028,6 +2172,10 @@ async function loadStudioAssets() {
     if (!res.ok) return;
     const data = await res.json();
     ACTION_POSES = Array.isArray(data.action_poses) ? data.action_poses : [];
+    const filter=document.getElementById('actionCharacter');
+    const names=[...new Set(ACTION_POSES.map(a=>a.character))].sort();
+    for(const name of names)if(!Array.from(filter.options).some(o=>o.value===name))
+      filter.add(new Option(name.toUpperCase(),name));
     renderActions();
   } catch (err) {
     console.warn('Failed to load /api/assets:', err);
@@ -2062,6 +2210,19 @@ function insertActionPose(item) {
   const sc = PROJECT?.scenes?.[CURRENT_IDX];
   const status = document.getElementById('actionStatus');
   if (!sc || !sc.composition) return alert('请先选中一个混合分幕后再插入角色立绘。');
+  const atlas=sc.composition.atlas_stage;
+  if(atlas) {
+    const target=atlas.nodes?.find(n=>n.id===motionEl('atlasPortrait').value);
+    if(!target)return alert('本幕没有可替换的立绘。');
+    const old=target.src;
+    const actor=old.split('/').pop().split('_')[0];
+    if(actor!==item.character && !confirm('更换角色后请核对本幕文案和底座标题。继续替换吗？'))return;
+    target.src=item.src;
+    for(const n of atlas.nodes)if(n.thumb===old)n.thumb=item.src;
+    if(status)status.textContent='已替换 '+target.id+' · '+item.id;
+    schedulePreview();
+    return;
+  }
   const eng = stageEngine(sc.composition);
   if (eng === 'space_stage') return alert('空间镜头请在共享画布配置中设置模型和图表。');
   if (eng) {
@@ -2267,6 +2428,8 @@ function setPreviewMode(mode) {
 }
 
 function schedulePreview() {
+  motionEl('reviewPoints').hidden=true;motionEl('assetUsage').hidden=true;
+  motionEl('reviewInfo').textContent='';
   clearTimeout(REFRESH_DEBOUNCE);
   REFRESH_DEBOUNCE = setTimeout(() => refreshPreview(), 320);
 }
