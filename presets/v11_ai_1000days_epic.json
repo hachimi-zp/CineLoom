@@ -65,29 +65,14 @@
               "id": "singularity_prompt",
               "kind": "prompt_showcase",
               "full_bleed": true,
-              "hero_badge": "2022.11.30 · ONLINE",
-              "hero_title": "AI · 1000 DAYS",
-              "hero_subtitle": "算力史的奇点时刻",
-              "hero_lines": [
-                "> 15 个顶流模型同台交锋",
-                "> 从闭源高墙到开源平权"
-              ],
+              "style": "kinetic_trilogy",
+              "date_tag": "2022.11.30  ·  HELLO, WORLD",
               "prompt": "Hello, World — 写一首关于未来的诗",
-              "gallery": [
-                "character_packs/jp_daily/gpt_school_smile.png",
-                "character_packs/jp_daily/claude_school_think.png",
-                "character_packs/jp_daily/gemini_casual_wave.png",
-                "character_packs/jp_daily/deepseek_school_blazer.png",
-                "character_packs/jp_daily/qwen_school.png",
-                "character_packs/jp_daily/kimi_casual.png",
-                "character_packs/jp_daily/mimo_school.png",
-                "character_packs/jp_daily/seed_school.png",
-                "character_packs/jp_daily/glm_school.png",
-                "character_packs/jp_daily/hunyuan_school.png",
-                "character_packs/jp_daily/minimax_casual.png",
-                "character_packs/jp_daily/grok_school.png",
-                "character_packs/jp_daily/llama_school.png"
-              ],
+              "beat1_end": 4.95,
+              "beat2_end": 8.33,
+              "total_dur": 12.36,
+              "hero_title": "AI 混战 1000 天",
+              "hero_subtitle": "15 个顶流模型如何改写算力史",
               "wx": 0,
               "wy": 0,
               "w": 1460,
@@ -99,24 +84,49 @@
       },
       "sfx_events": [
         {
-          "t": 0.25,
+          "t": 0.3,
           "type": "whoosh_soft",
-          "gain": 0.45
+          "gain": 0.42
         },
         {
-          "t": 1.4,
+          "t": 1.3,
           "type": "ui_tick",
-          "gain": 0.32
+          "gain": 0.28
         },
         {
-          "t": 2.4,
+          "t": 2.3,
           "type": "ui_tick",
-          "gain": 0.32
+          "gain": 0.28
         },
         {
-          "t": 3.4,
+          "t": 3.9,
           "type": "shutter_snap",
-          "gain": 0.46
+          "gain": 0.5
+        },
+        {
+          "t": 4.95,
+          "type": "whoosh_soft",
+          "gain": 0.48
+        },
+        {
+          "t": 5.55,
+          "type": "ui_tick",
+          "gain": 0.26
+        },
+        {
+          "t": 6.1,
+          "type": "ui_tick",
+          "gain": 0.26
+        },
+        {
+          "t": 8.33,
+          "type": "whoosh_soft",
+          "gain": 0.52
+        },
+        {
+          "t": 9.75,
+          "type": "shutter_snap",
+          "gain": 0.45
         }
       ]
     },
@@ -331,7 +341,7 @@
     {
       "chapter": "开源星火",
       "scene_id": "hybrid",
-      "duration_sec": 19.19,
+      "duration_sec": 17.35,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -340,28 +350,28 @@
           "number": "02  /  06",
           "timed_captions": [
             {
-              "start": 0.44,
-              "end": 3.11,
+              "start": 0.56,
+              "end": 2.98,
               "text": "高墙之内，闭源按字计费；高墙之外，"
             },
             {
-              "start": 3.11,
-              "end": 7.53,
+              "start": 2.98,
+              "end": 7.91,
               "text": "一场开源星火却从 Llama 权重流出开始蔓延。"
             },
             {
-              "start": 7.53,
-              "end": 13.51,
+              "start": 7.91,
+              "end": 11.83,
               "text": "欧洲黑马 Mistral 用极简架构证明小模型也能打，"
             },
             {
-              "start": 13.51,
-              "end": 16.7,
+              "start": 11.83,
+              "end": 14.67,
               "text": "Grok 靠海量实时数据杀入战局，"
             },
             {
-              "start": 16.7,
-              "end": 19.15,
+              "start": 14.67,
+              "end": 17.31,
               "text": "开源参数一路卷到四千亿体量。"
             }
           ],
@@ -594,7 +604,7 @@
     {
       "chapter": "MoE 成本革命",
       "scene_id": "hybrid",
-      "duration_sec": 17.81,
+      "duration_sec": 15.99,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -604,27 +614,27 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 2.54,
+              "end": 1.92,
               "text": "真正改写规则的转折，"
             },
             {
-              "start": 2.54,
-              "end": 5.9,
+              "start": 1.92,
+              "end": 5.31,
               "text": "发生在稀疏 MoE 架构全面成熟的那一刻。"
             },
             {
-              "start": 5.9,
-              "end": 9.07,
+              "start": 5.31,
+              "end": 8.45,
               "text": "DeepSeek 像给巨兽装上精准开关，"
             },
             {
-              "start": 9.07,
-              "end": 14.2,
+              "start": 8.45,
+              "end": 12.86,
               "text": "总参数六千七百亿，每次推理却只激活三百七十亿，"
             },
             {
-              "start": 14.2,
-              "end": 17.77,
+              "start": 12.86,
+              "end": 15.95,
               "text": "硬生生把训练和推理成本打掉九成。"
             }
           ],
@@ -761,7 +771,7 @@
     {
       "chapter": "16G 显卡反杀",
       "scene_id": "hybrid",
-      "duration_sec": 15.69,
+      "duration_sec": 13.69,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -771,27 +781,27 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 0.98,
+              "end": 0.423,
               "text": "紧接着，"
             },
             {
-              "start": 0.98,
-              "end": 6.52,
+              "start": 0.423,
+              "end": 5.53,
               "text": "千问家族把全尺寸开源模型铺满从端侧到云端的每一档。"
             },
             {
-              "start": 6.52,
-              "end": 9.62,
+              "start": 5.53,
+              "end": 8.25,
               "text": "以前需要百万机房才能跑动的智能，"
             },
             {
-              "start": 9.62,
-              "end": 12.3,
+              "start": 8.25,
+              "end": 10.62,
               "text": "如今塞进一张十六 G 家用显卡，"
             },
             {
-              "start": 12.3,
-              "end": 15.272,
+              "start": 10.62,
+              "end": 13.265,
               "text": "就能在普通电脑上离线秒出答案。"
             }
           ],
@@ -1657,7 +1667,7 @@
     {
       "chapter": "新时代收束",
       "scene_id": "hybrid",
-      "duration_sec": 13.44,
+      "duration_sec": 13.43,
       "transition": "none",
       "composition": {
         "atlas_stage": {

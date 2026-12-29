@@ -888,7 +888,287 @@ window.CineSpatialAtlas = (() => {
 
     // 1. Clean studio radial vignette backdrop (or full-bleed prompt_showcase wall!)
     const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter);
-    if (fullBleedPrompt) {
+    if (fullBleedPrompt && fullBleedPrompt.style === 'kinetic_trilogy') {
+      // Bright Swiss/Apple studio 3-beat kinetic opener — synced to 3 spoken sentences, zero static dead air!
+      const lt = Math.max(0, t - fullBleedPrompt.enter);
+      const b1End = Number(fullBleedPrompt.beat1_end ?? 4.95);
+      const b2End = Number(fullBleedPrompt.beat2_end ?? 8.35);
+      const totalDur = Number(fullBleedPrompt.total_dur ?? 12.36);
+
+      // Clean bright studio paper gradient + subtle drifting dot/line grid
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.04, W * 0.5, H * 0.48, Math.max(W, H) * 0.75);
+      bg.addColorStop(0, '#FAFAF8');
+      bg.addColorStop(1, '#ECEDE9');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const gridDriftX = (lt * 14) % 56;
+      const gridDriftY = (lt * 8) % 56;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(21, 27, 34, 0.045)';
+      ctx.lineWidth = 1;
+      for (let gx = -56 + gridDriftX; gx < W + 56; gx += 56) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = -56 + gridDriftY; gy < H + 56; gy += 56) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+      ctx.restore();
+
+      // ---------------- BEAT 1: Minimalist Floating Prompt Pill (0 -> b1End) ----------------
+      if (lt < b1End + 0.45) {
+        const enterU = C.applyEase(C.clamp(lt / 0.55, 0, 1), '0/100');
+        const exitU = lt > b1End - 0.30 ? C.applyEase(C.clamp((lt - (b1End - 0.30)) / 0.45, 0, 1), '100/0') : 0;
+        const alpha1 = enterU * (1 - exitU);
+        const camScale1 = (0.94 + 0.09 * C.clamp(lt / b1End, 0, 1)) * (1 + exitU * 0.14);
+
+        ctx.save();
+        ctx.globalAlpha = C.clamp(alpha1, 0, 1);
+        ctx.translate(W * 0.5, H * 0.47 - exitU * 40);
+        ctx.scale(camScale1, camScale1);
+
+        // Top crisp date pill
+        const tagText = fullBleedPrompt.date_tag || '2022.11.30  ·  HELLO, WORLD';
+        ctx.save();
+        ctx.font = font(21, 700, true);
+        const tagW = ctx.measureText(tagText).width + 58;
+        ctx.beginPath(); ctx.roundRect(-tagW / 2, -138, tagW, 42, 21);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = 'rgba(21, 27, 34, 0.14)'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.beginPath(); ctx.arc(-tagW / 2 + 22, -117, 5.5, 0, TAU);
+        ctx.fillStyle = palette.accent; ctx.fill();
+        ctx.fillStyle = '#334155'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(tagText, -tagW / 2 + 38, -116);
+        ctx.restore();
+
+        // Main sleek minimalist prompt bar
+        const pw = Math.min(W * 0.54, 920), ph = 114;
+        const clickT = b1End - 1.05;
+        const clicked = lt >= clickT;
+        const rippleP = clicked ? C.clamp((lt - clickT) / 0.95, 0, 1) : 0;
+
+        // Concentric shockwave rings on send!
+        if (clicked && rippleP < 1) {
+          for (let r = 0; r < 2; r++) {
+            const rp = C.clamp(rippleP - r * 0.16, 0, 1);
+            if (rp <= 0) continue;
+            ctx.save();
+            ctx.strokeStyle = palette.accent;
+            ctx.globalAlpha = (1 - rp) * 0.45;
+            ctx.lineWidth = 3 * (1 - rp) + 1;
+            const rr = 34 + rp * 520;
+            ctx.beginPath(); ctx.arc(pw / 2 - 58, 0, rr, 0, TAU); ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(18, 22, 28, 0.14)';
+        ctx.shadowBlur = 44; ctx.shadowOffsetY = 18;
+        ctx.beginPath(); ctx.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath(); ctx.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+        ctx.strokeStyle = clicked ? palette.accent : palette.ink;
+        ctx.lineWidth = clicked ? 3.4 : 2.8;
+        ctx.stroke();
+
+        // Left sparkle
+        ctx.fillStyle = clicked ? palette.accent : palette.ink;
+        ctx.font = font(36, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✦', -pw / 2 + 54, 1);
+
+        // Smooth typewriter prompt text
+        const fullText = fullBleedPrompt.prompt || 'Hello, World — 写一首关于未来的诗';
+        const typeP = C.clamp((lt - 0.55) / (clickT - 0.85), 0, 1);
+        const chars = Math.max(0, Math.round(fullText.length * typeP));
+        const shown = fullText.slice(0, chars);
+        ctx.font = font(38, 800); ctx.fillStyle = palette.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(shown, -pw / 2 + 96, 2, pw - 210);
+        // Blinking caret while typing
+        if (!clicked && Math.floor(lt * 2.8) % 2 === 0) {
+          const cw = ctx.measureText(shown).width;
+          ctx.fillStyle = palette.accent;
+          ctx.fillRect(-pw / 2 + 100 + Math.min(cw, pw - 210), -20, 3.5, 42);
+        }
+
+        // Circular send button
+        ctx.save();
+        ctx.translate(pw / 2 - 58, 0);
+        const btnScale = clicked ? 0.90 + 0.10 * Math.min(1, (lt - clickT) / 0.18) : 1;
+        ctx.scale(btnScale, btnScale);
+        ctx.beginPath(); ctx.arc(0, 0, 36, 0, TAU);
+        ctx.fillStyle = clicked ? palette.accent : palette.ink; ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, -12);
+        ctx.moveTo(-10, -2); ctx.lineTo(0, -12); ctx.lineTo(10, -2); ctx.stroke();
+        ctx.restore();
+
+        // Subtle live streaming response dots below pill after click
+        if (clicked) {
+          const subA = C.clamp((lt - clickT) / 0.35, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = subA * 0.85;
+          ctx.font = font(24, 650); ctx.fillStyle = '#475569'; ctx.textAlign = 'center';
+          ctx.fillText('正在改写算力与智能的边界…', 0, 96);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // ---------------- BEAT 2: 12-Model Radial Parallax Wave (b1End -> b2End) ----------------
+      if (lt >= b1End - 0.18 && lt < b2End + 0.42) {
+        const b2t = lt - b1End;
+        const enter2 = C.applyEase(C.clamp((lt - (b1End - 0.18)) / 0.45, 0, 1), '0/100');
+        const exit2 = lt > b2End - 0.28 ? C.applyEase(C.clamp((lt - (b2End - 0.28)) / 0.42, 0, 1), '100/0') : 0;
+        const alpha2 = enter2 * (1 - exit2);
+        const driftScale = (0.92 + 0.14 * C.clamp(b2t / (b2End - b1End), 0, 1)) * (1 + exit2 * 0.22);
+
+        const cards = fullBleedPrompt.wave_models || [
+          { name: 'GPT-4', tag: '闭源旗舰', color: '#10A37F', x: -0.34, y: -0.25 },
+          { name: 'Claude', tag: '代码审美', color: '#D94E3B', x: -0.02, y: -0.29 },
+          { name: 'Gemini', tag: '原生多模态', color: '#3B82F6', x: 0.31, y: -0.24 },
+          { name: 'Llama', tag: '开源星火', color: '#2563EB', x: -0.39, y: -0.02 },
+          { name: 'Mistral', tag: '欧洲黑马', color: '#F59E0B', x: 0.38, y: 0.00 },
+          { name: 'DeepSeek', tag: '稀疏 MoE', color: '#1D4ED8', x: -0.26, y: 0.22 },
+          { name: 'Qwen', tag: '全尺寸开源', color: '#6366F1', x: 0.03, y: 0.25 },
+          { name: 'Grok', tag: '实时数据', color: '#111827', x: 0.31, y: 0.22 },
+          { name: 'Kimi', tag: '超长文档', color: '#0F766E', x: -0.18, y: -0.10 },
+          { name: 'GLM', tag: '智能体', color: '#0EA5E9', x: 0.18, y: -0.09 },
+          { name: 'MiniMax', tag: '视听生成', color: '#EF4444', x: -0.16, y: 0.09 },
+          { name: 'Seed', tag: '国民多模态', color: '#8B5CF6', x: 0.17, y: 0.10 },
+        ];
+
+        ctx.save();
+        ctx.globalAlpha = C.clamp(alpha2, 0, 1);
+        ctx.translate(W * 0.5, H * 0.46);
+        ctx.scale(driftScale, driftScale);
+
+        // Delicate orthogonal/radial emerald energy lines from origin
+        cards.forEach((m, idx) => {
+          const delay = idx * 0.065;
+          const p = C.applyEase(C.clamp((b2t - delay) / 0.42, 0, 1), '0/100');
+          if (p <= 0.01) return;
+          const tx = m.x * W * (0.76 + 0.24 * p);
+          const ty = m.y * H * (0.76 + 0.24 * p);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(34, 154, 121, 0.24)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(tx * 0.5, 0);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Crisp white Swiss model cards popping in staggered waves
+        cards.forEach((m, idx) => {
+          const delay = idx * 0.065;
+          const p = C.applyEase(C.clamp((b2t - delay) / 0.46, 0, 1), '0/100');
+          if (p <= 0.01) return;
+          const cw = 248, ch = 96;
+          const cx = m.x * W * (0.78 + 0.22 * p);
+          const cy = m.y * H * (0.78 + 0.22 * p);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(0.65 + 0.35 * p, 0.65 + 0.35 * p);
+          ctx.globalAlpha *= p;
+          ctx.save();
+          ctx.shadowColor = 'rgba(18, 22, 28, 0.10)';
+          ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+          ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 18);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill();
+          ctx.restore();
+          ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 18);
+          ctx.strokeStyle = 'rgba(21, 27, 34, 0.16)'; ctx.lineWidth = 1.8; ctx.stroke();
+          // Left accent bar
+          ctx.beginPath(); ctx.roundRect(-cw / 2 + 12, -ch / 2 + 18, 7, ch - 36, 4);
+          ctx.fillStyle = m.color || palette.accent; ctx.fill();
+          // Model name & tag
+          ctx.fillStyle = palette.ink;
+          ctx.font = font(32, 900); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(m.name, -cw / 2 + 32, -10, cw - 48);
+          ctx.fillStyle = '#64748B';
+          ctx.font = font(19, 700);
+          ctx.fillText(m.tag, -cw / 2 + 32, 22, cw - 48);
+          ctx.restore();
+        });
+
+        // Clean center anchor pill
+        ctx.save();
+        ctx.shadowColor = 'rgba(34, 154, 121, 0.18)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+        ctx.beginPath(); ctx.roundRect(-190, -40, 380, 80, 40);
+        ctx.fillStyle = palette.ink; ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = font(26, 850); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✦  一句提问 · 引爆全球', 0, 1);
+        ctx.restore();
+      }
+
+      // ---------------- BEAT 3: Kinetic 1000-Day Editorial Title Lockup (b2End -> totalDur) ----------------
+      if (lt >= b2End - 0.16) {
+        const b3t = Math.max(0, lt - b2End);
+        const enter3 = C.applyEase(C.clamp((lt - (b2End - 0.16)) / 0.42, 0, 1), '0/100');
+        const zoomOutIntoScene2 = lt > totalDur - 1.0 ? C.applyEase(C.clamp((lt - (totalDur - 1.0)) / 1.0, 0, 1), '100/0') : 0;
+        const scale3 = (0.90 + 0.10 * enter3) * (1 + zoomOutIntoScene2 * 0.16);
+
+        ctx.save();
+        ctx.globalAlpha = C.clamp(enter3, 0, 1);
+        ctx.translate(W * 0.5, H * 0.44);
+        ctx.scale(scale3, scale3);
+
+        // Rapid counting odometer: 0001 -> 1000
+        const countP = 1 - Math.pow(1 - C.clamp(b3t / 1.45, 0, 1), 3);
+        const dayVal = Math.max(1, Math.round(1 + 999 * countP));
+        const dayStr = String(dayVal).padStart(4, '0');
+
+        ctx.font = font(18, 800, true);
+        ctx.fillStyle = palette.accent;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('COMPUTE HISTORY  ·  2022 — 2026', 0, -172);
+
+        // Massive crisp number + DAYS badge (optically centered lockup)
+        ctx.font = font(196, 950, true);
+        ctx.fillStyle = palette.ink;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(dayStr, -86, -42);
+
+        // Emerald pill "DAYS"
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(184, -96, 152, 66, 16);
+        ctx.fillStyle = palette.accent; ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = font(34, 900, true);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('DAYS', 260, -62);
+        ctx.restore();
+
+        // Crisp emerald divider wipe
+        const lineW = 680 * C.applyEase(C.clamp((b3t - 0.15) / 0.55, 0, 1), '0/100');
+        ctx.fillStyle = palette.accent;
+        ctx.fillRect(-lineW / 2, 74, lineW, 5);
+
+        // Main editorial title & subtitle
+        const titleU = C.applyEase(C.clamp((b3t - 0.25) / 0.50, 0, 1), '0/100');
+        ctx.save();
+        ctx.globalAlpha = titleU;
+        ctx.translate(0, (1 - titleU) * 26);
+        ctx.fillStyle = palette.ink;
+        ctx.font = font(66, 900);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(fullBleedPrompt.hero_title || 'AI 混战 1000 天', 0, 140);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = font(32, 700);
+        ctx.fillText(fullBleedPrompt.hero_subtitle || '15 个顶流模型如何改写算力史', 0, 206);
+        ctx.restore();
+
+        ctx.restore();
+      }
+    } else if (fullBleedPrompt) {
       ctx.fillStyle = palette.bgCenter;
       ctx.fillRect(0, 0, W, H);
       const animP = C.clamp((t - fullBleedPrompt.enter) / 1.5, 0, 1);
