@@ -167,7 +167,7 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
+              "t": 0.0,
               "focus_node": [
                 "m_gpt4",
                 "st_gpt"
@@ -175,12 +175,12 @@
               "tilt_x_deg": 24,
               "yaw_deg": -8,
               "zoom": 0.96,
-              "ease": "100/100",
-              "lens": 1.28
+              "lens": 1.28,
+              "ease": "100/100"
             },
             {
-              "at": 0.36,
-              "duration": 0.95,
+              "t": 7.7,
+              "duration": 0.85,
               "focus_node": [
                 "m_claude",
                 "st_claude"
@@ -188,14 +188,14 @@
               "tilt_x_deg": 28,
               "yaw_deg": 5,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.24,
               "arc": -240,
-              "dolly": 0.88
+              "dolly": 0.88,
+              "ease": "100/100"
             },
             {
-              "at": 0.68,
-              "duration": 0.95,
+              "t": 11.0,
+              "duration": 0.85,
               "focus_node": [
                 "m_gemini",
                 "st_gemini"
@@ -203,10 +203,10 @@
               "tilt_x_deg": 26,
               "yaw_deg": -6,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.26,
               "arc": 220,
-              "dolly": 0.9
+              "dolly": 0.9,
+              "ease": "100/100"
             }
           ],
           "timeline_spines": [
@@ -248,7 +248,7 @@
               "wy": -1460,
               "w": 520,
               "h": 280,
-              "at": 0.04
+              "t": 0.4
             },
             {
               "id": "st_gpt",
@@ -260,7 +260,7 @@
               "wy": -1420,
               "w": 360,
               "h": 550,
-              "at": 0.1
+              "t": 1.2
             },
             {
               "id": "m_claude",
@@ -276,7 +276,7 @@
               "wy": -1460,
               "w": 520,
               "h": 280,
-              "at": 0.34
+              "t": 7.6
             },
             {
               "id": "st_claude",
@@ -288,7 +288,7 @@
               "wy": -1420,
               "w": 360,
               "h": 550,
-              "at": 0.4
+              "t": 7.9
             },
             {
               "id": "m_gemini",
@@ -304,7 +304,7 @@
               "wy": -1460,
               "w": 520,
               "h": 280,
-              "at": 0.66
+              "t": 10.8
             },
             {
               "id": "st_gemini",
@@ -316,7 +316,7 @@
               "wy": -1420,
               "w": 360,
               "h": 550,
-              "at": 0.72
+              "t": 11.0
             }
           ],
           "edges": [
@@ -325,24 +325,24 @@
               "x2": -1160,
               "y2": -1150,
               "style": "orthogonal",
-              "at": 0.06,
-              "flow": 1.15
+              "flow": 1.15,
+              "t": 0.6
             },
             {
               "from": "m_claude",
               "x2": -40,
               "y2": -1150,
               "style": "orthogonal",
-              "at": 0.36,
-              "flow": 1.15
+              "flow": 1.15,
+              "t": 7.8
             },
             {
               "from": "m_gemini",
               "x2": 1080,
               "y2": -1150,
               "style": "orthogonal",
-              "at": 0.68,
-              "flow": 1.15
+              "flow": 1.15,
+              "t": 11.0
             }
           ],
           "finish": "studio",
@@ -350,9 +350,9 @@
             {
               "type": "read",
               "target": "m_claude",
-              "t": 7.9,
-              "duration": 2.8,
-              "ramp": 0.48
+              "t": 8.4,
+              "duration": 2.4,
+              "ramp": 0.45
             }
           ]
         }
@@ -397,8 +397,8 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.05,
+              "t": 0.0,
+              "duration": 1.0,
               "focus_node": [
                 "m_llama",
                 "st_llama",
@@ -407,14 +407,14 @@
               "tilt_x_deg": 42,
               "yaw_deg": -15,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.22,
               "arc": -260,
-              "dolly": 0.88
+              "dolly": 0.88,
+              "ease": "100/100"
             },
             {
-              "at": 0.38,
-              "duration": 0.95,
+              "t": 7.6,
+              "duration": 0.85,
               "focus_node": [
                 "m_mistral",
                 "st_mistral",
@@ -423,28 +423,27 @@
               "tilt_x_deg": 40,
               "yaw_deg": -12,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.2,
               "arc": 260,
-              "dolly": 0.86
+              "dolly": 0.86,
+              "ease": "100/100"
             },
             {
-              "at": 0.7,
-              "duration": 0.95,
+              "t": 11.5,
+              "duration": 0.85,
               "focus_node": [
                 "m_grok",
                 "st_grok",
-                "vx_405b",
-                "m_mistral"
+                "vx_405b"
               ],
               "tilt_x_deg": 43,
               "yaw_deg": -16,
               "zoom": 0.95,
-              "ease": "100/100",
               "lens": 1.18,
               "arc": -220,
               "dolly": 0.9,
-              "orbit_node": "vx_405b"
+              "orbit_node": "vx_405b",
+              "ease": "100/100"
             }
           ],
           "timeline_spines": [
@@ -495,7 +494,7 @@
               "wy": -330,
               "w": 460,
               "h": 240,
-              "at": 0.06
+              "t": 2.4
             },
             {
               "id": "st_llama",
@@ -507,7 +506,7 @@
               "wy": -260,
               "w": 320,
               "h": 490,
-              "at": 0.12
+              "t": 2.8
             },
             {
               "id": "vx_7b",
@@ -520,7 +519,7 @@
               "wy": -155,
               "w": 115,
               "h": 75,
-              "at": 0.16
+              "t": 3.4
             },
             {
               "id": "m_mistral",
@@ -535,7 +534,7 @@
               "wy": 320,
               "w": 460,
               "h": 240,
-              "at": 0.36
+              "t": 7.5
             },
             {
               "id": "st_mistral",
@@ -547,7 +546,7 @@
               "wy": 350,
               "w": 320,
               "h": 490,
-              "at": 0.42
+              "t": 7.8
             },
             {
               "id": "vx_70b",
@@ -560,7 +559,7 @@
               "wy": 150,
               "w": 135,
               "h": 135,
-              "at": 0.46
+              "t": 8.3
             },
             {
               "id": "m_grok",
@@ -576,7 +575,7 @@
               "wy": -340,
               "w": 460,
               "h": 240,
-              "at": 0.66
+              "t": 11.4
             },
             {
               "id": "st_grok",
@@ -588,7 +587,7 @@
               "wy": -290,
               "w": 320,
               "h": 490,
-              "at": 0.72
+              "t": 11.7
             },
             {
               "id": "vx_405b",
@@ -602,7 +601,7 @@
               "wy": -180,
               "w": 170,
               "h": 130,
-              "at": 0.76
+              "t": 14.1
             }
           ],
           "edges": [
@@ -611,33 +610,33 @@
               "x2": -1620,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.08,
-              "flow": 1.2
+              "flow": 1.2,
+              "t": 2.6
             },
             {
               "from": "m_mistral",
               "x2": -860,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.38,
-              "flow": 1.2
+              "flow": 1.2,
+              "t": 7.7
             },
             {
               "from": "m_grok",
               "x2": -60,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.68,
-              "flow": 1.2
+              "flow": 1.2,
+              "t": 11.6
             }
           ],
           "actions": [
             {
               "type": "explode",
               "target": "vx_405b",
-              "t": 13.7,
-              "duration": 3.2,
-              "ramp": 0.55
+              "t": 14.5,
+              "duration": 2.6,
+              "ramp": 0.5
             }
           ]
         }
@@ -682,7 +681,7 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
+              "t": 0.0,
               "duration": 1.0,
               "focus_node": [
                 "m_deepseek",
@@ -692,13 +691,13 @@
               "tilt_x_deg": 42,
               "yaw_deg": -14,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.2,
               "arc": 220,
-              "dolly": 0.88
+              "dolly": 0.88,
+              "ease": "100/100"
             },
             {
-              "at": 0.48,
+              "t": 9.8,
               "duration": 0.95,
               "focus_node": [
                 "vx_671b",
@@ -709,10 +708,10 @@
               "tilt_x_deg": 44,
               "yaw_deg": 12,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.16,
               "orbit_node": "vx_671b",
-              "dolly": 0.92
+              "dolly": 0.92,
+              "ease": "100/100"
             }
           ],
           "nodes": [
@@ -731,7 +730,7 @@
               "wy": -340,
               "w": 480,
               "h": 245,
-              "at": 0.06
+              "t": 1.2
             },
             {
               "id": "st_deepseek",
@@ -743,7 +742,7 @@
               "wy": -290,
               "w": 330,
               "h": 510,
-              "at": 0.14
+              "t": 2.2
             },
             {
               "id": "vx_671b",
@@ -757,7 +756,7 @@
               "wy": -220,
               "w": 200,
               "h": 200,
-              "at": 0.24
+              "t": 7.8
             },
             {
               "id": "vx_37b",
@@ -771,7 +770,7 @@
               "wy": -130,
               "w": 115,
               "h": 75,
-              "at": 0.5
+              "t": 10.2
             },
             {
               "id": "card_moe",
@@ -787,7 +786,7 @@
               "wy": 310,
               "w": 560,
               "h": 290,
-              "at": 0.54
+              "t": 12.1
             }
           ],
           "edges": [
@@ -796,40 +795,40 @@
               "x2": 960,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.08,
-              "flow": 1.3
+              "flow": 1.3,
+              "t": 1.4
             },
             {
               "from": "card_moe",
               "x2": 1160,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.56,
-              "flow": 1.3
+              "flow": 1.3,
+              "t": 12.2
             },
             {
               "from": "vx_671b",
               "to": "vx_37b",
               "style": "dashed",
               "color": "#188868",
-              "at": 0.52,
-              "flow": 1.3
+              "flow": 1.3,
+              "t": 10.3
             }
           ],
           "actions": [
             {
               "type": "explode",
               "target": "vx_671b",
-              "t": 5.4,
+              "t": 8.3,
               "duration": 3.4,
               "ramp": 0.55
             },
             {
               "type": "read",
               "target": "card_moe",
-              "t": 11.4,
-              "duration": 3.8,
-              "ramp": 0.52
+              "t": 12.6,
+              "duration": 3.1,
+              "ramp": 0.48
             }
           ]
         }
@@ -874,8 +873,8 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.0,
+              "t": 0.0,
+              "duration": 0.95,
               "focus_node": [
                 "m_qwen",
                 "st_qwen"
@@ -889,23 +888,23 @@
               "ease": "100/100"
             },
             {
-              "at": 0.42,
-              "duration": 0.95,
+              "t": 5.5,
+              "duration": 0.9,
               "focus_node": [
                 "m_qwen",
                 "gpu_16g",
                 "vx_qwen",
                 "st_qwen"
               ],
-              "tilt_x_deg": 44,
-              "yaw_deg": -22,
-              "zoom": 0.98,
-              "lens": 1.16,
+              "tilt_x_deg": 42,
+              "yaw_deg": -20,
+              "zoom": 0.96,
+              "lens": 1.18,
               "ease": "100/100"
             },
             {
-              "t": 7.6,
-              "duration": 1.8,
+              "t": 8.1,
+              "duration": 1.75,
               "orbit_node": "gpu_16g",
               "focus_node": [
                 "gpu_16g",
@@ -936,7 +935,7 @@
               "wy": -330,
               "w": 480,
               "h": 245,
-              "at": 0.06
+              "t": 0.4
             },
             {
               "id": "st_qwen",
@@ -948,7 +947,7 @@
               "wy": -280,
               "w": 330,
               "h": 510,
-              "at": 0.14
+              "t": 0.8
             },
             {
               "id": "vx_qwen",
@@ -962,7 +961,7 @@
               "wy": 250,
               "w": 130,
               "h": 110,
-              "at": 0.42
+              "t": 5.4
             },
             {
               "id": "gpu_16g",
@@ -973,7 +972,7 @@
               "wy": 270,
               "w": 320,
               "h": 195,
-              "at": 0.48
+              "t": 7.8
             },
             {
               "id": "mem_fg",
@@ -983,7 +982,7 @@
               "wy": 620,
               "w": 360,
               "h": 210,
-              "at": 0.44
+              "t": 7.9
             }
           ],
           "edges": [
@@ -992,24 +991,24 @@
               "x2": 2220,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.08,
-              "flow": 1.25
+              "flow": 1.25,
+              "t": 0.6
             },
             {
               "from": "vx_qwen",
               "to": "gpu_16g",
               "style": "dashed",
-              "at": 0.5,
-              "flow": 1.25
+              "flow": 1.25,
+              "t": 7.9
             }
           ],
           "actions": [
             {
               "type": "explode",
               "target": "gpu_16g",
-              "t": 8.4,
-              "duration": 4.6,
-              "ramp": 0.65
+              "t": 8.6,
+              "duration": 4.5,
+              "ramp": 0.62
             }
           ]
         }
@@ -1054,8 +1053,8 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.1,
+              "t": 0.0,
+              "duration": 1.0,
               "focus_node": [
                 "br1",
                 "br2",
@@ -1067,13 +1066,13 @@
               "tilt_x_deg": 38,
               "yaw_deg": 10,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.24,
               "arc": -260,
-              "dolly": 0.88
+              "dolly": 0.88,
+              "ease": "100/100"
             },
             {
-              "at": 0.5,
+              "t": 10.2,
               "duration": 0.95,
               "focus_node": [
                 "br1",
@@ -1084,10 +1083,10 @@
               "tilt_x_deg": 40,
               "yaw_deg": 8,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.2,
               "arc": 240,
-              "dolly": 0.9
+              "dolly": 0.9,
+              "ease": "100/100"
             }
           ],
           "nodes": [
@@ -1101,8 +1100,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "at": 0.04,
-              "eliminated_at": 0.3
+              "t": 0.8,
+              "eliminated_t": 7.3
             },
             {
               "id": "br2",
@@ -1114,8 +1113,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "at": 0.08,
-              "eliminated_at": 0.38
+              "t": 1.4,
+              "eliminated_t": 8.1
             },
             {
               "id": "br3",
@@ -1127,7 +1126,7 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "at": 0.12
+              "t": 2.0
             },
             {
               "id": "br4",
@@ -1139,8 +1138,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "at": 0.16,
-              "eliminated_at": 0.34
+              "t": 2.6,
+              "eliminated_t": 8.8
             },
             {
               "id": "br5",
@@ -1152,8 +1151,8 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "at": 0.2,
-              "eliminated_at": 0.44
+              "t": 3.2,
+              "eliminated_t": 9.5
             },
             {
               "id": "br6",
@@ -1165,7 +1164,7 @@
               "wy": 1080,
               "w": 190,
               "h": 220,
-              "at": 0.24
+              "t": 3.8
             },
             {
               "id": "win_open",
@@ -1179,7 +1178,7 @@
               "wy": 1520,
               "w": 245,
               "h": 270,
-              "at": 0.5
+              "t": 10.3
             },
             {
               "id": "win_agent",
@@ -1193,7 +1192,7 @@
               "wy": 1520,
               "w": 245,
               "h": 270,
-              "at": 0.56
+              "t": 10.7
             }
           ],
           "edges": [
@@ -1202,57 +1201,57 @@
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.22,
-              "flow": 1.35
+              "flow": 1.25,
+              "t": 9.8
             },
             {
               "from": "br2",
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.24,
-              "flow": 1.35
+              "flow": 1.25,
+              "t": 9.940000000000001
             },
             {
               "from": "br3",
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.26,
-              "flow": 1.35
+              "flow": 1.25,
+              "t": 10.08
             },
             {
               "from": "br4",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.28,
-              "flow": 1.35
+              "flow": 1.25,
+              "t": 10.22
             },
             {
               "from": "br5",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.3,
-              "flow": 1.35
+              "flow": 1.25,
+              "t": 10.360000000000001
             },
             {
               "from": "br6",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.32,
-              "flow": 1.35
+              "flow": 1.25,
+              "t": 10.5
             }
           ],
           "actions": [
             {
               "type": "read",
               "target": "win_open",
-              "t": 10.7,
-              "duration": 3.5,
-              "ramp": 0.5
+              "t": 11.4,
+              "duration": 3.2,
+              "ramp": 0.48
             }
           ]
         }
@@ -1271,83 +1270,121 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 2.226,
+              "end": 1.95,
               "text": "在中文与全球实战场上，"
             },
             {
-              "start": 2.226,
-              "end": 5.06,
+              "start": 1.95,
+              "end": 4.45,
               "text": "新势力迅速撕开各自的护城河。"
             },
             {
-              "start": 5.06,
-              "end": 8.048,
+              "start": 4.45,
+              "end": 7.55,
               "text": "Kimi 把超长研究文档做到极致，"
             },
             {
-              "start": 8.048,
-              "end": 10.684,
+              "start": 7.55,
+              "end": 10.45,
               "text": "GLM 深耕代码与智能体调用，"
             },
             {
-              "start": 10.684,
-              "end": 14.55,
+              "start": 10.45,
+              "end": 14.35,
               "text": "MiniMax 在语音和视频生成上一骑绝尘。"
             },
             {
-              "start": 14.55,
-              "end": 18.643,
+              "start": 14.35,
+              "end": 18.45,
               "text": "字节 Seed 与豆包打通国民级多模态体验，"
             },
             {
-              "start": 18.643,
-              "end": 22.735,
+              "start": 18.45,
+              "end": 22.55,
               "text": "混元和文心把大模型焊进全场景应用与知识搜索，"
             },
             {
-              "start": 22.735,
-              "end": 27.16,
+              "start": 22.55,
+              "end": 27.1,
               "text": "而年轻的 MiMo 则用极致轻量化抢占端侧高地。"
             }
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.0,
+              "t": 0.0,
+              "duration": 0.95,
               "focus_node": [
                 "m_kimi",
                 "st_kimi",
-                "m_glm",
-                "st_glm"
+                "m_glm"
               ],
               "tilt_x_deg": 32,
               "yaw_deg": -8,
-              "zoom": 0.96,
-              "ease": "100/100",
+              "zoom": 0.94,
               "lens": 1.26,
               "arc": 220,
-              "dolly": 0.9
+              "dolly": 0.9,
+              "ease": "100/100"
             },
             {
-              "at": 0.3,
-              "duration": 0.95,
+              "t": 4.3,
+              "duration": 0.7,
+              "focus_node": [
+                "m_kimi",
+                "st_kimi"
+              ],
+              "tilt_x_deg": 28,
+              "yaw_deg": -6,
+              "zoom": 1.02,
+              "lens": 1.24,
+              "ease": "100/100"
+            },
+            {
+              "t": 7.4,
+              "duration": 0.7,
+              "focus_node": [
+                "m_glm",
+                "st_glm"
+              ],
+              "tilt_x_deg": 30,
+              "yaw_deg": 5,
+              "zoom": 1.02,
+              "lens": 1.24,
+              "arc": -160,
+              "ease": "100/100"
+            },
+            {
+              "t": 10.3,
+              "duration": 0.75,
               "focus_node": [
                 "m_minimax",
-                "st_minimax",
+                "st_minimax"
+              ],
+              "tilt_x_deg": 30,
+              "yaw_deg": -5,
+              "zoom": 1.02,
+              "lens": 1.24,
+              "arc": 180,
+              "ease": "100/100"
+            },
+            {
+              "t": 14.2,
+              "duration": 0.85,
+              "focus_node": [
                 "m_seed",
                 "st_seed"
               ],
-              "tilt_x_deg": 34,
+              "tilt_x_deg": 32,
               "yaw_deg": 6,
-              "zoom": 0.96,
-              "ease": "100/100",
+              "zoom": 1.02,
               "lens": 1.24,
               "arc": -220,
-              "dolly": 0.88
+              "dolly": 0.88,
+              "ease": "100/100"
             },
             {
-              "at": 0.58,
-              "duration": 0.95,
+              "t": 18.3,
+              "duration": 0.85,
               "focus_node": [
                 "m_hunyuan",
                 "st_hunyuan",
@@ -1357,26 +1394,24 @@
               "tilt_x_deg": 34,
               "yaw_deg": -6,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.24,
-              "arc": 220,
-              "dolly": 0.88
+              "arc": 200,
+              "dolly": 0.9,
+              "ease": "100/100"
             },
             {
-              "at": 0.8,
-              "duration": 0.9,
+              "t": 22.4,
+              "duration": 0.75,
               "focus_node": [
                 "m_mimo",
-                "st_mimo",
-                "m_wenxin"
+                "st_mimo"
               ],
-              "tilt_x_deg": 30,
+              "tilt_x_deg": 28,
               "yaw_deg": 7,
-              "zoom": 0.98,
-              "ease": "100/100",
+              "zoom": 1.04,
               "lens": 1.22,
-              "arc": -180,
-              "dolly": 0.92
+              "arc": -160,
+              "ease": "100/100"
             }
           ],
           "nodes": [
@@ -1392,7 +1427,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "at": 0.06
+              "t": 0.8
             },
             {
               "id": "st_kimi",
@@ -1404,7 +1439,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "at": 0.1
+              "t": 1.2
             },
             {
               "id": "m_glm",
@@ -1419,7 +1454,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "at": 0.14
+              "t": 7.1
             },
             {
               "id": "st_glm",
@@ -1431,7 +1466,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "at": 0.18
+              "t": 7.3
             },
             {
               "id": "m_minimax",
@@ -1447,7 +1482,7 @@
               "wy": 1080,
               "w": 420,
               "h": 225,
-              "at": 0.28
+              "t": 10.1
             },
             {
               "id": "st_minimax",
@@ -1459,7 +1494,7 @@
               "wy": 1100,
               "w": 290,
               "h": 450,
-              "at": 0.32
+              "t": 10.3
             },
             {
               "id": "m_seed",
@@ -1474,7 +1509,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "at": 0.36
+              "t": 14.0
             },
             {
               "id": "st_seed",
@@ -1486,7 +1521,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "at": 0.4
+              "t": 14.2
             },
             {
               "id": "m_hunyuan",
@@ -1501,7 +1536,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "at": 0.56
+              "t": 18.1
             },
             {
               "id": "st_hunyuan",
@@ -1513,7 +1548,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "at": 0.6
+              "t": 18.3
             },
             {
               "id": "m_wenxin",
@@ -1528,7 +1563,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "at": 0.64
+              "t": 19.3
             },
             {
               "id": "st_wenxin",
@@ -1540,7 +1575,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "at": 0.68
+              "t": 19.6
             },
             {
               "id": "m_mimo",
@@ -1556,7 +1591,7 @@
               "wy": 1660,
               "w": 420,
               "h": 225,
-              "at": 0.78
+              "t": 22.2
             },
             {
               "id": "st_mimo",
@@ -1568,7 +1603,7 @@
               "wy": 1680,
               "w": 290,
               "h": 450,
-              "at": 0.82
+              "t": 22.4
             }
           ],
           "edges": [
@@ -1576,36 +1611,36 @@
               "from": "m_kimi",
               "to": "m_glm",
               "style": "dashed",
-              "at": 0.16,
-              "flow": 1.25
+              "flow": 1.15,
+              "t": 7.2
             },
             {
               "from": "m_glm",
               "to": "m_minimax",
               "style": "dashed",
-              "at": 0.3,
-              "flow": 1.25
+              "flow": 1.15,
+              "t": 10.2
             },
             {
               "from": "m_seed",
               "to": "m_hunyuan",
               "style": "dashed",
-              "at": 0.58,
-              "flow": 1.25
+              "flow": 1.15,
+              "t": 18.2
             },
             {
               "from": "m_hunyuan",
               "to": "m_wenxin",
               "style": "dashed",
-              "at": 0.66,
-              "flow": 1.25
+              "flow": 1.15,
+              "t": 19.5
             },
             {
               "from": "m_wenxin",
               "to": "m_mimo",
               "style": "dashed",
-              "at": 0.8,
-              "flow": 1.25
+              "flow": 1.15,
+              "t": 22.3
             }
           ]
         }
@@ -1645,22 +1680,22 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.05,
+              "t": 0.0,
+              "duration": 0.95,
               "focus_node": [
                 "arena_2026"
               ],
               "tilt_x_deg": 20,
               "yaw_deg": -5,
               "zoom": 0.98,
-              "ease": "100/100",
               "lens": 1.26,
               "arc": -220,
-              "dolly": 0.9
+              "dolly": 0.9,
+              "ease": "100/100"
             },
             {
-              "at": 0.52,
-              "duration": 0.9,
+              "t": 5.6,
+              "duration": 0.85,
               "focus_node": [
                 "arena_2026",
                 "card_gap"
@@ -1668,10 +1703,10 @@
               "tilt_x_deg": 24,
               "yaw_deg": 4,
               "zoom": 0.96,
-              "ease": "100/100",
               "lens": 1.22,
               "arc": 180,
-              "dolly": 0.92
+              "dolly": 0.92,
+              "ease": "100/100"
             }
           ],
           "nodes": [
@@ -1716,7 +1751,7 @@
               "wy": 2360,
               "w": 840,
               "h": 450,
-              "at": 0.06
+              "t": 0.3
             },
             {
               "id": "card_gap",
@@ -1733,7 +1768,7 @@
               "wy": 2360,
               "w": 560,
               "h": 310,
-              "at": 0.5
+              "t": 5.6
             }
           ],
           "edges": [
@@ -1742,24 +1777,24 @@
               "to": "card_gap",
               "style": "orthogonal",
               "elbow": "horizontal",
-              "at": 0.52,
-              "flow": 1.15
+              "flow": 1.2,
+              "t": 5.7
             }
           ],
           "actions": [
             {
               "type": "read",
               "target": "arena_2026",
-              "t": 1.3,
-              "duration": 3.8,
-              "ramp": 0.5
+              "t": 1.0,
+              "duration": 4.2,
+              "ramp": 0.48
             },
             {
               "type": "read",
               "target": "card_gap",
-              "t": 8.0,
-              "duration": 4.2,
-              "ramp": 0.52
+              "t": 9.3,
+              "duration": 3.8,
+              "ramp": 0.48
             }
           ]
         }
@@ -1777,7 +1812,7 @@
           "number": "06  /  06",
           "timed_captions": [
             {
-              "start": 0.44,
+              "start": 0.15,
               "end": 4.385,
               "text": "十五个模型，十五条截然不同的技术路线，"
             },
@@ -1799,8 +1834,8 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.2,
+              "t": 0.0,
+              "duration": 1.1,
               "focus_node": [
                 "m_gpt4",
                 "m_claude",
@@ -1811,14 +1846,14 @@
               "tilt_x_deg": 42,
               "yaw_deg": -10,
               "zoom": 0.94,
-              "ease": "100/100",
               "lens": 1.18,
               "arc": -340,
-              "dolly": 0.84
+              "dolly": 0.84,
+              "ease": "100/100"
             },
             {
-              "at": 0.5,
-              "duration": 1.2,
+              "t": 7.4,
+              "duration": 1.1,
               "focus_node": [
                 "win_open",
                 "m_kimi",
@@ -1830,10 +1865,10 @@
               "tilt_x_deg": 42,
               "yaw_deg": 8,
               "zoom": 0.94,
-              "ease": "100/100",
               "lens": 1.16,
               "arc": 340,
-              "dolly": 0.84
+              "dolly": 0.84,
+              "ease": "100/100"
             }
           ]
         }
@@ -1851,7 +1886,7 @@
           "number": "END",
           "timed_captions": [
             {
-              "start": 0.0,
+              "start": 0.35,
               "end": 5.013,
               "text": "前五百天，世界在比谁能造出最强的神；后五百天，"
             },
@@ -1868,22 +1903,22 @@
           ],
           "camera_stops": [
             {
-              "at": 0.0,
-              "duration": 1.15,
+              "t": 0.0,
+              "duration": 1.0,
               "focus_node": [
                 "card_finale"
               ],
               "tilt_x_deg": 18,
               "yaw_deg": 0,
               "zoom": 0.98,
-              "ease": "100/100",
               "lens": 1.24,
               "arc": -220,
-              "dolly": 0.9
+              "dolly": 0.9,
+              "ease": "100/100"
             },
             {
-              "at": 0.48,
-              "duration": 1.35,
+              "t": 9.1,
+              "duration": 1.45,
               "focus_node": [
                 "m_gpt4",
                 "st_gemini",
@@ -1898,10 +1933,10 @@
               "tilt_x_deg": 45,
               "yaw_deg": -6,
               "zoom": 0.95,
-              "ease": "100/100",
               "lens": 1.14,
               "arc": 320,
-              "dolly": 0.86
+              "dolly": 0.86,
+              "ease": "100/100"
             }
           ],
           "nodes": [
@@ -1919,16 +1954,16 @@
               "wy": 2360,
               "w": 840,
               "h": 310,
-              "at": 0.04
+              "t": 0.3
             }
           ],
           "actions": [
             {
               "type": "read",
               "target": "card_finale",
-              "t": 1.6,
+              "t": 4.6,
               "duration": 4.2,
-              "ramp": 0.52
+              "ramp": 0.5
             }
           ]
         }
