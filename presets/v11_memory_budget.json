@@ -1,0 +1,1786 @@
+{
+  "title": "80亿参数，8GB显卡装得下吗？",
+  "format": "long_form",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "8 GB 够吗？",
+    "subtitle": "拆开大模型的显存账单",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_casual_coat.png"
+      },
+      {
+        "title": "GPT",
+        "src": "character_packs/jp_daily/gpt_school_smile.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "显卡的上限",
+      "duration_sec": 6.35,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 3.417,
+              "text": "80 亿个参数，8 GB 的显卡，装得下吗？"
+            },
+            {
+              "start": 3.657,
+              "end": 6.104,
+              "text": "先看每个参数，占多少空间。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "八十亿",
+              "t": 0.248
+            },
+            {
+              "text": "个",
+              "t": 0.691
+            },
+            {
+              "text": "参数",
+              "t": 0.782
+            },
+            {
+              "text": "八",
+              "t": 1.521
+            },
+            {
+              "text": "个",
+              "t": 1.68
+            },
+            {
+              "text": "G",
+              "t": 1.771
+            },
+            {
+              "text": "的",
+              "t": 1.907
+            },
+            {
+              "text": "显卡",
+              "t": 1.987
+            },
+            {
+              "text": "装",
+              "t": 2.657
+            },
+            {
+              "text": "得",
+              "t": 2.839
+            },
+            {
+              "text": "下",
+              "t": 2.918
+            },
+            {
+              "text": "吗",
+              "t": 3.146
+            },
+            {
+              "text": "先",
+              "t": 3.705
+            },
+            {
+              "text": "看",
+              "t": 3.955
+            },
+            {
+              "text": "每个",
+              "t": 4.148
+            },
+            {
+              "text": "参数",
+              "t": 4.398
+            },
+            {
+              "text": "占",
+              "t": 5.069
+            },
+            {
+              "text": "多少",
+              "t": 5.262
+            },
+            {
+              "text": "空间",
+              "t": 5.58
+            }
+          ],
+          "nodes": [
+            {
+              "id": "host",
+              "kind": "character_standee",
+              "t": 0,
+              "wx": -548,
+              "wy": 158,
+              "w": 340,
+              "h": 592,
+              "src": "character_packs/jp_daily/claude_casual_coat.png",
+              "title": "CLAUDE",
+              "color": "#CF4B30",
+              "present": true
+            },
+            {
+              "id": "question",
+              "kind": "model_card",
+              "t": 0.15,
+              "wx": -90,
+              "wy": -65,
+              "w": 510,
+              "h": 296,
+              "meta": "01   /   LOCAL  INFERENCE",
+              "title": "80 亿参数",
+              "subtitle": "全部放在一张显卡上",
+              "badge": "8B",
+              "badge_color": "#08785F",
+              "color": "#08785F",
+              "title_size": 59
+            },
+            {
+              "id": "gpu",
+              "kind": "gpu_prop",
+              "on_word": "八",
+              "offset": -0.04,
+              "occurrence": 1,
+              "wx": 445,
+              "wy": 10,
+              "w": 386,
+              "h": 268,
+              "label": "8 GB"
+            }
+          ],
+          "edges": [
+            {
+              "t": 0.51,
+              "style": "straight",
+              "x1": -90,
+              "y1": 75,
+              "x2": -90,
+              "y2": 267,
+              "flow": 0.8,
+              "width": 4,
+              "color": "#08785F"
+            },
+            {
+              "on_word": "显卡",
+              "style": "straight",
+              "x1": 445,
+              "y1": 35,
+              "x2": 445,
+              "y2": 267,
+              "flow": 0.8,
+              "width": 4,
+              "color": "#08785F"
+            }
+          ],
+          "timeline_spines": [
+            {
+              "x1": -780,
+              "y1": 267,
+              "x2": 820,
+              "y2": 267,
+              "ticks": [
+                {
+                  "wx": -90,
+                  "label": "模型",
+                  "major": true
+                },
+                {
+                  "wx": 445,
+                  "label": "显存",
+                  "major": true
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "gesture",
+              "target": "host",
+              "t": 0.1,
+              "duration": 3.31,
+              "gesture": "wave",
+              "emotion": "curious"
+            },
+            {
+              "type": "explode",
+              "target": "gpu",
+              "on_word": "先",
+              "duration": 2.27,
+              "ramp": 0.63
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0,
+              "cam_x": -277,
+              "cam_y": -165,
+              "zoom": 1.46,
+              "tilt_x_deg": 19,
+              "yaw_deg": -7,
+              "ease": "66/78"
+            },
+            {
+              "t": 0.05,
+              "duration": 1.16,
+              "cam_x": -147,
+              "cam_y": -135,
+              "zoom": 1.36,
+              "tilt_x_deg": 29,
+              "yaw_deg": -5,
+              "ease": "33/100"
+            },
+            {
+              "on_word": "八",
+              "offset": -0.28,
+              "occurrence": 1,
+              "duration": 1.12,
+              "cam_x": 45,
+              "cam_y": -98,
+              "zoom": 1.15,
+              "tilt_x_deg": 40,
+              "yaw_deg": 6,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "先",
+              "offset": -0.18,
+              "occurrence": 1,
+              "duration": 1.26,
+              "cam_x": 329,
+              "cam_y": -85,
+              "zoom": 1.42,
+              "tilt_x_deg": 48,
+              "yaw_deg": -16,
+              "ease": "66/78"
+            },
+            {
+              "t": 5.23,
+              "duration": 1.1,
+              "cam_x": 572,
+              "cam_y": -100,
+              "zoom": 1.18,
+              "tilt_x_deg": 41,
+              "yaw_deg": -10,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "参数的宽度",
+      "duration_sec": 4.0,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 3.737,
+              "text": "用 16 位浮点数，一个参数就占两个字节。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "用",
+              "t": 0.248
+            },
+            {
+              "text": "十六",
+              "t": 0.452
+            },
+            {
+              "text": "位",
+              "t": 0.793
+            },
+            {
+              "text": "浮点数",
+              "t": 0.952
+            },
+            {
+              "text": "一个",
+              "t": 1.793
+            },
+            {
+              "text": "参数",
+              "t": 2.021
+            },
+            {
+              "text": "就",
+              "t": 2.634
+            },
+            {
+              "text": "占",
+              "t": 2.771
+            },
+            {
+              "text": "两",
+              "t": 2.952
+            },
+            {
+              "text": "个",
+              "t": 3.1
+            },
+            {
+              "text": "字节",
+              "t": 3.18
+            }
+          ],
+          "nodes": [
+            {
+              "id": "fp",
+              "kind": "model_card",
+              "t": 0.04,
+              "wx": 1210,
+              "wy": -65,
+              "w": 580,
+              "h": 300,
+              "meta": "02   /   FLOATING  POINT",
+              "title": "1 个参数 = 2 字节",
+              "subtitle": "每格 1 比特，8 比特 = 1 字节",
+              "badge": "FP16",
+              "badge_color": "#08785F",
+              "color": "#08785F",
+              "bit_groups": 1,
+              "title_size": 50
+            }
+          ],
+          "edges": [
+            {
+              "t": 0.31,
+              "style": "straight",
+              "x1": 1210,
+              "y1": 70,
+              "x2": 1210,
+              "y2": 344,
+              "flow": 0.8,
+              "width": 4,
+              "color": "#08785F"
+            }
+          ],
+          "timeline_spines": [
+            {
+              "x1": 840,
+              "y1": 344,
+              "x2": 2470,
+              "y2": 344,
+              "ticks": [
+                {
+                  "wx": 1210,
+                  "label": "FP16",
+                  "major": true
+                },
+                {
+                  "wx": 1780,
+                  "label": "",
+                  "major": true
+                },
+                {
+                  "wx": 2300,
+                  "label": "",
+                  "major": true
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "fp",
+              "on_word": "浮点数",
+              "offset": -0.05,
+              "occurrence": 1,
+              "duration": 2.93,
+              "ramp": 0.55
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.13,
+              "cam_x": 1210,
+              "cam_y": -80,
+              "zoom": 1.65,
+              "tilt_x_deg": 39,
+              "yaw_deg": 6,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "权重占多少",
+      "duration_sec": 5.45,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 3.409,
+              "text": "80 亿乘 2，光是权重，就要16 GB。"
+            },
+            {
+              "start": 3.649,
+              "end": 5.19,
+              "text": "这张卡，装不下。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "八十亿",
+              "t": 0.248
+            },
+            {
+              "text": "乘二",
+              "t": 0.68
+            },
+            {
+              "text": "光是",
+              "t": 1.305
+            },
+            {
+              "text": "权重",
+              "t": 1.623
+            },
+            {
+              "text": "就",
+              "t": 2.271
+            },
+            {
+              "text": "要",
+              "t": 2.396
+            },
+            {
+              "text": "十六",
+              "t": 2.543
+            },
+            {
+              "text": "个",
+              "t": 2.907
+            },
+            {
+              "text": "G",
+              "t": 3.1
+            },
+            {
+              "text": "这",
+              "t": 3.697
+            },
+            {
+              "text": "张",
+              "t": 3.879
+            },
+            {
+              "text": "卡",
+              "t": 4.072
+            },
+            {
+              "text": "装",
+              "t": 4.549
+            },
+            {
+              "text": "不",
+              "t": 4.765
+            },
+            {
+              "text": "下",
+              "t": 4.845
+            }
+          ],
+          "nodes": [
+            {
+              "id": "weights",
+              "kind": "voxel_stack",
+              "on_word": "光是",
+              "offset": -0.1,
+              "occurrence": 1,
+              "wx": 1780,
+              "wy": 0,
+              "w": 380,
+              "h": 192,
+              "cols": 4,
+              "rows": 2,
+              "layers": 2,
+              "label": "16 GB",
+              "color": "#CF4B30"
+            },
+            {
+              "id": "limit",
+              "kind": "gpu_prop",
+              "on_word": "十六",
+              "offset": 0.02,
+              "occurrence": 1,
+              "wx": 2300,
+              "wy": 12,
+              "w": 368,
+              "h": 246,
+              "label": "8 GB"
+            },
+            {
+              "id": "fail",
+              "kind": "model_card",
+              "on_word": "装",
+              "wx": 2050,
+              "wy": -432,
+              "w": 444,
+              "h": 200,
+              "meta": "FP16   /   容量检查",
+              "title": "16 GB  >  8 GB",
+              "subtitle": "仅权重就超出了显存",
+              "badge": "超出",
+              "badge_color": "#CF4B30",
+              "color": "#CF4B30",
+              "title_size": 43
+            }
+          ],
+          "edges": [],
+          "timeline_spines": [],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "weights",
+              "on_word": "权重",
+              "duration": 1.79,
+              "ramp": 0.48
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.36,
+              "cam_x": 1520,
+              "cam_y": -4,
+              "zoom": 1.12,
+              "tilt_x_deg": 40,
+              "yaw_deg": -9,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "权重",
+              "offset": -0.03,
+              "occurrence": 1,
+              "duration": 1.18,
+              "cam_x": 1940,
+              "cam_y": 14,
+              "zoom": 1.22,
+              "tilt_x_deg": 46,
+              "yaw_deg": 9,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "这",
+              "duration": 1.15,
+              "cam_x": 2040,
+              "cam_y": -153,
+              "zoom": 1.32,
+              "tilt_x_deg": 37,
+              "yaw_deg": 4,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "一个位置，四个数",
+      "duration_sec": 5.0,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 1.626,
+              "text": "换成 4 位量化呢？"
+            },
+            {
+              "start": 1.866,
+              "end": 4.741,
+              "text": "原来存一个数的位置，现在能放四个。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "换成",
+              "t": 0.248
+            },
+            {
+              "text": "四位",
+              "t": 0.623
+            },
+            {
+              "text": "量化",
+              "t": 0.918
+            },
+            {
+              "text": "呢",
+              "t": 1.327
+            },
+            {
+              "text": "原来",
+              "t": 1.914
+            },
+            {
+              "text": "存",
+              "t": 2.209
+            },
+            {
+              "text": "一个",
+              "t": 2.391
+            },
+            {
+              "text": "数",
+              "t": 2.573
+            },
+            {
+              "text": "的",
+              "t": 2.778
+            },
+            {
+              "text": "位置",
+              "t": 2.868
+            },
+            {
+              "text": "现在",
+              "t": 3.562
+            },
+            {
+              "text": "能",
+              "t": 3.903
+            },
+            {
+              "text": "放",
+              "t": 4.062
+            },
+            {
+              "text": "四",
+              "t": 4.221
+            },
+            {
+              "text": "个",
+              "t": 4.471
+            }
+          ],
+          "nodes": [
+            {
+              "id": "packed",
+              "kind": "model_card",
+              "t": 0.08,
+              "wx": 1640,
+              "wy": 900,
+              "w": 580,
+              "h": 300,
+              "meta": "03   /   QUANTIZATION",
+              "title": "同样的 16 比特",
+              "subtitle": "4 个量化值，每个只占 4 比特",
+              "badge": "INT4",
+              "badge_color": "#08785F",
+              "color": "#08785F",
+              "bit_groups": 4,
+              "title_size": 52
+            }
+          ],
+          "edges": [
+            {
+              "t": 0.4,
+              "style": "straight",
+              "x1": 1210,
+              "y1": 344,
+              "x2": 1640,
+              "y2": 900,
+              "flow": 1.1,
+              "width": 4,
+              "color": "#08785F"
+            }
+          ],
+          "timeline_spines": [],
+          "actions": [
+            {
+              "type": "read",
+              "target": "packed",
+              "on_word": "原来",
+              "duration": 2.92,
+              "ramp": 0.56
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.21,
+              "cam_x": 1650,
+              "cam_y": 855,
+              "zoom": 1.46,
+              "tilt_x_deg": 45,
+              "yaw_deg": -11,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "压缩到四分之一",
+      "duration_sec": 4.35,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 4.081,
+              "text": "只算权重里的数字，16 GB，就缩到了4 GB。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "只",
+              "t": 0.248
+            },
+            {
+              "text": "算",
+              "t": 0.418
+            },
+            {
+              "text": "权",
+              "t": 0.646
+            },
+            {
+              "text": "重",
+              "t": 0.862
+            },
+            {
+              "text": "里",
+              "t": 1.021
+            },
+            {
+              "text": "的",
+              "t": 1.112
+            },
+            {
+              "text": "数字",
+              "t": 1.202
+            },
+            {
+              "text": "十六",
+              "t": 1.896
+            },
+            {
+              "text": "个",
+              "t": 2.271
+            },
+            {
+              "text": "G",
+              "t": 2.373
+            },
+            {
+              "text": "就",
+              "t": 2.827
+            },
+            {
+              "text": "缩到",
+              "t": 2.975
+            },
+            {
+              "text": "了",
+              "t": 3.316
+            },
+            {
+              "text": "四",
+              "t": 3.396
+            },
+            {
+              "text": "个",
+              "t": 3.612
+            },
+            {
+              "text": "G",
+              "t": 3.805
+            }
+          ],
+          "nodes": [
+            {
+              "id": "sum",
+              "kind": "model_card",
+              "on_word": "四",
+              "wx": 2050,
+              "wy": 221,
+              "w": 458,
+              "h": 192,
+              "meta": "04   /   INT4",
+              "title": "8B × 4 bit ≈ 4 GB",
+              "subtitle": "未计量化元数据",
+              "badge": "理论值",
+              "badge_color": "#08785F",
+              "color": "#08785F",
+              "title_size": 37
+            }
+          ],
+          "edges": [],
+          "timeline_spines": [],
+          "actions": [
+            {
+              "type": "resize",
+              "target": "weights",
+              "on_word": "缩到",
+              "offset": -0.14,
+              "occurrence": 1,
+              "duration": 0.84,
+              "scale": 0.25,
+              "label": "4 GB"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0.01,
+              "duration": 1.61,
+              "cam_x": 1760,
+              "cam_y": 75,
+              "zoom": 1.02,
+              "tilt_x_deg": 43,
+              "yaw_deg": 11,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "十六",
+              "duration": 1.13,
+              "cam_x": 1920,
+              "cam_y": -56,
+              "zoom": 1.18,
+              "tilt_x_deg": 46,
+              "yaw_deg": -9,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "四",
+              "duration": 0.97,
+              "cam_x": 1990,
+              "cam_y": 57,
+              "zoom": 1.31,
+              "tilt_x_deg": 30,
+              "yaw_deg": -4,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "余量去哪了",
+      "duration_sec": 7.3,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 2.618,
+              "text": "剩下的空间，能全拿来聊天吗？"
+            },
+            {
+              "start": 2.858,
+              "end": 7.012,
+              "text": "别急，量化还得存缩放系数，计算也要临时空间。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "剩下",
+              "t": 0.248
+            },
+            {
+              "text": "的",
+              "t": 0.646
+            },
+            {
+              "text": "空间",
+              "t": 0.737
+            },
+            {
+              "text": "能",
+              "t": 1.418
+            },
+            {
+              "text": "全",
+              "t": 1.555
+            },
+            {
+              "text": "拿来",
+              "t": 1.759
+            },
+            {
+              "text": "聊天",
+              "t": 1.987
+            },
+            {
+              "text": "吗",
+              "t": 2.316
+            },
+            {
+              "text": "别",
+              "t": 2.906
+            },
+            {
+              "text": "急",
+              "t": 3.11
+            },
+            {
+              "text": "量化",
+              "t": 3.69
+            },
+            {
+              "text": "还",
+              "t": 4.065
+            },
+            {
+              "text": "得存",
+              "t": 4.19
+            },
+            {
+              "text": "缩放",
+              "t": 4.542
+            },
+            {
+              "text": "系数",
+              "t": 4.872
+            },
+            {
+              "text": "计算",
+              "t": 5.576
+            },
+            {
+              "text": "也",
+              "t": 5.951
+            },
+            {
+              "text": "要",
+              "t": 6.031
+            },
+            {
+              "text": "临时",
+              "t": 6.19
+            },
+            {
+              "text": "空间",
+              "t": 6.497
+            }
+          ],
+          "nodes": [
+            {
+              "id": "guide",
+              "kind": "character_standee",
+              "t": 0.4,
+              "wx": 2682,
+              "wy": 215,
+              "w": 340,
+              "h": 592,
+              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "title": "GPT",
+              "color": "#514AA4"
+            },
+            {
+              "id": "extra",
+              "kind": "model_card",
+              "t": 0.73,
+              "wx": 3180,
+              "wy": -311,
+              "w": 560,
+              "h": 238,
+              "meta": "05   /   OVERHEAD",
+              "title": "剩下的 4 GB",
+              "subtitle": "能全留给聊天吗？",
+              "badge": "8 − 4",
+              "badge_color": "#514AA4",
+              "color": "#514AA4",
+              "title_size": 54
+            },
+            {
+              "id": "scales",
+              "kind": "model_card",
+              "on_word": "缩放",
+              "wx": 3160,
+              "wy": 12,
+              "w": 448,
+              "h": 212,
+              "meta": "A    /    QUANT",
+              "title": "缩放系数",
+              "subtitle": "还原近似权重",
+              "badge": "元数据",
+              "badge_color": "#08785F",
+              "color": "#08785F"
+            },
+            {
+              "id": "tmp",
+              "kind": "model_card",
+              "on_word": "计算",
+              "wx": 3200,
+              "wy": 316,
+              "w": 448,
+              "h": 212,
+              "meta": "B    /    RUNTIME",
+              "title": "临时空间",
+              "subtitle": "计算过程的中间结果",
+              "badge": "运行时",
+              "badge_color": "#CF4B30",
+              "color": "#CF4B30"
+            }
+          ],
+          "edges": [
+            {
+              "on_word": "量化",
+              "style": "straight",
+              "x1": 2870,
+              "y1": -311,
+              "x2": 2870,
+              "y2": 316,
+              "flow": 2.5,
+              "width": 4,
+              "color": "#08785F"
+            },
+            {
+              "on_word": "缩放",
+              "style": "straight",
+              "x1": 2870,
+              "y1": 12,
+              "x2": 3160,
+              "y2": 12,
+              "flow": 0.8,
+              "width": 4,
+              "color": "#08785F"
+            },
+            {
+              "on_word": "计算",
+              "style": "straight",
+              "x1": 2870,
+              "y1": 316,
+              "x2": 3200,
+              "y2": 316,
+              "flow": 0.8,
+              "width": 4,
+              "color": "#08785F"
+            }
+          ],
+          "timeline_spines": [],
+          "actions": [
+            {
+              "type": "gesture",
+              "target": "guide",
+              "t": 0.52,
+              "duration": 2.02,
+              "gesture": "nod",
+              "emotion": "curious"
+            },
+            {
+              "type": "gesture",
+              "target": "guide",
+              "on_word": "别",
+              "duration": 3.97,
+              "gesture": "wave",
+              "emotion": "talk"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.46,
+              "cam_x": 2970,
+              "cam_y": -145,
+              "zoom": 1.18,
+              "tilt_x_deg": 28,
+              "yaw_deg": -4,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "别",
+              "offset": -0.2,
+              "occurrence": 1,
+              "duration": 1.23,
+              "cam_x": 3045,
+              "cam_y": -145,
+              "zoom": 1.14,
+              "tilt_x_deg": 35,
+              "yaw_deg": 6,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "计算",
+              "duration": 1.16,
+              "cam_x": 3130,
+              "cam_y": 5,
+              "zoom": 1.08,
+              "tilt_x_deg": 39,
+              "yaw_deg": -5,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "复用前文",
+      "duration_sec": 8.25,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 2.436,
+              "text": "还有一块，叫 KV 缓存。"
+            },
+            {
+              "text": "它把前文算过的键和值留着",
+              "start": 2.676,
+              "end": 5.276
+            },
+            {
+              "text": "生成下一个字时，就能直接复用。",
+              "start": 5.276,
+              "end": 7.983
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "还有",
+              "t": 0.248
+            },
+            {
+              "text": "一块",
+              "t": 0.555
+            },
+            {
+              "text": "叫",
+              "t": 1.146
+            },
+            {
+              "text": "K",
+              "t": 1.498
+            },
+            {
+              "text": "V",
+              "t": 1.691
+            },
+            {
+              "text": "缓存",
+              "t": 1.827
+            },
+            {
+              "text": "它",
+              "t": 2.724
+            },
+            {
+              "text": "把",
+              "t": 2.86
+            },
+            {
+              "text": "前文",
+              "t": 2.997
+            },
+            {
+              "text": "算",
+              "t": 3.633
+            },
+            {
+              "text": "过",
+              "t": 3.883
+            },
+            {
+              "text": "的",
+              "t": 3.985
+            },
+            {
+              "text": "键",
+              "t": 4.099
+            },
+            {
+              "text": "和",
+              "t": 4.269
+            },
+            {
+              "text": "值留",
+              "t": 4.406
+            },
+            {
+              "text": "着",
+              "t": 4.838
+            },
+            {
+              "text": "生",
+              "t": 5.349
+            },
+            {
+              "text": "成下",
+              "t": 5.531
+            },
+            {
+              "text": "一个",
+              "t": 5.894
+            },
+            {
+              "text": "字",
+              "t": 6.122
+            },
+            {
+              "text": "时",
+              "t": 6.326
+            },
+            {
+              "text": "就",
+              "t": 6.815
+            },
+            {
+              "text": "能",
+              "t": 6.951
+            },
+            {
+              "text": "直接",
+              "t": 7.11
+            },
+            {
+              "text": "复用",
+              "t": 7.485
+            }
+          ],
+          "nodes": [
+            {
+              "id": "kv",
+              "kind": "model_card",
+              "t": 0.38,
+              "wx": 4000,
+              "wy": -85,
+              "w": 548,
+              "h": 282,
+              "meta": "06   /   ATTENTION",
+              "title": "KV 缓存",
+              "subtitle": "把前文的计算结果留到下一步",
+              "badge": "CACHE",
+              "badge_color": "#08785F",
+              "color": "#08785F",
+              "title_size": 61
+            },
+            {
+              "id": "key",
+              "kind": "voxel_stack",
+              "on_word": "键",
+              "wx": 4610,
+              "wy": -310,
+              "w": 273,
+              "h": 154,
+              "cols": 4,
+              "rows": 2,
+              "layers": 1,
+              "label": "K  ·  键",
+              "color": "#08785F",
+              "voxel_top": "#08785F",
+              "voxel_front": "#223236"
+            },
+            {
+              "id": "value",
+              "kind": "voxel_stack",
+              "on_word": "值留",
+              "wx": 4610,
+              "wy": 154,
+              "w": 273,
+              "h": 154,
+              "cols": 4,
+              "rows": 2,
+              "layers": 1,
+              "label": "V  ·  值",
+              "color": "#514AA4",
+              "voxel_top": "#514AA4",
+              "voxel_front": "#223236"
+            },
+            {
+              "id": "next",
+              "kind": "model_card",
+              "on_word": "一个",
+              "wx": 5150,
+              "wy": -85,
+              "w": 455,
+              "h": 248,
+              "meta": "07   /   GENERATION",
+              "title": "下一个词元",
+              "subtitle": "复用前文的键和值",
+              "badge": "TOKEN",
+              "badge_color": "#08785F",
+              "color": "#08785F"
+            }
+          ],
+          "edges": [
+            {
+              "on_word": "前文",
+              "style": "straight",
+              "x1": 4190,
+              "y1": -100,
+              "x2": 4610,
+              "y2": -310,
+              "flow": 1.07,
+              "width": 4,
+              "color": "#08785F"
+            },
+            {
+              "on_word": "前文",
+              "offset": 0.29,
+              "occurrence": 1,
+              "style": "straight",
+              "x1": 4190,
+              "y1": -65,
+              "x2": 4610,
+              "y2": 154,
+              "flow": 1.07,
+              "width": 4,
+              "color": "#514AA4"
+            },
+            {
+              "on_word": "生",
+              "offset": 0.0,
+              "occurrence": 1,
+              "style": "straight",
+              "x1": 4610,
+              "y1": -310,
+              "x2": 5110,
+              "y2": -84,
+              "flow": 1.53,
+              "width": 4,
+              "color": "#08785F"
+            },
+            {
+              "on_word": "生",
+              "offset": 0.15,
+              "occurrence": 1,
+              "style": "straight",
+              "x1": 4610,
+              "y1": 154,
+              "x2": 5110,
+              "y2": -84,
+              "flow": 1.53,
+              "width": 4,
+              "color": "#514AA4"
+            }
+          ],
+          "timeline_spines": [],
+          "actions": [
+            {
+              "type": "read",
+              "target": "kv",
+              "on_word": "叫",
+              "duration": 1.62,
+              "ramp": 0.45
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0.02,
+              "duration": 1.4,
+              "cam_x": 3970,
+              "cam_y": -110,
+              "zoom": 1.58,
+              "tilt_x_deg": 32,
+              "yaw_deg": 8,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "前文",
+              "offset": -0.27,
+              "occurrence": 1,
+              "duration": 1.56,
+              "cam_x": 4380,
+              "cam_y": -66,
+              "zoom": 1.03,
+              "tilt_x_deg": 43,
+              "yaw_deg": -13,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "生",
+              "duration": 1.48,
+              "cam_x": 4860,
+              "cam_y": -101,
+              "zoom": 1.17,
+              "tilt_x_deg": 38,
+              "yaw_deg": 7,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "直接",
+              "duration": 0.95,
+              "cam_x": 5000,
+              "cam_y": -93,
+              "zoom": 1.39,
+              "tilt_x_deg": 29,
+              "yaw_deg": -3,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "两笔账",
+      "duration_sec": 7.9,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "memory",
+          "theme": "atlas_light",
+          "caption_style": "pill",
+          "portrait_zoom": 0.52,
+          "colors": {
+            "accent": "#08785F",
+            "bgCenter": "#FCFCFA",
+            "bgEdge": "#EFEFEB",
+            "grid": "#D6DAD8",
+            "gridMajor": "#C6CAC8"
+          },
+          "timed_captions": [
+            {
+              "start": 0.2,
+              "end": 3.136,
+              "text": "聊得越长，这块缓存通常就越大。"
+            },
+            {
+              "start": 3.376,
+              "end": 7.204,
+              "text": "所以，装得下模型，和能聊多久，是两笔账。"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "聊",
+              "t": 0.248
+            },
+            {
+              "text": "得",
+              "t": 0.441
+            },
+            {
+              "text": "越",
+              "t": 0.532
+            },
+            {
+              "text": "长",
+              "t": 0.691
+            },
+            {
+              "text": "这",
+              "t": 1.293
+            },
+            {
+              "text": "块",
+              "t": 1.441
+            },
+            {
+              "text": "缓存",
+              "t": 1.577
+            },
+            {
+              "text": "通常",
+              "t": 2.157
+            },
+            {
+              "text": "就",
+              "t": 2.532
+            },
+            {
+              "text": "越",
+              "t": 2.646
+            },
+            {
+              "text": "大",
+              "t": 2.839
+            },
+            {
+              "text": "所以",
+              "t": 3.424
+            },
+            {
+              "text": "装",
+              "t": 4.174
+            },
+            {
+              "text": "得下",
+              "t": 4.366
+            },
+            {
+              "text": "模型",
+              "t": 4.65
+            },
+            {
+              "text": "和",
+              "t": 5.31
+            },
+            {
+              "text": "能",
+              "t": 5.446
+            },
+            {
+              "text": "聊",
+              "t": 5.582
+            },
+            {
+              "text": "多久",
+              "t": 5.742
+            },
+            {
+              "text": "是",
+              "t": 6.39
+            },
+            {
+              "text": "两",
+              "t": 6.526
+            },
+            {
+              "text": "笔",
+              "t": 6.73
+            },
+            {
+              "text": "账",
+              "t": 6.877
+            }
+          ],
+          "nodes": [
+            {
+              "id": "end",
+              "kind": "character_standee",
+              "on_word": "装",
+              "offset": -0.11,
+              "occurrence": 1,
+              "wx": 4135,
+              "wy": 1060,
+              "w": 340,
+              "h": 592,
+              "src": "character_packs/jp_daily/claude_casual_coat.png",
+              "title": "CLAUDE",
+              "color": "#CF4B30"
+            },
+            {
+              "id": "endcard",
+              "kind": "model_card",
+              "on_word": "装",
+              "wx": 4770,
+              "wy": 837,
+              "w": 836,
+              "h": 360,
+              "meta": "08   /   MEMORY  BUDGET",
+              "title": "模型能装下 ≠ 对话无限长",
+              "subtitle": "权重 + 量化元数据 + 运行开销 + KV 缓存",
+              "badge": "显存预算",
+              "badge_color": "#08785F",
+              "color": "#08785F",
+              "title_size": 63
+            }
+          ],
+          "edges": [
+            {
+              "on_word": "所以",
+              "style": "straight",
+              "x1": 4610,
+              "y1": 154,
+              "x2": 4610,
+              "y2": 747,
+              "flow": 1.37,
+              "width": 4,
+              "color": "#08785F"
+            }
+          ],
+          "timeline_spines": [
+            {
+              "x1": 3870,
+              "y1": 1180,
+              "x2": 5430,
+              "y2": 1180,
+              "ticks": [
+                {
+                  "wx": 4140,
+                  "label": "固定开销",
+                  "major": true
+                },
+                {
+                  "wx": 5020,
+                  "label": "随上下文增长",
+                  "major": true
+                }
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": "resize",
+              "target": "key",
+              "on_word": "长",
+              "offset": 0.03,
+              "occurrence": 1,
+              "duration": 1.9,
+              "scale": 3.2
+            },
+            {
+              "type": "resize",
+              "target": "value",
+              "on_word": "长",
+              "offset": 0.28,
+              "occurrence": 1,
+              "duration": 1.9,
+              "scale": 3.2
+            },
+            {
+              "type": "gesture",
+              "target": "end",
+              "on_word": "装",
+              "duration": 3.34,
+              "gesture": "nod",
+              "emotion": "smile"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.14,
+              "cam_x": 4620,
+              "cam_y": -82,
+              "zoom": 1.15,
+              "tilt_x_deg": 48,
+              "yaw_deg": -12,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "缓存",
+              "duration": 1.53,
+              "cam_x": 4642,
+              "cam_y": -173,
+              "zoom": 1.31,
+              "tilt_x_deg": 55,
+              "yaw_deg": 13,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "所以",
+              "duration": 1.24,
+              "cam_x": 4590,
+              "cam_y": 429,
+              "zoom": 0.57,
+              "tilt_x_deg": 42,
+              "yaw_deg": 1,
+              "ease": "66/78"
+            },
+            {
+              "on_word": "和",
+              "offset": -0.14,
+              "occurrence": 1,
+              "duration": 1.12,
+              "cam_x": 4600,
+              "cam_y": 884,
+              "zoom": 1.21,
+              "tilt_x_deg": 24,
+              "yaw_deg": -4,
+              "ease": "66/78"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

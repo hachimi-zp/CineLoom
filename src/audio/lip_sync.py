@@ -23,6 +23,9 @@ def attach_lips(scenes, voice: Path) -> None:
     pcm = decode_mono_pcm(voice, rate)
     for scene in scenes:
         stage = (scene.composition or {}).get("dialogue_stage")
+        atlas = (scene.composition or {}).get("atlas_stage")
+        if atlas and any(a["type"] == "gesture" for a in atlas.get("actions", [])):
+            stage = atlas
         if stage:
             start, end = round(scene.start_sec * rate), round(scene.end_sec * rate)
             stage["levels"] = mouth_levels(pcm[start:end], rate) or [0]

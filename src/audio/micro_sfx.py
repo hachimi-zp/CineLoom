@@ -101,6 +101,14 @@ def collect_events(scenes, subtitles=(), project=None):
             elim_t = n.get("eliminated_abs")
             if elim_t is not None and a <= elim_t < b:
                 add(elim_t, "shutter_snap", .44)
+        for action in atlas.get("motion", []):
+            if a <= action["start"] < b:
+                if action["type"] in ("read", "explode"):
+                    add(action["start"] + action["ramp"] / 2, "whoosh_soft", .28)
+                    add(action["end"] - action["ramp"] / 2, "whoosh_soft", .23)
+                    add(action["start"] + action["ramp"], "ui_tick", .29)
+                elif action["type"] == "resize":
+                    add((action["start"] + action["end"]) / 2, "shutter_snap", .28)
         for k in atlas.get("track", []):
             if a <= k["start"] < b and k["end"] > k["start"]:
                 fast = k.get("ease") in ("100/100", "ae_snap")

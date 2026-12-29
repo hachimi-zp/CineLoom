@@ -23,6 +23,8 @@
 
 ## 核心能力全景
 
+**V11 空间图谱** · [显存预算样片预设](presets/v11_memory_budget.json)通过一组连续镜头演示读卡与对焦、显卡拆解、体素压缩和缓存流向。参见[词时间戳、人物动作和渲染用法](docs/ATLAS_MOTION.md)。
+
 CineLoom 采用 **「HTML5 Canvas2D 确定性渲染 + 无头 Chromium 多进程并发 + FFmpeg 演播室级混音」** 架构，天然兼顾 **Web 导演台可视化精调** 与 **AI Coding Agent（Codex / Claude Code / Antigravity）自动化生产** 双形态。
 
 ### 1. V10.0 丝滑动效与 60fps 快门模糊内核

@@ -76,6 +76,7 @@ window.CineSpatialAtlas = (() => {
       z = fit * (k.zoom ?? 1);
       if (portrait) z = Math.min(fit * 1.15, z);
     }
+    if (portrait && !list.length) z *= atlas.portrait_zoom ?? 1;
     return { x, y, z, tilt, yaw };
   }
 
@@ -99,6 +100,121 @@ window.CineSpatialAtlas = (() => {
     return cur;
   }
 
+  // All phases depend only on the absolute clock, including the return to the desk.
+  function actionAt(m, t) {
+    if (t < m.start || t >= m.end) return 0;
+    if (!m.ramp) return C.applyEase((t - m.start) / (m.end - m.start), m.ease || '65/80');
+    return C.applyEase(Math.min(1, (t - m.start) / m.ramp, (m.end - t) / m.ramp), m.ease || '66/78');
+  }
+
+  function objectAt(atlas, n, t) {
+    let scale = 1, label = n.label, spread = 0, gesture = null;
+    for (const m of atlas.motion || []) {
+      if (m.target !== n.id || t < m.start) continue;
+      if (m.type === 'resize') {
+        const u = t >= m.end ? 1 : actionAt(m, t);
+        scale = C.lerp(scale, m.scale, u);
+        if (u >= .5 && m.label != null) label = m.label;
+      }
+      if (m.type === 'explode') spread = actionAt(m, t);
+      if (m.type === 'gesture' && t < m.end) gesture = m;
+    }
+    return {scale, label, spread, gesture};
+  }
+
+  // Rotate both camera-space basis vectors towards the image plane. At u=0
+  // the four corners must coincide with the original world projection.
+  function readingProjector(cam, n, u, W, H, centerZ) {
+    const src = makeProjector(cam, W, H)(n.wx, n.wy, centerZ);
+    const portrait = H > W, f = Math.max(W, H) * 1.48;
+    const fit = Math.min(W * (portrait ? .82 : .61) / n.w, H * (portrait ? .44 : .61) / n.h);
+    const s = C.lerp(src[3], fit, u);
+    const tx = C.lerp(src[0], W / 2, u);
+    const ty = C.lerp(src[1], H * .465, u) - Math.sin(u * Math.PI) * H * .046;
+    const cy = H * (portrait ? .475 : .495);
+    const co = Math.cos(cam.yaw * (1-u)), si = Math.sin(cam.yaw * (1-u));
+    const cs = Math.cos(cam.tilt * (1-u)), sn = Math.sin(cam.tilt * (1-u));
+    return (x, y) => {
+      const dx = (x - n.wx) * s, dy = (y - n.wy) * s;
+      const rx = dx * co - dy * si, ry = dy * co + dx * si;
+      const q = f / Math.max(f * .22, f - ry * sn);
+      return [W/2 + (tx - W/2 + rx)*q, cy + (ty - cy + ry*cs)*q];
+    };
+  }
+
+  let focusBuffer;
+  function rackFocus(ctx, u) {
+    const {width:w, height:h} = ctx.canvas;
+    focusBuffer ||= document.createElement('canvas');
+    if (focusBuffer.width !== w/2 || focusBuffer.height !== h/2) {
+      focusBuffer.width = w/2; focusBuffer.height = h/2;
+    }
+    const g = focusBuffer.getContext('2d');
+    g.drawImage(ctx.canvas, 0, 0, w/2, h/2);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, u*2);
+    ctx.filter = 'blur(' + (10*u) + 'px)';
+    ctx.drawImage(focusBuffer, 0, 0, w, h);
+    ctx.filter = 'none';
+    ctx.globalAlpha = .11*u;
+    ctx.fillStyle = '#172434';
+    ctx.fillRect(0,0,w,h);
+    ctx.restore();
+  }
+
+  // Anchor major lines in world coordinates. Cross-fade octaves on zoom.
+  function drawGrid(ctx, cam, proj, palette) {
+    const zoom = Math.log2(1 / Math.max(.04, cam.z));
+    const level = Math.floor(zoom), frac = zoom - level;
+    ctx.save();
+    for (const [octave, alpha] of [[level, 1-frac], [level+1, frac]]) {
+      if (alpha < .001) continue;
+      const step = 72 * 2**octave;
+      const x = Math.floor(cam.x / step), y = Math.floor(cam.y / step);
+      ctx.globalAlpha = alpha;
+      for (const major of [false,true]) {
+        ctx.beginPath();
+        ctx.strokeStyle = major ? palette.gridMajor : palette.grid;
+        ctx.lineWidth = major ? 1.35 : .9;
+        for (let i = -54; i <= 54; i++) {
+          if (((x+i)%4 === 0) === major) {
+            const a = proj((x+i)*step,(y-54)*step), b = proj((x+i)*step,(y+54)*step);
+            ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+          }
+          if (((y+i)%4 === 0) === major) {
+            const a = proj((x-54)*step,(y+i)*step), b = proj((x+54)*step,(y+i)*step);
+            ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+          }
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function tracePath(ctx, pts, phase, color) {
+    const lengths = pts.slice(1).map(([x,y],i) => Math.hypot(x-pts[i][0],y-pts[i][1]));
+    let remaining = phase * lengths.reduce((a,b)=>a+b,0);
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.lineWidth *= 2.1;
+    ctx.beginPath();ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i=0;i<lengths.length;i++) {
+      const p = Math.min(1,remaining / Math.max(1e-6,lengths[i]));
+      const x = C.lerp(pts[i][0],pts[i+1][0],p), y = C.lerp(pts[i][1],pts[i+1][1],p);
+      ctx.lineTo(x,y);
+      remaining -= lengths[i];
+      if (remaining <= 0 || i === lengths.length-1) {
+        ctx.stroke();
+        ctx.beginPath();ctx.arc(x,y,ctx.lineWidth*1.3,0,TAU);
+        ctx.fillStyle = color;ctx.fill();
+        ctx.lineWidth = 3;ctx.strokeStyle = '#fff';ctx.stroke();
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
   function probe(atlas, t) {
     for (const k of (atlas.track || []).slice(1)) {
       if (t >= k.start && t < k.end) {
@@ -106,10 +222,23 @@ window.CineSpatialAtlas = (() => {
       }
     }
     for (const n of atlas.nodes || []) {
-      if (t >= n.enter && t < n.enter + 0.48) return ['0/100', (t - n.enter) / 0.48];
+      const length = ['character_standee','voxel_stack','gpu_prop'].includes(n.kind) ? .52 : .48;
+      if (!n.present && t >= n.enter && t < n.enter+length) return ['0/100', (t-n.enter)/length];
       if (n.eliminated_abs != null && t >= n.eliminated_abs && t < n.eliminated_abs + 0.36) {
         return ['0/100', (t - n.eliminated_abs) / 0.36];
       }
+    }
+    for (const m of atlas.motion || []) {
+      if (t < m.start || t >= m.end) continue;
+      const phase = m.ramp ? Math.min(t-m.start,m.end-t)/m.ramp : (t-m.start)/(m.end-m.start);
+      if (phase < 1) return [m.ease || (m.ramp ? '66/78' : '65/80'), phase];
+    }
+    for (const edge of atlas.edges || []) {
+      if (edge.flow && t >= edge.enter && t < edge.enter + edge.flow)
+        return ['54/68', (t-edge.enter)/edge.flow];
+    }
+    for (const sp of atlas.timeline_spines || []) {
+      if (t >= sp.enter && t < sp.enter+.72) return ['100/100', (t-sp.enter)/.72];
     }
     return [null, 1];
   }
@@ -281,7 +410,7 @@ window.CineSpatialAtlas = (() => {
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
     const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase' || (n.kind === 'bracket_node' && n.eliminated_abs != null);
-    const cacheKey = isDynamic ? null : `${n.id}|${n.w}|${n.h}|${palette.ink}|${n.thumb || ''}|${n.src || ''}`;
+    const cacheKey = isDynamic ? null : JSON.stringify([n, palette]);
     if (cacheKey && cardCache.has(cacheKey)) return cardCache.get(cacheKey);
 
     const canvas = document.createElement('canvas');
@@ -370,19 +499,35 @@ window.CineSpatialAtlas = (() => {
         c.stroke();
       }
 
+      // A constant-width bit ruler keeps packing ratios comparable across cards.
+      if (n.bit_groups) {
+        const cols = n.bit_groups, gap = 10, width = (W-52-(cols-1)*gap)/cols;
+        for (let i=0;i<cols;i++) {
+          const x = 26+i*(width+gap), y = H*.54;
+          c.fillStyle = i%2 ? palette.ink : accent;
+          c.beginPath(); c.roundRect(x,y,width,H*.20,7); c.fill();
+          c.strokeStyle = '#ffffff66'; c.lineWidth = 1.4;
+          for (let j=1;j<16/cols;j++) {
+            const a = x+width*j*cols/16;
+            c.beginPath(); c.moveTo(a,y+H*.15); c.lineTo(a,y+H*.2); c.stroke();
+          }
+          c.fillStyle = '#FFFFFF'; c.font = font(20,800,true); c.textAlign = 'center';
+          c.fillText(16/cols+' bit', x+width/2, y+H*.088,width-10);
+        }
+      }
       // Huge bold editorial title (like "GPT-4o", "FLUX.2", "Qwen-Image")
       const titleSize = n.title_size || (W >= 540 ? 64 : 42);
       c.font = font(titleSize, 900);
       c.fillStyle = palette.ink;
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      c.fillText(n.title || '', 26, H * 0.50, textMaxW);
+      c.fillText(n.title || '', 26, H * (n.bit_groups ? .34 : .50), textMaxW);
 
       // Subtitle / spec line
       if (n.subtitle) {
         c.font = font(W >= 540 ? 22 : 18, 600);
         c.fillStyle = palette.muted;
-        c.fillText(n.subtitle, 26, H * 0.78, textMaxW);
+        c.fillText(n.subtitle, 26, H * (n.bit_groups ? .86 : .78), textMaxW);
       }
       // Accent strip at bottom
       if (n.accent_bar !== false) {
@@ -671,12 +816,13 @@ window.CineSpatialAtlas = (() => {
   }
 
   // Draw TRUE 3D Voxel Cube Stack (replicates 11:23 "60亿 / 200亿 / 320亿 / 800亿"!)
-  function drawVoxelStack(ctx, proj, n, enterU, palette) {
+  function drawVoxelStack(ctx, proj, n, enterU, palette, state) {
     const gx = Math.max(1, Number(n.cols) || 2);
     const gy = Math.max(1, Number(n.rows) || 2);
     const gz = Math.max(1, Number(n.layers) || 2);
     const cell = Math.min(n.w / gx, n.h / gy) * 0.86;
     const gap = cell * 0.08;
+    const pitch = cell * state.scale, split = cell * .6 * state.spread;
     const totW = gx * cell, totD = gy * cell;
     const ox = n.wx - totW * 0.5, oy = n.wy - totD * 0.5;
     const baseCols = {
@@ -712,11 +858,11 @@ window.CineSpatialAtlas = (() => {
       if (layerU <= 0.01) continue;
       for (let j = 0; j < gy; j++) {
         for (let i = 0; i < gx; i++) {
-          const cx = ox + i * cell + gap * 0.5;
-          const cy = oy + j * cell + gap * 0.5;
-          const cz = k * cell + (1 - layerU) * 140;
-          const mid = proj(cx + cell * 0.5, cy + cell * 0.5, cz + cell * 0.5);
-          cubes.push({ cx, cy, cz, sz: (cell - gap) * layerU, depth: mid[2] });
+          const cx = ox + i * cell + gap * 0.5 + (i-(gx-1)/2)*split;
+          const cy = oy + j * cell + gap * 0.5 + (j-(gy-1)/2)*split;
+          const cz = k * (pitch+split) + (1 - layerU) * 140;
+          const mid = proj(cx + cell * 0.5, cy + cell * 0.5, cz + pitch * 0.5);
+          cubes.push({ cx, cy, cz, sz: pitch * .92 * layerU, depth: mid[2] });
         }
       }
     }
@@ -727,7 +873,7 @@ window.CineSpatialAtlas = (() => {
 
     // Crisp parameter count pill floating cleanly on top face (e.g. "800亿")
     if (n.label && enterU > 0.25) {
-      const topCenter = proj(n.wx, n.wy, gz * cell + 28);
+      const topCenter = proj(n.wx, n.wy, gz * pitch + (gz-1)*split + 40);
       const sc = topCenter[3];
       ctx.save();
       ctx.globalAlpha *= enterU;
@@ -752,7 +898,7 @@ window.CineSpatialAtlas = (() => {
   }
 
   // Draw TRUE 3D Extruded Dual-Fan GPU Hardware Prop standing on the tilted desk (replicates 11:23 "16G"!)
-  function drawGpuProp(ctx, proj, n, enterU, t, palette) {
+  function drawGpuProp(ctx, proj, n, enterU, t, palette, spread) {
     const gw = n.w, gd = 52, gh = n.h * 0.72;
     const ox = n.wx - gw * 0.5, oy = n.wy - gd * 0.5, oz = (1 - enterU) * 100;
     const cols = {
@@ -780,12 +926,27 @@ window.CineSpatialAtlas = (() => {
 
     ctx.save();
     ctx.globalAlpha *= enterU;
-    drawBox3D(ctx, proj, ox, oy, oz, gw, gd, gh, cols);
+    // Three component planes share the same perspective and front-face hub.
+    const offset = spread * gw * .42;
+    if (spread > 0) {
+      const pcb = {...cols, front:'#146952', top:'#45A787', right:'#164D42'};
+      const metal = {...cols, front:'#A8B3BA', top:'#E6EBED', right:'#74828B'};
+      const rear = oy-offset;
+      drawBox3D(ctx,proj,ox,rear,oz,gw,7,gh,pcb);
+      drawBox3D(ctx,proj,ox+gw*.16,rear,oz-8,gw*.65,5,9,{...pcb,front:'#CA9B40'});
+      for (let k=0;k<8;k++)
+        drawBox3D(ctx,proj,ox+gw*(.045+.12*k),rear+7,oz+gh*.65,gw*.075,7,gh*.21,cols);
+      drawBox3D(ctx,proj,ox+gw*.40,rear+7,oz+gh*.18,gw*.20,10,gh*.37,metal);
+      for (let k=0;k<22;k++)
+        drawBox3D(ctx,proj,ox+gw*(.025+.044*k),oy+7,oz+5,gw*.027,gd-14,gh-10,metal);
+    }
+    const faceY = oy+offset;
+    drawBox3D(ctx, proj, ox, faceY, oz, gw, gd, gh, cols);
 
     // Dual spinning fans projected onto the front face (+Y = oy + gd)
     const fanR = Math.min(gw * 0.19, gh * 0.36);
     for (const fxFrac of [0.29, 0.71]) {
-      const fx = ox + gw * fxFrac, fy = oy + gd + 1, fz = oz + gh * 0.50;
+      const fx = ox + gw * fxFrac, fy = faceY + gd + 1, fz = oz + gh * 0.50;
       // Draw fan ring as projected 24-gon on front face
       ctx.beginPath();
       for (let i = 0; i <= 24; i++) {
@@ -802,12 +963,17 @@ window.CineSpatialAtlas = (() => {
       // 7 spinning blades
       for (let b = 0; b < 7; b++) {
         const ang = (b / 7) * TAU + t * 5.2;
-        const p0 = proj(fx, fy, fz);
-        const p1 = proj(fx + Math.cos(ang) * fanR * 0.84, fy, fz + Math.sin(ang) * fanR * 0.84);
+        const blade = (angle, r) => proj(fx+Math.cos(ang+angle)*fanR*r,fy,fz+Math.sin(ang+angle)*fanR*r);
+        const root = blade(0,.10), tip = blade(.73,.91), back = blade(.18,.87);
+        const c1 = blade(-.05,.62), c2 = blade(.58,.98), c3 = blade(-.23,.56);
         ctx.beginPath();
-        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
-        ctx.strokeStyle = 'rgba(210,222,228,0.52)';
-        ctx.lineWidth = 2.4;
+        ctx.moveTo(root[0],root[1]);
+        ctx.quadraticCurveTo(c1[0],c1[1],tip[0],tip[1]);
+        ctx.quadraticCurveTo(c2[0],c2[1],back[0],back[1]);
+        ctx.quadraticCurveTo(c3[0],c3[1],root[0],root[1]);
+        ctx.fillStyle = '#495461';
+        ctx.fill();
+        ctx.strokeStyle = '#818E99'; ctx.lineWidth = 1.1;
         ctx.stroke();
       }
       const hub = proj(fx, fy, fz);
@@ -819,7 +985,7 @@ window.CineSpatialAtlas = (() => {
 
     // Glowing emerald VRAM badge on top ("16G" / "24G")
     if (n.label) {
-      const top = proj(n.wx, n.wy, oz + gh + 28);
+      const top = proj(n.wx, n.wy-offset, oz + gh + 42);
       const fs = Math.max(16, Math.min(34, 26 * top[3]));
       ctx.save();
       ctx.translate(top[0], top[1]);
@@ -838,7 +1004,7 @@ window.CineSpatialAtlas = (() => {
   }
 
   // Upright 2.5D AI-Girl Acrylic Standee grounded on the 3D tilted plane!
-  function drawStandee(ctx, proj, n, enterU, t, image, palette) {
+  function drawStandee(ctx, proj, n, enterU, t, image, palette, gesture, atlas) {
     const img = image(n.src);
     if (!img) return;
     const base = proj(n.wx, n.wy, 0);
@@ -867,7 +1033,21 @@ window.CineSpatialAtlas = (() => {
     ctx.shadowBlur = 14;
     ctx.shadowOffsetX = 6;
     ctx.shadowOffsetY = 6;
-    ctx.drawImage(img, -drawW / 2, -drawH - 42, drawW, drawH);
+    if (n.rigged && window.CinePortrait) {
+      const length = gesture ? gesture.end-gesture.start : 1;
+      const phase = gesture ? (t-gesture.start)/length : 0;
+      const actor = {cast:[n],speaker:gesture ? 0 : -1,emotion:gesture?.emotion || 'talk',
+                     gesture:gesture?.gesture || 'nod'};
+      const pose = CinePortrait.state(actor,0,t,phase,length);
+      if (gesture && atlas.levels) {
+        const j = (t-atlas.scene_start)*30, i = Math.floor(j);
+        pose.open = C.lerp(atlas.levels[i] || 0, atlas.levels[i+1] || 0, j-i)/100;
+      }
+      ctx.translate(-drawW/2,-drawH-42);
+      ctx.scale(drawW/512,drawH/768);
+      ctx.shadowColor = 'transparent';
+      CinePortrait.draw(ctx,img,n,pose);
+    } else ctx.drawImage(img, -drawW / 2, -drawH - 42, drawW, drawH);
     ctx.restore();
 
     // Pedestal dot & title
@@ -1352,24 +1532,7 @@ window.CineSpatialAtlas = (() => {
 
     // 2. Infinite 3D Perspective Drafting Grid (only when tilted or requested)
     if (!fullBleedPrompt && atlas.show_grid !== false) {
-      const step = 72 * Math.pow(2, Math.round(Math.log2(Math.max(0.2, 1 / Math.max(0.15, cam.z)))));
-      const ox = Math.floor(cam.x / step) * step;
-      const oy = Math.floor(cam.y / step) * step;
-      const count = 34;
-      const span = step * count;
-      ctx.save();
-      for (let i = -count; i <= count; i++) {
-        const major = i % 4 === 0;
-        ctx.strokeStyle = major ? palette.gridMajor : palette.grid;
-        ctx.lineWidth = major ? 1.4 : 0.9;
-        const x = ox + i * step;
-        const y = oy + i * step;
-        const a1 = proj(x, oy - span, 0), a2 = proj(x, oy + span, 0);
-        ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
-        const b1 = proj(ox - span, y, 0), b2 = proj(ox + span, y, 0);
-        ctx.beginPath(); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
-      }
-      ctx.restore();
+      drawGrid(ctx, cam, proj, palette);
     }
 
     // Clip vertical 9:16 canvas region cleanly inside mobile safe zone
@@ -1436,7 +1599,7 @@ window.CineSpatialAtlas = (() => {
     for (const ed of atlas.edges || []) {
       const a = ed.from ? byId.get(ed.from) : null;
       const b = ed.to ? byId.get(ed.to) : null;
-      const readyAt = Math.max(ed.enter, a ? a.enter : 0, b ? b.enter : 0);
+      const readyAt = ed.flow ? ed.enter : Math.max(ed.enter, a ? a.enter : 0, b ? b.enter : 0);
       if (t < readyAt) continue;
       const u = C.applyEase((t - readyAt) / 0.45, '0/100');
 
@@ -1472,6 +1635,8 @@ window.CineSpatialAtlas = (() => {
       ctx.moveTo(scrPts[0][0], scrPts[0][1]);
       for (let i = 1; i < scrPts.length; i++) ctx.lineTo(scrPts[i][0], scrPts[i][1]);
       ctx.stroke();
+      if (ed.flow && t < readyAt + ed.flow)
+        tracePath(ctx, scrPts, C.applyEase((t-readyAt)/ed.flow, '54/68'), col);
       ctx.restore();
     }
 
@@ -1494,8 +1659,11 @@ window.CineSpatialAtlas = (() => {
     uprightNodes.sort((a, b) => a.depth - b.depth);
 
     const boundsOut = [];
+    const read = (atlas.motion || []).find(m => m.type === 'read' && t >= m.start && t < m.end);
+    const focus = read ? actionAt(read,t) : 0;
+    let foreground;
     for (const { n } of flatNodes) {
-      const enterU = C.applyEase((t - n.enter) / 0.48, '0/100');
+      const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.48, '0/100');
       const animP = C.clamp((t - n.enter) / 1.4, 0, 1);
       const elimU = n.eliminated_abs != null && t >= n.eliminated_abs
         ? C.applyEase((t - n.eliminated_abs) / 0.34, '0/100')
@@ -1507,26 +1675,45 @@ window.CineSpatialAtlas = (() => {
       const drawH = (n.h + pad * 2) * scalePop;
       const subdivX = n.w >= 600 ? 8 : 6;
       const subdivY = n.h >= 400 ? 6 : 4;
-      drawPerspectivePlane(ctx, tex, proj, n.wx, n.wy, liftZ, drawW, drawH, subdivX, subdivY, enterU);
+      const raised = read?.target === n.id && focus > 0;
+      const plane = raised ? readingProjector(cam, n, focus, W, H, liftZ) : proj;
+      const draw = () => {
+        if (raised && focus === 1) {
+          const a = plane(n.wx-drawW/2,n.wy-drawH/2), b = plane(n.wx+drawW/2,n.wy+drawH/2);
+          ctx.drawImage(tex,a[0],a[1],b[0]-a[0],b[1]-a[1]);
+        } else {
+          drawPerspectivePlane(ctx, tex, plane, n.wx, n.wy, liftZ, drawW, drawH, subdivX, subdivY, enterU);
+        }
+      };
+      if (raised) foreground = draw;
 
       // Record screen bounds for automated testing
       const corners = [
-        proj(n.wx - n.w * 0.5, n.wy - n.h * 0.5, liftZ),
-        proj(n.wx + n.w * 0.5, n.wy - n.h * 0.5, liftZ),
-        proj(n.wx + n.w * 0.5, n.wy + n.h * 0.5, liftZ),
-        proj(n.wx - n.w * 0.5, n.wy + n.h * 0.5, liftZ),
+        plane(n.wx - n.w * 0.5, n.wy - n.h * 0.5, liftZ),
+        plane(n.wx + n.w * 0.5, n.wy - n.h * 0.5, liftZ),
+        plane(n.wx + n.w * 0.5, n.wy + n.h * 0.5, liftZ),
+        plane(n.wx - n.w * 0.5, n.wy + n.h * 0.5, liftZ),
       ];
+      if (!raised && ![0,1].some(i => corners.every(q => q[i]<-90) ||
+          corners.every(q => q[i]>(i ? H : W)+90))) draw();
       boundsOut.push({ id: n.id, points: corners.map((c) => [c[0], c[1]]) });
     }
 
     for (const { n } of uprightNodes) {
-      const enterU = C.applyEase((t - n.enter) / 0.52, '0/100');
-      if (n.kind === 'voxel_stack') drawVoxelStack(ctx, proj, n, enterU, palette);
-      else if (n.kind === 'gpu_prop') drawGpuProp(ctx, proj, n, enterU, t, palette);
-      else if (n.kind === 'character_standee') drawStandee(ctx, proj, n, enterU, t, image, palette);
+      const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.52, '0/100');
+      const base = proj(n.wx,n.wy);
+      if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+      const state = objectAt(atlas,n,t);
+      if (n.kind === 'voxel_stack') drawVoxelStack(ctx, proj, {...n,label:state.label}, enterU, palette, state);
+      else if (n.kind === 'gpu_prop') drawGpuProp(ctx, proj, n, enterU, t, palette, state.spread);
+      else if (n.kind === 'character_standee') drawStandee(ctx, proj, n, enterU, t, image, palette, state.gesture, atlas);
     }
 
     ctx.restore();
+    if (foreground) {
+      rackFocus(ctx,focus);
+      foreground();
+    }
     window.__atlasBounds = boundsOut;
 
     // 6. Subtle Editorial Top Header with soft frosted paper backing so distant 3D nodes never clash
@@ -1593,5 +1780,5 @@ window.CineSpatialAtlas = (() => {
     }
   }
 
-  return { render, cameraAt, probe, moving };
+  return { render, cameraAt, probe, moving, actionAt, objectAt, makeProjector, readingProjector };
 })();

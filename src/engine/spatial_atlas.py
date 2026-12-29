@@ -18,10 +18,55 @@ ATLAS_NODE_KINDS = {
 ATLAS_EDGE_STYLES = {"orthogonal", "bracket", "dashed", "straight"}
 
 
-def compile_atlases(scenes):
+ACTION_TARGETS = {
+    "read": {"card", "model_card", "bracket_node", "leaderboard"},
+    "explode": {"voxel_stack", "gpu_prop"},
+    "resize": {"voxel_stack"},
+    "gesture": {"character_standee"},
+}
+
+
+def _compile_actions(items, nodes, motions, to_abs_time, scene_end):
+    by_id = {n["id"]: n for n in nodes}
+    for raw in items:
+        if not isinstance(raw, dict):
+            raise ValueError("atlas_stage 动作需要对象")
+        kind, target = raw.get("type"), raw.get("target")
+        node = by_id.get(target)
+        if not node or node["kind"] not in ACTION_TARGETS.get(kind, set()):
+            raise ValueError(f"atlas_stage 动作或目标无效 {kind} / {target}")
+        start = to_abs_time(raw)
+        length = float(raw.get("duration", 1.5))
+        end = start + length
+        if not isfinite(length) or length <= 0 or start < node["enter"] - 1e-6 or end > scene_end + 1e-6:
+            raise ValueError(f"atlas_stage 动作时段无效 {target}")
+        for prev in motions:
+            if prev["type"] == kind and (kind == "read" or prev["target"] == target):
+                if start < prev["end"] - 1e-6 and end > prev["start"] + 1e-6:
+                    raise ValueError(f"atlas_stage 动作重叠 {target}")
+        action = {**raw, "start": start, "end": end}
+        if kind in ("read", "explode"):
+            ramp = float(raw.get("ramp", min(.58, length / 2)))
+            if not 0 < ramp <= length / 2:
+                raise ValueError("atlas_stage ramp 应在半个动作时长以内")
+            action["ramp"] = ramp
+        if kind == "resize":
+            scale = float(raw["scale"])
+            if not 0 < scale <= 8:
+                raise ValueError("atlas_stage scale 无效")
+            action["scale"] = scale
+        if kind == "gesture" and raw.get("gesture", "nod") not in ("wave", "nod", "talk"):
+            raise ValueError("atlas_stage 手势无效")
+        if kind == "gesture":
+            node["rigged"] = True
+        motions.append(action)
+    motions.sort(key=lambda m: m["start"])
+
+
+def compile_atlases(scenes, subtitles=()):
     """Compile consecutive `composition.atlas_stage` scenes sharing a `world` into one absolute-time 3D world."""
     active_world = None
-    nodes = edges = spines = keys = None
+    nodes = edges = spines = keys = motions = None
     ids = None
     style = None
 
@@ -35,8 +80,8 @@ def compile_atlases(scenes):
 
         world = str(atlas.get("world", "default"))
         if active_world != world or active_world is None:
-            nodes, edges, spines, keys, ids = [], [], [], [], set()
-            style = {k: atlas[k] for k in ("theme", "colors", "caption_style") if k in atlas}
+            nodes, edges, spines, keys, ids, motions = [], [], [], [], set(), []
+            style = {k: atlas[k] for k in ("theme", "colors", "caption_style", "portrait_zoom") if k in atlas}
             active_world = world
         else:
             # Seamless shared-world camera handoff unless explicit momentum cut requested
@@ -45,8 +90,31 @@ def compile_atlases(scenes):
 
         start, dur = sc.start_sec, max(0.05, sc.end_sec - sc.start_sec)
 
+        marks = {}
+        for word in atlas.get("word_marks", []):
+            sec = float(word["t"])
+            if not word["text"] or not 0 <= sec < dur:
+                raise ValueError("atlas_stage 词时间戳无效")
+            marks.setdefault(word["text"], []).append(sec)
+        for times in marks.values():
+            times.sort()
+        if "portrait_zoom" in atlas and not 0 < float(atlas["portrait_zoom"]) <= 4:
+            raise ValueError("atlas_stage portrait_zoom 无效")
+
         def to_abs_time(item, default_at=0.0):
-            if "t" in item:
+            if "on_word" in item:
+                word = item["on_word"]
+                occurrence = item.get("occurrence", 1)
+                if type(occurrence) is not int or not 1 <= occurrence <= len(marks.get(word, [])):
+                    raise ValueError(f"atlas_stage 未命中词时间戳 {word}")
+                sec = marks[word][occurrence - 1] + float(item.get("offset", 0))
+            elif "on_keyword" in item or "on_line" in item:
+                from .timeline import _resolve_trigger_time, _dialogue_subtitles
+                subs = [s for s in subtitles if s.scene_index == sc.index] or _dialogue_subtitles([sc])
+                if not subs:
+                    raise ValueError("atlas_stage 关键词触发需要字幕")
+                sec = _resolve_trigger_time(item, start, start + dur, subs, default_at) - start
+            elif "t" in item:
                 sec = float(item["t"])
             else:
                 sec = float(item.get("at", default_at)) * dur
@@ -88,6 +156,8 @@ def compile_atlases(scenes):
                 **raw,
                 "enter": to_abs_time(raw, 0.0),
             }
+            if "bit_groups" in raw and (type(raw["bit_groups"]) is not int or raw["bit_groups"] not in (1, 2, 4, 8)):
+                raise ValueError("atlas_stage bit_groups 仅支持 1、2、4、8")
             if "eliminated_at" in raw:
                 node["eliminated_abs"] = start + max(0.0, min(dur, float(raw["eliminated_at"]) * dur))
             elif "eliminated_t" in raw:
@@ -99,6 +169,8 @@ def compile_atlases(scenes):
                     raise ValueError(f"atlas_stage 节点 {nid} 的 {field} 无效")
             ids.add(nid)
             nodes.append(node)
+
+        _compile_actions(atlas.get("actions", []), nodes, motions, to_abs_time, start + dur)
 
         for sp in atlas.get("timeline_spines", []):
             if not isinstance(sp, dict):
@@ -130,7 +202,12 @@ def compile_atlases(scenes):
                 raise ValueError("atlas_stage 连线需要 from 或 (x1, y1)")
             if not has_to and not ("x2" in ed and "y2" in ed):
                 raise ValueError("atlas_stage 连线需要 to 或 (x2, y2)")
-            edges.append({**ed, "style": est, "enter": to_abs_time(ed, 0.0)})
+            edge = {**ed, "style": est, "enter": to_abs_time(ed, 0.0)}
+            if "flow" in ed:
+                edge["flow"] = float(ed["flow"])
+                if not 0 < edge["flow"] <= start + dur - edge["enter"] + 1e-6:
+                    raise ValueError("atlas_stage flow 时长无效")
+            edges.append(edge)
 
         stops = atlas.get("camera_stops") or [atlas]
         for stop in stops:
@@ -161,4 +238,6 @@ def compile_atlases(scenes):
             "edges": edges,
             "timeline_spines": spines,
             "track": keys,
+            "motion": motions,
+            "scene_start": start,
         })

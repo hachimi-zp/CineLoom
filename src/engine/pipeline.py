@@ -124,7 +124,12 @@ def run_cineloom_pipeline(
         custom_audio=custom_audio,
         align_mode=align_mode,
     )
-    if bundle.voice_audio and any((s.composition or {}).get("dialogue_stage") for s in bundle.timed_scenes):
+    if bundle.voice_audio and any(
+        (s.composition or {}).get("dialogue_stage")
+        or any(action["type"] == "gesture"
+               for action in ((s.composition or {}).get("atlas_stage") or {}).get("actions", []))
+        for s in bundle.timed_scenes
+    ):
         from ..audio.lip_sync import attach_lips
         attach_lips(bundle.timed_scenes, bundle.voice_audio)
     cue_count = sum(len(s.resolved_cues) for s in bundle.timed_scenes)

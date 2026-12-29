@@ -150,7 +150,7 @@ def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[Ti
     from .spatial_board import compile_boards
     from .spatial_atlas import compile_atlases
     compile_boards(timed_scenes)
-    compile_atlases(timed_scenes)
+    compile_atlases(timed_scenes, subtitles)
     for sc in timed_scenes:
         sc_subs = [sb for sb in subtitles if sb.scene_index == sc.index]
         span = max(0.1, sc.end_sec - sc.start_sec)
