@@ -5,6 +5,8 @@ This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working
 > **⚡ Cross-Machine Active Handoff (READ FIRST)**: Before starting new episodes or refactors on another machine, read **[docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)** for the latest completed episodes, creator style iron-rules, BGM library table, approved `jp_daily/` portraits, and prioritized production queue.
 >
 > **✅ V10 Motion-Craft, Spatial Board & Micro-SFX (Complete)**: P0/P1/P2 from **[docs/CODEX_ROADMAP_V10.md](docs/CODEX_ROADMAP_V10.md)** are implemented and verified. See **[docs/MOTION_V10.md](docs/MOTION_V10.md)** and **[docs/SPATIAL_BOARD.md](docs/SPATIAL_BOARD.md)** for concise usage guides.
+>
+> **🚀 V11 Spatial Atlas Long-Form Documentary Playbook**: For 1–3 minute true-3D perspective documentaries modeled on the flagship `presets/v11_ai_1000days_epic.json` (bright 3-beat `kinetic_trilogy` opener, 15-cast `jp_daily/` standees, 3D voxel stacks, spinning GPU prop, elimination brackets, and voice-cloned `Doubao-Seed-Audio-1.5` narration), read **[.agents/skills/v11-spatial-atlas-doc/SKILL.md](.agents/skills/v11-spatial-atlas-doc/SKILL.md)** and its visual benchmarks first.
 
 ---
 
