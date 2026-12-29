@@ -120,3 +120,67 @@ class AtlasMotion(unittest.TestCase):
           assert.equal(objectAt(world,n,6.1).label,'4 GB');
           assert.equal(objectAt(world,n,3).label,'16 GB');
         """], check=True, cwd=BASE_DIR)
+
+    def test_studio_controls_and_defaults(self):
+        project = fixture()
+        a = project["scenes"][0]["composition"]["atlas_stage"]
+        a.update(finish="studio", camera_stops=[{}, {
+            "t": 1, "lens": 1.1, "orbit_node": "first", "dolly": .91, "arc": -115,
+        }])
+        a["nodes"].append({"kind": "memory_module", "id": "dimm", "wy": 615})
+        _, scenes, _ = build_preview_timeline(project)
+        world = scenes[1].composition["atlas_stage"]
+        self.assertEqual(world["finish"], "studio")
+        self.assertEqual(world["track"][1]["pivot"], [0, 0])
+        self.assertEqual(world["track"][1]["arc"], -115)
+        ram = next(n for n in world["nodes"] if n["id"] == "dimm")
+        self.assertEqual((ram["w"], ram["h"]), (480, 180))
+        self.assertNotIn("lens", world["track"][0])
+
+    def test_invalid_studio_options(self):
+        for change in [{"lens": 0}, {"lens": float("nan")}, {"arc": float("inf")},
+                       {"dolly": -1}, {"finish": "bad"}, {"orbit_node": "missing"}]:
+            with self.subTest(change=change):
+                project = fixture()
+                project["scenes"][0]["composition"]["atlas_stage"].update(change)
+                with self.assertRaisesRegex(ValueError, "atlas_stage"):
+                    build_preview_timeline(project)
+
+    def test_orbit_target_screen_position_and_camera_seams(self):
+        subprocess.run(["node", "-e", """
+          global.window = global;
+          require('./web/stage/core.js');
+          require('./web/stage/spatial_atlas.js');
+          const assert = require('node:assert/strict');
+          const {cameraAt,makeProjector,readingProjector} = CineSpatialAtlas;
+          const track = [
+            {cam_x:-70,cam_y:15,zoom:.9,yaw_deg:-35,tilt_x_deg:40,lens:1.1},
+            {start:1,end:3,cam_x:120,cam_y:85,zoom:1.3,yaw_deg:27,tilt_x_deg:55,
+             pivot:[75,95],lens:1.7,dolly:.74,ease:'60/60'}
+          ];
+          const world = {nodes:[],track,portrait_zoom:.52};
+          for(const [w,h] of [[1920,1080],[1080,1920]]) {
+            const pose=t=>cameraAt(world,t,w,h);
+            const point=t=>makeProjector(pose(t),w,h)(75,95);
+            const a=point(1),b=point(3);
+            for(const t of [1.00001,2.37,2,2.99999,1.1]) {
+              const u=CineCore.applyEase((t-1)/2,'60/60');
+              for(const j of [0,1]) assert(Math.abs(point(t)[j]-(a[j]+(b[j]-a[j])*u))<1e-6);
+            }
+            const middle=pose(2);
+            assert(Math.abs(middle.lens-1.4)<1e-6);
+            assert(Math.abs(middle.z-1.1*.74*(h>w?.52:1))<1e-6);
+            const card={wx:75,wy:95,w:440,h:260};
+            const r=readingProjector(middle,card,0,w,h,0)(295,225);
+            const p=makeProjector(middle,w,h)(295,225);
+            assert(Math.hypot(r[0]-p[0],r[1]-p[1])<1e-6);
+            track[1].arc=175;
+            const bent=pose(2);
+            assert(Math.abs(Math.hypot(bent.x-middle.x,bent.y-middle.y)-175)<1e-6);
+            for (const t of [1,3]) {
+              const q=pose(t),near=pose(t===1?t+.00001:t-.00001);
+              assert(Math.hypot(q.x-near.x,q.y-near.y)<.001);
+            }
+            delete track[1].arc;
+          }
+        """], check=True, cwd=BASE_DIR)

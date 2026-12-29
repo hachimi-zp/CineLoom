@@ -77,7 +77,7 @@ window.CineSpatialAtlas = (() => {
       if (portrait) z = Math.min(fit * 1.15, z);
     }
     if (portrait && !list.length) z *= atlas.portrait_zoom ?? 1;
-    return { x, y, z, tilt, yaw };
+    return { x, y, z, tilt, yaw, lens: k.lens ?? 1.48 };
   }
 
   function cameraAt(atlas, t, W, H) {
@@ -88,13 +88,36 @@ window.CineSpatialAtlas = (() => {
       const dest = shotPose(atlas, k, W, H);
       if (t >= k.end) { cur = dest; continue; }
       const p = C.applyEase((t - k.start) / Math.max(0.01, k.end - k.start), k.ease || '100/100');
+      const source = cur;
+      // Endpoint-preserving dolly and perpendicular quadratic control point.
+      const arch = 4*p*(1-p);
+      const dx = dest.x-source.x, dy = dest.y-source.y;
+      const bend = (k.arc || 0)*arch / (Math.hypot(dx,dy) || 1);
       cur = {
-        x: C.lerp(cur.x, dest.x, p),
-        y: C.lerp(cur.y, dest.y, p),
-        z: C.lerp(cur.z, dest.z, p),
+        x: C.lerp(cur.x, dest.x, p) - dy*bend,
+        y: C.lerp(cur.y, dest.y, p) + dx*bend,
+        z: C.lerp(cur.z, dest.z, p) * C.lerp(1, k.dolly ?? 1, arch),
+        lens: C.lerp(cur.lens, dest.lens, p),
         tilt: C.lerp(cur.tilt, dest.tilt, p),
         yaw: C.lerp(cur.yaw, dest.yaw, p),
       };
+      if (k.pivot) {
+        // Track the pivot between its endpoint screen positions, even as the
+        // lens changes. Invert the ground-plane pinhole projection at each phase.
+        const a = makeProjector(source,W,H)(...k.pivot);
+        const b = makeProjector(dest,W,H)(...k.pivot);
+        const sx = C.lerp(a[0],b[0],p) - W/2;
+        const sy = C.lerp(a[1],b[1],p) - H*(H>W ? .475 : .495);
+        const sn = Math.sin(cur.tilt), cs = Math.cos(cur.tilt);
+        const focal = Math.max(W,H)*cur.lens;
+        const denom = cs + sy*sn/focal;
+        if (cs > .05 && denom > .05) {
+          const rx = sx*cs/denom, ry = sy/denom;
+          const co = Math.cos(cur.yaw), si = Math.sin(cur.yaw);
+          cur.x = k.pivot[0] - (rx*co + ry*si)/cur.z - dy*bend;
+          cur.y = k.pivot[1] - (ry*co - rx*si)/cur.z + dx*bend;
+        }
+      }
       break;
     }
     return cur;
@@ -126,7 +149,7 @@ window.CineSpatialAtlas = (() => {
   // the four corners must coincide with the original world projection.
   function readingProjector(cam, n, u, W, H, centerZ) {
     const src = makeProjector(cam, W, H)(n.wx, n.wy, centerZ);
-    const portrait = H > W, f = Math.max(W, H) * 1.48;
+    const portrait = H > W, f = Math.max(W, H) * (cam.lens ?? 1.48);
     const fit = Math.min(W * (portrait ? .82 : .61) / n.w, H * (portrait ? .44 : .61) / n.h);
     const s = C.lerp(src[3], fit, u);
     const tx = C.lerp(src[0], W / 2, u);
@@ -166,6 +189,20 @@ window.CineSpatialAtlas = (() => {
   function drawGrid(ctx, cam, proj, palette) {
     const zoom = Math.log2(1 / Math.max(.04, cam.z));
     const level = Math.floor(zoom), frac = zoom - level;
+    const near = Math.max(ctx.canvas.width,ctx.canvas.height) * (cam.lens ?? 1.48) * .78;
+    function line(a,b) {
+      if (!cam.studio) { ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);return; }
+      if (a[2] >= near && b[2] >= near) return;
+      if (a[2] > near || b[2] > near) {
+        const [p,q] = a[2] > near ? [a,b] : [b,a];
+        const u = (near-q[2])/(p[2]-q[2]);
+        const cx = ctx.canvas.width/2, cy = ctx.canvas.height*(ctx.canvas.height>ctx.canvas.width ? .475 : .495);
+        for (const [j,center] of [[0,cx],[1,cy]]) {
+          p[j] = center + C.lerp((q[j]-center)*p[3]/q[3],p[j]-center,u);
+        }
+      }
+      ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+    }
     ctx.save();
     for (const [octave, alpha] of [[level, 1-frac], [level+1, frac]]) {
       if (alpha < .001) continue;
@@ -179,11 +216,11 @@ window.CineSpatialAtlas = (() => {
         for (let i = -54; i <= 54; i++) {
           if (((x+i)%4 === 0) === major) {
             const a = proj((x+i)*step,(y-54)*step), b = proj((x+i)*step,(y+54)*step);
-            ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+            line(a,b);
           }
           if (((y+i)%4 === 0) === major) {
             const a = proj((x-54)*step,(y+i)*step), b = proj((x+54)*step,(y+i)*step);
-            ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+            line(a,b);
           }
         }
         ctx.stroke();
@@ -222,7 +259,7 @@ window.CineSpatialAtlas = (() => {
       }
     }
     for (const n of atlas.nodes || []) {
-      const length = ['character_standee','voxel_stack','gpu_prop'].includes(n.kind) ? .52 : .48;
+      const length = ['character_standee','voxel_stack','gpu_prop','memory_module'].includes(n.kind) ? .52 : .48;
       if (!n.present && t >= n.enter && t < n.enter+length) return ['0/100', (t-n.enter)/length];
       if (n.eliminated_abs != null && t >= n.eliminated_abs && t < n.eliminated_abs + 0.36) {
         return ['0/100', (t - n.eliminated_abs) / 0.36];
@@ -257,7 +294,7 @@ window.CineSpatialAtlas = (() => {
     const co = Math.cos(cam.yaw), si = Math.sin(cam.yaw);
     const cs = Math.cos(cam.tilt), sn = Math.sin(cam.tilt);
     const vertical = H > W;
-    const focal = Math.max(W, H) * 1.48; // Strong cinematic perspective foreshortening!
+    const focal = Math.max(W, H) * (cam.lens ?? 1.48); // Strong cinematic perspective foreshortening!
     const cy = H * (vertical ? 0.475 : 0.495);
 
     return function proj(wx, wy, wz = 0) {
@@ -424,6 +461,12 @@ window.CineSpatialAtlas = (() => {
     const accent = n.color || palette.accent;
     const r = n.kind === 'bracket_node' ? 14 : 20;
 
+    if (palette.studio) {
+      c.save();
+      c.shadowBlur=24;c.shadowOffsetX=6;c.shadowOffsetY=13;c.shadowColor='#0F192933';
+      c.beginPath();c.roundRect(0,5,W,H,r);c.fillStyle='#BCC4C1';c.fill();
+      c.lineWidth=1.35;c.strokeStyle='#495659';c.stroke();c.restore();
+    }
     // Grounded soft shadow + clean black-stroked editorial card body
     c.save();
     c.shadowColor = 'rgba(18, 22, 28, 0.13)';
@@ -451,6 +494,7 @@ window.CineSpatialAtlas = (() => {
     c.clip();
 
     if (n.kind === 'model_card') {
+      if (palette.studio && !n.bg) paperStock(c,W,H,accent);
       if (n.watermark) drawBrandWatermark(c, n.watermark, W, H, palette.ink);
       // Top-left monospace meta (e.g. "OPENAI · 2025.03.25")
       c.font = font(16, 700, true);
@@ -777,6 +821,147 @@ window.CineSpatialAtlas = (() => {
     return result;
   }
 
+  // A unit penumbra in desk coordinates. Reproject its axes for every
+  // subframe so that contact and cast shadows foreshorten with the object.
+  let penumbra;
+  function foot(ctx, proj, x, y, w, d, height, opacity = 1) {
+    if (!penumbra) {
+      penumbra = document.createElement('canvas');
+      penumbra.width = penumbra.height = 192;
+      const c = penumbra.getContext('2d');
+      c.filter = 'blur(11px)';
+      c.fillStyle = '#111A25';
+      c.beginPath(); c.roundRect(32,32,128,128,12); c.fill();
+    }
+    const contact = (cx,cy,sx,sy,alpha) => {
+      const p = proj(cx,cy), a = proj(cx+1,cy), b = proj(cx,cy+1);
+      ctx.save();
+      ctx.globalAlpha *= alpha*opacity;
+      ctx.transform(a[0]-p[0],a[1]-p[1],b[0]-p[0],b[1]-p[1],p[0],p[1]);
+      ctx.drawImage(penumbra,-.75*sx,-.75*sy,1.5*sx,1.5*sy);
+      ctx.restore();
+    };
+    contact(x+height*.16,y+height*.12,w+height*.37,d+height*.32,.14);
+    contact(x+2,y+3,w+14,d+11,.31);
+  }
+
+  function polygon(ctx, points, fill, edge, width = 1) {
+    ctx.beginPath();
+    for (const [i, p] of points.entries()) {
+      if (i === 0) ctx.moveTo(p[0],p[1]);
+      else ctx.lineTo(p[0],p[1]);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = width; ctx.stroke(); }
+  }
+
+  // Face-local coordinates keep the trims, heatsink vents and fasteners
+  // attached to the casing while the camera circles the circuit board.
+  function casing(ctx,proj,x,y,z,w,d,h,color) {
+    const front = (u,v) => proj(x+w*u, y+d+1, z+h*v);
+    const top = (u,v) => proj(x+w*u, y+d*v, z+h+1);
+    const metal = ctx.createLinearGradient(...front(0,1).slice(0,2),...front(1,0).slice(0,2));
+    metal.addColorStop(0,'#687781');
+    metal.addColorStop(.3,'#28323D');
+    metal.addColorStop(.66,'#111A25');
+    metal.addColorStop(1,'#435363');
+    polygon(ctx,[[.012,.15],[.06,.03],[.94,.03],[.988,.15],[.988,.85],[.94,.97],[.06,.97],[.012,.85]]
+      .map(p=>front(...p)),metal,'#9AA4AC');
+    for (let i=0;i<32;i++) {
+      const u = .046+i*.028;
+      polygon(ctx,[top(u,.15),top(u+.014,.15),top(u+.037,.86),top(u+.023,.86)],'#0C141A','#536270',.65);
+    }
+    for (const u of [.046,.954]) for (const v of [.17,.83]) {
+      const [px,py,,s] = front(u,v);
+      ctx.beginPath();ctx.arc(px,py,3.3*s,0,TAU);
+      ctx.fillStyle = '#B4C3C8';ctx.fill();
+      ctx.strokeStyle = '#121B21';ctx.lineWidth = 1.1*s;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(px-s*1.7,py+s);ctx.lineTo(px+s*1.7,py-s);ctx.stroke();
+    }
+    for (const u of [.08,.72])
+      polygon(ctx,[front(u,.925),front(u+.19,.925),front(u+.20,.965),front(u+.01,.965)],color);
+    polygon(ctx,[front(.506,.24),front(.524,.26),front(.494,.76),front(.476,.74)],'#CCE6DA');
+  }
+
+  function drawModule(ctx,proj,n,u,palette) {
+    const x = n.wx-n.w/2, y = n.wy-12, h = n.h, w = n.w, z = (1-u)*70;
+    const metal = {top:'#566473',front:'#1B2833',right:'#152633',left:'#293A47',back:'#111C24',edge:'#8796A3'};
+    ctx.save();ctx.globalAlpha *= u;
+    foot(ctx,proj,n.wx,n.wy,w,24,h);
+    drawBox3D(ctx,proj,x,y,z,w,24,h,{...metal,front:n.color || palette.accent});
+    const pt = (a,b) => proj(x+w*a,y+25,z+h*b);
+    for (let i=0;i<36;i++) {
+      if (i===16) continue;
+      const k = .035+i*.026;
+      polygon(ctx,[pt(k,.02),pt(k+.018,.02),pt(k+.018,.12),pt(k,.12)],'#E1B85D');
+      ctx.beginPath(); ctx.moveTo(...pt(k,.14).slice(0,2)); ctx.lineTo(...pt(k+.02,.29).slice(0,2));
+      ctx.lineTo(...pt(k+.02,.38).slice(0,2));ctx.lineWidth=1.6;ctx.strokeStyle='#A6C5A7';ctx.stroke();
+    }
+    for (let i=0;i<8;i++) {
+      const sx = x+(.035+i*.12)*w;
+      drawBox3D(ctx,proj,sx,y+25,z+h*.28,w*.093,10,h*.53,metal);
+      const p = proj(sx+9,y+36,z+h*.74);
+      ctx.beginPath();ctx.arc(p[0],p[1],2.2*p[3],0,TAU);ctx.fillStyle='#9CA7AB';ctx.fill();
+    }
+    drawBox3D(ctx,proj,x,y,z+h*.9,w,27,h*.1,metal);
+    ctx.restore();
+  }
+
+  // The defocus pass covers only the projected prop. A shared half-resolution
+  // buffer keeps foreground occlusion inexpensive without blurring the captions.
+  let nearLayer;
+  function nearProp(ctx,proj,n,draw) {
+    const pts = [];
+    for (const a of [-.5,.5]) for (const b of [-16,24]) for (const z of [0,n.h+70])
+      pts.push(proj(n.wx+n.w*a,n.wy+b,z));
+    const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+    const x = Math.max(0,Math.floor(Math.min(...xs)-64)), y = Math.max(0,Math.floor(Math.min(...ys)-64));
+    const w = Math.min(ctx.canvas.width,Math.ceil(Math.max(...xs)+128))-x;
+    const h = Math.min(ctx.canvas.height,Math.ceil(Math.max(...ys)+128))-y;
+    if (w<=0 || h<=0) return;
+    const blur = C.clamp((proj(n.wx,n.wy,n.h*.5)[2]-200)/52,0,15);
+    if (blur < .5) { draw(ctx); return; }
+    nearLayer ||= document.createElement('canvas');
+    if (nearLayer.width!==ctx.canvas.width/2 || nearLayer.height!==ctx.canvas.height/2) {
+      nearLayer.width=ctx.canvas.width/2;nearLayer.height=ctx.canvas.height/2;
+    }
+    const g=nearLayer.getContext('2d');
+    g.setTransform(.5,0,0,.5,0,0);
+    g.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    draw(g);
+    ctx.save();
+    ctx.filter='blur('+blur+'px)';
+    ctx.drawImage(nearLayer,x/2,y/2,w/2,h/2,x,y,w,h);
+    ctx.restore();
+  }
+
+  function paperStock(c,w,h,accent) {
+    const wash = c.createLinearGradient(0,0,w*.7,h);
+    wash.addColorStop(0,'#F1F2EE');
+    wash.addColorStop(.39,'#FFFFFC');
+    wash.addColorStop(.67,'#F9F9F4');
+    wash.addColorStop(1,'#EAEDE8');
+    c.fillStyle=wash;
+    c.fillRect(0,0,w,h);
+    // Seeded fine paper grain, baked once per cached card.
+    let seed=37;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    c.fillStyle='rgba(38,44,46,.085)';
+    for (let i=0;i<w*h*.09;i++) c.fillRect(rand()*w,rand()*h,.8,.68);
+    c.save();
+    c.strokeStyle='#243A4930';c.lineWidth=1;
+    c.setLineDash([3,4]);c.beginPath();c.moveTo(25,60);c.lineTo(w-25,60);c.stroke();
+    c.restore();
+    c.fillStyle=accent;
+    c.fillRect(0,21,7,26);
+    for (let i=0;i<4;i++) {
+      c.fillStyle=i===0?accent:'#23344126';
+      c.fillRect(w-28-i*8,h-22,4,8);
+    }
+  }
+
   // Draw a TRUE 3D pinhole-projected extruded box (used for Voxel Cube Stacks & 3D GPU Hardware!)
   function drawBox3D(ctx, proj, x0, y0, z0, sx, sy, sz, cols) {
     // 8 vertices of box [x0..x0+sx, y0..y0+sy, z0..z0+sz]
@@ -806,7 +991,11 @@ window.CineSpatialAtlas = (() => {
       ctx.moveTo(f.pts[0][0], f.pts[0][1]);
       for (let i = 1; i < 4; i++) ctx.lineTo(f.pts[i][0], f.pts[i][1]);
       ctx.closePath();
-      ctx.fillStyle = f.fill;
+      if (cols.brushed) {
+        const g = ctx.createLinearGradient(...f.pts[0].slice(0,2),...f.pts[2].slice(0,2));
+        g.addColorStop(0, '#FFFFFF32');g.addColorStop(.48,'#FFFFFF08');g.addColorStop(1,'#00071242');
+        ctx.fillStyle=f.fill;ctx.fill();ctx.fillStyle=g;
+      } else ctx.fillStyle = f.fill;
       ctx.fill();
       ctx.strokeStyle = cols.edge || 'rgba(255,255,255,0.16)';
       ctx.lineWidth = cols.edgeWidth ?? 1.2;
@@ -835,22 +1024,30 @@ window.CineSpatialAtlas = (() => {
       edgeWidth: 1.1,
     };
 
-    // Grounded soft shadow polygon on desk plane z=0
-    const sPts = [
-      proj(ox - 10, oy - 6, 0),
-      proj(ox + totW + 16, oy - 6, 0),
-      proj(ox + totW + 16, oy + totD + 16, 0),
-      proj(ox - 10, oy + totD + 16, 0),
-    ];
-    ctx.save();
-    ctx.fillStyle = 'rgba(18, 22, 28, 0.16)';
-    ctx.beginPath();
-    ctx.moveTo(sPts[0][0], sPts[0][1]);
-    for (let i = 1; i < 4; i++) ctx.lineTo(sPts[i][0], sPts[i][1]);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    if (palette.studio) {
+      baseCols.brushed = true;
+      for (let j=0;j<gy;j++) for (let i=0;i<gx;i++) {
+        foot(ctx,proj,n.wx+(i-(gx-1)/2)*(cell+split),n.wy+(j-(gy-1)/2)*(cell+split),
+          cell-gap,cell-gap,gz*pitch,enterU*.84);
+      }
+    } else {
+      // Grounded soft shadow polygon on desk plane z=0
+      const sPts = [
+        proj(ox - 10, oy - 6, 0),
+        proj(ox + totW + 16, oy - 6, 0),
+        proj(ox + totW + 16, oy + totD + 16, 0),
+        proj(ox - 10, oy + totD + 16, 0),
+      ];
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 22, 28, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(sPts[0][0], sPts[0][1]);
+      for (let i = 1; i < 4; i++) ctx.lineTo(sPts[i][0], sPts[i][1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
 
+    }
     // Build all cubes and painter-sort back-to-front by projected center depth!
     const cubes = [];
     for (let k = 0; k < gz; k++) {
@@ -911,37 +1108,74 @@ window.CineSpatialAtlas = (() => {
       edgeWidth: 1.5,
     };
 
-    // Ground shadow
-    const sh = [
-      proj(ox - 12, oy - 12, 0), proj(ox + gw + 18, oy - 12, 0),
-      proj(ox + gw + 18, oy + gd + 22, 0), proj(ox - 12, oy + gd + 22, 0),
-    ];
-    ctx.save();
-    ctx.fillStyle = 'rgba(18, 22, 28, 0.18)';
-    ctx.beginPath();
-    ctx.moveTo(sh[0][0], sh[0][1]);
-    for (let i = 1; i < 4; i++) ctx.lineTo(sh[i][0], sh[i][1]);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
+    const offset = spread * gw * .42;
+    if (palette.studio) {
+      cols.brushed = true;
+      foot(ctx,proj,n.wx,n.wy+offset,gw,gd,gh,enterU);
+      if (spread > 0) {
+        foot(ctx,proj,n.wx,n.wy,gw*.94,gd-14,gh,spread);
+        foot(ctx,proj,n.wx,oy-offset,gw,9,gh,spread);
+      }
+    } else {
+      // Ground shadow
+      const sh = [
+        proj(ox - 12, oy - 12, 0), proj(ox + gw + 18, oy - 12, 0),
+        proj(ox + gw + 18, oy + gd + 22, 0), proj(ox - 12, oy + gd + 22, 0),
+      ];
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 22, 28, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(sh[0][0], sh[0][1]);
+      for (let i = 1; i < 4; i++) ctx.lineTo(sh[i][0], sh[i][1]);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
 
+    }
     ctx.save();
     ctx.globalAlpha *= enterU;
     // Three component planes share the same perspective and front-face hub.
-    const offset = spread * gw * .42;
     if (spread > 0) {
       const pcb = {...cols, front:'#146952', top:'#45A787', right:'#164D42'};
       const metal = {...cols, front:'#A8B3BA', top:'#E6EBED', right:'#74828B'};
       const rear = oy-offset;
       drawBox3D(ctx,proj,ox,rear,oz,gw,7,gh,pcb);
       drawBox3D(ctx,proj,ox+gw*.16,rear,oz-8,gw*.65,5,9,{...pcb,front:'#CA9B40'});
+      if (palette.studio) {
+        // Copper traces, vias and a slotted PCIe contact strip on the rear board.
+        const pcbPoint = (x,z) => proj(ox+gw*x,rear+7.1,oz+gh*z);
+        for (let k=0;k<16;k++) {
+          const a = .066+.058*k;
+          const b = .32 + .024*k;
+          const p = pcbPoint(a,.91);
+          ctx.beginPath();ctx.moveTo(p[0],p[1]);
+          for (const pt of [pcbPoint(a,.57),pcbPoint(b,.31),pcbPoint(b,.1)])
+            ctx.lineTo(pt[0],pt[1]);
+          ctx.lineWidth = 1.4;ctx.strokeStyle = '#84C6A7';ctx.stroke();
+          ctx.beginPath();ctx.arc(p[0],p[1],2*p[3],0,TAU);
+          ctx.fillStyle = '#E0B567';ctx.fill();
+        }
+        for (let k=0;k<40;k++) {
+          const a = .16+.016*k;
+          polygon(ctx,[pcbPoint(a,-.044),pcbPoint(a+.004,-.044),pcbPoint(a+.004,0),pcbPoint(a,0)],'#835324');
+        }
+      }
       for (let k=0;k<8;k++)
         drawBox3D(ctx,proj,ox+gw*(.045+.12*k),rear+7,oz+gh*.65,gw*.075,7,gh*.21,cols);
       drawBox3D(ctx,proj,ox+gw*.40,rear+7,oz+gh*.18,gw*.20,10,gh*.37,metal);
-      for (let k=0;k<22;k++)
-        drawBox3D(ctx,proj,ox+gw*(.025+.044*k),oy+7,oz+5,gw*.027,gd-14,gh-10,metal);
+      const fins = Array.from({length:22},(_,k)=>ox+gw*(.025+.044*k));
+      if (palette.studio) fins.sort((a,b)=>proj(a,oy)[2]-proj(b,oy)[2]);
+      for (const x of fins)
+        drawBox3D(ctx,proj,x,oy+7,oz+5,gw*.027,gd-14,gh-10,metal);
+      if (palette.studio) {
+        // Raised copper rails run across the radiator, never across the shroud.
+        const copper = {...metal,top:'#FFD2A0',front:'#BD6941',left:'#9B502D',right:'#AF5833'};
+        for (const z of [.23,.75]) drawBox3D(ctx,proj,ox+.05*gw,oy+gd-7,oz+gh*z,.90*gw,6,7,copper);
+      }
     }
     const faceY = oy+offset;
     drawBox3D(ctx, proj, ox, faceY, oz, gw, gd, gh, cols);
+
+    if (palette.studio) casing(ctx,proj,ox,faceY,oz,gw,gd,gh,'#84DCB5');
 
     // Dual spinning fans projected onto the front face (+Y = oy + gd)
     const fanR = Math.min(gw * 0.19, gh * 0.36);
@@ -971,7 +1205,7 @@ window.CineSpatialAtlas = (() => {
         ctx.quadraticCurveTo(c1[0],c1[1],tip[0],tip[1]);
         ctx.quadraticCurveTo(c2[0],c2[1],back[0],back[1]);
         ctx.quadraticCurveTo(c3[0],c3[1],root[0],root[1]);
-        ctx.fillStyle = '#495461';
+        ctx.fillStyle = palette.studio ? '#506272' : '#495461';
         ctx.fill();
         ctx.strokeStyle = '#818E99'; ctx.lineWidth = 1.1;
         ctx.stroke();
@@ -979,6 +1213,7 @@ window.CineSpatialAtlas = (() => {
       const hub = proj(fx, fy, fz);
       ctx.beginPath();
       ctx.arc(hub[0], hub[1], Math.max(4, fanR * 0.16 * hub[3]), 0, TAU);
+      if (palette.studio) {ctx.strokeStyle='#C1D2D3';ctx.lineWidth=2.5;ctx.stroke();}
       ctx.fillStyle = palette.accent;
       ctx.fill();
     }
@@ -1011,13 +1246,14 @@ window.CineSpatialAtlas = (() => {
     const sc = base[3] * (0.86 + 0.14 * enterU);
     const accent = n.color || palette.accent;
     ctx.save();
+    if (palette.studio) foot(ctx,proj,n.wx,n.wy,n.w*.83,38,n.h*.38,enterU);
     ctx.translate(base[0], base[1] + (1 - enterU) * 45 * base[3]);
     ctx.scale(sc, sc);
     ctx.globalAlpha *= enterU;
 
     const w = n.w, h = n.h;
     // Soft floor shadow
-    ctx.fillStyle = 'rgba(22, 26, 32, 0.16)';
+    ctx.fillStyle = palette.studio ? '#14212B18' : 'rgba(22, 26, 32, 0.16)';
     ctx.beginPath(); ctx.ellipse(0, 8, w * 0.48, 17, 0, 0, TAU); ctx.fill();
     // Acrylic pedestal base
     ctx.beginPath(); ctx.roundRect(-w * 0.42, -46, w * 0.84, 52, 16);
@@ -1064,7 +1300,7 @@ window.CineSpatialAtlas = (() => {
     const atlas = comp.atlas_stage;
     const W = ctx.canvas.width, H = ctx.canvas.height;
     const vertical = H > W;
-    const palette = { ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}) };
+    const palette = { ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}), studio: atlas.finish === 'studio' };
 
     // 1. Clean studio radial vignette backdrop (or full-bleed prompt_showcase wall!)
     const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter);
@@ -1528,6 +1764,7 @@ window.CineSpatialAtlas = (() => {
     }
 
     const cam = cameraAt(atlas, t, W, H);
+    cam.studio = palette.studio;
     const proj = makeProjector(cam, W, H);
 
     // 2. Infinite 3D Perspective Drafting Grid (only when tilted or requested)
@@ -1649,7 +1886,7 @@ window.CineSpatialAtlas = (() => {
       if (n.kind === 'prompt_showcase' && n.full_bleed) continue;
       const centerDepth = proj(n.wx, n.wy, n.wz || 0)[2];
       const item = { n, depth: centerDepth };
-      if (n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
+      if (n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
         uprightNodes.push(item);
       } else {
         flatNodes.push(item);
@@ -1685,6 +1922,8 @@ window.CineSpatialAtlas = (() => {
           drawPerspectivePlane(ctx, tex, plane, n.wx, n.wy, liftZ, drawW, drawH, subdivX, subdivY, enterU);
         }
       };
+      if (palette.studio && raised)
+        foot(ctx,proj,n.wx,n.wy,n.w*.95,n.h*.94,focus*240,Math.sin(focus*Math.PI)*.5);
       if (raised) foreground = draw;
 
       // Record screen bounds for automated testing
@@ -1703,6 +1942,10 @@ window.CineSpatialAtlas = (() => {
       const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.52, '0/100');
       const base = proj(n.wx,n.wy);
       if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+      if (n.kind === 'memory_module') {
+        nearProp(ctx,proj,n,g=>drawModule(g,proj,n,enterU,palette));
+        continue;
+      }
       const state = objectAt(atlas,n,t);
       if (n.kind === 'voxel_stack') drawVoxelStack(ctx, proj, {...n,label:state.label}, enterU, palette, state);
       else if (n.kind === 'gpu_prop') drawGpuProp(ctx, proj, n, enterU, t, palette, state.spread);

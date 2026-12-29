@@ -8,6 +8,7 @@ ATLAS_NODE_KINDS = {
     "model_card",
     "voxel_stack",
     "gpu_prop",
+    "memory_module",
     "bracket_node",
     "leaderboard",
     "prompt_showcase",
@@ -81,7 +82,7 @@ def compile_atlases(scenes, subtitles=()):
         world = str(atlas.get("world", "default"))
         if active_world != world or active_world is None:
             nodes, edges, spines, keys, ids, motions = [], [], [], [], set(), []
-            style = {k: atlas[k] for k in ("theme", "colors", "caption_style", "portrait_zoom") if k in atlas}
+            style = {k: atlas[k] for k in ("theme", "colors", "caption_style", "portrait_zoom", "finish") if k in atlas}
             active_world = world
         else:
             # Seamless shared-world camera handoff unless explicit momentum cut requested
@@ -122,6 +123,8 @@ def compile_atlases(scenes, subtitles=()):
                 raise ValueError(f"atlas_stage 事件时间 {sec:.2f}s 超出本幕时长 {dur:.2f}s")
             return start + max(0.0, min(dur, sec))
 
+        if atlas.get("finish", "flat") not in ("flat", "studio"):
+            raise ValueError("atlas_stage finish 无效")
         if atlas.get("theme", "atlas_light") not in ("atlas_light", "paper_studio", "slate_lab"):
             raise ValueError("atlas_stage 主题无效")
 
@@ -139,6 +142,7 @@ def compile_atlases(scenes, subtitles=()):
                 "model_card": (420, 260),
                 "voxel_stack": (240, 220),
                 "gpu_prop": (320, 180),
+                "memory_module": (480, 180),
                 "bracket_node": (200, 235),
                 "leaderboard": (680, 390),
                 "prompt_showcase": (980, 620),
@@ -215,6 +219,17 @@ def compile_atlases(scenes, subtitles=()):
                 k: stop.get(k, atlas.get(k))
                 for k in ("focus_node", "cam_x", "cam_y", "zoom", "tilt_x_deg", "yaw_deg", "ease")
             }
+            if "orbit_node" in stop:
+                target = next((n for n in nodes if n["id"] == stop["orbit_node"]), None)
+                if not target:
+                    raise ValueError("atlas_stage 绕行目标不存在")
+                opts["pivot"] = [target["wx"], target["wy"]]
+            for field, lo, hi in (("lens", .85, 3), ("arc", -2000, 2000), ("dolly", .35, 2.5)):
+                if field in stop:
+                    value = float(stop[field])
+                    if not lo <= value <= hi:
+                        raise ValueError(f"atlas_stage 镜头参数 {field} 无效")
+                    opts[field] = value
             focus = opts["focus_node"] or []
             focus_list = focus if isinstance(focus, list) else [focus]
             if not set(focus_list) <= ids:
