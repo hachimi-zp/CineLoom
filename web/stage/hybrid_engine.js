@@ -231,9 +231,13 @@
         });
       }
       for (const node of comp?.spatial_board?.nodes || []) if (node.src) needed.add(node.src);
-      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage]) {
+      for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage, comp?.dialogue_stage]) {
         if (!stage) continue;
         const { guide_src, src, cast, rows } = stage;
+        if (stage === comp.dialogue_stage && stage.layout === "comic") {
+          for (const panel of stage.page || [])
+            for (const member of panel.cast) needed.add(member.src);
+        }
         if (stage === comp.room_stage) {
           for (const key of ["bg_src", "outside_src", "inside_src"]) {
             if (stage[key]) needed.add(String(stage[key]));
@@ -1220,6 +1224,8 @@
     const getAssetImg = (src) => rawImageMap.get(src) || null;
 
     const dedicated = (comp.spatial_board && global.CineSpatialBoard) ||
+                      (comp.dialogue_stage?.layout === 'comic' && global.CineComic) ||
+                      (comp.dialogue_stage && global.CineDialogue) ||
                       (comp.agi_stage && global.CineAgiLadder) ||
                       (comp.chat_stage && global.CineMidnightChat) ||
                       (comp.prism_stage && global.CineSensoryPrism) ||
@@ -1450,6 +1456,13 @@
   // Sample the same transforms as the painter, including vertical overrides.
   // Ignore subpixel movement below one pixel per output frame.
   function isMoving(comp, t, p, dur, fps) {
+    if (comp.space_stage && global.__CINELOOM_CONFIG?.space)
+      return global.CineSpace.moving(global.__CINELOOM_CONFIG.space,t,fps);
+    if (comp.dialogue_stage) {
+      const s=comp.dialogue_stage, elapsed=p*dur;
+      if (s.layout==='comic') return elapsed<.23 || (s.recap && elapsed>=dur-s.recap && elapsed<dur-s.recap+.36);
+      return elapsed<.25 || Math.abs(C.sampleCurveVelocity(s.ease||'ease_out',p)*(s.zoom??.042)*900)>dur*fps;
+    }
     if (comp.spatial_board) return global.CineSpatialBoard.moving(comp.spatial_board, t);
     const dt = .5/fps, dp = dt/dur;
     const lo = C.clamp(p-dp, 0, 1), hi = C.clamp(p+dp, 0, 1);

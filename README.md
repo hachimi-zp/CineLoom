@@ -8,7 +8,7 @@
 
 [![Version](https://img.shields.io/badge/CineLoom-V10.0-6366F1?style=flat-square)](docs/MOTION_V10.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-143%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-165%20Passing-10B981?style=flat-square)](tests/)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
 [快速开始](#快速开始) · [核心能力](#核心能力全景) · [原创舞台矩阵](#原创舞台引擎与样片索引) · [角色立绘库](#角色立绘库与骨骼驱动) · [命令行速查](#命令行与自动化工作流) · [换机交接](docs/SESSION_HANDOVER.md)
@@ -61,6 +61,10 @@ CineLoom 采用 **「HTML5 Canvas2D 确定性渲染 + 无头 Chromium 多进程�
 
 | 舞台引擎 (`composition.*`) | 视觉风格与核心演出 | 内置可跑样片 |
 | --- | --- | --- |
+| 混合舞台 | 14 秒短片，依次展示双人立牌、人物对话、漫画和白板柱图 | [两个人画画，能快一倍吗？](presets/parallel_pens.json) |
+| `dialogue_stage` | [定时对话](docs/dialogue_stage.md)、干声唇动、手势与数据卡 | [涨跌各一半](presets/claude_dialogue.json) |
+| `dialogue_stage.layout = comic` | [四格漫画](docs/comic.md)、气泡、拟声字和整页回顾 | [三万字的结论](presets/tea_comic.json) |
+| `space_stage` | [空间信息图](docs/space.md)、共享相机、GLB 模型拆解和角色立牌 | [GPU](presets/space_gpu.json) · [双人版](presets/space_presenters.json) |
 | `spatial_board` | V10 2.5D/3D 纸艺共享空间白板、跨幕连续运镜、亚克力立牌、3D 柱块 | [spatial_board_demo.json](presets/spatial_board_demo.json) |
 | `hallucination_lab` | 支持暗黑测谎仪与 `style: "cute"` 马卡龙日系手账双画风（拍立得纸胶带立绘、假引用红笔划掉、人类 vs AI 对比） | [hallucination_lab.json](presets/hallucination_lab.json) |
 | `arena_cards` | 深空星盘 RPG 六维雷达能力卡牌与一句话选型矩阵 | [arena_cards.json](presets/arena_cards.json) |
@@ -117,6 +121,10 @@ python app.py
 ### 30 秒出片示例
 
 ```bash
+# 在同一条时间轴检查四种画面和微音效
+python cineloom.py --script presets/parallel_pens.json --snapshot --aspect both --fps 60
+python cineloom.py --script presets/parallel_pens.json --aspect 16:9 --fps 60 --shutter-angle 180 --bgm-file none
+
 # 1) 体验 V10.0 60fps 空间白板 + 180° 快门动态模糊 + 微音效
 python cineloom.py --script presets/spatial_board_demo.json --validate
 python cineloom.py --script presets/spatial_board_demo.json --snapshot --aspect 9:16 --debug-motion
@@ -184,7 +192,7 @@ CineLoom/
 │   └── sfx/                    # 免费 Foley 音效库
 ├── presets/                    # 20 套开箱即用的公开样片剧本（自定义本地脚本可保存为 *.local.json）
 ├── docs/                       # V10 动效指南、空间白板手册、DSL 规范、跨机交接文档
-└── tests/                      # 143 项自动化单元测试（含真实 Chromium 安全区与动效像素探针）
+└── tests/                      # 165 项自动化单元测试（含真实 Chromium 安全区与动效像素探针）
 ```
 
 ---
@@ -192,7 +200,7 @@ CineLoom/
 ## 测试与质量保障
 
 ```bash
-# 运行全部 143 项自动化单元测试
+# 运行全部 165 项自动化单元测试
 python -m unittest discover -s tests -v
 
 # 运行全部 32 项内置剪影 SVG 安全与骨骼结构审计
@@ -204,6 +212,8 @@ python cineloom.py --audit-svg --json
 ## 开源许可与素材署名
 
 - **代码许可**：本项目全部引擎、导演台与脚本代码采用 [MIT 许可](LICENSE)。
+- **离线渲染依赖**　空间信息图按需加载本地 Three.js，见 [MIT 许可](tools/space/THREE-LICENSE.txt)。
 - **角色立绘声明**：`assets/character_packs/` 下的角色插画**不适用 MIT 许可**，请严格遵循对应目录的原作者署名、来源链接与非商业使用条款：
+  - [茶话会漫画图集与署名](assets/character_packs/tea/README.md)
   - [日系清透平涂日常库（15 角色 34 图）](assets/character_packs/jp_daily/README.md)
   - [无脸 AI 娘立绘合集（14 角色 28 图：pearl / zipzippipe / wenxin）](assets/character_packs/faceless/README.md)

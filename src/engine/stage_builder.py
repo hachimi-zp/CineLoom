@@ -130,7 +130,7 @@ def iter_scene_assets(sc: TimedScene):
                      *(shatter.get("cast") or [])):
             if isinstance(item, dict) and item.get("src"):
                 yield "asset", {"src": item["src"], "rig": False}
-    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage", "agi_stage", "debate_stage", "chat_stage", "prism_stage"):
+    for stage_key in ("micro_stage", "hallucination_stage", "arena_stage", "room_stage", "agi_stage", "debate_stage", "chat_stage", "prism_stage", "dialogue_stage"):
         stage = comp.get(stage_key)
         if not isinstance(stage, dict):
             continue
@@ -138,6 +138,10 @@ def iter_scene_assets(sc: TimedScene):
         for key in fields:
             if stage.get(key):
                 yield "asset", {"src": stage[key], "rig": False}
+        if stage_key == "dialogue_stage" and stage.get("layout") == "comic":
+            for panel in stage.get("page", []):
+                for member in panel["cast"]:
+                    yield "asset", {"src": member["src"], "rig": False}
         groups = ("cast", "rows") if stage_key == "arena_stage" else ("cast",)
         for group in groups:
             for member in stage.get(group) or []:
@@ -300,6 +304,17 @@ def build_master_stage_html(
     hud_opts = project.get("hud") or {}
 
     inline_assets, inline_rigs = _collect_inline_assets(timed_scenes)
+    space = project.get("space")
+    spatial_scripts = ""
+    if space:
+        from .space import portrait_paths
+        for src, path in portrait_paths(space).items():
+            inline_assets[src] = file_to_data_uri(path)
+        spatial_scripts = _read_stage_file("space3d.min.js") + "\n" + _read_stage_file("space.js")
+        if space.get("model"):
+            from .space import check_glb, model_path
+            check_glb(space["model"])
+            inline_assets[space["model"]] = file_to_data_uri(model_path(space["model"]))
     scenes_payload = [
         {
             "index": s.index,
@@ -354,6 +369,7 @@ def build_master_stage_html(
         "post_fx": project.get("post_fx", {}),
         "default_transition": str(project.get("default_transition", "crossfade")),
         "subtitle_style": str(project.get("subtitle_style", "cinema")),
+        "space": space,
         "inline_assets": inline_assets,
         "inline_rigs": inline_rigs,
     }
@@ -460,6 +476,10 @@ window.__CINELOOM_CONFIG = {config_json};
 </script>
 <script>
 {js_puppet}
+{_read_stage_file('portrait_motion.js')}
+{_read_stage_file('dialogue.js')}
+{_read_stage_file('comic.js')}
+{spatial_scripts}
 </script>
 <script>
 {js_print}

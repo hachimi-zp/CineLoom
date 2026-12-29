@@ -96,8 +96,25 @@ def collect_events(scenes, subtitles=(), project=None):
     return sorted(events)
 
 
-def render_track(events, duration, path, root=SFX_DIR):
+def project_effects(project, bundle, directory, enabled=True):
+    """Keep the dry voice separate for lip sync, ducking and voice processing."""
+    if not enabled or not project.get("micro_sfx", True):
+        return None
+    space = project.get("space") or {}
+    sound = space.get("sound", {})
+    spatial = sound.get("enabled") and sound.get("gain", 1)
+    events = collect_events(bundle.timed_scenes, bundle.subtitles, project)
+    if not events and not spatial:
+        return None
+    return render_track(events, bundle.total_dur, directory / "micro_sfx.wav",
+                        space=space if spatial else None, scenes=bundle.timed_scenes)
+
+
+def render_track(events, duration, path, root=SFX_DIR, *, space=None, scenes=()):
     track = np.zeros((round(duration*RATE), 2), np.float32)
+    if space:
+        from .motion_fx import add_foley
+        add_foley(track, space, scenes)
     clips = {}
     for t, name, gain in events:
         if name not in clips:

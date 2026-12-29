@@ -30,7 +30,7 @@ BANNED_PHRASES = [
     "评论区告诉我你想看",
 ]
 
-DEDICATED_STAGES = ("spatial_board", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
+DEDICATED_STAGES = ("spatial_board", "space_stage", "dialogue_stage", "chat_stage", "prism_stage", "agi_stage", "debate_stage", "hallucination_stage", "arena_stage", "room_stage",
                     "micro_stage", "shatter_stage", "cyber_stage")
 
 
@@ -234,6 +234,12 @@ def _board_contrast(board, path, warnings):
             warnings.append(f"{path}.spatial_board 70/20/10 配色中 {role} 与纸面对比度 {ratio:.2f}:1，建议至少 {threshold}:1")
 
 
+def _comic_member(entry):
+    return (isinstance(entry, dict) and isinstance(entry.get("src"), str) and entry["src"].strip()
+            and type(entry.get("slot")) is int and 0 <= entry["slot"] <= 2
+            and entry.get("pose") in ("calm", "reaction"))
+
+
 def validate_project(project: Dict[str, Any]) -> ValidationReport:
     errors: List[str] = []
     warnings: List[str] = []
@@ -253,7 +259,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         errors.append("BPM 必须为数值")
         bpm = 0.0
     beat_period = (60.0 / bpm) if bpm > 0 else 0.0
-    is_no_voice = audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice")
+    is_no_voice = audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice", "dialogue")
     has_explicit_durs = all(
         (float(sc.get("duration_sec") or 0) > 0 or (sc.get("beats") is not None and (beat_period > 0 or project.get("beat_times"))))
         for sc in scenes
@@ -323,8 +329,12 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster", "spatial_poster"):
+    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster", "dialogue_poster", "comic_poster", "spatial_poster"):
         check_image_list(cover.get("cast", []), "cover.cast")
+    if cover.get("theme") == "comic_poster":
+        members = cover.get("cast")
+        if not isinstance(members, list) or not members or not _comic_member(members[0]):
+            errors.append("cover.cast 需要漫画图集、slot 和 pose")
     if cover.get("theme") == "chinese_room_poster":
         check_image_list(cover.get("cast", []), "cover.cast")
         for key in ROOM_IMAGE_FIELDS:
@@ -340,6 +350,9 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
             missing_assets.append(src)
             errors.append(f"封面 {cov_key} 指向的剪影不存在: {src}")
 
+    from .space import validate_space
+    if "space" in project:
+        errors.extend(validate_space(project["space"]))
     # 逐幕校验
     for idx, sc in enumerate(scenes):
         tag = f"第 {idx + 1} 幕 ({sc.get('chapter', '未命名')})"
@@ -362,6 +375,14 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                 warnings.append(f"{tag} 结尾 CTA 包含禁用话术: 「{phrase}」")
 
         comp = sc.get("composition") or (sc.get("params") or {}).get("composition")
+        if isinstance(comp, dict) and "space_stage" in comp:
+            spatial = comp["space_stage"]
+            if not project.get("space") or not isinstance(spatial, dict) or not all(
+                isinstance(spatial.get(k), str) and spatial[k].strip() for k in ("title", "line")
+            ):
+                errors.append(f"{tag} space_stage 需要全局 space 和 title、line")
+            elif audio_mode == "dialogue":
+                total_chars += len(clean_for_count(spatial["line"]))
         sid = str(sc.get("scene_id", ""))
         layouts = [sid]
         if isinstance(comp, dict):
@@ -387,7 +408,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     if isinstance(stage.get("character"), dict):
                         check_image_asset(stage["character"].get("src"), f"{tag} shatter_stage.character.src")
                     check_image_list(stage.get("cast", []), f"{tag} shatter_stage.cast")
-            for field, layouts in (("micro_stage", VALID_MICRO_LAYOUTS),
+            for field, layouts in (("dialogue_stage", {"portrait", "duet", "experiment", "chart", "timeline", "comic"}),
+                                   ("micro_stage", VALID_MICRO_LAYOUTS),
                                    ("arena_stage", VALID_ARENA_LAYOUTS),
                                    ("room_stage", VALID_ROOM_LAYOUTS),
                                    ("agi_stage", VALID_AGI_LAYOUTS),
@@ -405,6 +427,62 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
                     for key in fields:
                         check_image_asset(stage.get(key), f"{tag} {field}.{key}")
                     check_image_list(stage.get("cast", []), f"{tag} {field}.cast")
+                    if field == "dialogue_stage":
+                        cast = stage.get("cast")
+                        count = 2 if stage.get("layout") == "duet" else 1
+                        if stage.get("layout") == "comic":
+                            if isinstance(cast, list) and 1 <= len(cast) <= 3:
+                                count = len(cast)
+                                for entry in cast:
+                                    if not _comic_member(entry):
+                                        errors.append(f"{tag} dialogue_stage.cast 需要有效的 slot 和 pose")
+                            if isinstance(stage.get("line"), str) and stage["line"].count("\n") > 1:
+                                errors.append(f"{tag} dialogue_stage.line 漫画气泡最多两行")
+                            if stage.get("bubble") not in ("round", "burst", "thought"):
+                                errors.append(f"{tag} dialogue_stage.bubble 类型无效")
+                            if not isinstance(stage.get("sfx", ""), str):
+                                errors.append(f"{tag} dialogue_stage.sfx 需要文字")
+                            recap = stage.get("recap", 0)
+                            if type(recap) not in (int,float) or not 0 <= recap < float(sc.get("duration_sec") or 0):
+                                errors.append(f"{tag} dialogue_stage.recap 应短于镜头时长")
+                            elif recap and (idx < 3 or any(
+                                (prev.get("composition") or {}).get("dialogue_stage", {}).get("layout") != "comic"
+                                for prev in scenes[idx-3:idx]
+                            )):
+                                errors.append(f"{tag} dialogue_stage.recap 需要连续四格")
+                        if not isinstance(cast, list) or len(cast) != count or not all(
+                            isinstance(m, dict) and isinstance(m.get("src"), str) and m["src"].strip() for m in cast
+                        ):
+                            errors.append(f"{tag} dialogue_stage.cast 需要 {count} 张角色图")
+                        idx_speaker = stage.get("speaker", 0)
+                        if type(idx_speaker) is not int or not 0 <= idx_speaker < count:
+                            errors.append(f"{tag} dialogue_stage.speaker 序号无效")
+                        if audio_mode == "dialogue" and isinstance(stage.get("line"), str):
+                            total_chars += len(clean_for_count(stage["line"]))
+                        if not isinstance(stage.get("line"), str) or not stage["line"].strip():
+                            errors.append(f"{tag} dialogue_stage.line 缺少台词")
+                        levels = stage.get("levels", [])
+                        if not isinstance(levels, list) or not all(
+                            type(v) in (int, float) and 0 <= v <= 100 for v in levels
+                        ):
+                            errors.append(f"{tag} dialogue_stage.levels 需要 0 至 100 的音量数组")
+                        cues = stage.get("cues", [])
+                        if not isinstance(cues, list) or not all(
+                            isinstance(c, dict) and type(c.get("at")) in (int, float)
+                            and 0 <= c["at"] <= 1 and (not i or cues[i-1]["at"] <= c["at"])
+                            for i, c in enumerate(cues)
+                        ):
+                            errors.append(f"{tag} dialogue_stage.cues 需要按 at 从 0 至 1 排序")
+                        if stage.get("layout") in ("experiment", "chart", "timeline"):
+                            values = stage.get("values")
+                            if not isinstance(values, list) or not 2 <= len(values) <= 5 or not all(
+                                type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values
+                            ):
+                                errors.append(f"{tag} dialogue_stage.values 需要 2 至 5 个非负数")
+                            elif stage["layout"] == "experiment" and (
+                                len(values) != 2 or values[0] <= 0 or values[1] > values[0]
+                            ):
+                                errors.append(f"{tag} dialogue_stage.values 需要正的起始值和不超过它的剩余值")
                     if field == "prism_stage" and stage.get("layout") == "sense_unlock":
                         if str(stage.get("sense")) not in {"1", "2", "3", "4"}:
                             errors.append(f"{tag} prism_stage.sense 必须为 1 到 4")

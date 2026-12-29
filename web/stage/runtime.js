@@ -84,14 +84,32 @@
     const pills = Array.from(chBarsEl.children);
     const updateFlipClock = C.createFlipClockController(SCENES);
 
+    const portraits = new Map();
+    for (const node of config.space?.nodes || []) {
+      if (node.kind !== 'portraits') continue;
+      for (const src of node.images) {
+        if (portraits.has(src)) continue;
+        const image = new Image();
+        image.src = INLINE_ASSETS[src];
+        portraits.set(src, image);
+      }
+    }
+    let model;
+    const ready3D = config.space?.model
+      ? global.CineSpace.load(INLINE_ASSETS[config.space.model]).then(result=>{model=result;})
+      : Promise.resolve();
     let dissolveBuffer;
     let lastAssetBoxes = [];
     let lastSceneIndex = 0;
 
     function drawSingleScene(sc, t, p, collectBoxes, frameIdx) {
       const comp = sc.composition || (sc.params && sc.params.composition);
+      if (comp?.space_stage && config.space) {
+        global.CineSpace.render(ctx,config.space,comp.space_stage,t,Math.max(0,t-sc.start),model,portraits);
+        return;
+      }
       if (comp && HYBRID) {
-        const board = comp.chat_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
+        const board = comp.chat_stage || comp.dialogue_stage ? {...comp, sceneSeconds: sc.end - sc.start} : comp;
         HYBRID.renderHybridScene(ctx, board, t, p, sc.cues || [], collectBoxes, frameIdx, GLOBAL_POST_FX);
         return;
       }
@@ -222,6 +240,17 @@
         const u=age/fadeTime(kind);
         const base=['horizontal_wipe','diagonal_slash'].includes(kind)?'ease_in_out':'ease_out';
         return [sc.params?.transition_ease || comp.transition_ease || base,kind==='dip_black'?(2*u)%1:u];
+      }
+      if(comp.space_stage && config.space){
+        const keys=config.space.keys, i=keys.findIndex(k=>k.t>t);
+        if(i<1)return [null,1];
+        const a=keys[i-1],b=keys[i];
+        return [b.ease || 'cubic-bezier(0.333333,0,0.666667,1)', (t-a.t)/(b.t-a.t)];
+      }
+      if(comp.dialogue_stage) {
+        const s=comp.dialogue_stage;
+        if(s.layout==='comic')return age<.23?[s.ease||'ease_out',age/.23]:[null,1];
+        return [s.ease||'ease_out',p];
       }
       const board=comp.spatial_board;
       if(board) {
@@ -386,7 +415,7 @@
       stageEl.classList.toggle('shatter', shatter);
       stageEl.classList.toggle('arena', !!(cur.composition || cur.params?.composition)?.arena_stage);
       const board = cur.composition || cur.params?.composition;
-      stageEl.classList.toggle('full-canvas', !!(board?.spatial_board || board?.agi_stage || board?.debate_stage || board?.prism_stage));
+      stageEl.classList.toggle('full-canvas', !!(board?.spatial_board || board?.space_stage || board?.agi_stage || board?.debate_stage || board?.prism_stage || board?.dialogue_stage));
       stageEl.classList.toggle('room', !!(cur.composition || cur.params?.composition)?.room_stage);
       const lab = !!(cur.composition || cur.params?.composition)?.hallucination_stage;
       stageEl.classList.toggle('lab', lab || !!board?.chat_stage);
@@ -455,7 +484,7 @@
           break;
         }
       }
-      if (hitSub) {
+      if (hitSub && !board?.dialogue_stage && !board?.space_stage) {
         subEl.innerHTML = activeSubStyle === 'karaoke' ? renderKaraokeHtml(hitSub, t) : hitSub.html;
         subEl.classList.toggle('is-quote', !!hitSub.is_quote);
         if (activeSubStyle === 'kinetic_card') {
@@ -501,7 +530,7 @@
     };
 
     global.__assetsReady = HYBRID
-      ? HYBRID.preloadAssets(SCENES, INLINE_ASSETS, INLINE_RIGS).then(() => {
+      ? Promise.all([ready3D, ...Array.from(portraits.values(), img=>img.decode()), HYBRID.preloadAssets(SCENES, INLINE_ASSETS, INLINE_RIGS)]).then(() => {
           global.__renderAt(lastRenderArgs[0], lastRenderArgs[1]);
         })
       : Promise.resolve();

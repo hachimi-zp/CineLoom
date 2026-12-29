@@ -1,0 +1,204 @@
+{
+  "title": "两个人画画，能快一倍吗？",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0,
+    "vignette": false
+  },
+  "default_transition": "none",
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "能快一倍吗？",
+    "subtitle": "两位画师，八张插画",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_casual_coat.png"
+      },
+      {
+        "title": "GEMINI",
+        "src": "character_packs/jp_daily/gemini_casual_wave.png"
+      }
+    ]
+  },
+  "space": {
+    "sound": {
+      "enabled": true,
+      "gain": 0.42
+    },
+    "keys": [
+      {
+        "t": 0,
+        "x": -170,
+        "z": 40,
+        "zoom": 0.42,
+        "yaw": -24,
+        "tilt": 38
+      },
+      {
+        "t": 1.45,
+        "x": -1020,
+        "z": 0,
+        "zoom": 1,
+        "yaw": -8,
+        "tilt": 35,
+        "via": [
+          -650,
+          -170,
+          -950,
+          -60
+        ],
+        "ease": "50/50"
+      },
+      {
+        "t": 3.5,
+        "x": -1020,
+        "z": 0,
+        "zoom": 1.04,
+        "yaw": 3,
+        "tilt": 29
+      }
+    ],
+    "nodes": [
+      {
+        "id": "image",
+        "kind": "portraits",
+        "x": -1020,
+        "z": 0,
+        "at": 0.52,
+        "label": "两位画师",
+        "items": [
+          "Claude",
+          "Gemini"
+        ],
+        "images": [
+          "character_packs/jp_daily/claude_casual_coat.png",
+          "character_packs/jp_daily/gemini_casual_wave.png"
+        ]
+      }
+    ],
+    "links": []
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "分工",
+      "duration_sec": 3.5,
+      "composition": {
+        "space_stage": {
+          "layout": "spatial",
+          "title": "八张插画，两位画师",
+          "line": "每张画一小时，两个人要画多久？"
+        }
+      },
+      "transition": "none"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "各画一半",
+      "duration_sec": 3,
+      "composition": {
+        "dialogue_stage": {
+          "layout": "portrait",
+          "title": "一人四张",
+          "sub": "Claude 的排期",
+          "line": "我画前四张，\nGemini 画后四张。",
+          "cast": [
+            {
+              "name": "Claude",
+              "src": "character_packs/jp_daily/claude_casual_coat.png"
+            }
+          ],
+          "speaker": 0,
+          "gesture": "wave",
+          "ease": "33/100"
+        }
+      },
+      "transition": "whip_pan_left"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "同一支笔",
+      "duration_sec": 3,
+      "composition": {
+        "dialogue_stage": {
+          "layout": "comic",
+          "title": "等等！",
+          "cast": [
+            {
+              "name": "DeepSeek",
+              "src": "character_packs/tea/tea.png",
+              "slot": 2,
+              "pose": "reaction"
+            }
+          ],
+          "speaker": 0,
+          "line": "可你们俩……\n只有一支笔啊！",
+          "step": 1,
+          "sfx": "？！",
+          "bubble": "burst",
+          "ease": "0/100"
+        }
+      },
+      "transition": "zoom_match",
+      "sfx_events": [
+        {
+          "t": 0.35,
+          "type": "sub_drop",
+          "gain": 0.45
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "并行的条件",
+      "duration_sec": 4.5,
+      "composition": {
+        "spatial_board": {
+          "headline": "两支笔，才能同时画",
+          "caption": "只有一支笔就得轮流画，还是需要八小时。",
+          "number": "04 / 04",
+          "focus_node": "time",
+          "nodes": [
+            {
+              "id": "time",
+              "kind": "bar_3d",
+              "tag": "SPEED",
+              "title": "完成速度 · 每张耗时相同",
+              "values": [
+                1,
+                1,
+                2
+              ],
+              "labels": [
+                "一人一笔",
+                "两人一笔",
+                "两人两笔"
+              ],
+              "w": 850,
+              "h": 570,
+              "wx": 0,
+              "wy": 0,
+              "t": 0.12
+            }
+          ],
+          "yaw_deg": -3,
+          "tilt_x_deg": 18
+        }
+      },
+      "transition": "slide_match_up",
+      "sfx_events": [
+        {
+          "t": 1.2,
+          "type": "chime_hit",
+          "gain": 0.45
+        }
+      ]
+    }
+  ],
+  "shutter_angle": 180
+}

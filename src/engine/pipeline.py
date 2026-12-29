@@ -124,6 +124,9 @@ def run_cineloom_pipeline(
         custom_audio=custom_audio,
         align_mode=align_mode,
     )
+    if bundle.voice_audio and any((s.composition or {}).get("dialogue_stage") for s in bundle.timed_scenes):
+        from ..audio.lip_sync import attach_lips
+        attach_lips(bundle.timed_scenes, bundle.voice_audio)
     cue_count = sum(len(s.resolved_cues) for s in bundle.timed_scenes)
     notify(
         20,
@@ -137,7 +140,7 @@ def run_cineloom_pipeline(
     eff_duck_bgm = duck_bgm
 
     if bgm_mode.lower() == "none":
-        notify(26, "纯人声模式（无 BGM，便于发布页挂载平台官方热歌）…")
+        notify(26, "无背景音乐…")
         soundscape_wav = None
     elif pre_bgm_path is not None:
         if pre_bgm_path.suffix.lower() in (".ncm", ".qmc0", ".qmc3", ".mgg", ".kgm"):
@@ -184,13 +187,9 @@ def run_cineloom_pipeline(
     force_scenes = parse_only_scenes(only_scenes, len(bundle.timed_scenes))
     cache_report: Dict[str, Any] = {}
 
-    micro_path = None
-    if render_video and micro_sfx and project.get("micro_sfx", True):
-        from ..audio.micro_sfx import collect_events, render_track
-        events = collect_events(bundle.timed_scenes, bundle.subtitles, project)
-        if events:
-            micro_path = render_track(events, bundle.total_dur, run_dir / "micro_sfx.wav")
     if render_video:
+        from ..audio.micro_sfx import project_effects
+        micro_path = project_effects(project, bundle, run_dir, micro_sfx)
         n_targets = len(target_aspects)
         for ti, asp in enumerate(target_aspects):
             w, h = ASPECT_DIMENSIONS[asp]

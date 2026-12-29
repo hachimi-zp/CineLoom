@@ -225,9 +225,10 @@ def api_preview_stage():
         return jsonify({"error": "剧本中缺少 scenes"}), 400
     try:
         total_dur, timed_scenes, subtitles = build_preview_timeline(project)
+        stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=motion["fps"],
+                                             aspect=aspect, shutter_angle=motion["shutter_angle"])
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
-    stage_html = build_master_stage_html(project, timed_scenes, subtitles, total_dur, fps=motion["fps"], aspect=aspect, shutter_angle=motion["shutter_angle"])
     return jsonify(
         {
             "html": stage_html,
@@ -285,19 +286,29 @@ def api_preview_audio():
             custom_audio=custom_audio_path,
             align_mode=str(body.get("align_mode", "auto")),
         )
-        if bundle.voice_audio is None:
-            track = _uploaded_track(body.get("bgm_id"))
-            if track is None and motion["micro_sfx"]:
-                from src.audio.micro_sfx import collect_events, render_track
-                events = collect_events(bundle.timed_scenes, bundle.subtitles, project)
-                if events:
-                    track = render_track(events, bundle.total_dur, work_sub / "micro_sfx.wav")
+        from src.audio.micro_sfx import project_effects
+        if bundle.voice_audio and any((sc.composition or {}).get("dialogue_stage") for sc in bundle.timed_scenes):
+            from src.audio.lip_sync import attach_lips
+            attach_lips(bundle.timed_scenes, bundle.voice_audio)
+        effects = project_effects(project, bundle, work_sub, motion["micro_sfx"])
+        preview_voice = bundle.voice_audio
+        if effects and preview_voice:
+            import imageio_ffmpeg
+            import subprocess
+            mixed = work_sub / "preview.wav"
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-nostdin",
+                            "-i", str(preview_voice), "-i", str(effects), "-filter_complex",
+                            "[1:a]volume=.38[fx];[0:a][fx]amix=inputs=2:normalize=0,alimiter=limit=.95",
+                            "-ar", "48000", "-ac", "2", str(mixed)], check=True, timeout=60)
+            preview_voice = mixed
+        if preview_voice is None:
+            track = _uploaded_track(body.get("bgm_id")) or effects
             if track is None:
                 return jsonify({"error": "无口播预览需要选择已上传的配乐。静音预览请直接点播放。"}), 400
             audio_url = ("/files/" + track.relative_to(OUTPUT_DIR).as_posix()
                          if track.parent == work_sub else url_for("api_bgm", name=track.name))
         else:
-            rel = bundle.voice_audio.resolve().relative_to(OUTPUT_DIR.resolve())
+            rel = preview_voice.resolve().relative_to(OUTPUT_DIR.resolve())
             audio_url = "/files/" + rel.as_posix()
         stage_html = build_master_stage_html(
             project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=motion["fps"], aspect=aspect, shutter_angle=motion["shutter_angle"]

@@ -20,21 +20,19 @@ git switch main
 git pull --ff-only origin main
 ```
 
-### 2. 只补下表中的 16 张
+### 2. 验证合并后的舞台
 
-从 `assets/character_packs/jp_daily_candidates/` 逐张核对，复制到 `assets/character_packs/jp_daily/`。表中是目标文件名，家里原稿的实际文件名尚未核对。若有多版，按初审结果选图。已有同名文件时先比较内容。
+新增的 [混合预设](../presets/parallel_pens.json) 用 14 秒串起 V11 空间立牌、Claude 对话、DeepSeek 漫画和 V10 白板。直接运行时只有动作音效。导入干声后，对话口型跟随人声，空间音效和 V10 微音效在单独的立体声轨上合成。
 
-| 角色 | 校服 | 常服 |
-| --- | --- | --- |
-| Grok | `grok_school.png` | `grok_casual.png` |
-| Kimi | 已入库 | `kimi_casual.png` |
-| GLM | `glm_school.png` | `glm_casual.png` |
-| Seed | `seed_school.png` | `seed_casual.png` |
-| 混元 | `hunyuan_school.png` | `hunyuan_casual.png` |
-| MiniMax | `minimax_school.png` | 已入库 |
-| Llama | `llama_school.png` | `llama_casual.png` |
-| Mistral | `mistral_school.png` | `mistral_casual.png` |
-| 文心 | `wenxin_school.png` | `wenxin_casual.png` |
+```powershell
+python cineloom.py --script presets/parallel_pens.json --validate
+python cineloom.py --script presets/parallel_pens.json --snapshot --aspect both --fps 60 --debug-motion
+python cineloom.py --script presets/parallel_pens.json --aspect 16:9 --fps 60 --shutter-angle 180 --bgm-file none
+```
+
+- 跨幕相机和 GLB 模型使用 [space_stage](space.md)，按节点自动取景使用 [spatial_board](SPATIAL_BOARD.md)。两者都能在导演台修改曲线、跳转节点。
+- [角色对话](dialogue_stage.md) 和 [四格漫画](comic.md) 使用 dialogue_stage。漫画图集已附[署名与许可](../assets/character_packs/tea/README.md)。
+- 16 张日常立绘已于 `de57f65` 入库，换机后无需重复上传。以 [jp_daily 清单](../assets/character_packs/jp_daily/README.md) 为准。
 
 **保留以下 6 张仓库定稿，勿用旧候选覆盖。** MiMo 两张是画风基准，另外四张已经按这套画风重绘通过。Qwen 的旧水粉稿已弃用。
 
@@ -45,12 +43,9 @@ git pull --ff-only origin main
 | MiniMax | [常服](../assets/character_packs/jp_daily/minimax_casual.png) |
 | Qwen | [校服](../assets/character_packs/jp_daily/qwen_school.png) · [常服](../assets/character_packs/jp_daily/qwen_casual.png) |
 
-### 3. 核对后提交
+### 3. 核对日常立绘数量
 
-- [ ] 检查透明背景、手指和发梢边缘，核对角色与服装。现有日常立绘规格为 1024 × 1536 的 RGBA PNG。
-- [ ] 在[立绘库说明](../assets/character_packs/jp_daily/README.md)补齐每张图的作者、参考来源和使用条件。运行 `python app.py`，在导演台检查新增缩略图和插入效果。
-- [ ] 由于角色目录默认被忽略，用 `git add -f --` 后接逐个核对过的目标路径，仅添加正式文件。一起更新立绘库说明和本文的进度，运行 `git diff --cached --name-status` 审核暂存清单。完整补传时应新增 16 张 PNG，以上 6 张应无修改。
-- [ ] 提交并推送后，运行下面的命令核对远端日常立绘数量。若只补齐一部分，在本文记录缺项。
+下列命令应返回 34。
 
 ```powershell
 git fetch origin
@@ -96,7 +91,7 @@ git fetch origin
 - **V10.0 P1 3D 共享空间白板与微音效（`9b2c638`）**：`web/stage/spatial_board.js` + `src/engine/spatial_board.py`（70/20/10 纸艺网格世界、跨幕无硬切绝对时间镜头轨、Unified Parent `Δt=0` 卡片、3D 立体柱块、实时速度曲线盒、AI 娘 2.5D 亚克力立牌、`spatial_poster` 封面）、`src/audio/micro_sfx.py`（8 种 48kHz 立体声微音效 + 自动事件轨 + 外部音频峰值对齐 + FFmpeg 混音），标杆剧本 `presets/spatial_board_demo.json`（详见 [docs/SPATIAL_BOARD.md](SPATIAL_BOARD.md)）。
 - **V10.0 P2 Harness 动效铁律与导演台升级**：`validator.py` 接入 `ease` / `shutter_angle` / 70/20/10 对比度体检；`--snapshot --debug-motion` 叠加实时 `v(t)` 曲线与快门/采样 HUD；Web 导演台新增「动效与声音」面板（AE 曲线 + 实时速度山峰图、`180°` 模糊、`24/30/60 fps`、微音效 `/api/micro-sfx/<kind>` 试听、空间白板节点跳转）；动效铁律已沉淀至 `.agents/skills/cineloom-director/SKILL.md` 与 `AGENTS.md`。
 - **V9.5 工程升级与四套专用竖屏舞台（`e2ca8d6` / `caeb0ed`）**：`--no-gpu` 与 Windows 分片容错重试、BGM RMS 高潮分析、6.5s 静态幕预警与全域违禁词扫描、无口播发布文案包，以及 `agi_ladder`、`debate_ring`、`midnight_chat`、`sensory_prism` 四套舞台。
-- **测试状态**：**143/143 单元测试全绿**，**36/36 SVG 审计全绿**。
+- **测试状态**：**165/165 单元测试全绿**，**32/32 SVG 审计全绿**。
 
 ### 2. AI 娘日系立绘库（`assets/character_packs/jp_daily/`）
 - **已全部入库 15 位角色，共 34 张（1024×1536 RGBA 透明 PNG）**

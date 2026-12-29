@@ -1,0 +1,9 @@
+{
+  "title": "三万字的结论",
+  "panels": [
+    {"who": "Claude", "line": "这份报告，\n我写了三万字。", "sfx": "沙沙"},
+    {"who": "GPT", "line": "我光总结，\n就花了一下午！", "sfx": "呼～"},
+    {"who": "DeepSeek", "line": "我把你们的结论，\n蒸馏成了三个字。", "sfx": "唰"},
+    {"who": "DeepSeek", "with": ["Claude","GPT"], "line": "看情况。", "pose": "reaction", "sfx": "噗！", "bubble": "burst"}
+  ]
+}

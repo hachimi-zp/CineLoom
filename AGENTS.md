@@ -27,7 +27,7 @@ A single JSON storyboard (`presets/*.json`) drives:
 Use the local virtual environment (`.venv`) — Python 3.10+ (tested on Python 3.14 on macOS):
 
 ```bash
-# Run full unit test suite (currently 143 tests)
+# Run full unit test suite (currently 165 tests)
 .venv/bin/python -m unittest discover -s tests -v
 
 # Audit all built-in SVGs for safety, viewBox, and rig structure

@@ -1,0 +1,37 @@
+{
+  "title":"GPU 为什么这么快",
+  "audio_mode":"dialogue", "bgm_id":"none", "hud":{"minimal":true},
+  "post_fx":{"grain":0,"vignette":false}, "default_transition":"none",
+  "cover":{"theme":"space_poster","title":"GPU 为什么这么快？","sub":"把一张图，分成千万份"},
+  "space":{
+    "model":"models/compute.glb",
+    "sound":{"enabled":true,"gain":0.42},
+    "keys":[
+      {"t":0,"x":-170,"z":40,"zoom":0.42,"yaw":-24,"tilt":38},
+      {"t":1.45,"x":-1020,"z":0,"zoom":1,"yaw":-8,"tilt":35,"via":[-650,-170,-950,-60]},
+      {"t":3.6,"x":-1020,"z":0,"zoom":1.04,"yaw":3,"tilt":29},
+      {"t":5.05,"x":0,"z":0,"zoom":1,"yaw":4,"tilt":14,"via":[-700,140,-290,140]},
+      {"t":7.6,"x":0,"z":0,"zoom":1.05,"yaw":-3,"tilt":10},
+      {"t":9,"x":1020,"z":0,"zoom":1,"yaw":-10,"tilt":30},
+      {"t":11.5,"x":1020,"z":0,"zoom":1.03,"yaw":7,"tilt":34},
+      {"t":13.1,"x":1020,"z":940,"zoom":0.87,"yaw":-25,"tilt":48,"via":[1340,290,1200,780]},
+      {"t":16.2,"x":1020,"z":940,"zoom":0.88,"yaw":24,"tilt":52},
+      {"t":17.4,"x":1020,"z":940,"zoom":1.01,"yaw":37,"tilt":45},
+      {"t":19.5,"x":0,"z":360,"zoom":0.267,"yaw":-5,"tilt":26}
+    ],
+    "nodes":[
+      {"id":"image","kind":"portraits","x":-1020,"z":0,"at":0.52,"label":"角色立绘","items":["Claude","Gemini"],"images":["character_packs/jp_daily/claude_casual_coat.png","character_packs/jp_daily/gemini_casual_wave.png"]},
+      {"id":"split","kind":"tree","x":0,"z":0,"at":4.35,"label":"任务拆分","root":"像素集合","items":["区域 A","区域 B","区域 C","区域 D"]},
+      {"id":"cost","kind":"bars","x":1020,"z":0,"at":8.48,"label":"理想耗时","items":["串行","两路","四路"],"values":[8,4,2]},
+      {"id":"gpu","kind":"model","x":1020,"z":940,"at":12.2,"label":"处理器模组","open":13.35,"close":16.25,"spin":0.24,"spread":0.97}
+    ],
+    "links":[["image","split",3.35],["split","cost",7.35],["cost","gpu",11.48]]
+  },
+  "scenes":[
+    {"scene_id":"hybrid","chapter":"像素","duration_sec":4,"composition":{"space_stage":{"layout":"spatial","title":"一张图，有多少任务？","line":"每个像素，都要计算颜色。"}}},
+    {"scene_id":"hybrid","chapter":"拆分","duration_sec":4,"composition":{"space_stage":{"layout":"spatial","title":"把图像切成小块","line":"互不依赖的任务，可以同时做。"}}},
+    {"scene_id":"hybrid","chapter":"并行","duration_sec":4,"composition":{"space_stage":{"layout":"spatial","title":"八份工作，四路并行","line":"忽略额外开销，八步就变成两步。"}}},
+    {"scene_id":"hybrid","chapter":"拆解","duration_sec":5.5,"composition":{"space_stage":{"layout":"spatial","title":"GPU 的并行核心","line":"许多计算单元，一起处理这些小任务。"}}},
+    {"scene_id":"hybrid","chapter":"全景","duration_sec":3,"composition":{"space_stage":{"layout":"spatial","title":"一起算，就更快","line":"适合并行，才是关键。"}}}
+  ]
+}
