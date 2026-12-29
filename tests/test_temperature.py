@@ -1,9 +1,14 @@
+import asyncio
 import json
+import tempfile
 import subprocess
 import unittest
 from pathlib import Path
 
 from src.config import PRESETS_DIR
+from src.engine.stage_builder import build_master_stage_html
+from src.renderer.browser import find_browser_executable
+from src.renderer.snapshot import _capture_shots_async
 from src.engine.timeline import build_preview_timeline
 from src.engine.validator import validate_project
 
@@ -59,3 +64,57 @@ class TemperatureTest(unittest.TestCase):
             assert(moving(drum, 2.9));
             assert(!moving(drum, 4.8));
         """], cwd=Path(__file__).resolve().parents[1], check=True)
+
+    def test_shared_camera_seams(self):
+        subprocess.run(['node', '-e', """
+            global.window = global;
+            require('./web/stage/core.js');
+            require('./web/stage/temperature.js');
+            const assert = require('node:assert/strict');
+            const {camera, moving} = CineTemperature;
+            const rows = require('./presets/temperature.json').scenes;
+            for (const i of [3,4,5,6]) {
+                const a=rows[i].composition.temperature_stage;
+                const b=rows[i+1].composition.temperature_stage;
+                const d=rows[i].duration_sec, next=rows[i+1].duration_sec;
+                assert.equal(rows[i+1].transition,'none');
+                if(i<5){
+                    assert(moving(a,d-.12,d));
+                    assert(moving(b,.12,next));
+                }
+                for (const portrait of [false,true]) {
+                    const before=camera(a.layout,d,d,portrait);
+                    const after=camera(b.layout,0,next,portrait);
+                    for(const coords of [[0,0,0],[-725,0,0],[0,-619,120]]){
+                        assert.deepEqual(before.project(...coords),after.project(...coords));
+                    }
+                    // Both pieces must run forward through the seam, even when rendering out of order.
+                    if(i<5){
+                        const at=t=>t<0?camera(a.layout,d+t,d,portrait):camera(b.layout,t,next,portrait);
+                        const h=1/6000;
+                        const sample=t=>at(t).project(-275,164);
+                        for (let axis=0;axis<2;axis++){
+                            const l=sample(-h)[axis], m=sample(0)[axis], r=sample(h)[axis];
+                            assert(Math.abs(l+r-2*m)<.005);
+                        }
+                    }
+                }
+            }
+        """], cwd=Path(__file__).resolve().parents[1], check=True)
+
+    def test_seek_into_reveal_and_back(self):
+        try:
+            find_browser_executable()
+        except FileNotFoundError:
+            self.skipTest("Chromium unavailable")
+        duration, scenes, subs = build_preview_timeline(self.project)
+        html = build_master_stage_html(self.project, scenes, subs, duration, fps=60,
+                                       aspect='16:9', shutter_angle=180, shutter_samples=4)
+        with tempfile.TemporaryDirectory() as folder:
+            # A cold seek and a backward seek must reconstruct the same blurred background.
+            frames = [(sec, Path(folder) / f'{i}.jpg')
+                      for i, sec in enumerate([21.5, 17.15, 22.55, 21.5])]
+            asyncio.run(_capture_shots_async(html, 1920, 1080, frames, max_edge=480, fps=60))
+            images = [file.read_bytes() for _, file in frames]
+            self.assertEqual(images[0], images[-1])
+            self.assertEqual(len(set(images)), 3)

@@ -252,7 +252,7 @@
         if(s.layout==='comic')return age<.23?[s.ease||'ease_out',age/.23]:[null,1];
         return [s.ease||'ease_out',p];
       }
-      if(comp.temperature_stage) return global.CineTemperature.probe(comp.temperature_stage, age);
+      if(comp.temperature_stage) return global.CineTemperature.probe(comp.temperature_stage, age, sc.end-sc.start);
       const board=comp.spatial_board;
       if(board) {
         const key=board.track.find(k=>k.start<=t && t<k.end);

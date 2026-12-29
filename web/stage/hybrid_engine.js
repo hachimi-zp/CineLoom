@@ -1464,7 +1464,7 @@
       if (s.layout==='comic') return elapsed<.23 || (s.recap && elapsed>=dur-s.recap && elapsed<dur-s.recap+.36);
       return elapsed<.25 || Math.abs(C.sampleCurveVelocity(s.ease||'ease_out',p)*(s.zoom??.042)*900)>dur*fps;
     }
-    if (comp.temperature_stage) return global.CineTemperature.moving(comp.temperature_stage, p*dur);
+    if (comp.temperature_stage) return global.CineTemperature.moving(comp.temperature_stage, p*dur, dur);
     if (comp.spatial_board) return global.CineSpatialBoard.moving(comp.spatial_board, t);
     const dt = .5/fps, dp = dt/dur;
     const lo = C.clamp(p-dp, 0, 1), hi = C.clamp(p+dp, 0, 1);

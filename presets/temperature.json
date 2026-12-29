@@ -53,14 +53,29 @@
       },
       "sfx_events": [
         {
-          "t": 0.2,
-          "type": "card_pop",
-          "gain": 0.42
+          "t": 0.33,
+          "type": "whoosh_soft",
+          "gain": 0.41
         },
         {
-          "t": 2.138,
+          "t": 0.57,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.41
+        },
+        {
+          "t": 0.88,
+          "type": "card_pop",
+          "gain": 0.41
+        },
+        {
+          "t": 1.29,
+          "type": "ui_tick",
+          "gain": 0.29
+        },
+        {
+          "t": 2.21,
+          "type": "card_pop",
+          "gain": 0.41
         }
       ]
     },
@@ -81,9 +96,24 @@
       },
       "sfx_events": [
         {
-          "t": 1.749,
+          "t": 0.35,
+          "type": "whoosh_soft",
+          "gain": 0.41
+        },
+        {
+          "t": 1.78,
           "type": "ui_tick",
-          "gain": 0.42
+          "gain": 0.29
+        },
+        {
+          "t": 2.31,
+          "type": "ui_tick",
+          "gain": 0.29
+        },
+        {
+          "t": 2.95,
+          "type": "ui_tick",
+          "gain": 0.29
         }
       ]
     },
@@ -104,9 +134,14 @@
       },
       "sfx_events": [
         {
-          "t": 0.3,
+          "t": 0.19,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.41
+        },
+        {
+          "t": 1.43,
+          "type": "shutter_snap",
+          "gain": 0.41
         }
       ]
     },
@@ -127,19 +162,34 @@
       },
       "sfx_events": [
         {
-          "t": 1.962,
-          "type": "ui_tick",
-          "gain": 0.42
+          "t": 0.39,
+          "type": "card_pop",
+          "gain": 0.41
         },
         {
-          "t": 2.962,
-          "type": "ui_tick",
-          "gain": 0.42
+          "t": 0.62,
+          "type": "card_pop",
+          "gain": 0.41
         },
         {
-          "t": 3.962,
+          "t": 0.85,
+          "type": "card_pop",
+          "gain": 0.41
+        },
+        {
+          "t": 2.07,
           "type": "ui_tick",
-          "gain": 0.42
+          "gain": 0.29
+        },
+        {
+          "t": 3.1,
+          "type": "ui_tick",
+          "gain": 0.29
+        },
+        {
+          "t": 4.09,
+          "type": "ui_tick",
+          "gain": 0.29
         }
       ]
     },
@@ -147,7 +197,7 @@
       "scene_id": "hybrid",
       "chapter": "抽样",
       "duration_sec": 5.35,
-      "transition": "slide_match_up",
+      "transition": "none",
       "composition": {
         "temperature_stage": {
           "layout": "machine",
@@ -155,34 +205,49 @@
             "按这个比例装进抽奖机。",
             "转一下，抽出来的，偏偏是狗。"
           ],
-          "beat": 2.483,
-          "cast": [
-            {
-              "title": "CLAUDE",
-              "src": "character_packs/jp_daily/claude_casual_coat.png"
-            },
-            {
-              "title": "GEMINI",
-              "src": "character_packs/jp_daily/gemini_casual_wave.png"
-            }
-          ]
+          "beat": 2.483
         }
       },
       "sfx_events": [
         {
-          "t": 2.483,
-          "type": "whoosh_fast",
-          "gain": 0.42
+          "t": 0.24,
+          "type": "whoosh_soft",
+          "gain": 0.41
         },
         {
-          "t": 3.083,
-          "type": "ui_tick",
-          "gain": 0.42
-        },
-        {
-          "t": 3.733,
+          "t": 1,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.32
+        },
+        {
+          "t": 1.39,
+          "type": "card_pop",
+          "gain": 0.32
+        },
+        {
+          "t": 1.88,
+          "type": "card_pop",
+          "gain": 0.32
+        },
+        {
+          "t": 2.94,
+          "type": "whoosh_fast",
+          "gain": 0.41
+        },
+        {
+          "t": 3.16,
+          "type": "ui_tick",
+          "gain": 0.29
+        },
+        {
+          "t": 3.68,
+          "type": "card_pop",
+          "gain": 0.41
+        },
+        {
+          "t": 4.21,
+          "type": "chime_hit",
+          "gain": 0.41
         }
       ]
     },
@@ -190,7 +255,7 @@
       "scene_id": "hybrid",
       "chapter": "温度",
       "duration_sec": 5.4,
-      "transition": "zoom_match",
+      "transition": "none",
       "composition": {
         "temperature_stage": {
           "layout": "dial",
@@ -203,9 +268,19 @@
       },
       "sfx_events": [
         {
-          "t": 1.4,
+          "t": 0.27,
+          "type": "whoosh_soft",
+          "gain": 0.41
+        },
+        {
+          "t": 0.71,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.41
+        },
+        {
+          "t": 1.68,
+          "type": "ui_tick",
+          "gain": 0.29
         }
       ]
     },
@@ -226,14 +301,14 @@
       },
       "sfx_events": [
         {
-          "t": 0.5,
+          "t": 1.19,
           "type": "whoosh_soft",
-          "gain": 0.42
+          "gain": 0.41
         },
         {
-          "t": 2,
+          "t": 2.48,
           "type": "ui_tick",
-          "gain": 0.42
+          "gain": 0.29
         }
       ]
     },
@@ -254,14 +329,14 @@
       },
       "sfx_events": [
         {
-          "t": 0.45,
+          "t": 0.91,
           "type": "whoosh_soft",
-          "gain": 0.42
+          "gain": 0.41
         },
         {
-          "t": 1.8,
+          "t": 2.03,
           "type": "ui_tick",
-          "gain": 0.42
+          "gain": 0.29
         }
       ]
     },
@@ -282,14 +357,19 @@
       },
       "sfx_events": [
         {
-          "t": 0.7,
+          "t": 0.53,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.41
         },
         {
-          "t": 2.548,
+          "t": 2.7,
+          "type": "whoosh_soft",
+          "gain": 0.41
+        },
+        {
+          "t": 3.2,
           "type": "ui_tick",
-          "gain": 0.42
+          "gain": 0.29
         }
       ]
     },
@@ -310,14 +390,19 @@
       },
       "sfx_events": [
         {
-          "t": 0.28,
+          "t": 0.45,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.41
         },
         {
-          "t": 1.776,
+          "t": 2.12,
           "type": "card_pop",
-          "gain": 0.42
+          "gain": 0.41
+        },
+        {
+          "t": 2.52,
+          "type": "ui_tick",
+          "gain": 0.29
         }
       ]
     },
@@ -348,9 +433,24 @@
       },
       "sfx_events": [
         {
-          "t": 3.276,
-          "type": "sub_drop",
-          "gain": 0.42
+          "t": 0.46,
+          "type": "card_pop",
+          "gain": 0.41
+        },
+        {
+          "t": 0.86,
+          "type": "ui_tick",
+          "gain": 0.29
+        },
+        {
+          "t": 3.23,
+          "type": "shutter_snap",
+          "gain": 0.41
+        },
+        {
+          "t": 4.4,
+          "type": "whoosh_soft",
+          "gain": 0.41
         }
       ]
     },
@@ -380,9 +480,14 @@
       },
       "sfx_events": [
         {
-          "t": 0.52,
-          "type": "shutter_snap",
-          "gain": 0.42
+          "t": 0.26,
+          "type": "card_pop",
+          "gain": 0.41
+        },
+        {
+          "t": 0.62,
+          "type": "sub_drop",
+          "gain": 0.41
         }
       ]
     }
