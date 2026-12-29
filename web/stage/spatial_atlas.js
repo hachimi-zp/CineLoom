@@ -927,12 +927,99 @@ window.CineSpatialAtlas = (() => {
       const heroImg = fullBleedPrompt.src && image(fullBleedPrompt.src);
       ctx.save();
       ctx.beginPath(); ctx.roundRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize, 26); ctx.clip();
-      ctx.fillStyle = '#F2F3F0'; ctx.fillRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize);
       if (heroImg) {
+        ctx.fillStyle = '#F2F3F0'; ctx.fillRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize);
         const ir = heroImg.width / Math.max(1, heroImg.height);
         const dw = ir >= 1 ? heroSize * ir : heroSize;
         const dh = ir >= 1 ? heroSize : heroSize / ir;
         ctx.drawImage(heroImg, -dw / 2, -heroSize / 2 - (dh - heroSize) * 0.08, dw, dh);
+      } else {
+        // Universal dark minimalist AI dialog / singularity card (when no character src is supplied)
+        const s = heroSize;
+        const bgGrad = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+        bgGrad.addColorStop(0, '#12161E');
+        bgGrad.addColorStop(1, '#1B222D');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(-s / 2, -s / 2, s, s);
+        // Soft emerald radial glow
+        const rg = ctx.createRadialGradient(0, -s * 0.08, s * 0.04, 0, -s * 0.08, s * 0.56);
+        rg.addColorStop(0, 'rgba(34, 154, 121, 0.28)');
+        rg.addColorStop(1, 'rgba(34, 154, 121, 0)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(-s / 2, -s / 2, s, s);
+        // Subtle technical grid
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        const step = s / 8;
+        for (let g = -s / 2 + step; g < s / 2; g += step) {
+          ctx.beginPath(); ctx.moveTo(g, -s / 2); ctx.lineTo(g, s / 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-s / 2, g); ctx.lineTo(s / 2, g); ctx.stroke();
+        }
+        // Top minimal window bar
+        const barH = s * 0.115;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.fillRect(-s / 2, -s / 2, s, barH);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.beginPath(); ctx.moveTo(-s / 2, -s / 2 + barH); ctx.lineTo(s / 2, -s / 2 + barH); ctx.stroke();
+        const dotColors = ['#FF5F56', '#FFBD2E', '#27C93F'];
+        for (let d = 0; d < 3; d++) {
+          ctx.beginPath();
+          ctx.arc(-s / 2 + s * 0.07 + d * s * 0.048, -s / 2 + barH * 0.5, s * 0.013, 0, TAU);
+          ctx.fillStyle = dotColors[d]; ctx.fill();
+        }
+        const badgeText = fullBleedPrompt.hero_badge || '2022.11.30 · ONLINE';
+        ctx.font = font(Math.round(s * 0.036), 700, true);
+        ctx.fillStyle = 'rgba(182, 238, 219, 0.86)';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, s / 2 - s * 0.06, -s / 2 + barH * 0.5);
+
+        // Center breathing neural-orbit emblem
+        const pulse = 1 + 0.035 * Math.sin(t * 2.6);
+        const ey = -s * 0.15;
+        ctx.save();
+        ctx.translate(0, ey);
+        ctx.scale(pulse, pulse);
+        ctx.strokeStyle = 'rgba(46, 204, 155, 0.34)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.115, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.155, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#32D29E';
+        ctx.font = font(Math.round(s * 0.125), 900);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✦', 0, 2);
+        ctx.restore();
+
+        // Bold universal title & subtitle
+        const heroTitle = fullBleedPrompt.hero_title || 'AI · 1000 DAYS';
+        const heroSub = fullBleedPrompt.hero_subtitle || '算力史的奇点时刻';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = font(Math.round(s * 0.105), 900);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(heroTitle, 0, s * 0.095, s * 0.86);
+
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.84)';
+        ctx.font = font(Math.round(s * 0.056), 700);
+        ctx.fillText(heroSub, 0, s * 0.205, s * 0.86);
+
+        // Minimal streaming terminal footer box
+        const lines = Array.isArray(fullBleedPrompt.hero_lines) && fullBleedPrompt.hero_lines.length
+          ? fullBleedPrompt.hero_lines
+          : ['> 15 个顶流模型同台交锋', '> 从闭源高墙到开源平权'];
+        const boxX = -s * 0.41, boxY = s * 0.285, boxW = s * 0.82, boxH = s * 0.155;
+        ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.055)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(50, 210, 158, 0.24)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.font = font(Math.round(s * 0.036), 650, true);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        const blink = Math.floor(t * 2.2) % 2 === 0 ? ' ▊' : '';
+        lines.slice(0, 2).forEach((ln, idx) => {
+          ctx.fillStyle = idx === 0 ? '#9DEBD0' : 'rgba(226, 232, 240, 0.78)';
+          const suffix = idx === Math.min(1, lines.length - 1) ? blink : '';
+          ctx.fillText(String(ln) + suffix, boxX + s * 0.04, boxY + boxH * (idx === 0 ? 0.34 : 0.69), boxW - s * 0.08);
+        });
       }
       ctx.restore();
       ctx.beginPath(); ctx.roundRect(-heroSize / 2, -heroSize / 2, heroSize, heroSize, 26);

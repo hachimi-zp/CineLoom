@@ -17,7 +17,7 @@
     "cast": [
       {
         "title": "CLAUDE",
-        "src": "character_packs/jp_daily/claude_casual_coat.png"
+        "src": "character_packs/jp_daily/claude_school_think.png"
       },
       {
         "title": "DEEPSEEK",
@@ -65,14 +65,21 @@
               "id": "singularity_prompt",
               "kind": "prompt_showcase",
               "full_bleed": true,
-              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "hero_badge": "2022.11.30 · ONLINE",
+              "hero_title": "AI · 1000 DAYS",
+              "hero_subtitle": "算力史的奇点时刻",
+              "hero_lines": [
+                "> 15 个顶流模型同台交锋",
+                "> 从闭源高墙到开源平权"
+              ],
               "prompt": "Hello, World — 写一首关于未来的诗",
               "gallery": [
-                "character_packs/jp_daily/claude_casual_coat.png",
+                "character_packs/jp_daily/gpt_school_smile.png",
+                "character_packs/jp_daily/claude_school_think.png",
                 "character_packs/jp_daily/gemini_casual_wave.png",
                 "character_packs/jp_daily/deepseek_school_blazer.png",
                 "character_packs/jp_daily/qwen_school.png",
-                "character_packs/jp_daily/kimi_school.png",
+                "character_packs/jp_daily/kimi_casual.png",
                 "character_packs/jp_daily/mimo_school.png",
                 "character_packs/jp_daily/seed_school.png",
                 "character_packs/jp_daily/glm_school.png",
@@ -258,7 +265,7 @@
               "id": "st_claude",
               "kind": "character_standee",
               "title": "CLAUDE",
-              "src": "character_packs/jp_daily/claude_casual_coat.png",
+              "src": "character_packs/jp_daily/claude_school_think.png",
               "color": "#D94E3B",
               "wx": 480,
               "wy": -1420,
@@ -324,7 +331,7 @@
     {
       "chapter": "开源星火",
       "scene_id": "hybrid",
-      "duration_sec": 18.06,
+      "duration_sec": 19.19,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -333,28 +340,28 @@
           "number": "02  /  06",
           "timed_captions": [
             {
-              "start": 0.52,
-              "end": 3.335,
+              "start": 0.44,
+              "end": 3.11,
               "text": "高墙之内，闭源按字计费；高墙之外，"
             },
             {
-              "start": 3.335,
-              "end": 7.31,
+              "start": 3.11,
+              "end": 7.53,
               "text": "一场开源星火却从 Llama 权重流出开始蔓延。"
             },
             {
-              "start": 7.31,
-              "end": 12.314,
+              "start": 7.53,
+              "end": 13.51,
               "text": "欧洲黑马 Mistral 用极简架构证明小模型也能打，"
             },
             {
-              "start": 12.314,
-              "end": 15.465,
+              "start": 13.51,
+              "end": 16.7,
               "text": "Grok 靠海量实时数据杀入战局，"
             },
             {
-              "start": 15.465,
-              "end": 18.02,
+              "start": 16.7,
+              "end": 19.15,
               "text": "开源参数一路卷到四千亿体量。"
             }
           ],
@@ -587,7 +594,7 @@
     {
       "chapter": "MoE 成本革命",
       "scene_id": "hybrid",
-      "duration_sec": 16.53,
+      "duration_sec": 17.81,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -597,27 +604,27 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 2.103,
+              "end": 2.54,
               "text": "真正改写规则的转折，"
             },
             {
-              "start": 2.103,
-              "end": 6.52,
+              "start": 2.54,
+              "end": 5.9,
               "text": "发生在稀疏 MoE 架构全面成熟的那一刻。"
             },
             {
-              "start": 6.52,
-              "end": 9.913,
+              "start": 5.9,
+              "end": 9.07,
               "text": "DeepSeek 像给巨兽装上精准开关，"
             },
             {
-              "start": 9.913,
-              "end": 13.815,
+              "start": 9.07,
+              "end": 14.2,
               "text": "总参数六千七百亿，每次推理却只激活三百七十亿，"
             },
             {
-              "start": 13.815,
-              "end": 16.49,
+              "start": 14.2,
+              "end": 17.77,
               "text": "硬生生把训练和推理成本打掉九成。"
             }
           ],
@@ -754,7 +761,7 @@
     {
       "chapter": "16G 显卡反杀",
       "scene_id": "hybrid",
-      "duration_sec": 15.11,
+      "duration_sec": 15.69,
       "transition": "none",
       "composition": {
         "atlas_stage": {
@@ -764,27 +771,27 @@
           "timed_captions": [
             {
               "start": 0.0,
-              "end": 0.794,
+              "end": 0.98,
               "text": "紧接着，"
             },
             {
-              "start": 0.794,
-              "end": 6.35,
-              "text": "Qwen 家族把全尺寸开源模型铺满从端侧到云端的每一档。"
+              "start": 0.98,
+              "end": 6.52,
+              "text": "千问家族把全尺寸开源模型铺满从端侧到云端的每一档。"
             },
             {
-              "start": 6.35,
-              "end": 9.189,
+              "start": 6.52,
+              "end": 9.62,
               "text": "以前需要百万机房才能跑动的智能，"
             },
             {
-              "start": 9.189,
-              "end": 12.028,
+              "start": 9.62,
+              "end": 12.3,
               "text": "如今塞进一张十六 G 家用显卡，"
             },
             {
-              "start": 12.028,
-              "end": 14.69,
+              "start": 12.3,
+              "end": 15.272,
               "text": "就能在普通电脑上离线秒出答案。"
             }
           ],
@@ -1229,7 +1236,7 @@
               "badge": "长上下文",
               "title": "Kimi",
               "subtitle": "超长研究文档与深度检索",
-              "thumb": "character_packs/jp_daily/kimi_school.png",
+              "thumb": "character_packs/jp_daily/kimi_casual.png",
               "wx": 460,
               "wy": 1080,
               "w": 420,
@@ -1240,7 +1247,7 @@
               "id": "st_kimi",
               "kind": "character_standee",
               "title": "KIMI",
-              "src": "character_packs/jp_daily/kimi_school.png",
+              "src": "character_packs/jp_daily/kimi_casual.png",
               "color": "#188868",
               "wx": 850,
               "wy": 1100,
@@ -1650,7 +1657,7 @@
     {
       "chapter": "新时代收束",
       "scene_id": "hybrid",
-      "duration_sec": 13.43,
+      "duration_sec": 13.44,
       "transition": "none",
       "composition": {
         "atlas_stage": {
