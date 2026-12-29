@@ -29,17 +29,15 @@ Before designing a new episode, open both approved benchmarks:
      - **Beat 1 (`0 → beat1_end`, ~5s)**: Clean bright studio grid + floating white ChatGPT-style prompt bar typing the hook + emerald click ripple.
      - **Beat 2 (`beat1_end → beat2_end`, ~3.5s)**: Shockwave bursts into 12 crisp white Swiss model cards fanning out in radial parallax with emerald vector connectors.
      - **Beat 3 (`beat2_end → total_dur`, ~4s)**: Optically centered tabular odometer racing `0001 → 1000 DAYS` + emerald divider wipe + bold Chinese title lockup zooming smoothly (`zoom_match`) into Scene 2.
-2. **True-3D Pinhole Perspective Atlas (`composition.atlas_stage`)**:
-   - Share a single `world` name across Scenes 2–10 (`theme: "atlas_light"`, `show_grid: true`, `caption_style: "outline"`) so the camera flies continuously across chapters with zero jarring resets.
-   - Use `tilt_x_deg` in `22°–38°` for close/mid storytelling, `38°` for tournament elimination brackets, and `44°–46°` for the finale macro panorama showing the whole cast & timeline at once.
-   - Mix rich V11 node types so every 12–18s chapter introduces a fresh visual metaphor:
-     - `model_card` (geometric brand watermark or `thumb` portrait),
-     - `character_standee` (upright 2.5D acrylic standee; `shotPose()` reserves upward headroom `wy - h * 1.15`),
-     - `voxel_stack` (true 3D extruded dark parameter-scale towers, e.g., `6710亿 总参` vs `370亿 激活`),
-     - `gpu_prop` (3D extruded dual-fan spinning GPU for local/edge deployment beats),
-     - `bracket_node` (yellow `LoRA`/highlight tags + animated red `×` elimination stamps via `eliminated_at`),
-     - `leaderboard` (animated ranked bar chart for Arena / benchmark turns),
-     - `timeline_spines[]` + 90° `orthogonal` / `bracket` edges.
+2. **True-3D Pinhole Perspective Atlas (`composition.atlas_stage` + Studio Finish & Cinema Optics)**:
+   - Share a single `world` name across Scenes 2–10 (`theme: "atlas_light"`, `finish: "studio"` on the first scene of the world, `show_grid: true`, `caption_style: "outline"`) so paper grain, beveled card edges, metallic highlights, PCB/heatsink details, and contact shadows stay consistent across the entire desk.
+   - Elevate camera choreography with cinema optics on `camera_stops`: `lens` (`1.10–1.28`), curved `arc` (`±180` to `±340`), mid-move `dolly` (`0.84–0.92`), and true 3D `orbit_node` pivot orbits (e.g., orbiting around `gpu_16g` or `vx_671b` with `ease: "43/53"`).
+   - Pair key spoken turning points with `actions` (see `docs/ATLAS_MOTION.md`):
+     - `read`: lifts a `model_card`, `card`, `bracket_node`, or `leaderboard` upright to face the camera with creamy background bokeh blur, then settles back (`ramp: 0.48–0.55`; never overlap two `read` actions).
+     - `explode`: splits `voxel_stack` cubes row/col/layer in mid-air or disassembles `gpu_prop` along depth into green PCB + aluminum heatsink + spinning dual-fan shroud.
+     - `flow`: animated pulse duration (e.g. `1.15–1.35s`) on orthogonal/dashed/bracket `edges`.
+     - Foreground `memory_module` (`present: true`): tuck cleanly at a lower corner during hero hardware orbits for layered shallow-DOF foreground parallax (always verify via snapshot that it never overlaps faces, labels, or subtitles).
+   - Use `tilt_x_deg` in `22°–38°` for close/mid storytelling, `38°` for tournament elimination brackets, `44°–46°` for GPU orbits & finale panoramas. When orbiting a hardware prop next to a `character_standee`, include the standee in `focus_node` so the character's head never clips at the top edge.
 3. **Subtitle & Headline Cleanliness**:
    - Always use `caption_style: "outline"` (minimal cinema white text with crisp dark stroke, zero black box) driven by `atlas_stage.timed_captions` with strict half-open intervals `[start, end)`.
    - Never leave overlapping or stale subtitles across cuts; any `full_bleed` backdrop must paint an opaque canvas fill first.

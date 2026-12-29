@@ -175,7 +175,8 @@
               "tilt_x_deg": 24,
               "yaw_deg": -8,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.28
             },
             {
               "at": 0.36,
@@ -187,7 +188,10 @@
               "tilt_x_deg": 28,
               "yaw_deg": 5,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.24,
+              "arc": -240,
+              "dolly": 0.88
             },
             {
               "at": 0.68,
@@ -199,7 +203,10 @@
               "tilt_x_deg": 26,
               "yaw_deg": -6,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.26,
+              "arc": 220,
+              "dolly": 0.9
             }
           ],
           "timeline_spines": [
@@ -318,21 +325,34 @@
               "x2": -1160,
               "y2": -1150,
               "style": "orthogonal",
-              "at": 0.06
+              "at": 0.06,
+              "flow": 1.15
             },
             {
               "from": "m_claude",
               "x2": -40,
               "y2": -1150,
               "style": "orthogonal",
-              "at": 0.36
+              "at": 0.36,
+              "flow": 1.15
             },
             {
               "from": "m_gemini",
               "x2": 1080,
               "y2": -1150,
               "style": "orthogonal",
-              "at": 0.68
+              "at": 0.68,
+              "flow": 1.15
+            }
+          ],
+          "finish": "studio",
+          "actions": [
+            {
+              "type": "read",
+              "target": "m_claude",
+              "t": 7.9,
+              "duration": 2.8,
+              "ramp": 0.48
             }
           ]
         }
@@ -387,7 +407,10 @@
               "tilt_x_deg": 42,
               "yaw_deg": -15,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.22,
+              "arc": -260,
+              "dolly": 0.88
             },
             {
               "at": 0.38,
@@ -400,7 +423,10 @@
               "tilt_x_deg": 40,
               "yaw_deg": -12,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.2,
+              "arc": 260,
+              "dolly": 0.86
             },
             {
               "at": 0.7,
@@ -414,7 +440,11 @@
               "tilt_x_deg": 43,
               "yaw_deg": -16,
               "zoom": 0.95,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.18,
+              "arc": -220,
+              "dolly": 0.9,
+              "orbit_node": "vx_405b"
             }
           ],
           "timeline_spines": [
@@ -581,21 +611,33 @@
               "x2": -1620,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.08
+              "at": 0.08,
+              "flow": 1.2
             },
             {
               "from": "m_mistral",
               "x2": -860,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.38
+              "at": 0.38,
+              "flow": 1.2
             },
             {
               "from": "m_grok",
               "x2": -60,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.68
+              "at": 0.68,
+              "flow": 1.2
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "vx_405b",
+              "t": 13.7,
+              "duration": 3.2,
+              "ramp": 0.55
             }
           ]
         }
@@ -650,7 +692,10 @@
               "tilt_x_deg": 42,
               "yaw_deg": -14,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.2,
+              "arc": 220,
+              "dolly": 0.88
             },
             {
               "at": 0.48,
@@ -661,10 +706,13 @@
                 "card_moe",
                 "m_deepseek"
               ],
-              "tilt_x_deg": 40,
-              "yaw_deg": -10,
+              "tilt_x_deg": 44,
+              "yaw_deg": 12,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.16,
+              "orbit_node": "vx_671b",
+              "dolly": 0.92
             }
           ],
           "nodes": [
@@ -748,21 +796,40 @@
               "x2": 960,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.08
+              "at": 0.08,
+              "flow": 1.3
             },
             {
               "from": "card_moe",
               "x2": 1160,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.56
+              "at": 0.56,
+              "flow": 1.3
             },
             {
               "from": "vx_671b",
               "to": "vx_37b",
               "style": "dashed",
               "color": "#188868",
-              "at": 0.52
+              "at": 0.52,
+              "flow": 1.3
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "vx_671b",
+              "t": 5.4,
+              "duration": 3.4,
+              "ramp": 0.55
+            },
+            {
+              "type": "read",
+              "target": "card_moe",
+              "t": 11.4,
+              "duration": 3.8,
+              "ramp": 0.52
             }
           ]
         }
@@ -813,13 +880,16 @@
                 "m_qwen",
                 "st_qwen"
               ],
-              "tilt_x_deg": 40,
-              "yaw_deg": -12,
+              "tilt_x_deg": 38,
+              "yaw_deg": -14,
               "zoom": 0.96,
+              "lens": 1.22,
+              "arc": 220,
+              "dolly": 0.88,
               "ease": "100/100"
             },
             {
-              "at": 0.46,
+              "at": 0.42,
               "duration": 0.95,
               "focus_node": [
                 "m_qwen",
@@ -827,10 +897,27 @@
                 "vx_qwen",
                 "st_qwen"
               ],
-              "tilt_x_deg": 42,
-              "yaw_deg": -15,
-              "zoom": 0.96,
+              "tilt_x_deg": 44,
+              "yaw_deg": -22,
+              "zoom": 0.98,
+              "lens": 1.16,
               "ease": "100/100"
+            },
+            {
+              "t": 7.6,
+              "duration": 1.8,
+              "orbit_node": "gpu_16g",
+              "focus_node": [
+                "gpu_16g",
+                "vx_qwen",
+                "m_qwen",
+                "st_qwen"
+              ],
+              "tilt_x_deg": 45,
+              "yaw_deg": 14,
+              "zoom": 0.94,
+              "lens": 1.14,
+              "ease": "43/53"
             }
           ],
           "nodes": [
@@ -887,6 +974,16 @@
               "w": 320,
               "h": 195,
               "at": 0.48
+            },
+            {
+              "id": "mem_fg",
+              "kind": "memory_module",
+              "present": true,
+              "wx": 2940,
+              "wy": 620,
+              "w": 360,
+              "h": 210,
+              "at": 0.44
             }
           ],
           "edges": [
@@ -895,13 +992,24 @@
               "x2": 2220,
               "y2": 0,
               "style": "orthogonal",
-              "at": 0.08
+              "at": 0.08,
+              "flow": 1.25
             },
             {
               "from": "vx_qwen",
               "to": "gpu_16g",
               "style": "dashed",
-              "at": 0.5
+              "at": 0.5,
+              "flow": 1.25
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "gpu_16g",
+              "t": 8.4,
+              "duration": 4.6,
+              "ramp": 0.65
             }
           ]
         }
@@ -959,7 +1067,10 @@
               "tilt_x_deg": 38,
               "yaw_deg": 10,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.24,
+              "arc": -260,
+              "dolly": 0.88
             },
             {
               "at": 0.5,
@@ -973,7 +1084,10 @@
               "tilt_x_deg": 40,
               "yaw_deg": 8,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.2,
+              "arc": 240,
+              "dolly": 0.9
             }
           ],
           "nodes": [
@@ -1088,42 +1202,57 @@
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.22
+              "at": 0.22,
+              "flow": 1.35
             },
             {
               "from": "br2",
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.24
+              "at": 0.24,
+              "flow": 1.35
             },
             {
               "from": "br3",
               "to": "win_open",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.26
+              "at": 0.26,
+              "flow": 1.35
             },
             {
               "from": "br4",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.28
+              "at": 0.28,
+              "flow": 1.35
             },
             {
               "from": "br5",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.3
+              "at": 0.3,
+              "flow": 1.35
             },
             {
               "from": "br6",
               "to": "win_agent",
               "style": "bracket",
               "mid_y": 1300,
-              "at": 0.32
+              "at": 0.32,
+              "flow": 1.35
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "win_open",
+              "t": 10.7,
+              "duration": 3.5,
+              "ramp": 0.5
             }
           ]
         }
@@ -1194,7 +1323,10 @@
               "tilt_x_deg": 32,
               "yaw_deg": -8,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.26,
+              "arc": 220,
+              "dolly": 0.9
             },
             {
               "at": 0.3,
@@ -1208,7 +1340,10 @@
               "tilt_x_deg": 34,
               "yaw_deg": 6,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.24,
+              "arc": -220,
+              "dolly": 0.88
             },
             {
               "at": 0.58,
@@ -1222,7 +1357,10 @@
               "tilt_x_deg": 34,
               "yaw_deg": -6,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.24,
+              "arc": 220,
+              "dolly": 0.88
             },
             {
               "at": 0.8,
@@ -1235,7 +1373,10 @@
               "tilt_x_deg": 30,
               "yaw_deg": 7,
               "zoom": 0.98,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.22,
+              "arc": -180,
+              "dolly": 0.92
             }
           ],
           "nodes": [
@@ -1435,31 +1576,36 @@
               "from": "m_kimi",
               "to": "m_glm",
               "style": "dashed",
-              "at": 0.16
+              "at": 0.16,
+              "flow": 1.25
             },
             {
               "from": "m_glm",
               "to": "m_minimax",
               "style": "dashed",
-              "at": 0.3
+              "at": 0.3,
+              "flow": 1.25
             },
             {
               "from": "m_seed",
               "to": "m_hunyuan",
               "style": "dashed",
-              "at": 0.58
+              "at": 0.58,
+              "flow": 1.25
             },
             {
               "from": "m_hunyuan",
               "to": "m_wenxin",
               "style": "dashed",
-              "at": 0.66
+              "at": 0.66,
+              "flow": 1.25
             },
             {
               "from": "m_wenxin",
               "to": "m_mimo",
               "style": "dashed",
-              "at": 0.8
+              "at": 0.8,
+              "flow": 1.25
             }
           ]
         }
@@ -1507,7 +1653,10 @@
               "tilt_x_deg": 20,
               "yaw_deg": -5,
               "zoom": 0.98,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.26,
+              "arc": -220,
+              "dolly": 0.9
             },
             {
               "at": 0.52,
@@ -1519,7 +1668,10 @@
               "tilt_x_deg": 24,
               "yaw_deg": 4,
               "zoom": 0.96,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.22,
+              "arc": 180,
+              "dolly": 0.92
             }
           ],
           "nodes": [
@@ -1590,7 +1742,24 @@
               "to": "card_gap",
               "style": "orthogonal",
               "elbow": "horizontal",
-              "at": 0.52
+              "at": 0.52,
+              "flow": 1.15
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "arena_2026",
+              "t": 1.3,
+              "duration": 3.8,
+              "ramp": 0.5
+            },
+            {
+              "type": "read",
+              "target": "card_gap",
+              "t": 8.0,
+              "duration": 4.2,
+              "ramp": 0.52
             }
           ]
         }
@@ -1642,7 +1811,10 @@
               "tilt_x_deg": 42,
               "yaw_deg": -10,
               "zoom": 0.94,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.18,
+              "arc": -340,
+              "dolly": 0.84
             },
             {
               "at": 0.5,
@@ -1658,7 +1830,10 @@
               "tilt_x_deg": 42,
               "yaw_deg": 8,
               "zoom": 0.94,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.16,
+              "arc": 340,
+              "dolly": 0.84
             }
           ]
         }
@@ -1701,7 +1876,10 @@
               "tilt_x_deg": 18,
               "yaw_deg": 0,
               "zoom": 0.98,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.24,
+              "arc": -220,
+              "dolly": 0.9
             },
             {
               "at": 0.48,
@@ -1720,7 +1898,10 @@
               "tilt_x_deg": 45,
               "yaw_deg": -6,
               "zoom": 0.95,
-              "ease": "100/100"
+              "ease": "100/100",
+              "lens": 1.14,
+              "arc": 320,
+              "dolly": 0.86
             }
           ],
           "nodes": [
@@ -1739,6 +1920,15 @@
               "w": 840,
               "h": 310,
               "at": 0.04
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_finale",
+              "t": 1.6,
+              "duration": 4.2,
+              "ramp": 0.52
             }
           ]
         }
