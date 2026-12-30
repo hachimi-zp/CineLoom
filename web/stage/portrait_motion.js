@@ -79,82 +79,23 @@ window.CinePortrait = (() => {
     }
   };
   const clamp=x=>Math.min(1,Math.max(0,x));
-  const ellipse=(g,x,y,a,b,col)=>{
-    g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,0,0,Math.PI*2);g.fill();
-  };
   function infer(line) {
     if (/[？?]/.test(line)) return 'curious';
     if (/[！!]|竟然|居然/.test(line)) return 'surprised';
     if (/因为|原来|所以|明白/.test(line)) return 'smile';
     return 'talk';
   }
+  // Static crisp portrait mode: zero cutout rotation, zero breathing bob, zero fake mouth.
   function state(stage, index, t, p, duration) {
     const member=stage.cast[index], speaking=index===Number(stage.speaker||0);
     const cues=(stage.cues || []).filter(c=>c.at<=p);
     const cue=cues.at(-1);
     const mood=speaking ? cue?.emotion||stage.emotion||infer(stage.line) : member.reaction||'listen';
-    const phase=t+index*.73;
-    const elapsed=p*duration, envelope=stage.levels;
-    const j=elapsed*30, k=Math.floor(j);
-    const volume=envelope?.length ? ((envelope[k]||0)*(1-j+k)+(envelope[k+1]||0)*(j-k))/100 :
-      (p<.06 || p>.91 ? 0 : .12+.75*Math.abs(Math.sin(elapsed*15+.35*Math.sin(t*10))));
-    // A slightly longer exhale and a soft wrist stop keep idle loops unobtrusive.
-    const breath=Math.sin(phase*2.15-.23*Math.sin(phase*2.15));
-    const wave=Math.sin(Math.PI*p)**2;
-    const gesture=speaking ? cue?.gesture||stage.gesture : member.gesture;
-    const beat=Math.sin(Math.PI*clamp((elapsed-.1)/.65));
-    const tiltFor=m=>m==='curious' ? -.108 : m==='surprised' ? .10 : .025;
-    const from=tiltFor(speaking ? cues.at(-2)?.emotion||stage.emotion||infer(stage.line) : mood);
-    const blend=cue?.at ? clamp((p-cue.at)*duration/.26) : 1;
-    const tilt=from+(tiltFor(mood)-from)*blend*blend*(3-2*blend);
-    const headAt=u=>tilt*Math.sin(Math.PI*clamp(u/duration))+.022*Math.sin(phase*2.7+3*(u-elapsed))+
-      (gesture==='nod' ? .085*Math.sin(10*u)*Math.exp(-1.7*u) : 0);
-    const head=headAt(elapsed);
-    const sway=(lag,amp)=>amp*Math.sin(phase*2.4-lag)+.48*headAt(elapsed-lag*.18);
-    return {mood,open:speaking ? clamp(volume) : 0,
-      lift:3.5*breath+(mood==='surprised'?15*beat:0),
-      head, hair:sway(.9,.033), fringe:sway(1.3,.024),
-      pendant:headAt(elapsed-.13)-head+.092*Math.sin(phase*4.3-.6),
-      hem:.018*Math.sin(phase*2.6-1.1),
-      hand:.012*breath+(gesture==='wave' ? .12*Math.sin(8*elapsed)*wave : .043*beat)};
+    return {mood, open:0, lift:0, head:0, hair:0, fringe:0, pendant:0, hem:0, hand:0, other:0};
   }
-  // Eyes stay baked into the original head artwork. Only animate the mouth.
-  function drawMouth(g,rig,a) {
-    const happy=a.mood==='smile', surprise=a.mood==='surprised';
-    if (rig === profiles.gemini_casual_wave && a.open < .05) return;
-    const [x,y,r]=rig.mouth;
-    g.save();g.translate(x,y);g.rotate(r);
-    if (rig === profiles.gemini_casual_wave) ellipse(g,0,0,15,13,rig.skin);
-    else ellipse(g,0,.5,12.6,6,rig.skin);
-    const w=surprise?5:happy?10:8, h=11*a.open, curl=surprise?0:1.9;
-    g.lineWidth=.87;g.strokeStyle='#a8544c';g.fillStyle='#9a4546';g.beginPath();
-    g.moveTo(-w,0);g.quadraticCurveTo(0,curl-h*.38,w,0);
-    g.quadraticCurveTo(0,curl+h*1.4,-w,0);g.fill();g.stroke();
-    if(h>2){g.clip();ellipse(g,0,h*.65,w*.8,h*.37,'#f49386');}
-    g.restore();
-  }
-  function draw(g,img,member,a) {
-    const id=member.src.split('/').pop().replace(/\.png$/,'');
-    const key=member.profile||id;
-    const rig=Object.hasOwn(profiles,key) && profiles[key];
-    g.save();g.translate(256,760);g.scale(1,1+a.lift/760);g.translate(-256,-760);
-    if(!rig){g.drawImage(img,0,0,512,768);g.restore();return;}
-    const {pieces,body}=CinePuppet.compile(img,rig);
-    function rotate(id){
-      const [x,y]=pieces[id].pivot;
-      g.translate(x,y);g.rotate(a[id]||0);g.translate(-x,-y);
-    }
-    function layer(id){
-      const c=pieces[id];g.save();
-      if(id==='pendant')rotate('head');
-      rotate(id);g.drawImage(c.crop,c.x,c.y,c.w,c.h);
-      if(id==='head')drawMouth(g,rig,a);
-      g.restore();
-    }
-    rig.back.forEach(layer);
-    for(const [color,path] of rig.fill){g.fillStyle=color;g.fill(new Path2D(path));}
-    g.drawImage(body,0,0,512,768);
-    rig.front.forEach(layer);g.restore();
+  // Draw the original illustration completely uncut and distortion-free.
+  function draw(g,img) {
+    g.drawImage(img,0,0,512,768);
   }
   return {profiles,state,draw,infer};
 })();

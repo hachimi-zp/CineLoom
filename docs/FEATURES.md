@@ -59,7 +59,7 @@
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
-| V14 镜头语法与漫画表演系统 (`atlas_stage.take`) | 支持 8 种镜头（越肩 `shoulder` / 正反打 `reverse` / 主观 `pov` / 移焦 `rack` / 遮挡 `wipe` / 反应 `reaction` / 拉远 `pullback` / 跟随 `follow` + `auto` 防越轴）、7 种漫画分格版式、5 种对白气泡、6 种漫画情绪、字幕避让与双卷对比判分 | 已实现 | `src/engine/takes.py:compile_take,SHOTS,ACTIONS,LAYOUTS,BUBBLES,FX`, `web/stage/takes.js:CineTakes`, `presets/v14_gaokao_open.json` |
+| V14 镜头语法与漫画表演系统 (`atlas_stage.take`) | 可选副模式（非默认主风格，已冻结扩展）：支持 8 种镜头（`shoulder`/`reverse`/`pov`/`rack`/`wipe`/`reaction`/`pullback`/`follow` + `auto` 防越轴）、7 种漫画分格版式、5 种对白气泡、6 种漫画情绪、字幕避让与双卷对比判分；角色立绘强制走完整高清静态原画 | 实验中（可选副模式，主风格为 V11 空间图谱） | `src/engine/takes.py:compile_take,SHOTS,ACTIONS,LAYOUTS,BUBBLES,FX`, `web/stage/takes.js:CineTakes`, `presets/v14_gaokao_open.json` |
 | V14 高考开场 20 秒样片复现脚本 | 按原无损配音/配乐一键复现 8 幕 20 秒 1080p60 样片（`output/gaokao14/`） | 已实现 | `tools/render_gaokao_open.py` |
 | 真 3D 针孔透视空间图谱 (`atlas_stage`) | 连续同 `world` 场景共享桌面坐标系，支持 `model_card`、`card`、`voxel_stack`、`gpu_prop`、`memory_module`、`bracket_node`、`leaderboard`、`prompt_showcase`、`character_standee`、时间轴与 4 种连线 | 已实现 | `src/engine/spatial_atlas.py:compile_atlases`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
 | 亮白三拍动态开场 (`kinetic_trilogy`) | 全屏三段式开场：悬浮白框打字+波纹 → 12 卡放射视差 → 居中计数锁屏（支持自定义 `count`/`unit`/`kicker`/`wave_models`） | 已实现 | `web/stage/spatial_atlas.js:CineSpatialAtlas` (`prompt_showcase` / `kinetic_trilogy`) |
@@ -97,7 +97,7 @@
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
-| 日常立绘库与专用分层动态立绘 | `assets/character_packs/jp_daily/` 含 15 位 AI 娘共 34 张 PNG；其中 `claude_casual_coat.png`、`gpt_school_smile.png` 及 V14 新增 `gemini_casual_wave.png` 在 `portrait_motion.js` 支持分层手臂/头发/音量唇动与 24 种动作复用（眼睛保留原画，不自动改眼/眨眼），其余立绘走立牌呼吸与视差 | 已实现 | `web/stage/portrait_motion.js:CinePortrait`, `web/stage/takes.js:CineTakes`, `assets/character_packs/jp_daily/` |
+| 日常立绘库与静态原画立绘演出 | `assets/character_packs/jp_daily/` 含 15 位 AI 娘共 34 张 PNG；`portrait_motion.js` 与 `takes.js` 保持完整高清静态原画直绘（零切块、零假嘴、零摇晃呼吸变形），人物节奏由镜头推拉、漫画分格入场、气泡与情绪符承载 | 已实现 | `web/stage/portrait_motion.js:CinePortrait`, `web/stage/takes.js:CineTakes`, `assets/character_packs/jp_daily/` |
 | 程序化矢量角色引擎 | 零素材时的纯矢量人物回退绘制 | 已实现 | `web/stage/actor_engine.js:CineActorEngine` |
 | V7.1 HD 分层自动抠图、VTracer 矢量化与三视图切分 | 支持 `hd`/`flat`/`cel`/`raw` 绑骨、颈部拆头 `--split-head`、三视图自动切分为 Multi-Pose 角色包及头身比例自动缩放 | 已实现 | `src/engine/vtracer_rig.py:rig_image_with_vtracer,rig_turnaround_sheet_to_pack,import_character_pack_pose` |
 | V7.0 扁平角色 SVG 导入与静图去底剪影化 | 将二次元原图/普通照片转为 2~6 色分层矢量 SVG 或纯黑剪影/保色抠图资产入库，并可输出标准重绘提示词 | 已实现 | `src/engine/character_svg.py:convert_image_to_character_svg`, `src/engine/image_cutout.py:convert_image_to_asset` |

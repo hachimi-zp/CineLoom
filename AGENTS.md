@@ -1,8 +1,14 @@
 # AGENTS.md — CineLoom (影织) Engineering & Handoff Guide
 
-This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom** (`V10.0`).
+This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working on **CineLoom**.
 
-> **⚡ Cross-Machine Active Handoff (READ FIRST)**: Before starting new episodes or refactors on another machine, read **[docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)** for the latest completed episodes, creator style iron-rules, BGM library table, approved `jp_daily/` portraits, and prioritized production queue.
+> **🎯 默认视频风格铁律（最高优先级 · 所有 AI 必须遵守）**
+>
+> 1. **唯一主风格基准**：所有正片与后续视觉开发默认以已发布的 **V11 极简 3D 空间图谱科普纪录片风格**（代表作：《AI 混战 1000 天》`presets/v11_ai_1000days_epic.json`、《一条提示词的环球旅行》`presets/v11_prompt_journey.json`）为准，执行 **[.agents/skills/v11-spatial-atlas-doc/SKILL.md](.agents/skills/v11-spatial-atlas-doc/SKILL.md)**：亮白 Apple/瑞士摄影棚网格桌面（`composition.atlas_stage` + `theme: "atlas_light"` + `finish: "studio"`）、真 3D 针孔透视空中漫游/弧线推拉/环绕拆解、抬卡读卡+景深虚化、极简描边字幕（`caption_style: "outline"`）、16:9 60fps 与音色克隆一致配音。
+> 2. **角色立绘绝对静止原画**：AI 娘定位为空间桌面上的 **纯净静态高清 2.5D 立牌**（优先用 `claude_school_think.png`、`kimi_casual.png` 等已定稿立绘）。**严禁对角色立绘做 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸、高频摆手/点头或持续呼吸晃动**。
+> 3. **禁止跑偏到 2D 漫画大头对话风**：未经用户明确要求，**不得**将正片做成 2D 平面漫画分格/大头贴脸/粗黑气泡框风格；V14 `atlas_stage.take` 仅作为历史保留的可选副模式，**暂停继续向 2D 漫画表演方向扩展（不启动 V14 P3/P4）**，新引擎升级优先服务于 **3D 空间图谱科普纪录片** 的质感、3D 道具表现力与自动化编排。
+
+> **⚡ Active Handoff (READ FIRST)**: 开始任何任务前，先阅读 **[docs/HANDOFF.md](docs/HANDOFF.md)**（当前进度与交接边界）与 **[docs/FEATURES.md](docs/FEATURES.md)**（代码真相源功能清单），历史参考见 [docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)。
 >
 > **✅ V10 Motion-Craft, Spatial Board & Micro-SFX (Complete)**: P0/P1/P2 from **[docs/CODEX_ROADMAP_V10.md](docs/CODEX_ROADMAP_V10.md)** are implemented and verified. See **[docs/MOTION_V10.md](docs/MOTION_V10.md)** and **[docs/SPATIAL_BOARD.md](docs/SPATIAL_BOARD.md)** for concise usage guides.
 >

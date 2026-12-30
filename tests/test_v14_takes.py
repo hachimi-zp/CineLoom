@@ -82,8 +82,10 @@ class Takes(unittest.TestCase):
                 k.lines=[{start:0,end:2,text:'问题|在哪里？',speaker:0,style:data.bubbles[i%5]}];
                 k.breakout=true;k.bridge=true;
                 window.__renderAt(sc.start+.67, Math.round((sc.start+.67)*60));
-                rows.push(Object.values(CineTakes.pose(k.cast[0],.67,2,.5))
-                  .every(v=>typeof v!=='number'||Number.isFinite(v)));
+                const p=CineTakes.pose(k.cast[0],.67,2,.5);
+                rows.push(Object.values(p).every(v=>typeof v!=='number'||Number.isFinite(v))
+                  && ['open','lift','head','hand','other','hair','fringe','pendant','hem','dx','lean']
+                    .every(key=>p[key]===0));
               }
               return {actions,rows};
             })()""".replace("INPUT",json.dumps(dict(layouts=LAYOUTS,fx=FX,bubbles=BUBBLES,shots=SHOTS)))

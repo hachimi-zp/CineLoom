@@ -1,28 +1,31 @@
-# CineLoom 当前工作交接 · V14 P0–P2 已交付（待用户确认）
+# CineLoom 当前工作交接 · 风格铁律已锁定（主线回归 V11 3D 空间图谱科普风）
 
-2026-12-30 · `main` · **V14.0.0** · [全量功能清单](FEATURES.md) · [复现脚本](../tools/render_gaokao_open.py)
+2026-12-30 · `main` · **V14.0.0** · [全量功能清单](FEATURES.md) · [V11 主风格规范](../.agents/skills/v11-spatial-atlas-doc/SKILL.md)
 
-> **当前停靠点**：V14 P0–P2（镜头语言 + 三人分层动作 + 漫画分格气泡与高考开头 20 秒样片）已全部完成验收并推上 GitHub。**按用户指令停下等待样片确认，尚未启动 P3 场景互动或 P4 自动导演，未做任何平台发片。**
+> **🎯 默认主风格铁律（用户已拍板，最高优先级）**
+>
+> - **唯一正片主风格**：以已发布的 **《AI 混战 1000 天》**（`presets/v11_ai_1000days_epic.json`）和 **《一条提示词的环球旅行》**（`presets/v11_prompt_journey.json`）为基准——**亮白 Apple/瑞士摄影棚网格桌面 + 真 3D 针孔透视空间图谱漫游/拆解/抬卡读卡 + 极简描边字幕 + 16:9 60fps**。
+> - **AI 娘角色定位**：空间桌面上的**纯净静态高清 2.5D 立牌**（优先使用 `claude_school_think.png`、`kimi_casual.png` 等定稿立绘），**严禁再做 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸或身体摇晃微动**。
+> - **V14 漫画分格模式处理原则**：`atlas_stage.take`（2D 平面漫画大头对话风）不符合用户预期，仅作为可选副模式保留代码与测试，**禁止用于默认正片，不启动 V14 P3/P4 二次元漫画表演扩展**。
 
-## 1. 已完成（V14 P0–P2）
+## 1. 本轮已完成
 
-- **P0 镜头语法与连续性**：新增 `src/engine/takes.py:compile_take` 与 `web/stage/takes.js:CineTakes`，支持 8 种镜头（`shoulder` 越肩 / `reverse` 正反打 / `pov` 主观 / `rack` 移焦 / `wipe` 遮挡 / `reaction` 反应 / `pullback` 拉远 / `follow` 跟随 + `auto` 自动选镜）、越轴检测（`reset_axis` 显式换空间）及防连续三次同运镜校验。
-- **P1 三人分层动作与 24 动作复用**：在 `web/stage/portrait_motion.js` 接通 Claude（`claude_casual_coat.png`）、GPT（`gpt_school_smile.png`）、Gemini（`gemini_casual_wave.png`）三人的分层手臂/头发/30Hz 局部时钟唇动（`src/audio/lip_sync.py`），实现 24 个动作（`ACTIONS`）与矢量道具复用；严格保留原画眼睛，无自动眨眼或改眼。
-- **P2 漫画分格与高考开头 20 秒重做**：支持 7 种版式（`solo`/`duo`/`slash`/`lead`/`strip`/`inset`/`burst`）、5 种对白气泡、6 种漫画情绪、字幕避让与双卷对比判分；落地 `presets/v14_gaokao_open.json`（8 幕 20.0 秒，复用原配音前 18.45 秒 + 尾段配乐，保留 `presets/v13_gaokao.json` 与 `episodes/gaokao/*.flac` 未改动）。
-- **样片导出与验收**：通过 `tools/render_gaokao_open.py --workers 4` 导出 1080p60 / 180° / 4 次采样 / 16:9 / 1200 帧样片至本地 `output/gaokao14/AI_娘参加高考_·_谁在出题_16x9_1080p.mp4`（耗时 `26.13s`，`VFR=0`，`mean -17.2 dB`，`max -2.3 dB`，已人工核对 12 帧接触表确认名牌、标题与人脸零遮挡）。
-- **回归测试与体检**：修复 `tests/test_v14_takes.py` 中 `TimedSubtitle.raw_text` 字段名（包含无头 Chromium 实测全部 24 动作、7 版式、8 镜头、6 情绪与 5 气泡），全仓库 **222/222 单元测试全绿** + **32/32 SVG 体检 PASS**。
+- **锁定默认视频风格铁律**：已在根目录 `AGENTS.md` 顶部、`docs/HANDOFF.md` 与 `docs/FEATURES.md` 明确写入上述主风格基准与禁止项，避免后续任何 AI 助手（Codex / Antigravity 等）再跑偏到 2D 漫画大头贴脸或皮影切块方向。
+- **彻底关闭角色立绘切块、假嘴与身体动作**：
+  - `web/stage/portrait_motion.js`：`CinePortrait.draw()` 改为直接绘制完整高清原画 PNG（零切块、零假嘴、零呼吸变形与头/发/手旋转），`state()` 姿态通道全归零（保留 `profiles` 构图锚点兼容）。
+  - `web/stage/takes.js`：`CineTakes.pose()` 保留 24 动作元数据接口，全部角色姿态通道（`open`/`lift`/`head`/`hand`/`other`/`hair`/`fringe`/`pendant`/`hem`/`dx`/`lean`）归零，去掉分格内持续左右飘移。
+- **回归测试与体检**：`tests/test_v14_takes.py` 更新为静态全零断言；全仓库 **222/222 单元测试通过** + **32/32 SVG 体检 PASS**；并已重渲静态版 20 秒样片至本地 `output/gaokao14/` 抽帧核验。
 
-## 2. 本轮修改与新增文件
+## 2. 本轮修改文件
 
-- 新增：`src/engine/takes.py`、`web/stage/takes.js`、`presets/v14_gaokao_open.json`、`tools/render_gaokao_open.py`、`tests/test_v14_takes.py`
-- 修改：`src/audio/lip_sync.py`、`src/config.py`、`src/engine/{pipeline,spatial_atlas,stage_builder,validator}.py`、`web/stage/{hybrid_engine,portrait_motion,spatial_atlas}.js`、`README.md`、`pyproject.toml`、`docs/{FEATURES,HANDOFF,SESSION_HANDOVER}.md`
+- 修改：`AGENTS.md`、`web/stage/portrait_motion.js`、`web/stage/takes.js`、`tests/test_v14_takes.py`、`docs/FEATURES.md`、`docs/HANDOFF.md`
+- 未改动：`presets/v14_gaokao_open.json`、`presets/v13_gaokao.json`、`episodes/gaokao/*.flac`
 
-## 3. 已知边界与约束
+## 3. 未完成 / 阻塞点
 
-- 手势与动作基于已有立绘切片和矢量道具，非逐帧重画；仅 Claude 风衣、GPT 校服、Gemini 挥手三张图带专用分层配置，其余 `jp_daily/` 立绘保持呼吸与视差。
-- 本地样片 `output/gaokao14/` 不随 Git 分发；运行 `.venv/bin/python tools/render_gaokao_open.py --workers 4` 可随时无损复现。
+- 无阻塞；当前仓库主线、测试与文档均已收敛同步。
 
-## 4. 下一步动作（等用户审片确认后执行）
+## 4. 下一步具体动作（等用户指定选题或优化点后执行）
 
-1. 等待用户审看 `output/gaokao14/AI_娘参加高考_·_谁在出题_16x9_1080p.mp4`（20 秒样片）并反馈镜头节奏、漫画版式与三人表演意见。
-2. 确认后由用户决定：继续微调 P0–P2 / 用 V14 重做完整版高考篇 / 或启动下一阶段（P3 场景互动 / P4 自动导演）。
+1. 所有新正片制作一律遵循 `.agents/skills/v11-spatial-atlas-doc/SKILL.md`（V11 3D 空间图谱科普纪录片风 + 静态 2.5D 立牌 + 首幕 `reference_audio` 全程音色克隆）。
+2. 若做引擎能力升级，优先增强 **3D 空间图谱（`spatial_atlas.js` / `atlas_direction.js`）** 的 3D 道具表现力、摄影棚镜头质感与自动化排版，不再向 2D 漫画表演或立绘切块动效投入开发。

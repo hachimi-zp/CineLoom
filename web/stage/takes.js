@@ -45,29 +45,16 @@ window.CineTakes = (() => {
   function pose(m,t,d,voice) {
     const beat=m.beats?.find(b=>t>=b.t && t<b.t+b.duration);
     const name=beat?.action || m.action || 'breathe', u=t-(beat?.t||0), len=beat?.duration||d;
-    const [gain,rise]=styles[m.name.toLowerCase()] || [.8,.24];
-    const v=actions[name], phase=sat(u/len);
+    const [,rise]=styles[m.name.toLowerCase()] || [.8,.24];
+    const phase=sat(u/len);
     const env=ease(u/Math.min(len*.42,rise),'56/88')*ease((len-u)/Math.min(.36,len*.35));
-    const amp=gain*env, cycle=Math.sin(u*10);
-    const a=CinePortrait.state({cast:[m],speaker:-1},0,t,phase,len);
-    const still=name==='freeze';
-    const jolt=name==='shock'||name==='slam'?1+.65*Math.sin(21*u)*Math.exp(-4*u):1;
-    const wrist=['wave','tap','write','flip'].includes(name)?cycle:1;
-    a.lift=(still?0:a.lift)+v[3]*amp*jolt;
-    a.head=still?0:.012*Math.sin(2*t)+amp*v[1]*(name==='nod'?cycle:1);
-    a.hand=still?0:v[2]*amp*wrist+.009*Math.sin(2*t);
-    a.other=still?0:-a.hand*.45+.014*Math.sin(2*t-.2);
-    a.hair=still?0:.017*Math.sin(t*2-.4)+a.head*.27;
-    a.fringe=still?0:.013*Math.sin(t*2-.9)-a.head*.2;
-    a.pendant=still?0:.054*Math.sin(t*3-.6)-a.head*.3;
-    if(still)a.hem=0;
-    a.open=voice;a.mood=name==='shock'?'surprised':name==='proud'?'smile':'talk';
-    a.dx=v[4]*amp;a.lean=v[0]*amp*jolt;
-    a.action=name;a.progress=phase;a.weight=env;
-    if(name==='fold'){a.hand=-.17*amp;a.other=.11*amp;}
-    if(name==='chin')a.hand=.23*amp;
-    if(name==='raise')a.hand=.22*amp;
-    return a;
+    // Static portrait mode: keep original illustrations completely still;
+    // motion comes cleanly from camera framing, panels, bubbles and grading props.
+    return {
+      mood:name==='shock'?'surprised':name==='proud'?'smile':'talk',
+      open:0, lift:0, head:0, hand:0, other:0, hair:0, fringe:0, pendant:0, hem:0,
+      dx:0, lean:0, action:name, progress:phase, weight:env
+    };
   }
   // Graphic inserts follow the performing wrist rather than the screen.
   // The paper is local to the pose; no scene-level prop ownership is implied.
@@ -123,7 +110,7 @@ window.CineTakes = (() => {
     const a=pose(m,t,d,voice);
     const face=CinePortrait.profiles[m.src.split('/').pop().replace(/\.png$/,'')]?.mouth||[256,245];
     g.save();g.translate(x,y);g.scale(mirror?-s:s,s);
-    g.translate(a.dx,-a.lift*.55);g.rotate(a.lean);
+    g.translate(a.dx,0);g.rotate(a.lean);
     g.translate(-face[0],50-face[1]);
     CinePortrait.draw(g,im,m,a);
     insert(g,m,a);
@@ -295,7 +282,7 @@ window.CineTakes = (() => {
     if(mood==='tension'||shock)rays(g,faceX,faceY,t,ink+'23',68);
     if(shock&&t<.1){g.fillStyle='#fffbef';g.globalAlpha=1-t*10;g.fillRect(0,0,w,h);g.globalAlpha=1;}
     const enter=(1-z)*((k.layout==='strip'||k.layout==='lead')?195:58);
-    const mx=faceX-enter*dir+dir*16*Math.sin(t*.96)+(k.breakout && i===0?190:0);
+    const mx=faceX-enter*dir+(k.breakout && i===0?190:0);
     const mirror=m.mirror??left;
     actor(g,m,im,mx,faceY,s,t,k.duration,line?.speaker===i?volume:0,mirror);
     fx(g,mood,mx,faceY,s,t,color);
