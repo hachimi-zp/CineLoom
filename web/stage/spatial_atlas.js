@@ -765,7 +765,7 @@ window.CineSpatialAtlas = (() => {
         c.fillStyle = accent;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        c.fillText((n.title || '?').slice(0, 2), W / 2, imgH / 2);
+        c.fillText(n.symbol || (n.title || '?').slice(0, 2), W / 2, imgH / 2, W * 0.85);
       }
 
       // Yellow LoRA / tag badge at bottom-left of image
@@ -2110,6 +2110,27 @@ window.CineSpatialAtlas = (() => {
           const ex = lt > b2End - 0.25 ? C.applyEase(C.clamp((lt - (b2End - 0.25)) / 0.38, 0, 1), '100/0') : 0;
           ctx.save(); ctx.globalAlpha = 1 - ex;
           const cw = Math.min(W * 0.34, 580), ch = 360;
+          const counter = fullBleedPrompt.counter;
+          if (counter && Number.isFinite(counter.value) && !vertical) {
+            const count = Math.round(counter.value * C.applyEase(C.clamp(lt / 2.15, 0, 1), '0/100'));
+            ctx.save();
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = palette.ink; ctx.font = font(62, 900, true);
+            ctx.fillText(count.toLocaleString('en-US'), W / 2, H * 0.17);
+            ctx.font = font(22, 800); ctx.fillStyle = palette.accent;
+            ctx.fillText(counter.label || '', W / 2, H * 0.11);
+            const progress = C.clamp((lt - b1End) / (b2End - b1End), 0, 1);
+            if (progress > 0) {
+              const side = progress < 0.44 ? -1 : 1;
+              ctx.translate(W * (0.5 + 0.23 * side), H * 0.72);
+              ctx.globalAlpha *= Math.min(1, progress * 20, Math.abs(progress - 0.44) * 24);
+              const team = side === -1 ? leftTeam : rightTeam;
+              ctx.fillStyle = team.color || palette.accent;
+              ctx.font = font(32, 850);
+              ctx.fillText(team.quote || '', 0, 0, cw);
+            }
+            ctx.restore();
+          }
           const drawSide = (team, sign) => {
             const cx = W * 0.5 + sign * (W * 0.23 + (1 - u1) * 260);
             ctx.save(); ctx.translate(cx, H * 0.46);

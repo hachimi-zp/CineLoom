@@ -94,8 +94,14 @@ window.CineSpatialBoard = (() => {
     shape(0,0,W,H,bg);
     if(poster) {
       for(let i=0;i<H;i+=54){line([[i,0],[i,H]],grid);line([[0,i],[W,i]],grid);}
-      text('MOTION    /    01',W/2,138,37,A,'center');
-      text(b.title,W/2,298,116,ink,'center',925,900);
+      const lines = String(b.title).split('\n');
+      if (lines.length === 2) {
+        text(lines[0],W/2,125,62,A,'center',925,900);
+        text(lines[1],W/2,285,116,ink,'center',925,900);
+      } else {
+        text('MOTION    /    01',W/2,138,37,A,'center');
+        text(b.title,W/2,298,116,ink,'center',925,900);
+      }
       text(b.subtitle,W/2,441,50,A,'center',920);
       b.cast.slice(0,2).forEach((n,i)=>{
         c.save();c.translate(295+490*i,1300);portrait({...n,wx:i},480,760,i?A:R);c.restore();
