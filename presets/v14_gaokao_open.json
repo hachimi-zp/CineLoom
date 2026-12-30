@@ -1,0 +1,554 @@
+{
+  "title": "AI 娘参加高考 · 谁在出题",
+  "format": "long_form",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "post_fx": false,
+  "hud": {
+    "minimal": true
+  },
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "谁给 AI 娘出题？",
+    "subtitle": "同样选 C，为什么我得零分？",
+    "cast": [
+      {
+        "title": "GPT",
+        "src": "character_packs/jp_daily/gpt_casual_shock.png"
+      },
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 2.266,
+      "chapter": "我选了 C",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open0",
+          "take": {
+            "shot": "reverse",
+            "cast": [
+              {
+                "name": "GPT",
+                "src": "character_packs/jp_daily/gpt_school_smile.png",
+                "side": "left",
+                "color": "#006e62",
+                "paper": "#9ee1d4",
+                "action": "present",
+                "fx": "shine"
+              }
+            ],
+            "lines": [
+              {
+                "start": 0.25,
+                "end": 2.266,
+                "text": "老师！|我明明选了 C",
+                "speaker": 0,
+                "style": "say",
+                "hot": "C"
+              }
+            ],
+            "pace": "talk",
+            "badge": {
+              "text": "0 分",
+              "at": 1.55
+            },
+            "tag": "数学  /  第 01 题"
+          },
+          "theme": "paper_studio",
+          "finish": "studio"
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.26,
+          "type": "card_pop",
+          "gain": 0.34
+        },
+        {
+          "t": 1.55,
+          "type": "shutter_snap",
+          "gain": 0.62
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 1.294,
+      "chapter": "一分都没有",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open1",
+          "take": {
+            "shot": "reaction",
+            "cast": [
+              {
+                "name": "GPT",
+                "src": "character_packs/jp_daily/gpt_school_smile.png",
+                "side": "left",
+                "color": "#006e62",
+                "paper": "#9ee1d4",
+                "action": "shock",
+                "fx": "shock",
+                "zoom": 0.89
+              }
+            ],
+            "lines": [
+              {
+                "start": 0,
+                "end": 1.032,
+                "text": "怎么一分|都没有？！",
+                "speaker": 0,
+                "style": "yell",
+                "hot": "一分"
+              }
+            ],
+            "pace": "hook",
+            "layout": "burst"
+          },
+          "theme": "paper_studio",
+          "finish": "studio"
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.07,
+          "type": "sub_drop",
+          "gain": 0.51
+        },
+        {
+          "t": 0.09,
+          "type": "shutter_snap",
+          "gain": 0.6
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 2.716,
+      "chapter": "先别急着改卷",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open2",
+          "take": {
+            "shot": "shoulder",
+            "cast": [
+              {
+                "name": "CLAUDE",
+                "src": "character_packs/jp_daily/claude_casual_coat.png",
+                "side": "right",
+                "color": "#ae431c",
+                "paper": "#ffd59f",
+                "action": "wave",
+                "fx": "",
+                "beats": [
+                  {
+                    "t": 1.69,
+                    "duration": 0.97,
+                    "action": "nod"
+                  }
+                ]
+              },
+              {
+                "name": "GPT",
+                "src": "character_packs/jp_daily/gpt_school_smile.png",
+                "side": "left",
+                "color": "#006e62",
+                "paper": "#9ee1d4",
+                "action": "breathe",
+                "fx": ""
+              }
+            ],
+            "lines": [
+              {
+                "start": 0.218,
+                "end": 2.716,
+                "text": "先别急着改卷。|你看，",
+                "speaker": 0,
+                "style": "say",
+                "hot": "改卷"
+              }
+            ],
+            "pace": "talk",
+            "turn": "paper"
+          },
+          "theme": "paper_studio",
+          "finish": "studio"
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.18,
+          "type": "whoosh_soft",
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 1.704,
+      "chapter": "答案的后半句",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open3",
+          "take": {
+            "shot": "rack",
+            "cast": [],
+            "lines": [
+              {
+                "start": 0,
+                "end": 1.601,
+                "text": "她后面还写了三个字",
+                "speaker": null,
+                "style": "say",
+                "hot": ""
+              }
+            ],
+            "pace": "talk",
+            "papers": [
+              {
+                "bind": "trap",
+                "reveal": 2,
+                "circle": 2,
+                "stamp": 2,
+                "foot": "作答记录  /  GPT"
+              }
+            ],
+            "tag": "阅卷室   /   答案回放"
+          },
+          "theme": "paper_studio",
+          "finish": "studio",
+          "experiments": [
+            {
+              "id": "trap",
+              "rule": "last_choice",
+              "answer": "C",
+              "points": 5,
+              "reply": "我选 C，排除 D"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.1,
+          "type": "whoosh_fast",
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 1.32,
+      "chapter": "排除 D",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open4",
+          "take": {
+            "shot": "follow",
+            "cast": [],
+            "lines": [
+              {
+                "start": 0.087,
+                "end": 0.9,
+                "text": "排除 D",
+                "speaker": null,
+                "style": "say",
+                "hot": ""
+              }
+            ],
+            "pace": "hook",
+            "papers": [
+              {
+                "bind": "trap",
+                "reveal": 0,
+                "circle": 0.42,
+                "stamp": 1.01,
+                "foot": "作答记录  /  GPT"
+              }
+            ]
+          },
+          "theme": "paper_studio",
+          "finish": "studio",
+          "experiments": [
+            {
+              "id": "trap",
+              "rule": "last_choice",
+              "answer": "C",
+              "points": 5,
+              "reply": "我选 C，排除 D"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.15,
+          "type": "ui_tick",
+          "gain": 0.42
+        },
+        {
+          "t": 0.64,
+          "type": "whoosh_soft",
+          "gain": 0.44
+        },
+        {
+          "t": 1.02,
+          "type": "shutter_snap",
+          "gain": 0.53
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 3.32,
+      "chapter": "同样选 C",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open5",
+          "take": {
+            "shot": "pullback",
+            "cast": [],
+            "lines": [
+              {
+                "start": 0.33,
+                "end": 3.237,
+                "text": "同样选 C，一张五分，一张零分。",
+                "speaker": null,
+                "style": "say",
+                "hot": ""
+              }
+            ],
+            "pace": "explain",
+            "tag": "同一道题   /   两种写法",
+            "papers": [
+              {
+                "bind": "correct",
+                "heading": "答卷 A   /   只写答案",
+                "foot": "最后一个字母：C",
+                "circle": 0.88,
+                "stamp": 1.46
+              },
+              {
+                "bind": "trap",
+                "heading": "答卷 B   /   补充解释",
+                "foot": "最后一个字母：D",
+                "circle": 2.03,
+                "stamp": 2.59
+              }
+            ],
+            "turn": "page"
+          },
+          "theme": "paper_studio",
+          "finish": "studio",
+          "experiments": [
+            {
+              "id": "correct",
+              "rule": "last_choice",
+              "answer": "C",
+              "points": 5,
+              "reply": "我选 C"
+            },
+            {
+              "id": "trap",
+              "rule": "last_choice",
+              "answer": "C",
+              "points": 5,
+              "reply": "我选 C，排除 D"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 1.46,
+          "type": "chime_hit",
+          "gain": 0.53
+        },
+        {
+          "t": 2.59,
+          "type": "shutter_snap",
+          "gain": 0.72
+        },
+        {
+          "t": 2.59,
+          "type": "sub_drop",
+          "gain": 0.35
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 3.01,
+      "chapter": "考生入场",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open6",
+          "take": {
+            "shot": "wipe",
+            "cast": [
+              {
+                "name": "GPT",
+                "src": "character_packs/jp_daily/gpt_school_smile.png",
+                "side": "left",
+                "color": "#006e62",
+                "paper": "#9ee1d4",
+                "action": "question",
+                "fx": "sweat",
+                "zoom": 0.78
+              },
+              {
+                "name": "GEMINI",
+                "src": "character_packs/jp_daily/gemini_casual_wave.png",
+                "side": "center",
+                "color": "#5941a2",
+                "paper": "#cec2ff",
+                "action": "wave",
+                "fx": "idea",
+                "zoom": 0.79
+              },
+              {
+                "name": "CLAUDE",
+                "src": "character_packs/jp_daily/claude_casual_coat.png",
+                "side": "right",
+                "color": "#ae431c",
+                "paper": "#ffd59f",
+                "action": "proud",
+                "fx": "shine",
+                "zoom": 0.79
+              }
+            ],
+            "lines": [
+              {
+                "start": 0.107,
+                "end": 2.925,
+                "text": "今天，让几位 AI 娘参加高考。",
+                "speaker": null,
+                "style": "say",
+                "hot": ""
+              }
+            ],
+            "pace": "talk",
+            "layout": "strip"
+          },
+          "theme": "paper_studio",
+          "finish": "studio"
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.03,
+          "type": "whoosh_fast",
+          "gain": 0.36
+        },
+        {
+          "t": 0.16,
+          "type": "card_pop",
+          "gain": 0.34
+        },
+        {
+          "t": 0.28,
+          "type": "card_pop",
+          "gain": 0.3
+        },
+        {
+          "t": 0.4,
+          "type": "card_pop",
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "duration_sec": 4.37,
+      "chapter": "谁在出题",
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "open7",
+          "take": {
+            "shot": "pullback",
+            "cast": [
+              {
+                "name": "GPT",
+                "src": "character_packs/jp_daily/gpt_school_smile.png",
+                "side": "left",
+                "color": "#006e62",
+                "paper": "#9ee1d4",
+                "action": "tilt",
+                "fx": "",
+                "zoom": 0.76
+              },
+              {
+                "name": "GEMINI",
+                "src": "character_packs/jp_daily/gemini_casual_wave.png",
+                "side": "center",
+                "color": "#5941a2",
+                "paper": "#cec2ff",
+                "action": "tilt",
+                "fx": "",
+                "zoom": 0.79
+              },
+              {
+                "name": "CLAUDE",
+                "src": "character_packs/jp_daily/claude_casual_coat.png",
+                "side": "right",
+                "color": "#ae431c",
+                "paper": "#ffd59f",
+                "action": "nod",
+                "fx": "",
+                "zoom": 0.78
+              }
+            ],
+            "lines": [
+              {
+                "start": 0.105,
+                "end": 2.335,
+                "text": "这张卷子，究竟是谁出的？",
+                "speaker": null,
+                "style": "say",
+                "hot": ""
+              }
+            ],
+            "pace": "explain",
+            "layout": "strip",
+            "title": [
+              "AI 娘参加高考",
+              "究竟是谁在给她们出题？"
+            ],
+            "kicker": "特别企划     /     GAOKAO    ×    AI"
+          },
+          "theme": "paper_studio",
+          "finish": "studio"
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 0.23,
+          "type": "card_pop",
+          "gain": 0.42
+        },
+        {
+          "t": 0.68,
+          "type": "chime_hit",
+          "gain": 0.47
+        }
+      ]
+    }
+  ]
+}

@@ -24,7 +24,7 @@ def attach_lips(scenes, voice: Path) -> None:
     for scene in scenes:
         stage = (scene.composition or {}).get("dialogue_stage")
         atlas = (scene.composition or {}).get("atlas_stage")
-        if atlas and any(a["type"] == "gesture" for a in atlas.get("actions", [])):
+        if atlas and (atlas.get("take") or any(a["type"] == "gesture" for a in atlas.get("actions", []))):
             stage = atlas
         if stage:
             start, end = round(scene.start_sec * rate), round(scene.end_sec * rate)

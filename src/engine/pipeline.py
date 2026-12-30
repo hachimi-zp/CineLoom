@@ -130,6 +130,7 @@ def run_cineloom_pipeline(
     )
     if bundle.voice_audio and any(
         (s.composition or {}).get("dialogue_stage")
+        or ((s.composition or {}).get("atlas_stage") or {}).get("take")
         or any(action["type"] == "gesture"
                for action in ((s.composition or {}).get("atlas_stage") or {}).get("actions", []))
         for s in bundle.timed_scenes

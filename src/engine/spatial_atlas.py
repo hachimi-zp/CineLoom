@@ -78,9 +78,12 @@ def compile_atlases(scenes, subtitles=()):
     ids = None
     style = None
 
+    from .takes import compile_take
+    axis = {}
     for sc in scenes:
         atlas = (sc.composition or {}).get("atlas_stage")
         if atlas is None:
+            axis.clear()
             active_world = None
             continue
         if not isinstance(atlas, dict):
@@ -99,6 +102,7 @@ def compile_atlases(scenes, subtitles=()):
 
         start, dur = sc.start_sec, max(0.05, sc.end_sec - sc.start_sec)
 
+        compile_take(atlas, dur, axis)
         marks = {}
         for word in atlas.get("word_marks", []):
             sec = float(word["t"])

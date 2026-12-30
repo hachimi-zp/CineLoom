@@ -303,6 +303,7 @@ window.CineSpatialAtlas = (() => {
   }
 
   function probe(atlas, t) {
+    if (atlas.take) return window.CineTakes.probe(atlas.take,t-atlas.scene_start);
     for(const track of atlas.prop_tracks || []) for(const k of track.keys) {
       if(t>=k.start && t<k.end) return [k.ease,(t-k.start)/(k.end-k.start)];
     }
@@ -344,7 +345,7 @@ window.CineSpatialAtlas = (() => {
   // A hold is reusable only if every visible layer is time independent.
   // Include discrete states so even a seek across a short cue invalidates it.
   function holdKey(atlas, t, W, H) {
-    if (atlas.flight || atlas.edges?.length || atlas.timeline_spines?.length ||
+    if (atlas.take || atlas.flight || atlas.edges?.length || atlas.timeline_spines?.length ||
         atlas.panels?.some(p => t >= p.start && t < p.end) || moving(atlas,t)) return null;
     const cam = cameraAt(atlas,t,W,H);
     const proj = makeProjector(cam,W,H);
@@ -2194,6 +2195,10 @@ window.CineSpatialAtlas = (() => {
   }
 
   function render(ctx, comp, t, p, image) {
+    if (comp.atlas_stage.take) {
+      window.__atlasBounds = [];
+      return window.CineTakes.draw(ctx,comp.atlas_stage,t,image,logicalWidth(ctx),logicalHeight(ctx));
+    }
     const atlas = comp.atlas_stage;
     const W = logicalWidth(ctx), H = logicalHeight(ctx);
     const vertical = H > W;

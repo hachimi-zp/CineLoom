@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cineloom"
-version = "13.0.0"
+version = "14.0.0"
 description = "Dual-mode semi-procedural 2.5D silhouette cinema engine (Web Director Studio + Agent Skill)"
 readme = "README.md"
 license = { file = "LICENSE" }

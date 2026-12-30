@@ -1,6 +1,6 @@
 # CineLoom 换机交接
 
-> **V12 已合入 main**　先看 [导演台与纸面 MG](DIRECTOR_V12.md) 和 [现有能力](CAPABILITIES.md)。[分支交接](GEMINI_HANDOFF_V12.md)仅用于追溯历史。实验室已核验 7 条 SRT，环球旅行审片覆盖 9/9 次飞行中段。仍需人工检查物件落点，分档导出已在 V13.0.0 上线。最新状态见 [HANDOFF](HANDOFF.md)。
+> **V12 已合入 main**　先看 [导演台与纸面 MG](DIRECTOR_V12.md) 和 [现有能力](CAPABILITIES.md)。[分支交接](GEMINI_HANDOFF_V12.md)仅用于追溯历史。实验室已核验 7 条 SRT，环球旅行审片覆盖 9/9 次飞行中段。仍需人工检查物件落点，分档导出已在 V14.0.0 上线。最新状态见 [HANDOFF](HANDOFF.md)。
 
 **2026-12-28 21:00 · 全部 16 张日常立绘已补传完成！** 当前 [日常立绘库](../assets/character_packs/jp_daily/README.md) 已完整收录 **15 位角色、34 张图**（原 12 张主力 + 6 张 MiMo 风格基准定稿 + 本轮补齐的 16 张日常立绘），6 张基准定稿均保持原字节未改动。计数仅含 `jp_daily/`。
 

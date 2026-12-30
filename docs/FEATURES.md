@@ -1,6 +1,6 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
-> **盘点基线**：仓库 `main`（V13.0.0），扫描时间 `2026-12-30`。
+> **盘点基线**：仓库 `main`（V14.0.0），扫描时间 `2026-12-30`。
 > **盘点原则**：完全以当前仓库源码为唯一真相源，忽略过往对话记忆与旧交接文档中的规划陈述。  
 > **状态口径**：`已实现`（已接通 CLI/Web/管线且可用）｜`实验中`（已有代码与测试/样片但偏专题或独立工具）｜`未接通入口`（代码存在但未挂入主 CLI 或 Web UI）｜`已废弃`（仅留向下兼容垫片，无活跃调用方）。
 
@@ -55,10 +55,12 @@
 
 ## 二、按模块全量功能清单
 
-### 模块 1：空间图谱与 V11–V13 导演引擎（核心主力）
+### 模块 1：空间图谱与 V11–V14 导演引擎（核心主力）
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
+| V14 镜头语法与漫画表演系统 (`atlas_stage.take`) | 支持 8 种镜头（越肩 `shoulder` / 正反打 `reverse` / 主观 `pov` / 移焦 `rack` / 遮挡 `wipe` / 反应 `reaction` / 拉远 `pullback` / 跟随 `follow` + `auto` 防越轴）、7 种漫画分格版式、5 种对白气泡、6 种漫画情绪、字幕避让与双卷对比判分 | 已实现 | `src/engine/takes.py:compile_take,SHOTS,ACTIONS,LAYOUTS,BUBBLES,FX`, `web/stage/takes.js:CineTakes`, `presets/v14_gaokao_open.json` |
+| V14 高考开场 20 秒样片复现脚本 | 按原无损配音/配乐一键复现 8 幕 20 秒 1080p60 样片（`output/gaokao14/`） | 已实现 | `tools/render_gaokao_open.py` |
 | 真 3D 针孔透视空间图谱 (`atlas_stage`) | 连续同 `world` 场景共享桌面坐标系，支持 `model_card`、`card`、`voxel_stack`、`gpu_prop`、`memory_module`、`bracket_node`、`leaderboard`、`prompt_showcase`、`character_standee`、时间轴与 4 种连线 | 已实现 | `src/engine/spatial_atlas.py:compile_atlases`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
 | 亮白三拍动态开场 (`kinetic_trilogy`) | 全屏三段式开场：悬浮白框打字+波纹 → 12 卡放射视差 → 居中计数锁屏（支持自定义 `count`/`unit`/`kicker`/`wave_models`） | 已实现 | `web/stage/spatial_atlas.js:CineSpatialAtlas` (`prompt_showcase` / `kinetic_trilogy`) |
 | 口播同步动作与连线脉冲 | 支持 `read`（抬卡转正+景深虚化）、`explode`（体素分层/显卡三层拆解）、`resize`（跨幕体素高度缩放）、`gesture`（立绘挥手/点头/说话）及连线 `flow` 脉冲、卡面 `bit_groups` | 已实现 | `src/engine/spatial_atlas.py:_compile_actions`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
@@ -95,7 +97,7 @@
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
-| 日常立绘库与专用分层动态立绘 | `assets/character_packs/jp_daily/` 含 15 位 AI 娘共 34 张 PNG；其中 `claude_casual_coat.png`、`gpt_school_smile.png` 在 `portrait_motion.js` 有分层手臂/头发/嘴型动画，其余立绘走立牌呼吸与视差 | 已实现 | `web/stage/portrait_motion.js:CinePortrait`, `assets/character_packs/jp_daily/` |
+| 日常立绘库与专用分层动态立绘 | `assets/character_packs/jp_daily/` 含 15 位 AI 娘共 34 张 PNG；其中 `claude_casual_coat.png`、`gpt_school_smile.png` 及 V14 新增 `gemini_casual_wave.png` 在 `portrait_motion.js` 支持分层手臂/头发/音量唇动与 24 种动作复用（眼睛保留原画，不自动改眼/眨眼），其余立绘走立牌呼吸与视差 | 已实现 | `web/stage/portrait_motion.js:CinePortrait`, `web/stage/takes.js:CineTakes`, `assets/character_packs/jp_daily/` |
 | 程序化矢量角色引擎 | 零素材时的纯矢量人物回退绘制 | 已实现 | `web/stage/actor_engine.js:CineActorEngine` |
 | V7.1 HD 分层自动抠图、VTracer 矢量化与三视图切分 | 支持 `hd`/`flat`/`cel`/`raw` 绑骨、颈部拆头 `--split-head`、三视图自动切分为 Multi-Pose 角色包及头身比例自动缩放 | 已实现 | `src/engine/vtracer_rig.py:rig_image_with_vtracer,rig_turnaround_sheet_to_pack,import_character_pack_pose` |
 | V7.0 扁平角色 SVG 导入与静图去底剪影化 | 将二次元原图/普通照片转为 2~6 色分层矢量 SVG 或纯黑剪影/保色抠图资产入库，并可输出标准重绘提示词 | 已实现 | `src/engine/character_svg.py:convert_image_to_character_svg`, `src/engine/image_cutout.py:convert_image_to_asset` |
@@ -145,8 +147,8 @@
 
 ### 3.1 本次未深入逐行读取的目录或文件（防止漏扫）
 
-- `tests/`（43 个测试文件、共 217 项用例）：仅列出文件清单并运行过全量测试通过，未逐行审阅全部历史测试断言。
-- `presets/`（36 份剧本 JSON）：仅核对文件名清单与核心代表预设，未逐份展开阅读全部 36 个 JSON 内部字段。
+- `tests/`（44 个测试文件、共 222 项用例）：仅列出文件清单并运行过全量测试通过，未逐行审阅全部历史测试断言。
+- `presets/`（37 份剧本 JSON）：仅核对文件名清单与核心代表预设，未逐份展开阅读全部 37 个 JSON 内部字段。
 - `web/index.html`（3066 行）：仅扫描了全部 `/api/*` 请求端点与核心交互绑定，未逐行审查前端样式与所有表单边界校验逻辑。
 - `web/stage/space3d.min.js`（3550 行）：压缩打包后的 Three.js 运行库，未人工展开阅读源码。
 - `web/stage/` 中 10 套专题竖屏舞台 JS 的内部绘图细节：已确认导出对象与 `stage_builder.py`/`hybrid_engine.js` 接线关系，未逐行审阅每个 canvas 动画参数。
@@ -162,7 +164,7 @@
 
 #### B. 入口核对
 
-- 包版本、导演台元数据与命令行显示对应 V13.0.0。通过 `python cineloom.py --version` 检查。
+- 包版本、导演台元数据与命令行显示对应 V14.0.0。通过 `python cineloom.py --version` 检查。
 - 四格漫画已接入主 CLI。SVG 体检可在网页查看结果，修复仍需显式运行 CLI。
 - [高考篇](../episodes/gaokao/README.md)提供 V13 分镜和音轨。[当前交接](HANDOFF.md)记录本轮验收。
 - **`tools/space/` 离线构建工具链**：仓库实际包含打包 Three.js 与生成教学 GLB 的 Node 工具（`vendor.mjs`、`chip.mjs`），多数概览文档未登记其存在。
