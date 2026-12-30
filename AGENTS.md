@@ -173,3 +173,17 @@ CineLoom/
 1. **Complete `jp_daily/` Portrait Pack Sync**: Follow the checklist at the top of [docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md) to finish adding the remaining 16 approved portraits from home.
 2. **Tier-2 Episode Production (`A2/B2/C2/D2`)**: Produce the next 4 flagship episodes in `docs/SESSION_HANDOVER.md`, leveraging V10 `spatial_board` + `180°` 60fps motion blur + `micro_sfx` where visual explanation shines.
 3. **Exact Onset-List Scene Locking & Audio-Reactive Pulse**: Extend `timeline.py` / `window.__CINELOOM_CONFIG.beats` so variable-tempo MP3 tracks can lock cuts directly to detected `beat_times` and drive subtle kick-synced visual pulses.
+
+---
+
+## 项目记忆与交接规则
+
+本仓库采用“代码为唯一真相源 + 文档分层”机制，所有 AI 编程助手必须遵守：
+
+1. **开工必读**：开始任务前，先阅读 `docs/HANDOFF.md`（当前进度）和 `docs/FEATURES.md`（全量功能清单）。若文档与代码不一致，以代码为准并主动提示差异。
+2. **禁止堆叠历史交接文件**：不要新建带日期的 handoff 文件；交接信息统一覆盖更新 `docs/HANDOFF.md`。
+3. **盘点功能必须扫代码**：当要求整理“所有功能”时，不得仅依赖对话记忆或历史文档，必须扫描入口、路由/命令/组件注册文件并附带源码路径。
+4. **收工必更新**：每次完成功能开发、变更或重构，结束前同步执行：
+   - 原地更新 `docs/FEATURES.md` 中受影响的功能条目、状态与路径（无变更则写明无变更）；
+   - 覆盖更新 `docs/HANDOFF.md`（已完成、修改文件、未完成/阻塞点、下一步具体动作）。
+
