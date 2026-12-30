@@ -7,6 +7,12 @@ This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working
 > 1. **唯一主风格基准**：所有正片与后续视觉开发默认以已发布的 **V11 极简 3D 空间图谱科普纪录片风格**（代表作：《AI 混战 1000 天》`presets/v11_ai_1000days_epic.json`、《一条提示词的环球旅行》`presets/v11_prompt_journey.json`）为准，执行 **[.agents/skills/v11-spatial-atlas-doc/SKILL.md](.agents/skills/v11-spatial-atlas-doc/SKILL.md)**：亮白 Apple/瑞士摄影棚网格桌面（`composition.atlas_stage` + `theme: "atlas_light"` + `finish: "studio"`）、真 3D 针孔透视空中漫游/弧线推拉/环绕拆解、抬卡读卡+景深虚化、极简描边字幕（`caption_style: "outline"`）、16:9 60fps 与音色克隆一致配音。
 > 2. **角色立绘绝对静止原画**：AI 娘定位为空间桌面上的 **纯净静态高清 2.5D 立牌**（优先用 `claude_school_think.png`、`kimi_casual.png` 等已定稿立绘）。**严禁对角色立绘做 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸、高频摆手/点头或持续呼吸晃动**。
 > 3. **禁止跑偏到 2D 漫画大头对话风**：未经用户明确要求，**不得**将正片做成 2D 平面漫画分格/大头贴脸/粗黑气泡框风格；V14 `atlas_stage.take` 仅作为历史保留的可选副模式，**暂停继续向 2D 漫画表演方向扩展（不启动 V14 P3/P4）**，新引擎升级优先服务于 **3D 空间图谱科普纪录片** 的质感、3D 道具表现力与自动化编排。
+>
+> **🆕 2026-12-30 最新升级速览（已合入 `main` · 请直接复用，勿重复造轮子）**
+> - **配音与纠音**（`src/audio/tts.py`, `src/config.py`）：长片 `Seed-Audio-1.5` 已内置多幕自动拆分 + 第 1 幕 `reference_audio` 全程音色克隆 + 主动 RMS 对齐；内置品牌纠音字典（`Qwen→千问`、`MoE→M o E` 等，支持剧本 `pronunciation` 覆盖）；新增单句/单幕局部补录（`--patch-audio` / `POST /api/patch-line`）。
+> - **声明式口播精准踩点**（`src/engine/spatial_atlas.py`）：节点/连线/动作/镜头全面支持 `on_line`、`on_keyword`、`enter_on`、`enter_line`、`eliminated_on`、`flow_on`、`offset_sec` 与 `arrive_on`（直接兼容 `scenes[].lines` VAD 字幕，无需手工硬算绝对秒数）。
+> - **V11 3D 资产与配乐扩容**（`web/stage/spatial_atlas.js`, `src/audio/atlas_bgm.py`）：新增 3 套亮白三拍开场变体（`versus_clash` / `timeline_pulse` / `question_flip`）、3 种原生 3D 科普道具（`chart_card` 趋势曲线卡、`radar_card` 五维雷达卡、`layer_tower` 可 `explode` 分层架构塔）、以及内置 112 BPM 四乐章科技 BGM（`bgm_id: "atlas_tech"` / `--bgm-file atlas_tech`）。
+> - **AI 生剧本 & 发布闭环**（`generator.py`, `cover_builder.py`, `exporter.py`, `stage_builder.py`）：`--generate` 与 Web 导演台默认走 `mode="v11_atlas"`；每次渲染自动同时吐出 **3:4 + 16:9 双封面**，支持 `--web-copy` 压制 `<45 MiB` 上传版与四平台文案包；`stage_builder.py` 已改为按剧本用到的舞台**按需内联 JS**；全仓库 **230 项单测全绿**（详见 `docs/HANDOFF.md` 与 `docs/FEATURES.md`）。
 
 > **⚡ Active Handoff (READ FIRST)**: 开始任何任务前，先阅读 **[docs/HANDOFF.md](docs/HANDOFF.md)**（当前进度与交接边界）与 **[docs/FEATURES.md](docs/FEATURES.md)**（代码真相源功能清单），历史参考见 [docs/SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md)。
 >

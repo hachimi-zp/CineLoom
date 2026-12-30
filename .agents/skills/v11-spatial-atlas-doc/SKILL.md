@@ -23,21 +23,29 @@ Before designing a new episode, open both approved benchmarks:
 
 ## 2. Non-Negotiable Visual & Pacing Rules
 
-1. **Bright 3-Beat `kinetic_trilogy` Opener (Never Static > 5s, Never Dark Box)**:
+1. **Bright 3-Beat Openers (4 Variants · Never Static > 5s, Never Dark Box)**:
    - Never open a bright-studio documentary with an out-of-place dark terminal box or a single model's character portrait, and never leave an opening frame static for 10+ seconds.
-   - Use `kind: "prompt_showcase"`, `full_bleed: true`, `style: "kinetic_trilogy"` with 3 visual beats synced to the opening 3 sentences:
-     - **Beat 1 (`0 → beat1_end`, ~5s)**: Clean bright studio grid + floating white ChatGPT-style prompt bar typing the hook + emerald click ripple.
-     - **Beat 2 (`beat1_end → beat2_end`, ~3.5s)**: Shockwave bursts into 12 crisp white Swiss model cards fanning out in radial parallax with emerald vector connectors.
-     - **Beat 3 (`beat2_end → total_dur`, ~4s)**: Optically centered tabular odometer racing `0001 → 1000 DAYS` + emerald divider wipe + bold Chinese title lockup zooming smoothly (`zoom_match`) into Scene 2.
+   - Use `kind: "prompt_showcase"`, `full_bleed: true` with one of **4 built-in bright studio 3-beat styles**:
+     - `kinetic_trilogy`: Floating white prompt bar typing + ripple → 12 Swiss model cards fanning in radial parallax → odometer (`0001 → 1000 DAYS`) + title lockup.
+     - `versus_clash`: Dual-faction studio cards (`left_team` vs `right_team`) + `VS` medallion → side metric badges → title lockup.
+     - `timeline_pulse`: Horizontal studio milestone rail (`milestones: [{year, title, color}]`) pulsing forward → alternating cards → title lockup.
+     - `question_flip`: Floating question hero card (`question`) flipping 3D into clue cards (`clues: [{tag, title, color}]`) → title lockup.
 2. **True-3D Pinhole Perspective Atlas (`composition.atlas_stage` + Studio Finish & Cinema Optics)**:
    - Share a single `world` name across Scenes 2–10 (`theme: "atlas_light"`, `finish: "studio"` on the first scene of the world, `show_grid: true`, `caption_style: "outline"`) so paper grain, beveled card edges, metallic highlights, PCB/heatsink details, and contact shadows stay consistent across the entire desk.
-   - Elevate camera choreography with cinema optics on `camera_stops`: `lens` (`1.10–1.28`), curved `arc` (`±180` to `±340`), mid-move `dolly` (`0.84–0.92`), and true 3D `orbit_node` pivot orbits (e.g., orbiting around `gpu_16g` or `vx_671b` with `ease: "43/53"`).
+   - Built-in 3D educational props & cards (in addition to `model_card`, `card`, `voxel_stack`, `gpu_prop`, `memory_module`, `bracket_node`, `leaderboard`, `character_standee`):
+     - `chart_card`: Dynamic 3D perspective trend/cost/speed curve card (`title`, `highlight_badge`, `unit`, `labels`, `series: [{name, color, values}]`, supports `read` action).
+     - `radar_card`: Dynamic 3D perspective multi-axis capability radar card (`title`, `axes`, `series: [{name, color, values}]`, supports `read` action).
+     - `layer_tower`: Explodable 3D isometric stacked architecture tower (`title`, `layers: [{label, sub, color}]`, supports `explode` action with two-pass zero-occlusion callout tags).
+   - **Static Original-Art Portraits ONLY**: `character_standee` renders 100% uncut static high-res `jp_daily/` PNGs (`portrait_motion.js` cutout rotation and fake mouth are permanently disabled). Never use `atlas_stage.take` 2D comic heads for main documentaries.
+   - Elevate camera choreography with cinema optics on `camera_stops`: `lens` (`1.10–1.28`), curved `arc` (`±180` to `±340`), mid-move `dolly` (`0.84–0.92`), and true 3D `orbit_node` pivot orbits (e.g., orbiting around `gpu_16g`, `vx_671b`, or `layer_tower` with `ease: "43/53"`).
+   - **Declarative Spoken Sync (Preferred over Hardcoded `t:`)**:
+     - Use `on_line`, `on_keyword`, `enter_on`, `enter_line`, `eliminated_on`, `flow_on`, `offset_sec`, and `camera_stops[].arrive_on` (now works directly with `scenes[].lines` VAD-aligned subtitles as well as `timed_captions`!).
    - Pair key spoken turning points with `actions` (see `docs/ATLAS_MOTION.md`):
-     - `read`: lifts a `model_card`, `card`, `bracket_node`, or `leaderboard` upright to face the camera with creamy background bokeh blur, then settles back (`ramp: 0.48–0.55`; never overlap two `read` actions).
-     - `explode`: splits `voxel_stack` cubes row/col/layer in mid-air or disassembles `gpu_prop` along depth into green PCB + aluminum heatsink + spinning dual-fan shroud.
+     - `read`: lifts a `model_card`, `card`, `chart_card`, `radar_card`, `bracket_node`, or `leaderboard` upright to face the camera with creamy background bokeh blur (`ramp: 0.48–0.55`; never overlap two `read` actions).
+     - `explode`: splits `voxel_stack`, `gpu_prop`, or `layer_tower` cleanly in 3D space.
      - `flow`: animated pulse duration (e.g. `1.15–1.35s`) on orthogonal/dashed/bracket `edges`.
      - Foreground `memory_module` (`present: true`): tuck cleanly at a lower corner during hero hardware orbits for layered shallow-DOF foreground parallax (always verify via snapshot that it never overlaps faces, labels, or subtitles).
-   - Use `tilt_x_deg` in `22°–38°` for close/mid storytelling, `38°` for tournament elimination brackets, `44°–46°` for GPU orbits & finale panoramas. When orbiting a hardware prop next to a `character_standee`, include the standee in `focus_node` so the character's head never clips at the top edge.
+   - Use `tilt_x_deg` in `22°–38°` for close/mid storytelling, `38°` for tournament elimination brackets & `layer_tower`, `44°–46°` for GPU orbits & finale panoramas. When orbiting a hardware prop next to a `character_standee`, include the standee in `focus_node` so the character's head never clips at the top edge.
 3. **Subtitle & Headline Cleanliness**:
    - Always use `caption_style: "outline"` (minimal cinema white text with crisp dark stroke, zero black box) driven by `atlas_stage.timed_captions` with strict half-open intervals `[start, end)`.
    - Never leave overlapping or stale subtitles across cuts; any `full_bleed` backdrop must paint an opaque canvas fill first.
@@ -45,22 +53,19 @@ Before designing a new episode, open both approved benchmarks:
    - **Claude**: Use `claude_school_think.png` (round glasses, brown knitted vest, holding a book) for both video standee and 3:4 cover — NOT `claude_casual_coat.png`.
    - **Kimi**: Use `kimi_casual.png` (navy rainbow-prism hoodie + pleated skirt) for standee, card thumb, and gallery — NOT `kimi_school.png`.
    - **Cover (`cover.theme: "spatial_poster"`)**: Pair complementary academy/school outfits (e.g., `claude_school_think.png` × `deepseek_school_blazer.png`).
-5. **Default Aspect Ratio**: Render **16:9 horizontal ONLY (`--aspect 16:9`)** at `60fps` + `--shutter-angle 180 --shutter-samples 4`, unless the user explicitly asks for 9:16 vertical.
+5. **Default Aspect Ratio, Dual Covers & Web Upload Copy**: Render **16:9 horizontal ONLY (`--aspect 16:9`)** at `60fps` + `--shutter-angle 180 --shutter-samples 4` (pipeline automatically outputs BOTH `cover_3x4.png` + `cover_16x9.png` dual covers and 4-platform publish copy; add `--web-copy` to also produce a `<45 MiB` `faststart` web upload MP4).
 
-## 3. Multi-Act Voice, Pronunciation & BGM Pipeline
+## 3. Built-In Multi-Act Voice Cloning, Pronunciation, Patching & 4-Movement BGM
 
-For 1.5–3 minute documentaries (`"format": "long_form"`, `"audio_mode": "dialogue"`):
+For 1.5–3 minute documentaries (`"format": "long_form"`, `"bgm_id": "atlas_tech"`):
 
-1. **Split into 3–4 Acts (30–50s each)** and synthesize **`act1` first** with Volcengine Ark **`Doubao-Seed-Audio-1.5`** (`susu_female`).
-2. **Backup Originals Before Any Edit**: Always archive `act1..actN` (`*_v1_backup.mp3`) immediately after a good take.
-3. **Mandatory All-Act Voice-Cloning Consistency Rule (Critical!)**: `Doubao-Seed-Audio-1.5` samples slight voice variations on every independent call. NEVER generate `act2..actN` independently without a voice reference — ALWAYS pass a 10-second base64 `data:audio/mp3;base64,...` clip of `act1.wav` as `role: "reference_audio"` when generating `act2`, `act3`, ..., `actN` (and on any partial re-synthesis), then listen to every inter-act seam (`±6s` around each boundary) to verify 100% seamless timbre across the entire film.
-4. **Chinese TTS Pronunciation Dictionary**:
-   - Write **`千问`** instead of `Qwen` in spoken narration text (and match subtitle text to `千问家族...` for clean reading).
-   - Spell out large Chinese numerals cleanly (`六千七百亿`, `三百七十亿`, `十六 G`) instead of raw digits so prosody stays natural.
-5. **Exact Alignment, Spoken `t:` Lock & 4-Movement BGM**:
-   - Normalize per-act RMS to match `act1`, align each act with `align_lines_to_audio(..., align_mode="vad")` (target >90% pause hits), stitch acts with `0.42s` breathing gaps + `1.65s` tail into `narration.wav`, and write exact per-scene `duration_sec` & `timed_captions` into the preset.
-   - Lock EVERY `camera_stop`, node entrance, red-`×` `eliminated_t`, and `read`/`explode` action to **exact spoken seconds (`t:`)** computed from `timed_captions` (never rough `at:` percentages), and give each spotlighted model in a rapid roll-call its own dedicated camera stop rather than diagonally framing distant cards.
-   - Compose a 112 BPM 4-movement documentary BGM (`bgm_volume: 0.24`) whose musical intensity shifts on the exact act boundary timestamps (`act1` airy bells → `act2` pulse bass/pluck → `act3` energetic 4-on-the-floor clash → `act4` warm panoramic reprise).
+1. **Built-In Multi-Act Auto Voice Cloning (`src/audio/tts.py`)**: Assign `"act": 1..4` on scenes (or let `"format": "long_form"` auto-group scenes into ~185-char acts). `synthesize_continuous_voice` now automatically runs `synthesize_multi_act_voice`: synthesizes Act 1 first, extracts a 10s MP3 `reference_audio` from Act 1 for Acts 2..N, matches active RMS across all acts, and saves backups + `acts/manifest.json`.
+2. **Built-In Pronunciation Map & Single-Line Patching**:
+   - `DEFAULT_PRONUNCIATION_MAP` automatically corrects `Qwen → 千问`, `MoE → M o E`, `DeepSeek-R1`, `GPT-4o` in spoken TTS only (display subtitles stay untouched); customize per script via top-level `"pronunciation": {...}`.
+   - To re-record a single mispronounced sentence without regenerating the whole film, use `cineloom.py --patch-audio <base.wav> --patch-start <s> --patch-end <e> --patch-text "..."` (or Web Studio `单幕局部补录` / `POST /api/patch-line`).
+3. **Built-In 4-Movement Tech BGM (`src/audio/atlas_bgm.py`)**: Set `"bgm_id": "atlas_tech"` (or `--bgm-file atlas_tech --bgm-volume 0.24`) to synthesize a 112 BPM 4-movement documentary stereo track aligned to scene boundaries automatically (no one-off script needed).
+4. **AI Script Bootstrap (`--generate-mode v11_atlas`)**: `cineloom.py --generate "<topic>" --opener-style versus_clash` and Web Studio AI modal now default to V11 Spatial Atlas schema.
+5. **On-Demand Stage Bundling**: `stage_builder.py` bundles only the stage JS files actually used by the script (`detect_required_stage_files`).
 
 ## 4. Mandatory Verification Gate
 

@@ -4,11 +4,11 @@
 
 **声明式 2.5D / 3D 确定性动效与短视频生产引擎（V14.0.0）**
 
-*用一份 JSON 剧本替代“人工 AE 熬夜”与“AI 生视频抽卡”，一键输出 16:9 横屏 + 9:16 手机安全区竖屏 + 3:4 封面 + 多平台发布文案包*
+*用一份 JSON 剧本替代“人工 AE 熬夜”与“AI 生视频抽卡”，一键输出 16:9 横屏 + 9:16 竖屏 + 3:4 & 16:9 双封面 + `<45MB` 网页上传版 + 四平台发布文案包*
 
 [![Version](https://img.shields.io/badge/Release-V14.0.0-6366F1?style=flat-square)](docs/FEATURES.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-217%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-230%20Passing-10B981?style=flat-square)](tests/)
 [![Agent Ready](https://img.shields.io/badge/AI%20Agent-3%20Skills%20%26%20CLI-8B5CF6?style=flat-square)](AGENTS.md)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
