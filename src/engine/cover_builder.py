@@ -329,3 +329,158 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     </div>
     {calli_html}
     </div></body></html>"""
+
+
+def build_horizontal_cover_html(project: Dict[str, Any]) -> str:
+    """生成 1920x1080 (16:9) 横版电影/科普封面 HTML（适配 B 站 / 微信视频号 / YouTube）。"""
+    cov = project.get("cover") or {}
+    theme_key = str(cov.get("theme", "spatial_poster"))
+    has_atlas = any(
+        isinstance((sc.get("composition") or {}).get("atlas_stage"), dict)
+        for sc in (project.get("scenes") or [])
+    )
+    use_studio = theme_key in ("spatial_poster", "space_poster", "dialogue_poster", "comic_poster") or has_atlas or bool(cov.get("cast"))
+
+    raw_title = str(cov.get("title", project.get("title", "CineLoom 作品")))
+    title_html = html.escape(raw_title).replace("\n", "<br>")
+    sub_text = str(cov.get("subtitle") or cov.get("sub") or project.get("ep_meta") or "").strip()
+    sub_html = html.escape(sub_text)
+    badge_text = str(cov.get("badge") or cov.get("eyebrow") or project.get("brand_zh") or "CINELOOM · 3D 空间图谱").strip()
+    badge_html = html.escape(badge_text)
+    accent = html.escape(str(cov.get("accent") or "#0E9F6E"))
+
+    if use_studio:
+        cast_items = []
+        raw_cast = cov.get("cast") or []
+        if not raw_cast:
+            # 自动从 atlas_stage 的 character_standee 节点提取最多 2 位主角
+            seen_src = set()
+            for sc in project.get("scenes") or []:
+                atlas = (sc.get("composition") or {}).get("atlas_stage") or {}
+                for nd in atlas.get("nodes") or []:
+                    if nd.get("kind") == "character_standee" and nd.get("src") and nd["src"] not in seen_src:
+                        seen_src.add(nd["src"])
+                        raw_cast.append({"title": nd.get("title") or nd.get("id", ""), "src": nd["src"]})
+                        if len(raw_cast) >= 2:
+                            break
+                if len(raw_cast) >= 2:
+                    break
+
+        for idx, member in enumerate(raw_cast[:3]):
+            if not isinstance(member, dict):
+                continue
+            src = str(member.get("src") or "").strip()
+            path = resolve_asset_path(src) if src else None
+            if not path or not path.is_file():
+                continue
+            cast_items.append(
+                {
+                    "title": html.escape(str(member.get("title") or member.get("name") or "")),
+                    "uri": file_to_data_uri(path),
+                    "idx": idx,
+                }
+            )
+
+        n_cast = len(cast_items)
+        cast_html_parts = []
+        for i, item in enumerate(cast_items):
+            if n_cast == 1:
+                right_px, height_px, z_idx = 110, 960, 10
+            elif n_cast == 2:
+                right_px = 410 if i == 0 else 48
+                height_px = 930 if i == 0 else 910
+                z_idx = 11 if i == 0 else 10
+            else:
+                right_px = [520, 270, 32][i]
+                height_px = [860, 910, 860][i]
+                z_idx = [10, 12, 11][i]
+            pill = f'<div class="cast-pill">{item["title"]}</div>' if item["title"] else ""
+            cast_html_parts.append(
+                f'<div class="cast-slot" style="right:{right_px}px;z-index:{z_idx};">'
+                f'<img src="{item["uri"]}" style="height:{height_px}px;"/>{pill}</div>'
+            )
+        cast_block = "".join(cast_html_parts)
+        title_size = 96 if len(raw_title.replace("\n", "")) <= 12 else (80 if len(raw_title.replace("\n", "")) <= 18 else 68)
+
+        return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+        *{{box-sizing:border-box;margin:0;padding:0}}
+        html,body{{width:1920px;height:1080px;overflow:hidden;background:#F6F7F4;color:#111827;
+          font-family:'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;}}
+        .wrap{{position:relative;width:1920px;height:1080px;overflow:hidden;
+          background:
+            radial-gradient(circle at 76% 46%, rgba(14,159,110,0.11) 0%, rgba(246,247,244,0) 52%),
+            linear-gradient(135deg, #FBFBF9 0%, #F2F4F0 58%, #EBF0EC 100%);}}
+        .grid{{position:absolute;inset:0;z-index:1;
+          background-image:
+            linear-gradient(rgba(17,24,39,0.055) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(17,24,39,0.055) 1px, transparent 1px);
+          background-size:64px 64px;}}
+        .frame{{position:absolute;inset:42px;border:2px solid rgba(17,24,39,0.12);border-radius:28px;z-index:2;pointer-events:none;}}
+        .left{{position:absolute;left:108px;top:148px;width:900px;z-index:15;}}
+        .badge{{display:inline-flex;align-items:center;gap:12px;padding:12px 24px;border-radius:999px;
+          background:#111827;color:#FFFFFF;font-size:24px;font-weight:800;letter-spacing:2.5px;
+          box-shadow:0 12px 28px rgba(17,24,39,0.16);margin-bottom:40px;}}
+        .badge-dot{{width:12px;height:12px;border-radius:50%;background:{accent};display:inline-block;}}
+        .title{{font-size:{title_size}px;font-weight:900;line-height:1.18;letter-spacing:-1px;color:#0F172A;
+          text-wrap:balance;text-shadow:0 2px 0 rgba(255,255,255,0.9);margin-bottom:32px;}}
+        .bar{{width:136px;height:10px;border-radius:999px;background:{accent};margin-bottom:32px;}}
+        .sub{{font-size:34px;font-weight:650;line-height:1.45;color:#475569;max-width:780px;}}
+        .footer{{position:absolute;left:108px;bottom:84px;z-index:15;display:flex;align-items:center;gap:18px;
+          font-size:22px;font-weight:700;letter-spacing:2px;color:#64748B;}}
+        .footer-tag{{padding:8px 18px;border-radius:10px;background:#FFFFFF;border:1.5px solid rgba(17,24,39,0.12);color:#0F172A;}}
+        .cast-slot{{position:absolute;bottom:-24px;display:flex;flex-direction:column;align-items:center;pointer-events:none;}}
+        .cast-slot img{{object-fit:contain;filter:drop-shadow(0 26px 32px rgba(15,23,42,0.22));}}
+        .cast-pill{{position:absolute;bottom:64px;padding:8px 22px;border-radius:999px;
+          background:rgba(255,255,255,0.92);border:2px solid #0F172A;color:#0F172A;
+          font-size:22px;font-weight:800;letter-spacing:1.5px;box-shadow:0 8px 20px rgba(15,23,42,0.12);}}
+        </style></head><body><div class="wrap">
+          <div class="grid"></div>
+          <div class="frame"></div>
+          <div class="left">
+            <div class="badge"><span class="badge-dot"></span>{badge_html}</div>
+            <div class="title">{title_html}</div>
+            <div class="bar"></div>
+            <div class="sub">{sub_html}</div>
+          </div>
+          <div class="footer">
+            <span class="footer-tag">1080P · 60FPS</span>
+            <span>3D SPATIAL ATLAS DOCUMENTARY</span>
+          </div>
+          {cast_block}
+        </div></body></html>"""
+
+    # 经典暗色电影横版封面回退
+    theme = COVER_THEMES.get(theme_key, COVER_THEMES["sunset_stars"])
+    hero_src = str(cov.get("hero_asset", "")).strip()
+    hero_path = resolve_asset_path(hero_src) if hero_src else None
+    hero_html = ""
+    if hero_path:
+        hero_uri = file_to_data_uri(hero_path)
+        hero_html = (
+            f'<img src="{hero_uri}" style="position:absolute;right:110px;bottom:30px;height:860px;object-fit:contain;'
+            f'z-index:8;filter:drop-shadow(0 18px 36px rgba(0,0,0,0.55));"/>'
+        )
+    return f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+    *{{box-sizing:border-box;margin:0;padding:0}}
+    html,body{{width:1920px;height:1080px;overflow:hidden;background:#0A0E1A;color:#F8F3E8;
+      font-family:'Noto Serif SC','Songti SC','STSong',serif;}}
+    .wrap{{position:relative;width:1920px;height:1080px;background:{theme['bg']};overflow:hidden;}}
+    .left{{position:absolute;left:110px;top:170px;width:980px;z-index:12;}}
+    .eye{{font-size:28px;letter-spacing:5px;color:{theme['accent']};font-weight:700;margin-bottom:28px;}}
+    .tit{{font-size:88px;font-weight:900;line-height:1.25;color:#FAF6EC;text-shadow:0 8px 30px rgba(0,0,0,0.65);}}
+    .sub{{font-family:'Noto Sans SC','PingFang SC',sans-serif;font-size:32px;color:rgba(246,238,224,0.86);margin-top:28px;}}
+    </style></head><body><div class="wrap">
+      {hero_html}
+      <div class="left">
+        <div class="eye">{badge_html}</div>
+        <div class="tit">{title_html}</div>
+        <div class="sub">{sub_html}</div>
+      </div>
+    </div></body></html>"""
+
+
+def build_cover_html(project: Dict[str, Any], aspect: str = "3:4") -> str:
+    """统一封面构建入口：支持 3:4（小红书/抖音竖版）与 16:9（B站/视频号横版）。"""
+    if str(aspect or "").strip() in ("16:9", "16x9", "landscape", "horizontal"):
+        return build_horizontal_cover_html(project)
+    return build_vertical_cover_html(project)

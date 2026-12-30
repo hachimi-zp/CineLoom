@@ -392,6 +392,7 @@
           <button id="tab16x9" class="btn btn-sm btn-gold" onclick="setPreviewMode('16:9')">16:9 横屏</button>
           <button id="tab9x16" class="btn btn-sm" onclick="setPreviewMode('9:16')">9:16 竖屏</button>
           <button id="tabCover" class="btn btn-sm" onclick="setPreviewMode('cover')">3:4 封面</button>
+          <button id="tabCoverWide" class="btn btn-sm" onclick="setPreviewMode('cover_16x9')">16:9 封面</button>
         </div>
         <div style="display:flex; gap:10px; align-items:center;">
           <label class="inline-check" title="开启后可直接在画布上拖动、缩放剪影素材">
@@ -502,6 +503,11 @@
 
       <label>口播与字幕台词（每行一句；【关键词】橙金高亮；行首加 &gt; 单独触发金句混响）</label>
       <textarea id="edLines" oninput="applySceneBasic()"></textarea>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn btn-sm btn-cyan" onclick="patchCurrentSceneVoice()" title="仅局部重配当前幕口播并无缝拼接回原音轨（自动克隆首幕音色）">🎙 单幕局部补录</button>
+        <button class="btn btn-sm" onclick="quickPreviewCurrentScene()" title="立即跳到当前幕起点刷新预览">👁 单幕快看</button>
+        <span id="patchVoiceStatus" style="font-size:11.5px; color:var(--mint);"></span>
+      </div>
 
       <div id="hybridLayersBox" style="margin-top: 10px;">
         <section class="studio-options" id="stageInspector" hidden>
@@ -828,11 +834,29 @@
 <div id="aiModal" class="modal-bg">
   <div class="modal-box">
     <div class="panel-h">
-      <span>AI 创作（剧本 JSON + 专属 SVG 剪影）</span>
+      <span>AI 创作（默认 V11 3D 空间图谱科普纪录片）</span>
       <button class="btn btn-sm" onclick="closeAiModal()">关闭</button>
     </div>
     <p id="aiHint" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></p>
-    <label>主题 / 人物 / 名言（例如：爱因斯坦 1905 奇迹年；梵高在圣雷米画下《星空》）</label>
+    <div class="row-2" style="margin-bottom:8px;">
+      <div>
+        <label>创作风格模式</label>
+        <select id="aiMode">
+          <option value="v11_atlas" selected>V11 3D 空间图谱科普风（主风格 · 推荐）</option>
+          <option value="v5_silhouette">经典 V5 电影剪影动画</option>
+        </select>
+      </div>
+      <div>
+        <label>V11 亮白三拍开场变体</label>
+        <select id="aiOpenerStyle">
+          <option value="kinetic_trilogy" selected>搜索框 → 12卡 → 数字里程表</option>
+          <option value="versus_clash">双阵营 VS 对决开场</option>
+          <option value="timeline_pulse">水平时间轴脉冲开场</option>
+          <option value="question_flip">悬念问题卡 3D 翻转开场</option>
+        </select>
+      </div>
+    </div>
+    <label>主题 / 人物 / 名言（例如：AI 怎么看懂视频？；开源模型为什么突然追上闭源？）</label>
     <input type="text" id="aiTopic" placeholder="输入一期新选题…">
     <label>补充视觉或情绪要求（可选）</label>
     <input type="text" id="aiStyle" placeholder="例如：突出雨夜孤独与破晓转折，偏史诗纪录片感">
@@ -1345,7 +1369,7 @@ function updateCover(key, value) {
     if (value === 'cyber_poster' && !cover.panels?.length) cover.panels = cyberPanels();
     if (value === 'print_stage' && !cover.hero_asset) cover.hero_asset = cyberPanels()[0].src;
   }
-  if (PREVIEW_MODE === 'cover') schedulePreview();
+  if (PREVIEW_MODE === 'cover' || PREVIEW_MODE === 'cover_16x9') schedulePreview();
 }
 
 // Layout changes keep existing artwork, text and nested data available for reuse.
@@ -2456,9 +2480,12 @@ function setPreviewMode(mode) {
   document.getElementById('tab16x9').className = 'btn btn-sm ' + (mode === '16:9' ? 'btn-gold' : '');
   document.getElementById('tab9x16').className = 'btn btn-sm ' + (mode === '9:16' ? 'btn-gold' : '');
   document.getElementById('tabCover').className = 'btn btn-sm ' + (mode === 'cover' ? 'btn-gold' : '');
+  const tabWide = document.getElementById('tabCoverWide');
+  if (tabWide) tabWide.className = 'btn btn-sm ' + (mode === 'cover_16x9' ? 'btn-gold' : '');
   const shell = document.getElementById('stageShell');
   shell.className = 'stage-shell' + (mode === '9:16' ? ' mode-9x16' : (mode === 'cover' ? ' mode-cover' : ''));
-  document.getElementById('scrubberBar').style.display = mode === 'cover' ? 'none' : 'flex';
+  const isCover = mode === 'cover' || mode === 'cover_16x9';
+  document.getElementById('scrubberBar').style.display = isCover ? 'none' : 'flex';
   refreshPreview();
 }
 
@@ -2471,11 +2498,11 @@ function schedulePreview() {
 
 async function refreshPreview() {
   const frame = document.getElementById('previewFrame');
-  if (PREVIEW_MODE === 'cover') {
+  if (PREVIEW_MODE === 'cover' || PREVIEW_MODE === 'cover_16x9') {
     document.getElementById('dragOverlay').innerHTML = '';
     const res = await fetch('/api/preview-cover', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ project: PROJECT }),
+      body: JSON.stringify({ project: PROJECT, aspect: PREVIEW_MODE === 'cover_16x9' ? '16:9' : '3:4' }),
     });
     const data = await res.json();
     frame.srcdoc = data.html || '';
@@ -2598,12 +2625,50 @@ async function syncAudioPreview() {
 function scaleIframe() {
   const shell = document.getElementById('stageShell');
   const frame = document.getElementById('previewFrame');
-  const baseW = PREVIEW_MODE === '16:9' ? 1920 : 1080;
-  const baseH = PREVIEW_MODE === '16:9' ? 1080 : (PREVIEW_MODE === '9:16' ? 1920 : 1440);
+  const isWide = PREVIEW_MODE === '16:9' || PREVIEW_MODE === 'cover_16x9';
+  const baseW = isWide ? 1920 : 1080;
+  const baseH = isWide ? 1080 : (PREVIEW_MODE === '9:16' ? 1920 : 1440);
   const scale = shell.clientWidth / baseW;
   frame.style.width = baseW + 'px';
   frame.style.height = baseH + 'px';
   frame.style.transform = `scale(${scale})`;
+}
+
+function quickPreviewCurrentScene() {
+  const meta = (STAGE_META.scenes || [])[CURRENT_IDX];
+  if (meta) CURRENT_T = Math.min(STAGE_META.total_dur || 30, (meta.start || 0) + 0.35);
+  if (PREVIEW_MODE === 'cover' || PREVIEW_MODE === 'cover_16x9') setPreviewMode('16:9');
+  else refreshPreview();
+}
+
+async function patchCurrentSceneVoice() {
+  const status = document.getElementById('patchVoiceStatus');
+  const sc = PROJECT?.scenes?.[CURRENT_IDX];
+  const meta = (STAGE_META.scenes || [])[CURRENT_IDX];
+  const text = (sc?.lines || []).join(' ').trim();
+  const baseAudio = (typeof AUDIO_URL === 'string' && AUDIO_URL) ? AUDIO_URL : (document.getElementById('customAudioSelect')?.value || '');
+  if (!text) return (status.textContent = '当前幕没有口播台词');
+  if (!baseAudio) return (status.textContent = '请先点一次「音画同步试听」或选择外置干声');
+  if (!meta) return (status.textContent = '请先刷新预览以获取当前幕时间区间');
+  status.textContent = '正在克隆首幕音色局部补录当前幕…';
+  const res = await fetch('/api/patch-line', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      base_audio: baseAudio,
+      start_sec: meta.start,
+      end_sec: meta.end,
+      new_text: text,
+      tts_provider: document.getElementById('ttsProvider')?.value || 'auto',
+      speaker: document.getElementById('seedStyle')?.value || 'susu_female',
+      voice: document.getElementById('edgeVoice')?.value || 'zh-CN-XiaoxiaoNeural',
+      rate: document.getElementById('voiceRate')?.value || '+14%',
+      pronunciation: PROJECT.pronunciation,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) return (status.textContent = '补录失败：' + (data.error || res.status));
+  if (typeof AUDIO_URL !== 'undefined') AUDIO_URL = data.audio_url;
+  status.textContent = `✓ 已补录并拼接（Δ=${data.delta_sec >= 0 ? '+' : ''}${data.delta_sec}s，新总长 ${data.total_dur}s）`;
 }
 
 // =====================================================================
@@ -2612,7 +2677,7 @@ function scaleIframe() {
 function syncDragOverlay() {
   const overlay = document.getElementById('dragOverlay');
   overlay.innerHTML = '';
-  const enabled = document.getElementById('dragToggle').checked && PREVIEW_MODE !== 'cover' && !PLAY_TIMER;
+  const enabled = document.getElementById('dragToggle').checked && PREVIEW_MODE !== 'cover' && PREVIEW_MODE !== 'cover_16x9' && !PLAY_TIMER;
   overlay.classList.toggle('active', enabled);
   if (!enabled) return;
 
@@ -2844,9 +2909,11 @@ function closeAiModal() { document.getElementById('aiModal').classList.remove('o
 async function copyDirectorPrompt() {
   const topic = document.getElementById('aiTopic').value.trim();
   if (!topic) return alert('请先输入主题');
+  const mode = document.getElementById('aiMode')?.value || 'v11_atlas';
+  const opener_style = document.getElementById('aiOpenerStyle')?.value || 'kinetic_trilogy';
   const res = await fetch('/api/director-prompt', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value }),
+    body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value, mode, opener_style }),
   });
   const data = await res.json();
   if (data.error) return alert(data.error);
@@ -2854,19 +2921,21 @@ async function copyDirectorPrompt() {
   box.style.display = 'block';
   box.value = data.prompt;
   try { await navigator.clipboard.writeText(data.prompt); } catch (e) {}
-  document.getElementById('aiStatus').textContent = '已生成并复制完整导演 Prompt！粘贴给任意网页 AI 后，把返回的 JSON 粘入「导入 JSON」即可自动提取剪影并预览。';
+  document.getElementById('aiStatus').textContent = `已生成并复制完整导演 Prompt（${mode}）！粘贴给任意网页 AI 后，把返回的 JSON 粘入「导入 JSON」即可预览。`;
 }
 
 async function runAiGenerate() {
   const topic = document.getElementById('aiTopic').value.trim();
   if (!topic) return alert('请先输入主题');
+  const mode = document.getElementById('aiMode')?.value || 'v11_atlas';
+  const opener_style = document.getElementById('aiOpenerStyle')?.value || 'kinetic_trilogy';
   const btn = document.getElementById('aiGenBtn');
   btn.disabled = true;
-  document.getElementById('aiStatus').textContent = '正在调用大模型创作 6 幕半程序化剧本与专属 SVG 剪影（约 15~30 秒）…';
+  document.getElementById('aiStatus').textContent = `正在调用大模型创作剧本（${mode}，约 15~30 秒）…`;
   try {
     const res = await fetch('/api/generate-script', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value }),
+      body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value, mode, opener_style }),
     });
     const data = await res.json();
     if (data.error) {

@@ -136,6 +136,16 @@ CLASSIC_SCENE_IDS = [
     "starlight_outro",
 ]
 
+# 中文 TTS 常见品牌/术语纠音字典（仅作用于口播文本，不改写画面字幕；剧本可通过 pronunciation 字段覆盖）
+DEFAULT_PRONUNCIATION_MAP: dict[str, str] = {
+    "Qwen": "千问",
+    "GPT-4o": "G P T 4 o",
+    "GPT-4.5": "G P T 4 点 5",
+    "DeepSeek-R1": "DeepSeek R 1",
+    "DeepSeek-V3": "DeepSeek V 3",
+    "MoE": "M o E",
+}
+
 
 def reload_env() -> None:
     env_p = BASE_DIR / ".env"

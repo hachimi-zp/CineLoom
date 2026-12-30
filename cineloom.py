@@ -32,6 +32,7 @@ from pathlib import Path
 
 from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import list_available_bgms, list_available_sfx
+from src.audio.tts import patch_voice_segment
 from src.config import (
     APP_VERSION, RENDER_PROFILES,
     CAMERA_PRESETS_META,
@@ -54,7 +55,12 @@ from src.engine.vtracer_rig import (
     rig_layers_folder_with_vtracer,
     rig_turnaround_sheet_to_pack,
 )
-from src.engine.generator import build_director_prompt, generate_project_with_llm
+from src.engine.generator import (
+    GENERATOR_MODES,
+    V11_OPENER_STYLES,
+    build_director_prompt,
+    generate_project_with_llm,
+)
 from src.engine.image_cutout import convert_image_to_asset
 from src.engine.pipeline import run_cineloom_pipeline
 from src.engine.stage_builder import list_available_characters, list_available_editorial_assets, list_available_silhouettes
@@ -113,9 +119,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     # AI 生成与提示词导出
     parser.add_argument("--generate", type=str, default="", help="AI 导演一键生成主题（需 .env 中配置 LLM_API_KEY）")
+    parser.add_argument("--generate-mode", type=str, default="v11_atlas", choices=list(GENERATOR_MODES), help="生剧本风格：v11_atlas（默认 · 3D 空间图谱）| v5_silhouette（经典剪影）")
+    parser.add_argument("--opener-style", type=str, default="kinetic_trilogy", choices=list(V11_OPENER_STYLES), help="V11 亮白三拍开场变体：kinetic_trilogy | versus_clash | timeline_pulse | question_flip")
     parser.add_argument("--style-note", type=str, default="", help="配合 --generate / --dump-prompt 的额外风格说明")
-    parser.add_argument("--generate-only", action="store_true", help="配合 --generate：仅生成剧本与 SVG 剪影，暂不渲染视频")
-    parser.add_argument("--dump-prompt", type=str, default="", help="零密钥导出某主题的完整 V6 导演 Prompt 并退出")
+    parser.add_argument("--generate-only", action="store_true", help="配合 --generate：仅生成剧本，暂不渲染视频")
+    parser.add_argument("--dump-prompt", type=str, default="", help="零密钥导出某主题的完整导演 Prompt 并退出")
+
+    # 局部重配单句补丁（自动克隆原音轨前 10 秒音色并无缝拼接）
+    parser.add_argument("--patch-audio", type=str, default="", help="待补录的原始配音文件 .wav/.mp3")
+    parser.add_argument("--patch-start", type=float, default=0.0, help="配合 --patch-audio：待替换片段起点秒数")
+    parser.add_argument("--patch-end", type=float, default=0.0, help="配合 --patch-audio：待替换片段终点秒数")
+    parser.add_argument("--patch-text", type=str, default="", help="配合 --patch-audio：替换为的新口播文本（自动应用读音词典）")
+    parser.add_argument("--patch-out", type=str, default="", help="配合 --patch-audio：补录后输出路径（默认同目录 *_patched.wav）")
 
     # P0-4 增量缓存 & P0-3 混音 & P1-1 发布包控制
     parser.add_argument("--no-cache", action="store_true", help="关闭单幕增量内容哈希缓存（强制全片重新渲染）")
@@ -125,6 +140,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-duck", action="store_true", help="关闭 BGM 人声侧链自动闪避")
     parser.add_argument("--no-loudnorm", action="store_true", help="关闭 -14 LUFS 平台响度标准化")
     parser.add_argument("--no-export-pack", action="store_true", help="跳过导出 .srt 字幕与多平台发布文案包")
+    parser.add_argument("--web-copy", action="store_true", help="同步转码一份 <45MB 高画质网页上传版（*_web.mp4）")
+    parser.add_argument("--web-copy-mb", type=float, default=45.0, help="配合 --web-copy：网页上传版体积上限（MiB，默认 45）")
 
     # 渲染参数
     parser.add_argument(
@@ -388,10 +405,39 @@ def _run(args, parser):
             print(f"[CineLoom 剪影化完成] {res['asset_id']} ({res['width']}x{res['height']} · {res['mode']} · {res['method']})")
         return
 
-    if args.dump_prompt:
-        sys_p, usr_p = build_director_prompt(args.dump_prompt, args.style_note)
+    if args.patch_audio:
+        src_p = Path(args.patch_audio)
+        out_p = Path(args.patch_out) if args.patch_out else src_p.with_name(f"{src_p.stem}_patched.wav")
+        res = patch_voice_segment(
+            base_audio=src_p,
+            start_sec=args.patch_start,
+            end_sec=args.patch_end,
+            new_text=args.patch_text,
+            out_audio=out_p,
+            tts_provider=args.tts,
+            speaker=args.speaker,
+            voice=args.voice,
+            rate=args.rate,
+            resource_id=args.resource_id,
+        )
         if args.json:
-            print(json.dumps({"system_prompt": sys_p, "user_prompt": usr_p}, ensure_ascii=False, indent=2))
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"[CineLoom 局部补录完成] {res['audio_path']} | {res['provider_used']} | "
+                f"替换 {res['old_span']} -> {res['new_span']} (Δ={res['delta_sec']:+.2f}s)"
+            )
+        return
+
+    if args.dump_prompt:
+        sys_p, usr_p = build_director_prompt(
+            args.dump_prompt,
+            args.style_note,
+            mode=args.generate_mode,
+            opener_style=args.opener_style,
+        )
+        if args.json:
+            print(json.dumps({"mode": args.generate_mode, "system_prompt": sys_p, "user_prompt": usr_p}, ensure_ascii=False, indent=2))
         else:
             print("========== SYSTEM PROMPT ==========\n")
             print(sys_p)
@@ -445,8 +491,13 @@ def _run(args, parser):
 
     if args.generate:
         if not args.json:
-            print(f"[CineLoom AI 导演] 正在生成 V6 剧本与专属 SVG 剪影：{args.generate} …")
-        gen = generate_project_with_llm(topic=args.generate, style_note=args.style_note)
+            print(f"[CineLoom AI 导演] 正在生成剧本（mode={args.generate_mode}）：{args.generate} …")
+        gen = generate_project_with_llm(
+            topic=args.generate,
+            style_note=args.style_note,
+            mode=args.generate_mode,
+            opener_style=args.opener_style,
+        )
         project = gen["project"]
         if args.generate_only:
             if args.json:
@@ -537,6 +588,8 @@ def _run(args, parser):
         duck_bgm=not args.no_duck,
         normalize_loudness=not args.no_loudnorm,
         export_pack=not args.no_export_pack,
+        web_copy=args.web_copy,
+        web_copy_mb=args.web_copy_mb,
         progress_cb=_cb,
     )
 
@@ -556,8 +609,12 @@ def _run(args, parser):
         print(f"16:9 横屏  : {res['video_16x9_path']}")
     if res.get("video_9x16_path"):
         print(f"9:16 竖屏  : {res['video_9x16_path']}")
+    if res.get("web_copy_path"):
+        print(f"网页轻量版 : {res['web_copy_path']} ({res.get('web_copy_size_mb', 0)} MiB)")
     if res.get("cover_path"):
         print(f"3:4 封面   : {res['cover_path']}")
+    if res.get("cover_16x9_path"):
+        print(f"16:9 封面  : {res['cover_16x9_path']}")
     if res.get("srt_path"):
         print(f"SRT 字幕   : {res['srt_path']}")
     if res.get("publish_copy_md_path"):

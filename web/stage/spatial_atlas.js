@@ -359,7 +359,7 @@ window.CineSpatialAtlas = (() => {
     }
     for (const n of atlas.nodes || []) {
       if (t < n.enter || t >= n.leave) continue;
-      if (['character_standee','voxel_stack','memory_module','gpu_prop','lab_prop','journey_prop'].includes(n.kind)) {
+      if (['character_standee','voxel_stack','memory_module','gpu_prop','lab_prop','journey_prop','layer_tower'].includes(n.kind)) {
         const base = proj(n.wx,n.wy);
         if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
       }
@@ -586,7 +586,9 @@ window.CineSpatialAtlas = (() => {
     const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
-    const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase' || (n.kind === 'bracket_node' && n.eliminated_abs != null);
+    const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
+      || ((n.kind === 'chart_card' || n.kind === 'radar_card') && animProgress < 0.999)
+      || (n.kind === 'bracket_node' && n.eliminated_abs != null);
     // Layer clocks are absolute so seeking and rendering scenes out of order agree.
     const layers = n.graphics || [];
     const changing = layers.some(l => t >= l.start && t < l.end);
@@ -958,6 +960,195 @@ window.CineSpatialAtlas = (() => {
       c.moveTo(-8, -2); c.lineTo(0, -10); c.lineTo(8, -2);
       c.stroke();
       c.restore();
+    } else if (n.kind === 'chart_card') {
+      // Dynamic 3D-perspective Swiss trend/cost/speed curve card
+      const padX = 32, headerH = 92;
+      c.fillStyle = accent;
+      c.beginPath(); c.roundRect(padX, 24, 108, 28, 14); c.fill();
+      c.font = font(14, 800, true);
+      c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(n.tag || 'TREND', padX + 54, 39, 96);
+
+      if (n.highlight_badge) {
+        c.font = font(16, 850, true);
+        const bw = Math.min(200, c.measureText(n.highlight_badge).width + 28);
+        c.fillStyle = accent + '1C';
+        c.beginPath(); c.roundRect(W - padX - bw, 22, bw, 32, 16); c.fill();
+        c.strokeStyle = accent; c.lineWidth = 1.6; c.stroke();
+        c.fillStyle = accent; c.textAlign = 'center';
+        c.fillText(n.highlight_badge, W - padX - bw / 2, 39, bw - 16);
+      }
+
+      c.font = font(30, 880);
+      c.fillStyle = palette.ink; c.textAlign = 'left';
+      c.fillText(n.title || '趋势曲线', padX, 74, W - padX * 2);
+
+      const series = (n.series && n.series.length) ? n.series : [
+        { name: n.series_name || '主曲线', color: accent, values: n.values || [12, 26, 48, 76, 94] }
+      ];
+      const labels = n.labels || series[0].values.map((_, i) => `T${i + 1}`);
+      const allVals = series.flatMap((s) => s.values || []).map(Number).filter(Number.isFinite);
+      const minV = n.min != null ? Number(n.min) : Math.min(0, ...allVals);
+      const maxV = n.max != null ? Number(n.max) : Math.max(1, ...allVals) * 1.12;
+      const spanV = Math.max(1e-6, maxV - minV);
+
+      const gx = padX + 42, gy = headerH + 14, gw = W - gx - padX - 18, gh = H - gy - 46;
+      // Horizontal guide grid
+      for (let gi = 0; gi <= 3; gi++) {
+        const yy = gy + gh * (gi / 3);
+        c.strokeStyle = palette.grid; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(gx, yy); c.lineTo(gx + gw, yy); c.stroke();
+        const tickVal = maxV - spanV * (gi / 3);
+        const tickTxt = Math.abs(tickVal) >= 100 ? String(Math.round(tickVal)) : tickVal.toFixed(tickVal % 1 ? 1 : 0);
+        c.font = font(13, 700, true); c.fillStyle = palette.muted; c.textAlign = 'right';
+        c.fillText(tickTxt + (n.unit || ''), gx - 10, yy + 1);
+      }
+
+      // X-axis labels
+      const steps = Math.max(2, labels.length);
+      c.font = font(14, 700, true); c.fillStyle = palette.muted; c.textAlign = 'center';
+      labels.forEach((lbl, li) => {
+        const lx = gx + gw * (li / (steps - 1));
+        c.fillText(String(lbl), lx, gy + gh + 22, 80);
+      });
+
+      const prog = C.applyEase(C.clamp(animProgress, 0, 1), '33/100');
+      series.forEach((s, si) => {
+        const vals = (s.values || []).map(Number);
+        if (vals.length < 2) return;
+        const col = s.color || (si === 0 ? accent : '#3B82F6');
+        const pts = vals.map((v, vi) => [
+          gx + gw * (vi / Math.max(1, vals.length - 1)),
+          gy + gh * (1 - (v - minV) / spanV),
+        ]);
+        const segFloat = prog * (pts.length - 1);
+        const whole = Math.floor(segFloat);
+        const frac = segFloat - whole;
+        const drawn = pts.slice(0, whole + 1);
+        if (whole < pts.length - 1 && frac > 0.001) {
+          const a = pts[whole], b = pts[whole + 1];
+          drawn.push([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+        }
+        if (drawn.length < 2) return;
+
+        // Soft area fill under primary curve
+        if (si === 0) {
+          const grad = c.createLinearGradient(0, gy, 0, gy + gh);
+          grad.addColorStop(0, col + '36');
+          grad.addColorStop(1, col + '04');
+          c.beginPath();
+          c.moveTo(drawn[0][0], gy + gh);
+          drawn.forEach(([px, py]) => c.lineTo(px, py));
+          c.lineTo(drawn[drawn.length - 1][0], gy + gh);
+          c.closePath();
+          c.fillStyle = grad; c.fill();
+        }
+        c.beginPath();
+        drawn.forEach(([px, py], i) => (i === 0 ? c.moveTo(px, py) : c.lineTo(px, py)));
+        c.strokeStyle = col; c.lineWidth = si === 0 ? 4.2 : 3; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke();
+
+        // Highlight endpoint dot
+        const tip = drawn[drawn.length - 1];
+        c.beginPath(); c.arc(tip[0], tip[1], 7, 0, TAU);
+        c.fillStyle = '#FFFFFF'; c.fill();
+        c.strokeStyle = col; c.lineWidth = 3.2; c.stroke();
+      });
+
+      // Compact top-right legend if multi-series
+      if (series.length > 1) {
+        let lx = W - padX;
+        for (let si = series.length - 1; si >= 0; si--) {
+          const s = series[si], col = s.color || accent;
+          c.font = font(14, 750);
+          const tw = c.measureText(s.name || '').width;
+          lx -= tw;
+          c.fillStyle = palette.ink; c.textAlign = 'left';
+          c.fillText(s.name || '', lx, 74);
+          lx -= 18;
+          c.fillStyle = col; c.beginPath(); c.arc(lx + 6, 74, 5, 0, TAU); c.fill();
+          lx -= 14;
+        }
+      }
+    } else if (n.kind === 'radar_card') {
+      // Dynamic 3D-perspective capability radar / A-vs-B comparison card
+      const padX = 28;
+      c.fillStyle = accent;
+      c.beginPath(); c.roundRect(padX, 22, 108, 28, 14); c.fill();
+      c.font = font(14, 800, true);
+      c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(n.tag || 'RADAR', padX + 54, 37, 96);
+
+      c.font = font(28, 880);
+      c.fillStyle = palette.ink; c.textAlign = 'left';
+      c.fillText(n.title || '能力维度对比', padX, 70, W - padX * 2);
+
+      const axes = (n.axes && n.axes.length >= 3) ? n.axes : ['推理', '代码', '长文本', '多模态', '性价比'];
+      const series = (n.series && n.series.length) ? n.series : [
+        { name: 'Model A', color: accent, values: [92, 88, 85, 80, 90] },
+        { name: 'Model B', color: '#D94E3B', values: [78, 94, 88, 72, 76] },
+      ];
+      const maxVal = Number(n.max || 100);
+      const cx = W * 0.5, cy = H * 0.58 + 6;
+      const rad = Math.min(W * 0.265, H * 0.255);
+      const k = axes.length;
+
+      // Concentric web rings
+      for (let ring = 1; ring <= 4; ring++) {
+        const rr = rad * (ring / 4);
+        c.beginPath();
+        for (let i = 0; i < k; i++) {
+          const ang = -Math.PI / 2 + (TAU * i) / k;
+          const x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr;
+          i === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+        }
+        c.closePath();
+        c.strokeStyle = ring === 4 ? palette.cardBorder : palette.grid;
+        c.lineWidth = ring === 4 ? 1.8 : 1.1; c.stroke();
+      }
+      // Spokes & axis labels
+      for (let i = 0; i < k; i++) {
+        const ang = -Math.PI / 2 + (TAU * i) / k;
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+        c.strokeStyle = palette.grid; c.lineWidth = 1.2; c.stroke();
+        const lx = cx + Math.cos(ang) * (rad + 26), ly = cy + Math.sin(ang) * (rad + 20);
+        c.font = font(16, 800); c.fillStyle = palette.ink;
+        c.textAlign = Math.cos(ang) > 0.25 ? 'left' : (Math.cos(ang) < -0.25 ? 'right' : 'center');
+        c.textBaseline = 'middle';
+        c.fillText(String(axes[i]), lx, ly, 92);
+      }
+
+      const prog = C.applyEase(C.clamp(animProgress, 0, 1), '0/100');
+      series.forEach((s, si) => {
+        const col = s.color || (si === 0 ? accent : '#3B82F6');
+        const vals = s.values || [];
+        c.beginPath();
+        for (let i = 0; i < k; i++) {
+          const ang = -Math.PI / 2 + (TAU * i) / k;
+          const frac = C.clamp(Number(vals[i] ?? 50) / maxVal, 0.05, 1) * prog;
+          const x = cx + Math.cos(ang) * rad * frac, y = cy + Math.sin(ang) * rad * frac;
+          i === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+        }
+        c.closePath();
+        c.fillStyle = col + '2E'; c.fill();
+        c.strokeStyle = col; c.lineWidth = 3.2; c.stroke();
+        for (let i = 0; i < k; i++) {
+          const ang = -Math.PI / 2 + (TAU * i) / k;
+          const frac = C.clamp(Number(vals[i] ?? 50) / maxVal, 0.05, 1) * prog;
+          c.beginPath(); c.arc(cx + Math.cos(ang) * rad * frac, cy + Math.sin(ang) * rad * frac, 4.5, 0, TAU);
+          c.fillStyle = col; c.fill();
+        }
+      });
+
+      // Legend at bottom
+      const legGap = 150;
+      const startX = W * 0.5 - ((series.length - 1) * legGap) * 0.5;
+      series.forEach((s, si) => {
+        const col = s.color || accent;
+        const lx = startX + si * legGap;
+        c.fillStyle = col; c.beginPath(); c.roundRect(lx - 46, H - 30, 16, 10, 5); c.fill();
+        c.font = font(15, 800); c.fillStyle = palette.ink; c.textAlign = 'left';
+        c.fillText(s.name || '', lx - 24, H - 24, 118);
+      });
     } else if (!n.blank) {
       // Standard crisp editorial card
       c.fillStyle = accent;
@@ -1484,6 +1675,107 @@ window.CineSpatialAtlas = (() => {
     return intersects(x-n.w*s/2,x+n.w*s/2,y-n.h*s/2,y+n.h*s/2);
   }
 
+  function shadeHex(hex, delta) {
+    const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return hex || '#334155';
+    const n = parseInt(m[1], 16);
+    const ch = (shift) => C.clamp(Math.round(((n >> shift) & 255) + 255 * delta), 0, 255);
+    return '#' + [ch(16), ch(8), ch(0)].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function drawLayerTower(ctx, proj, n, enterU, palette, spread = 0) {
+    // True 3D isometric stackable/explodable architecture tower (Hardware -> Kernel -> Model -> Agent)
+    const layers = (n.layers && n.layers.length) ? n.layers : [
+      { label: '算力底座', sub: 'GPU / 互联', color: '#334155' },
+      { label: '推理引擎', sub: 'KV Cache / 调度', color: '#2563EB' },
+      { label: '基座模型', sub: 'MoE / 长上下文', color: '#0E9F6E' },
+      { label: '智能体层', sub: '工具 / 规划', color: '#D97706' },
+    ];
+    const w = n.w ? Math.min(n.w, 280) : 260, d = Math.min(w * 0.72, n.h || 190);
+    const slabH = Number(n.slab_h || 26);
+    const baseGap = Number(n.gap || 10);
+    const explodeGap = baseGap + spread * 34;
+    const x0 = n.wx - w * 0.5, y0 = n.wy - d * 0.5;
+    const totalH = layers.length * (slabH + explodeGap);
+
+    ctx.save();
+    ctx.globalAlpha *= enterU;
+    foot(ctx, proj, n.wx, n.wy, w * 0.96, d * 0.96, totalH * 0.75, 0.9);
+
+    // Subtle vertical alignment guide rods when exploded
+    if (spread > 0.04) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = palette.accent + '66';
+      ctx.lineWidth = 1.6;
+      for (const [cx, cy] of [[x0 + 12, y0 + 12], [x0 + w - 12, y0 + 12], [x0 + w - 12, y0 + d - 12]]) {
+        const p0 = proj(cx, cy, 4);
+        const p1 = proj(cx, cy, totalH - explodeGap + slabH);
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Pass 1: Draw all 3D extruded slabs strictly bottom-to-top
+    const slabZs = layers.map((_, idx) => (n.wz || 0) + idx * (slabH + explodeGap) + (1 - enterU) * (44 + idx * 14));
+    layers.forEach((ly, idx) => {
+      const col = ly.color || palette.accent;
+      drawBox3D(ctx, proj, x0, y0, slabZs[idx], w, d, slabH, {
+        top: shadeHex(col, 0.16),
+        front: col,
+        right: shadeHex(col, -0.22),
+        left: shadeHex(col, -0.14),
+        back: shadeHex(col, -0.32),
+        edge: '#FFFFFF66',
+      });
+    });
+
+    // Pass 2: Draw all floating callout leader lines & label pills ABOVE every 3D slab (zero occlusion!)
+    layers.forEach((ly, idx) => {
+      const col = ly.color || palette.accent;
+      const z = slabZs[idx];
+      const edgePt = proj(x0 + w, y0 + d * 0.5, z + slabH * 0.55);
+      const anchor = proj(x0 + w + 42, y0 + d * 0.5, z + slabH * 0.55);
+      const scale = C.clamp(anchor[3], 0.55, 1.25);
+      const tagAlpha = idx === layers.length - 1 ? 1 : C.clamp(0.55 + spread * 0.45, 0, 1);
+      ctx.save();
+      ctx.globalAlpha *= tagAlpha;
+      ctx.strokeStyle = col; ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(edgePt[0], edgePt[1]);
+      ctx.lineTo(anchor[0], anchor[1]);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(edgePt[0], edgePt[1], 3.5 * scale, 0, TAU);
+      ctx.fillStyle = col; ctx.fill();
+
+      const tx = anchor[0] + 6 * scale, ty = anchor[1];
+      ctx.font = font(Math.round(18 * scale), 850);
+      const tw = Math.max(92 * scale, ctx.measureText(ly.label || '').width + 24 * scale);
+      const th = (ly.sub ? 42 : 30) * scale;
+      ctx.fillStyle = '#FFFFFFF2';
+      ctx.shadowColor = 'rgba(15,23,42,0.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+      ctx.beginPath(); ctx.roundRect(tx, ty - th * 0.5, tw, th, 8 * scale); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = col; ctx.lineWidth = 1.8 * scale; ctx.stroke();
+      ctx.fillStyle = palette.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(ly.label || '', tx + 11 * scale, ty - (ly.sub ? 7 : 0) * scale);
+      if (ly.sub) {
+        ctx.font = font(Math.round(12 * scale), 650);
+        ctx.fillStyle = palette.muted;
+        ctx.fillText(ly.sub, tx + 11 * scale, ty + 10 * scale);
+      }
+      ctx.restore();
+    });
+
+    if (n.title) {
+      const lbl = proj(n.wx, y0 + d + 42, 0);
+      ctx.font = font(Math.round(24 * C.clamp(lbl[3], 0.7, 1.3)), 880);
+      ctx.fillStyle = palette.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.title, lbl[0], lbl[1]);
+    }
+    ctx.restore();
+  }
+
   function drawWorld(ctx, comp, t, p, image, palette, W, H) {
     const atlas = comp.atlas_stage;
     const vertical = H > W;
@@ -1770,6 +2062,181 @@ window.CineSpatialAtlas = (() => {
         ctx.restore();
 
         ctx.restore();
+      }
+    } else if (fullBleedPrompt && ['versus_clash', 'timeline_pulse', 'question_flip'].includes(fullBleedPrompt.style)) {
+      // 3 additional Apple/Swiss bright studio 3-beat opener variants (zero dark terminal box!)
+      const lt = Math.max(0, t - fullBleedPrompt.enter);
+      const totalDur = Number(fullBleedPrompt.total_dur ?? 10.5);
+      const b1End = Number(fullBleedPrompt.beat1_end ?? totalDur * 0.36);
+      const b2End = Number(fullBleedPrompt.beat2_end ?? totalDur * 0.68);
+      const styleKey = fullBleedPrompt.style;
+
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.04, W * 0.5, H * 0.48, Math.max(W, H) * 0.75);
+      bg.addColorStop(0, '#FAFAF8');
+      bg.addColorStop(1, '#ECEDE9');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(21, 27, 34, 0.045)'; ctx.lineWidth = 1;
+      const dx = (lt * 12) % 56, dy = (lt * 7) % 56;
+      for (let gx = -56 + dx; gx < W + 56; gx += 56) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = -56 + dy; gy < H + 56; gy += 56) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+      ctx.restore();
+
+      const drawTitleLockup = (b3t) => {
+        const enter3 = C.applyEase(C.clamp(b3t / 0.45, 0, 1), '0/100');
+        const zoomOut = lt > totalDur - 0.9 ? C.applyEase(C.clamp((lt - (totalDur - 0.9)) / 0.9, 0, 1), '100/0') : 0;
+        const sc3 = (0.92 + 0.08 * enter3) * (1 + zoomOut * 0.14);
+        ctx.save();
+        ctx.globalAlpha = enter3;
+        ctx.translate(W * 0.5, H * 0.46);
+        ctx.scale(sc3, sc3);
+        ctx.font = font(20, 800, true); ctx.fillStyle = palette.accent;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(fullBleedPrompt.kicker || '3D SPATIAL ATLAS · SPECIAL REPORT', 0, -110);
+        ctx.font = font(84, 950); ctx.fillStyle = palette.ink;
+        ctx.fillText(fullBleedPrompt.hero_title || fullBleedPrompt.title || '深度科普图解', 0, -24, W * 0.82);
+        const lw = 560 * C.applyEase(C.clamp((b3t - 0.12) / 0.48, 0, 1), '0/100');
+        ctx.fillStyle = palette.accent; ctx.fillRect(-lw / 2, 48, lw, 6);
+        ctx.font = font(34, 700); ctx.fillStyle = '#475569';
+        ctx.fillText(fullBleedPrompt.hero_subtitle || fullBleedPrompt.subtitle || '用真三维空间拆解核心原理', 0, 108, W * 0.78);
+        ctx.restore();
+      };
+
+      if (styleKey === 'versus_clash') {
+        const leftTeam = fullBleedPrompt.left_team || { name: '闭源旗舰', sub: '高算力 · 生态闭环', color: '#0E9F6E', items: ['GPT', 'Claude', 'Gemini'] };
+        const rightTeam = fullBleedPrompt.right_team || { name: '开源阵营', sub: '低成本 · 本地可跑', color: '#2563EB', items: ['DeepSeek', 'Qwen', 'Llama'] };
+        if (lt < b2End + 0.35) {
+          const u1 = C.applyEase(C.clamp(lt / 0.65, 0, 1), '0/100');
+          const ex = lt > b2End - 0.25 ? C.applyEase(C.clamp((lt - (b2End - 0.25)) / 0.38, 0, 1), '100/0') : 0;
+          ctx.save(); ctx.globalAlpha = 1 - ex;
+          const cw = Math.min(W * 0.34, 580), ch = 360;
+          const drawSide = (team, sign) => {
+            const cx = W * 0.5 + sign * (W * 0.23 + (1 - u1) * 260);
+            ctx.save(); ctx.translate(cx, H * 0.46);
+            ctx.shadowColor = 'rgba(18,22,28,0.12)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 14;
+            ctx.beginPath(); ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 26); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = team.color || palette.accent; ctx.lineWidth = 3.2; ctx.stroke();
+            ctx.fillStyle = team.color || palette.accent;
+            ctx.beginPath(); ctx.roundRect(-cw / 2 + 24, -ch / 2 + 24, cw - 48, 10, 5); ctx.fill();
+            ctx.font = font(48, 920); ctx.fillStyle = palette.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(team.name, 0, -64, cw - 56);
+            ctx.font = font(24, 650); ctx.fillStyle = '#64748B';
+            ctx.fillText(team.sub || '', 0, -10, cw - 56);
+            if (lt >= b1End * 0.7) {
+              const u2 = C.applyEase(C.clamp((lt - b1End * 0.7) / 0.55, 0, 1), '0/100');
+              (team.items || []).slice(0, 3).forEach((it, idx) => {
+                const bx = -cw / 2 + 40 + idx * ((cw - 80) / 3);
+                const bw = (cw - 104) / 3;
+                ctx.save(); ctx.globalAlpha *= u2;
+                ctx.fillStyle = (team.color || palette.accent) + '1A';
+                ctx.beginPath(); ctx.roundRect(bx, 58, bw, 56, 14); ctx.fill();
+                ctx.font = font(22, 850); ctx.fillStyle = palette.ink;
+                ctx.fillText(String(it), bx + bw / 2, 87, bw - 12);
+                ctx.restore();
+              });
+            }
+            ctx.restore();
+          };
+          drawSide(leftTeam, -1);
+          drawSide(rightTeam, 1);
+          // Center VS medallion
+          ctx.save(); ctx.translate(W * 0.5, H * 0.46);
+          ctx.scale(0.8 + 0.2 * u1, 0.8 + 0.2 * u1);
+          ctx.beginPath(); ctx.arc(0, 0, 54, 0, TAU); ctx.fillStyle = palette.ink; ctx.fill();
+          ctx.font = font(34, 950, true); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('VS', 0, 2);
+          ctx.restore();
+          ctx.restore();
+        }
+        if (lt >= b2End - 0.15) drawTitleLockup(Math.max(0, lt - b2End));
+      } else if (styleKey === 'timeline_pulse') {
+        const ms = fullBleedPrompt.milestones || [
+          { year: '2022', title: '对话爆发', color: '#0E9F6E' },
+          { year: '2023', title: '开源破冰', color: '#2563EB' },
+          { year: '2024', title: '推理跃迁', color: '#D97706' },
+          { year: '2025', title: '智能体落地', color: '#D94E3B' },
+        ];
+        if (lt < b2End + 0.35) {
+          const ex = lt > b2End - 0.25 ? C.applyEase(C.clamp((lt - (b2End - 0.25)) / 0.38, 0, 1), '100/0') : 0;
+          const railP = C.applyEase(C.clamp(lt / (b1End * 0.9), 0, 1), '33/100');
+          const x1 = W * 0.12, x2 = W * 0.88, y0 = H * 0.48;
+          ctx.save(); ctx.globalAlpha = 1 - ex;
+          ctx.strokeStyle = 'rgba(21,27,34,0.14)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x2, y0); ctx.stroke();
+          ctx.strokeStyle = palette.accent; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x1 + (x2 - x1) * railP, y0); ctx.stroke();
+          ms.forEach((m, idx) => {
+            const frac = ms.length > 1 ? idx / (ms.length - 1) : 0.5;
+            const mx = x1 + (x2 - x1) * frac;
+            const pop = C.applyEase(C.clamp((lt - frac * b1End * 0.85) / 0.42, 0, 1), '0/100');
+            if (pop <= 0.01) return;
+            const above = idx % 2 === 0 ? -1 : 1;
+            const col = m.color || palette.accent;
+            ctx.save(); ctx.globalAlpha *= pop;
+            ctx.beginPath(); ctx.arc(mx, y0, 14, 0, TAU); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+            ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.stroke();
+            const cy = y0 + above * (112 + (1 - pop) * 32);
+            ctx.strokeStyle = col + '88'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(mx, y0 + above * 16); ctx.lineTo(mx, cy - above * 46); ctx.stroke();
+            ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(18,22,28,0.12)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8;
+            ctx.beginPath(); ctx.roundRect(mx - 120, cy - 46, 240, 92, 18); ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke();
+            ctx.font = font(26, 920, true); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(m.year), mx, cy - 14);
+            ctx.font = font(22, 800); ctx.fillStyle = palette.ink;
+            ctx.fillText(String(m.title), mx, cy + 20, 210);
+            ctx.restore();
+          });
+          ctx.restore();
+        }
+        if (lt >= b2End - 0.15) drawTitleLockup(Math.max(0, lt - b2End));
+      } else {
+        // question_flip
+        const clues = fullBleedPrompt.clues || [
+          { tag: '线索 01', title: '表面现象', color: '#0E9F6E' },
+          { tag: '线索 02', title: '底层机制', color: '#2563EB' },
+          { tag: '线索 03', title: '关键变量', color: '#D97706' },
+        ];
+        if (lt < b2End + 0.35) {
+          const ex = lt > b2End - 0.25 ? C.applyEase(C.clamp((lt - (b2End - 0.25)) / 0.38, 0, 1), '100/0') : 0;
+          const flipU = C.applyEase(C.clamp((lt - b1End * 0.72) / 0.62, 0, 1), '50/50');
+          ctx.save(); ctx.globalAlpha = 1 - ex;
+          if (flipU < 0.5) {
+            const sx = Math.max(0.02, Math.cos(flipU * Math.PI));
+            const enter1 = C.applyEase(C.clamp(lt / 0.5, 0, 1), '0/100');
+            ctx.save(); ctx.translate(W * 0.5, H * 0.46); ctx.scale(sx * (0.9 + 0.1 * enter1), 0.9 + 0.1 * enter1);
+            ctx.shadowColor = 'rgba(18,22,28,0.14)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 16;
+            ctx.beginPath(); ctx.roundRect(-430, -155, 860, 310, 30); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+            ctx.shadowColor = 'transparent'; ctx.strokeStyle = palette.ink; ctx.lineWidth = 3; ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, -84, 34, 0, TAU); ctx.fillStyle = palette.accent; ctx.fill();
+            ctx.font = font(40, 950, true); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('?', 0, -82);
+            ctx.font = font(46, 900); ctx.fillStyle = palette.ink;
+            ctx.fillText(fullBleedPrompt.question || fullBleedPrompt.prompt || '这背后到底发生了什么？', 0, 26, 760);
+            ctx.restore();
+          } else {
+            const reveal = C.applyEase(C.clamp((flipU - 0.5) / 0.5, 0, 1), '0/100');
+            clues.slice(0, 4).forEach((cl, idx) => {
+              const cnt = Math.min(4, clues.length);
+              const spacing = Math.min(370, (W * 0.78) / cnt);
+              const cx = W * 0.5 + (idx - (cnt - 1) / 2) * spacing;
+              const col = cl.color || palette.accent;
+              ctx.save(); ctx.translate(cx, H * 0.46 + (1 - reveal) * 40); ctx.globalAlpha *= reveal;
+              ctx.shadowColor = 'rgba(18,22,28,0.11)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 12;
+              ctx.beginPath(); ctx.roundRect(-155, -120, 310, 240, 22); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+              ctx.shadowColor = 'transparent'; ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.stroke();
+              ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-58, -88, 116, 32, 16); ctx.fill();
+              ctx.font = font(16, 850, true); ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(cl.tag || `0${idx + 1}`, 0, -71);
+              ctx.font = font(32, 900); ctx.fillStyle = palette.ink;
+              ctx.fillText(cl.title || '', 0, 18, 270);
+              ctx.restore();
+            });
+          }
+          ctx.restore();
+        }
+        if (lt >= b2End - 0.15) drawTitleLockup(Math.max(0, lt - b2End));
       }
     } else if (fullBleedPrompt) {
       ctx.fillStyle = palette.bgCenter;
@@ -2081,7 +2548,7 @@ window.CineSpatialAtlas = (() => {
       if (n.kind === 'prompt_showcase' && n.full_bleed) continue;
       const centerDepth = proj(n.wx, n.wy, n.wz || 0)[2];
       const item = { n, depth: centerDepth };
-      if (n.kind === 'journey_prop' || n.kind === 'lab_prop' || n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'character_standee') {
+      if (n.kind === 'journey_prop' || n.kind === 'lab_prop' || n.kind === 'memory_module' || n.kind === 'voxel_stack' || n.kind === 'gpu_prop' || n.kind === 'layer_tower' || n.kind === 'character_standee') {
         uprightNodes.push(item);
       } else {
         flatNodes.push(item);
@@ -2177,6 +2644,7 @@ window.CineSpatialAtlas = (() => {
       const state = objectAt(atlas,n,t);
       if (n.kind === 'voxel_stack') drawVoxelStack(ctx, proj, {...n,label:state.label}, enterU, palette, state);
       else if (n.kind === 'gpu_prop') drawGpuProp(ctx, proj, n, enterU, t, palette, state.spread);
+      else if (n.kind === 'layer_tower') drawLayerTower(ctx, proj, n, enterU, palette, state.spread);
       else if (n.kind === 'character_standee') drawStandee(ctx, proj, n, enterU, t, image, palette, state.gesture, atlas);
     }
 

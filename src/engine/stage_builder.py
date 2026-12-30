@@ -293,6 +293,112 @@ def _read_stage_file(name: str) -> str:
     return p.read_text(encoding="utf-8")
 
 
+# 按需打包顺序表（严格保留加载依赖顺序，例如 puppet.js 必须在 print_stage.js / portrait_motion.js 之前）
+_ORDERED_OPTIONAL_STAGE_FILES = (
+    "presets_classic.js",
+    "infographic_engine.js",
+    "actor_engine.js",
+    "story_primitives.js",
+    "cinema_fx.js",
+    "puppet.js",
+    "portrait_motion.js",
+    "dialogue.js",
+    "comic.js",
+    "space3d.min.js",
+    "space.js",
+    "print_stage.js",
+    "cyber_cinema.js",
+    "llm_micro.js",
+    "myth_shatter.js",
+    "hallucination_lab.js",
+    "chinese_room.js",
+    "spatial_board.js",
+    "journey.js",
+    "atlas_direction.js",
+    "takes.js",
+    "lab_props.js",
+    "spatial_atlas.js",
+    "temperature.js",
+    "temperature_v3.js",
+    "agi_ladder.js",
+    "debate_ring.js",
+    "midnight_chat.js",
+    "sensory_prism.js",
+    "arena_cards.js",
+)
+
+_DEDICATED_STAGE_JS = {
+    "print_stage": ("puppet.js", "print_stage.js"),
+    "cyber_stage": ("cyber_cinema.js",),
+    "micro_stage": ("cyber_cinema.js", "llm_micro.js"),
+    "shatter_stage": ("llm_micro.js", "myth_shatter.js"),
+    "hallucination_stage": ("myth_shatter.js", "hallucination_lab.js"),
+    "room_stage": ("chinese_room.js",),
+    "arena_stage": ("arena_cards.js",),
+    "spatial_board": ("spatial_board.js",),
+    "dialogue_stage": ("puppet.js", "portrait_motion.js", "dialogue.js", "comic.js"),
+    "temperature_stage": ("temperature.js",),
+    "temperature_v3_stage": ("temperature_v3.js",),
+    "agi_stage": ("agi_ladder.js",),
+    "debate_stage": ("debate_ring.js",),
+    "chat_stage": ("midnight_chat.js",),
+    "prism_stage": ("sensory_prism.js",),
+    "space_stage": ("space3d.min.js", "space.js"),
+}
+
+
+def detect_required_stage_files(
+    project: Dict[str, Any],
+    timed_scenes: Sequence[TimedScene],
+) -> List[str]:
+    """根据剧本实际使用的舞台类型与节点按需筛选 JS 模块，避免无条件内联全部 32 套实验引擎。"""
+    needed: set[str] = set()
+    if project.get("space"):
+        needed.update(("space3d.min.js", "space.js"))
+
+    uses_classic_or_hybrid = False
+    for sc in timed_scenes:
+        comp = sc.composition if isinstance(sc.composition, dict) else {}
+        if sc.scene_id != "hybrid":
+            uses_classic_or_hybrid = True
+        matched_dedicated = False
+        for key, files in _DEDICATED_STAGE_JS.items():
+            if comp.get(key):
+                needed.update(files)
+                matched_dedicated = True
+        atlas = comp.get("atlas_stage")
+        if isinstance(atlas, dict):
+            matched_dedicated = True
+            needed.update(("infographic_engine.js", "puppet.js", "portrait_motion.js", "atlas_direction.js", "spatial_atlas.js"))
+            if atlas.get("take"):
+                needed.add("takes.js")
+            if atlas.get("flight"):
+                needed.add("journey.js")
+            for node in atlas.get("nodes") or []:
+                if not isinstance(node, dict):
+                    continue
+                nk = node.get("kind")
+                if nk == "journey_prop":
+                    needed.add("journey.js")
+                elif nk == "lab_prop":
+                    needed.add("lab_props.js")
+        if not matched_dedicated:
+            uses_classic_or_hybrid = True
+        if any(comp.get(k) for k in ("overlays", "compare", "crowd_sim", "stroke_paths")):
+            needed.add("infographic_engine.js")
+
+    if uses_classic_or_hybrid:
+        needed.update(("presets_classic.js", "infographic_engine.js", "actor_engine.js",
+                       "story_primitives.js", "cinema_fx.js", "puppet.js", "print_stage.js"))
+
+    return [
+        "core.js",
+        *[f for f in _ORDERED_OPTIONAL_STAGE_FILES if f in needed],
+        "hybrid_engine.js",
+        "runtime.js",
+    ]
+
+
 def build_master_stage_html(
     project: Dict[str, Any],
     timed_scenes: Sequence[TimedScene],
@@ -304,7 +410,7 @@ def build_master_stage_html(
     shutter_samples: int | None = None,
     debug_motion: bool = False,
 ) -> str:
-    """组装自包含的 16:9 (1920x1080) 或 9:16 (1080x1920) 舞台页面。"""
+    """组装自包含的 16:9 (1920x1080) 或 9:16 (1080x1920) 舞台页面（按需内联 JS 模块）。"""
     norm_aspect = "9:16" if aspect == "9:16" else "16:9"
     width, height = ASPECT_DIMENSIONS[norm_aspect]
 
@@ -316,12 +422,10 @@ def build_master_stage_html(
 
     inline_assets, inline_rigs = _collect_inline_assets(timed_scenes)
     space = project.get("space")
-    spatial_scripts = ""
     if space:
         from .space import portrait_paths
         for src, path in portrait_paths(space).items():
             inline_assets[src] = file_to_data_uri(path)
-        spatial_scripts = _read_stage_file("space3d.min.js") + "\n" + _read_stage_file("space.js")
         if space.get("model"):
             from .space import check_glb, model_path
             check_glb(space["model"])
@@ -387,22 +491,8 @@ def build_master_stage_html(
     config_json = json.dumps(stage_config, ensure_ascii=False).replace("</", "<\\/")
 
     css_text = _read_stage_file("stage.css")
-    js_core = _read_stage_file("core.js")
-    js_classic = _read_stage_file("presets_classic.js")
-    js_infographic = _read_stage_file("infographic_engine.js")
-    js_actor = _read_stage_file("actor_engine.js")
-    js_story = _read_stage_file("story_primitives.js")
-    js_cinema_fx = _read_stage_file("cinema_fx.js")
-    js_puppet = _read_stage_file("puppet.js")
-    js_print = _read_stage_file("print_stage.js")
-    js_cyber = _read_stage_file("cyber_cinema.js")
-    js_micro = _read_stage_file("llm_micro.js")
-    js_shatter = _read_stage_file("myth_shatter.js")
-    js_arena = _read_stage_file("arena_cards.js")
-    js_room = _read_stage_file("chinese_room.js")
-    js_lab = _read_stage_file("hallucination_lab.js")
-    js_hybrid = _read_stage_file("hybrid_engine.js")
-    js_runtime = _read_stage_file("runtime.js")
+    script_files = detect_required_stage_files(project, timed_scenes)
+    script_tags = "\n".join(f"<script>\n{_read_stage_file(fname)}\n</script>" for fname in script_files)
     aspect_cls = "aspect-9x16" if norm_aspect == "9:16" else "aspect-16x9"
 
     return f"""<!DOCTYPE html>
@@ -467,65 +557,6 @@ def build_master_stage_html(
 <script>
 window.__CINELOOM_CONFIG = {config_json};
 </script>
-<script>
-{js_core}
-</script>
-<script>
-{js_classic}
-</script>
-<script>
-{js_infographic}
-</script>
-<script>
-{js_actor}
-</script>
-<script>
-{js_story}
-</script>
-<script>
-{js_cinema_fx}
-</script>
-<script>
-{js_puppet}
-{_read_stage_file('portrait_motion.js')}
-{_read_stage_file('dialogue.js')}
-{_read_stage_file('comic.js')}
-{spatial_scripts}
-</script>
-<script>
-{js_print}
-</script>
-<script>
-{js_cyber}
-</script>
-<script>
-{js_micro}
-</script>
-<script>
-{js_shatter}
-</script>
-<script>
-{js_lab}
-{js_room}
-{_read_stage_file('spatial_board.js')}
-{_read_stage_file('journey.js')}
-{_read_stage_file('atlas_direction.js')}
-{_read_stage_file('takes.js')}
-{_read_stage_file('lab_props.js')}
-{_read_stage_file('spatial_atlas.js')}
-{_read_stage_file('temperature.js')}
-{_read_stage_file('temperature_v3.js')}
-{_read_stage_file('agi_ladder.js')}
-{_read_stage_file('debate_ring.js')}
-{_read_stage_file('midnight_chat.js')}
-{_read_stage_file('sensory_prism.js')}
-{js_arena}
-</script>
-<script>
-{js_hybrid}
-</script>
-<script>
-{js_runtime}
-</script>
+{script_tags}
 </body>
 </html>"""

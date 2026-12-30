@@ -18,6 +18,7 @@ from flask import Flask, jsonify, request, send_file, send_from_directory, url_f
 from src.audio.micro_sfx import DURATIONS, RATE, synthesize
 from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import extract_audio_from_video, list_available_bgms, list_available_sfx
+from src.audio.tts import patch_voice_segment
 from src.config import (
     ALIGN_MODES,
     APP_VERSION, video_settings,
@@ -42,7 +43,7 @@ from src.config import (
     get_port,
 )
 from src.engine.batch import run_batch_queue
-from src.engine.cover_builder import build_vertical_cover_html
+from src.engine.cover_builder import build_cover_html, build_vertical_cover_html
 from src.engine.generator import (
     build_director_prompt,
     extract_json_object,
@@ -120,7 +121,10 @@ def _serialize_result(res: Dict[str, Any]) -> Dict[str, Any]:
         "video_url": to_url(res.get("video_path", "")),
         "video_16x9_url": to_url(res.get("video_16x9_path", "")),
         "video_9x16_url": to_url(res.get("video_9x16_path", "")),
+        "web_copy_url": to_url(res.get("web_copy_path", "")),
+        "web_copy_size_mb": res.get("web_copy_size_mb", 0),
         "cover_url": to_url(res.get("cover_path", "")),
+        "cover_16x9_url": to_url(res.get("cover_16x9_path", "")),
         "srt_url": to_url(res.get("srt_path", "")),
         "publish_copy_md_url": to_url(res.get("publish_copy_md_path", "")),
         "publish_copy_json_url": to_url(res.get("publish_copy_json_path", "")),
@@ -377,7 +381,60 @@ def api_clear_cache():
 def api_preview_cover():
     body = request.get_json(force=True, silent=True) or {}
     project = body.get("project") or {}
-    return jsonify({"html": build_vertical_cover_html(project)})
+    aspect = str(body.get("aspect", "3:4")).strip()
+    return jsonify({"html": build_cover_html(project, aspect=aspect), "aspect": "16:9" if aspect in ("16:9", "16x9") else "3:4"})
+
+
+@app.route("/api/patch-line", methods=["POST"])
+def api_patch_line():
+    """局部重配单句并无缝替换原音轨中的 [start_sec, end_sec] 区间。"""
+    body = request.get_json(force=True, silent=True) or {}
+    base_name = str(body.get("base_audio", "")).strip()
+    new_text = str(body.get("new_text", "")).strip()
+    try:
+        start_sec = float(body.get("start_sec", 0.0))
+        end_sec = float(body.get("end_sec", 0.0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "start_sec / end_sec 必须是数字"}), 400
+    if not base_name or not new_text:
+        return jsonify({"error": "缺少 base_audio 或 new_text"}), 400
+
+    # 仅允许读取上传目录或输出目录内的音频，防止路径穿越
+    cand = None
+    if base_name.startswith("/files/"):
+        rel = base_name[len("/files/"):]
+        p = (OUTPUT_DIR / rel).resolve()
+        if str(p).startswith(str(OUTPUT_DIR.resolve())) and p.is_file():
+            cand = p
+    else:
+        p = (VOICE_UPLOAD_DIR / Path(base_name).name).resolve()
+        if str(p).startswith(str(VOICE_UPLOAD_DIR.resolve())) and p.is_file():
+            cand = p
+    if cand is None:
+        return jsonify({"error": "找不到可补录的音频文件，请先生成预览音频或选择已上传配音"}), 404
+
+    out_dir = OUTPUT_DIR / "_preview_audio" / f"patch_{uuid.uuid4().hex[:8]}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_wav = out_dir / "patched_voice.wav"
+    try:
+        res = patch_voice_segment(
+            base_audio=cand,
+            start_sec=start_sec,
+            end_sec=end_sec,
+            new_text=new_text,
+            out_audio=out_wav,
+            tts_provider=str(body.get("tts_provider", "auto")),
+            speaker=str(body.get("speaker", "susu_female")),
+            voice=str(body.get("voice", "zh-CN-XiaoxiaoNeural")),
+            rate=str(body.get("rate", "+14%")),
+            pronunciation=body.get("pronunciation"),
+        )
+        rel_out = out_wav.resolve().relative_to(OUTPUT_DIR.resolve())
+        res["audio_url"] = "/files/" + rel_out.as_posix()
+        res["ok"] = True
+        return jsonify(res)
+    except Exception as exc:
+        return jsonify({"error": f"局部重配失败: {exc}"}), 400
 
 
 @app.route("/api/import-json", methods=["POST"])
@@ -410,8 +467,10 @@ def api_director_prompt():
     if not topic:
         return jsonify({"error": "请输入主题、人物或名言"}), 400
     style_note = str(body.get("style_note", "")).strip()
-    sys_p, usr_p = build_director_prompt(topic=topic, style_note=style_note)
-    return jsonify({"prompt": f"{sys_p}\n\n---\n\n{usr_p}"})
+    mode = str(body.get("mode", "v11_atlas")).strip() or "v11_atlas"
+    opener_style = str(body.get("opener_style", "kinetic_trilogy")).strip() or "kinetic_trilogy"
+    sys_p, usr_p = build_director_prompt(topic=topic, style_note=style_note, mode=mode, opener_style=opener_style)
+    return jsonify({"prompt": f"{sys_p}\n\n---\n\n{usr_p}", "mode": mode})
 
 
 @app.route("/api/generate-script", methods=["POST"])
@@ -428,6 +487,8 @@ def api_generate_script():
             base_url=str(body.get("base_url", "")).strip(),
             model=str(body.get("model", "")).strip(),
             save_preset=True,
+            mode=str(body.get("mode", "v11_atlas")).strip() or "v11_atlas",
+            opener_style=str(body.get("opener_style", "kinetic_trilogy")).strip() or "kinetic_trilogy",
         )
         return jsonify(
             {
@@ -663,6 +724,8 @@ def api_render():
                 duck_bgm=bool(body.get("duck_bgm", True)),
                 normalize_loudness=bool(body.get("normalize_loudness", True)),
                 export_pack=bool(body.get("export_pack", True)),
+                web_copy=bool(body.get("web_copy", False)),
+                web_copy_mb=float(body.get("web_copy_mb", 45.0)),
                 progress_cb=_cb,
             )
             JOBS[job_id]["status"] = "done"

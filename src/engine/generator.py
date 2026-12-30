@@ -16,9 +16,19 @@ from typing import Any, Dict, List, Tuple
 
 import requests
 
-from ..config import PRESETS_DIR, SILHOUETTES_DIR, get_llm_config
+from ..config import ASSETS_DIR, PRESETS_DIR, SILHOUETTES_DIR, get_llm_config
 from .stage_builder import list_available_characters, list_available_silhouettes
 from .svg_audit import normalize_svg_text
+
+GENERATOR_MODES = ("v11_atlas", "v5_silhouette")
+V11_OPENER_STYLES = ("kinetic_trilogy", "versus_clash", "timeline_pulse", "question_flip")
+
+
+def _list_jp_daily_standees() -> List[str]:
+    root = ASSETS_DIR / "character_packs" / "jp_daily"
+    if not root.exists():
+        return []
+    return [f"character_packs/jp_daily/{p.name}" for p in sorted(root.glob("*.png"))]
 
 
 def extract_json_object(raw: str) -> Dict[str, Any]:
@@ -69,8 +79,62 @@ def sanitize_and_save_generated_svgs(project: Dict[str, Any]) -> List[str]:
     return saved
 
 
-def build_director_prompt(topic: str, style_note: str = "") -> Tuple[str, str]:
-    """构造带完整内置资产库与 CineLoom V5.0 Scene DSL 规范的系统提示词与用户提示词。"""
+def build_v11_atlas_prompt(
+    topic: str,
+    style_note: str = "",
+    opener_style: str = "kinetic_trilogy",
+) -> Tuple[str, str]:
+    """构造 CineLoom V11 极简 3D 空间图谱科普纪录片导演 Prompt（主风格标准）。"""
+    standees = _list_jp_daily_standees()
+    standees_str = ", ".join(standees[:24]) if standees else "character_packs/jp_daily/claude_school_think.png, character_packs/jp_daily/deepseek_school_blazer.png, character_packs/jp_daily/gpt_school_smile.png, character_packs/jp_daily/gemini_casual_wave.png, character_packs/jp_daily/kimi_casual.png"
+    eff_opener = opener_style if opener_style in V11_OPENER_STYLES else "kinetic_trilogy"
+
+    system_prompt = f"""你是 CineLoom V11 极简 3D 空间图谱科普纪录片的首席视觉导演与编剧。
+请严格遵循以下审美与工程铁律，仅输出一个合法、可直接通过 `validate_project` 的 JSON 对象（不要输出解释文字）：
+
+【核心视觉铁律（对标《AI 混战 1000 天》旗舰风格）】
+1. **亮白 Apple/瑞士摄影棚极简风**：所有正片分幕统一使用 `composition.atlas_stage`，共享同一 `world`（如 `"main_desk"`），第一幕开启 `"theme": "atlas_light"`、`"finish": "studio"`、`"show_grid": true`、`"caption_style": "outline"`。
+2. **禁止 2D 漫画大头对话风与黑盒开场**：绝对禁止使用 `atlas_stage.take` 漫画大头框，禁止在亮白纪录片里用黑底终端框开场，禁止给角色立绘加切块动作/假嘴。
+3. **第 1 幕必须是亮白三拍动态开场**：
+   - 使用 `kind: "prompt_showcase"`, `full_bleed: true`, `style: "{eff_opener}"`（可选 `kinetic_trilogy` | `versus_clash` | `timeline_pulse` | `question_flip`）；
+   - 配齐 `prompt`、`kicker`、`title`、`subtitle`、`count`、`unit`、`wave_models`（或对应变体字段），与开场 2~3 句强钩子台词同频推进，然后通过 `transition: "zoom_match"` 无缝切入第 2 幕 3D 空间桌面。
+4. **真 3D 针孔透视镜头 + 丰富 3D 科普道具（主角是信息与空间动效）**：
+   - 节点 `kind` 支持：
+     - `model_card` / `card`（支持 `graphics` 透视卡面图层：`text`/`number`/`stamp`/`box`/`bar`/`circle`/`underline`/`strike`/`check`）
+     - `chart_card`（3D 透视动态折线/面积趋势卡：`title`, `subtitle`, `unit`, `labels`, `series: [{{"name","color","values":[...]}}]`, `highlight_badge`）
+     - `radar_card`（3D 透视多维能力雷达/双模型对比卡：`title`, `axes: ["推理","代码","长文","多模态","性价比"]`, `series: [{{"name","color","values":[...]}}]`）
+     - `layer_tower`（可拆解 3D 等轴测分层架构塔：`title`, `layers: [{{"label","sub","color"}}]`，配合 `actions: [{{"type":"explode","target":...}}]` 在空中分层展开）
+     - `voxel_stack`（3D 体素堆叠，支持 `explode`/`resize`）
+     - `gpu_prop`（双风扇金属显卡，支持 `explode` 拆解 PCB/散热鳍片/导流罩）
+     - `memory_module`（前景浅景深内存条，设置 `present: true` 置于画面角落）
+     - `bracket_node`（淘汰对决节点，支持 `eliminated_on: "关键词"`）、`leaderboard`（榜单卡）
+     - `character_standee`（纯净静态高清 2.5D 立牌点缀：Claude 优先 `claude_school_think.png`，Kimi 优先 `kimi_casual.png`，禁止立绘切块动作）
+   - 镜头 `camera_stops` 充分利用：`focus_node`, `tilt_x_deg`（24~44）, `yaw_deg`, `lens`（1.08~1.26）, `arc`（±180~320）, `dolly`（0.86~0.94）, `orbit_node`, `ease: "43/53"`。
+   - **声明式口播精准踩点（严禁手猜秒数）**：在 `camera_stops` 用 `arrive_on`（关键词或句号），在 `nodes`/`edges`/`actions` 用 `on_keyword` / `on_line` / `enter_on` / `eliminated_on` + 可选 `offset_sec`，由对齐引擎自动解算精确毫秒！
+5. **多幕连贯配音与专业口播规范**：
+   - 顶层设 `"format": "long_form"`, `"bgm_id": "atlas_tech"`, `"shutter_angle": 180, "shutter_samples": 4`, `"hud": {{"minimal": true}}`；
+   - 按 3~4 大幕划分 `"act": 1..4`（总计 6~9 个 scene，每篇 350~650 汉字，成片 1.5~2.5 分钟），每幕写清晰的口播 `lines`（可用 `【关键词】` 高亮）；
+   - 英文难读品牌可在顶层 `"pronunciation": {{"Qwen": "千问"}}` 配置纠音（字幕保持原样，口播自动替换）；
+   - 严禁“建议收藏/评论区点单/80%的人不知道”等营销号套话。
+6. **封面（自动同时渲染 3:4 竖版 + 16:9 横版双封面）**：
+   - 顶层 `cover` 设 `"theme": "spatial_poster"`, `"badge"`, `"title"`, `"subtitle"`, `"cast": [{{"title":"CLAUDE","src":"character_packs/jp_daily/claude_school_think.png"}}, {{"title":"DEEPSEEK","src":"character_packs/jp_daily/deepseek_school_blazer.png"}}]`。
+7. 可直接复用的 `jp_daily/` 静态立牌资产：{standees_str}"""
+
+    user_prompt = f"请为以下主题创作一期完整的 CineLoom V11 极简 3D 空间图谱科普纪录片 JSON 剧本：\n主题：{topic.strip()}"
+    if style_note.strip():
+        user_prompt += f"\n补充视角/内容要求：{style_note.strip()}"
+    return system_prompt, user_prompt
+
+
+def build_director_prompt(
+    topic: str,
+    style_note: str = "",
+    mode: str = "v5_silhouette",
+    opener_style: str = "kinetic_trilogy",
+) -> Tuple[str, str]:
+    """构造导演 Prompt；支持 mode='v11_atlas'（主风格 3D 空间图谱）与 'v5_silhouette'（经典剪影）。"""
+    if str(mode or "").strip().lower() in ("v11", "v11_atlas", "atlas"):
+        return build_v11_atlas_prompt(topic=topic, style_note=style_note, opener_style=opener_style)
     existing_assets = [it["id"] for it in list_available_silhouettes()]
     existing_chars = [it["id"] for it in list_available_characters()]
     assets_list_str = ", ".join(existing_assets) if existing_assets else "（暂无内置剪影，请全部在 generated_svgs 中生成）"
@@ -130,8 +194,10 @@ def generate_project_with_llm(
     base_url: str = "",
     model: str = "",
     save_preset: bool = True,
+    mode: str = "v11_atlas",
+    opener_style: str = "kinetic_trilogy",
 ) -> Dict[str, Any]:
-    """调用 OpenAI 兼容大模型一键生成完整 V5 剧本 JSON 并安全入库专属 SVG 剪影。"""
+    """调用 OpenAI 兼容大模型一键生成完整剧本 JSON（默认 V11 3D 空间图谱主风格；兼容 v5_silhouette）。"""
     cfg = get_llm_config()
     eff_key = (api_key or cfg["api_key"]).strip()
     eff_url = (base_url or cfg["base_url"]).strip().rstrip("/")
@@ -143,7 +209,12 @@ def generate_project_with_llm(
             "或使用「复制导演 Prompt」零成本在网页版 AI 中生成后导入。"
         )
 
-    sys_p, usr_p = build_director_prompt(topic=topic, style_note=style_note)
+    sys_p, usr_p = build_director_prompt(
+        topic=topic,
+        style_note=style_note,
+        mode=mode,
+        opener_style=opener_style,
+    )
     headers = {
         "Authorization": f"Bearer {eff_key}",
         "Content-Type": "application/json",

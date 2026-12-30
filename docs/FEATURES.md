@@ -26,10 +26,10 @@
 | **版本与漫画** | `--version`、`--comic 故事.json 剧本.json [--voice-dir 目录] [--page-dir 目录]` |
 | **资产与体检** | `--list-assets`, `--validate`, `--audit-svg`, `--fix-svg`, `--json` |
 | **预览与审片** | `--snapshot`, `--review`, `--debug-motion`, `--scene`, `--cover-only` |
-| **渲染与缓存** | `--profile {master,draft,preview}`, `--script`, `--aspect {16:9,9:16,both}`, `--fps {24,30,60}`, `--shutter-angle`, `--shutter-samples {3..8}`, `--workers`, `--no-gpu`, `--no-cache`, `--only-scenes`, `--clear-cache`, `--out-name` |
+| **渲染与缓存** | `--profile {master,draft,preview}`, `--script`, `--aspect {16:9,9:16,both}`, `--fps {24,30,60}`, `--shutter-angle`, `--shutter-samples {3..8}`, `--workers`, `--no-gpu`, `--no-cache`, `--only-scenes`, `--clear-cache`, `--out-name`, `--web-copy`, `--web-copy-mb` |
 | **批量与系列** | `--batch`, `--series-kit` |
-| **配音与音频** | `--tts {auto,seed_audio,doubao,edge}`, `--speaker`, `--resource-id`, `--voice`, `--rate`, `--audio`, `--align {auto,native,whisper_api,whisper_local,vad,proportional}`, `--bgm-file`, `--bgm-start`, `--bgm-volume`, `--detect-beats`, `--target-dur`, `--no-micro-sfx`, `--no-duck`, `--no-loudnorm`, `--no-export-pack` |
-| **AI 脚本与素材入库** | `--generate`, `--style-note`, `--generate-only`, `--dump-prompt`, `--silhouettize`, `--cutout-mode`, `--out-asset`, `--import-character`, `--char-colors`, `--posterize-anime`, `--bust-crop`, `--char-palette`, `--character-prompt`, `--rig-vtracer`, `--rig-sheet`, `--rig-mode {hd,flat,cel,raw}`, `--rig-colors`, `--split-head`, `--pack-char`, `--pack-pose` |
+| **配音与音频** | `--tts {auto,seed_audio,doubao,edge}`, `--speaker`, `--resource-id`, `--voice`, `--rate`, `--audio`, `--align {auto,native,whisper_api,whisper_local,vad,proportional}`, `--bgm-file`（含 `atlas_tech` 四乐章科技 BGM）, `--bgm-start`, `--bgm-volume`, `--detect-beats`, `--target-dur`, `--no-micro-sfx`, `--no-duck`, `--no-loudnorm`, `--no-export-pack`, `--patch-audio`, `--patch-start`, `--patch-end`, `--patch-text`, `--patch-out` |
+| **AI 脚本与素材入库** | `--generate`, `--generate-mode {v11_atlas,v5_silhouette}`, `--opener-style {kinetic_trilogy,versus_clash,timeline_pulse,question_flip}`, `--style-note`, `--generate-only`, `--dump-prompt`, `--silhouettize`, `--cutout-mode`, `--out-asset`, `--import-character`, `--char-colors`, `--posterize-anime`, `--bust-crop`, `--char-palette`, `--character-prompt`, `--rig-vtracer`, `--rig-sheet`, `--rig-mode {hd,flat,cel,raw}`, `--rig-colors`, `--split-head`, `--pack-char`, `--pack-pose` |
 
 ### 1.3 Flask Web API 路由表（`app.py`）
 
@@ -38,7 +38,7 @@
 | `/` | GET | `index` | 主页面 (`web/index.html`) |
 | `/api/assets`, `/api/meta` | GET | `api_assets`, `api_meta` | 已接入 |
 | `/api/micro-sfx/<kind>`, `/api/bgm/<name>` | GET | `api_micro_sfx`, `api_bgm` | 已接入 |
-| `/api/preview-stage`, `/api/preview-audio`, `/api/preview-cover` | POST | `api_preview_stage`, `api_preview_audio`, `api_preview_cover` | 已接入 |
+| `/api/preview-stage`, `/api/preview-audio`, `/api/preview-cover`, `/api/patch-line` | POST | `api_preview_stage`, `api_preview_audio`, `api_preview_cover`（支持 `3:4`/`16:9`）, `api_patch_line`（局部单句/单幕补录） | 已接入 |
 | `/api/validate`, `/api/director-review`, `/api/clear-cache` | POST | `api_validate`, `api_director_review`, `api_clear_cache` | 已接入 |
 | `/api/audit-svgs` | GET | `api_audit_svgs` | 剪影资产库 → 全库 SVG 体检 |
 | `/api/import-json`, `/api/director-prompt`, `/api/generate-script` | POST | `api_import_json`, `api_director_prompt`, `api_generate_script` | 已接入 |
@@ -61,9 +61,9 @@
 | :--- | :--- | :--- | :--- |
 | V14 镜头语法与漫画表演系统 (`atlas_stage.take`) | 可选副模式（非默认主风格，已冻结扩展）：支持 8 种镜头（`shoulder`/`reverse`/`pov`/`rack`/`wipe`/`reaction`/`pullback`/`follow` + `auto` 防越轴）、7 种漫画分格版式、5 种对白气泡、6 种漫画情绪、字幕避让与双卷对比判分；角色立绘强制走完整高清静态原画 | 实验中（可选副模式，主风格为 V11 空间图谱） | `src/engine/takes.py:compile_take,SHOTS,ACTIONS,LAYOUTS,BUBBLES,FX`, `web/stage/takes.js:CineTakes`, `presets/v14_gaokao_open.json` |
 | V14 高考开场 20 秒样片复现脚本 | 按原无损配音/配乐一键复现 8 幕 20 秒 1080p60 样片（`output/gaokao14/`） | 已实现 | `tools/render_gaokao_open.py` |
-| 真 3D 针孔透视空间图谱 (`atlas_stage`) | 连续同 `world` 场景共享桌面坐标系，支持 `model_card`、`card`、`voxel_stack`、`gpu_prop`、`memory_module`、`bracket_node`、`leaderboard`、`prompt_showcase`、`character_standee`、时间轴与 4 种连线 | 已实现 | `src/engine/spatial_atlas.py:compile_atlases`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
-| 亮白三拍动态开场 (`kinetic_trilogy`) | 全屏三段式开场：悬浮白框打字+波纹 → 12 卡放射视差 → 居中计数锁屏（支持自定义 `count`/`unit`/`kicker`/`wave_models`） | 已实现 | `web/stage/spatial_atlas.js:CineSpatialAtlas` (`prompt_showcase` / `kinetic_trilogy`) |
-| 口播同步动作与连线脉冲 | 支持 `read`（抬卡转正+景深虚化）、`explode`（体素分层/显卡三层拆解）、`resize`（跨幕体素高度缩放）、`gesture`（立绘挥手/点头/说话）及连线 `flow` 脉冲、卡面 `bit_groups` | 已实现 | `src/engine/spatial_atlas.py:_compile_actions`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
+| 真 3D 针孔透视空间图谱 (`atlas_stage`) | 连续同 `world` 场景共享桌面坐标系，支持 `model_card`、`card`、`chart_card`（动态趋势曲线卡）、`radar_card`（多维能力雷达卡）、`layer_tower`（可拆解 3D 分层架构塔）、`voxel_stack`、`gpu_prop`、`memory_module`、`bracket_node`、`leaderboard`、`prompt_showcase`、`character_standee`、时间轴与 4 种连线 | 已实现 | `src/engine/spatial_atlas.py:compile_atlases`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
+| 亮白三拍动态开场（4 套变体） | 全屏亮白摄影棚三段式开场：支持 `kinetic_trilogy`（搜索框→12卡→里程表）、`versus_clash`（双阵营 VS 对决）、`timeline_pulse`（水平时间轴脉冲）、`question_flip`（悬念问题卡 3D 翻转） | 已实现 | `web/stage/spatial_atlas.js:CineSpatialAtlas` (`prompt_showcase`) |
+| 声明式口播同步动作与连线脉冲 | 支持 `read`（抬卡转正+景深虚化，含 `chart_card`/`radar_card`）、`explode`（体素/显卡/`layer_tower` 拆解）、`resize`、`flow` 脉冲；全面支持 `on_line`/`on_keyword`/`enter_on`/`enter_line`/`eliminated_on`/`flow_on`/`arrive_on`（兼容普通 `lines` 对齐字幕与 `offset_sec`） | 已实现 | `src/engine/spatial_atlas.py:compile_atlases,_compile_actions`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
 | 摄影棚材质与电影机位光学 | `finish: "studio"` 开启纸面颗粒/压边/金属高光/接触阴影；机位支持 `lens`、`orbit_node`、`arc`、`dolly` 及 V12 `move`（`glide`/`sweep`/`rebound`/`dive`/`orbit`/`follow`）与 `arrive_on` 关键词落点 | 已实现 | `src/engine/spatial_atlas.py:compile_atlases`, `web/stage/spatial_atlas.js:CineSpatialAtlas` |
 | 桌面 6 套主题与 7 种实验室道具 (`lab_prop`) | 主题 `atlas_light`/`paper_studio`/`slate_lab`/`engineering`/`blueprint`/`night_desk`；实验室道具 `tokens`/`library`/`multimodal`/`distill`/`reasoning`/`puzzle`/`agent` | 已实现 | `web/stage/lab_props.js:CineLab`, `web/stage/spatial_atlas.js`, `presets/v12_lab.json` |
 | 透视卡面投影 MG 图层 (`nodes[].graphics`) | 在 `card`/`model_card` 纸面局部坐标绘制 `text`/`number`/`stamp`/`box`/`bar`/`circle`/`underline`/`strike`/`check`/`answer`，随卡片一起透视与抬卡 | 已实现 | `src/engine/spatial_atlas.py`, `web/stage/spatial_atlas.js`, `presets/v12_card_graphics.json` |
@@ -107,10 +107,11 @@
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
-| 多引擎连贯配音合成 | 支持火山方舟 `Doubao-Seed-Audio-1.5`（含 `reference_audio` 音色参考）、豆包 V3/V1、零密钥 Edge-TTS 及外置 `.mp3/.wav/.flac` 干声 | 已实现 | `src/audio/tts.py:synthesize_continuous_voice`, `src/config.py:SEED_AUDIO_STYLES,DOUBAO_RECOMMENDED_SPEAKERS,EDGE_VOICES` |
+| 多引擎连贯配音、多幕音色克隆与局部补录 | 支持火山方舟 `Doubao-Seed-Audio-1.5`（长篇自动拆幕并用首幕 `reference_audio` 全程音色克隆 + RMS 响度对齐）、豆包 V3/V1、Edge-TTS 及外置干声；内置品牌读音纠音词典（`DEFAULT_PRONUNCIATION_MAP` + 剧本 `pronunciation` 覆盖）与单句/片段无损补录拼接（`patch_voice_segment` / `--patch-audio` / `/api/patch-line`） | 已实现 | `src/audio/tts.py:synthesize_continuous_voice,synthesize_multi_act_voice,patch_voice_segment,apply_pronunciation_map`, `src/config.py:DEFAULT_PRONUNCIATION_MAP` |
 | 三级时间轴强制对齐与无口播字幕 | 自适应链路：原生词边界 DP 对齐 → Whisper API → 本地 faster-whisper → 零依赖 NumPy VAD 气口吸附 → 字数比例回退；支持 `atlas_captions` 无口播字幕保留 | 已实现 | `src/audio/aligner.py:align_lines_to_audio,align_lines_with_numpy_vad`, `src/engine/timeline.py:build_voice_and_timeline,atlas_captions` |
 | 30Hz 干声嘴型同步 | 从音频能量提取 30Hz 帧级口型开合度并绑定到对话与 `gesture` 场景 | 已实现 | `src/audio/lip_sync.py:mouth_levels,attach_lips` |
 | 节拍检测与高燃卡拍电音 BGM | NumPy 频谱通量 BPM/鼓点检测、推荐剪辑窗与 124 BPM 程序化电子卡拍 BGM 合成 | 已实现 | `src/audio/beat_sync.py:detect_audio_beats,synth_pv_electronic_bgm,resolve_beat_scene_durations` |
+| V11 四乐章极简科技纪录片 BGM | 112 BPM 纯 NumPy 48kHz 立体声合成，自动贴合分幕切点演进（玻璃钟琴→拨弦低音→高潮脉冲→暖和弦尾声），通过 `bgm_id: "atlas_tech"` 或 `--bgm-file atlas_tech` 启用 | 已实现 | `src/audio/atlas_bgm.py:synth_atlas_documentary_bgm` |
 | 情绪驱动原声与 Foley 音景合成 | 按分幕情绪合成弦乐/钢琴/雷雨环境音及内置 5 种 Foley WAV 包 | 已实现 | `src/audio/soundscape.py:synth_cinematic_soundscape,generate_builtin_foley_pack` |
 | 48kHz 毫秒级微音效与 3D 空间动效声 | 8 种程序化微音效 + 本地 SFX 峰值对齐自动轨道 + `space` 舞台运动音效 | 已实现 | `src/audio/micro_sfx.py:synthesize,collect_events,render_track`, `src/audio/motion_fx.py:motion_track` |
 | FFmpeg 演播室混音 | 支持 BGM 人声侧链闪避（`--no-duck` 可关）、金句高潮厅堂混响、`-14 LUFS` 响度标准化（`--no-loudnorm` 可关） | 已实现 | `src/renderer/video.py` |
@@ -129,14 +130,15 @@
 | 单幕内容哈希增量缓存 + V13 保守可见性裁剪 | 按引擎代码指纹 + 场景可见节点/资产/字幕求 SHA-256 键，`--only-scenes` 局部重渲无损 `concat`；V13 `outside_card` 避免改幕外静止卡引发全片重渲 | 已实现 | `src/renderer/scene_cache.py:compute_scene_cache_entries,parse_only_scenes`, `src/renderer/visibility.py:outside_card` |
 | 极速关键帧快拍与 V12/V13 自动审片 | `--snapshot` 按幕拍关键帧与 3:4 封面；`--review` 自动覆盖落稳、读卡、拆解、飞行中段/交接前后、漫画分格与道具落点，输出 `review.json` 及投影/笔杆遮挡预警 | 已实现 | `src/renderer/snapshot.py`, `src/engine/director_review.py:review_shots,review_project,source_complete` |
 | 静态剧本与动效对比度校验器 | 校验结构、缺失资产、SVG 合法性、关键词命中、AE 曲线语法、70/20/10 对比度、`atlas_stage` 动作/道具/分格边界 | 已实现 | `src/engine/validator.py:validate_project` |
-| 3:4 电影封面与多平台发布包 | 14 套封面主题（`spatial_poster`/`comic_poster`/`dialogue_poster`/`cyber_poster` 等）+ `.srt` 外挂字幕 + `publish_copy.md`/`.json`（抖音/小红书/B站章节空降） | 已实现 | `src/engine/cover_builder.py:build_vertical_cover_html`, `src/engine/exporter.py:export_srt_subtitles,export_publish_pack` |
-| AI 导演剧本生成与批量队列 / 系列母版 | LLM 一键生成 V6 剧本与定制 SVG（或 `--dump-prompt` 零密钥导出）；`--batch` + `--series-kit` 批量套用系列栏目标与期号 | 已实现 | `src/engine/generator.py:generate_project_with_llm,build_director_prompt`, `src/engine/batch.py:run_batch_queue,apply_series_kit` |
+| 按需舞台 JS 打包器 | 依据剧本实际用到的舞台类型与节点（`detect_required_stage_files`）按需内联对应 JS 模块，避免全量打包 32 套历史实验引擎 | 已实现 | `src/engine/stage_builder.py:detect_required_stage_files,build_master_stage_html` |
+| 双画幅封面（3:4 + 16:9）、轻量上传版与四平台发布包 | 自动同步渲染 `3:4` 竖版 + `16:9` 横版摄影棚封面（`build_cover_html`）、支持 `--web-copy` 压制 `<45 MiB` 网页上传版（`transcode_web_copy`），并输出 `.srt` 与抖音/视频号/小红书/B站四平台文案包 | 已实现 | `src/engine/cover_builder.py:build_vertical_cover_html,build_horizontal_cover_html,build_cover_html`, `src/engine/exporter.py:transcode_web_copy,export_publish_pack` |
+| AI 导演剧本生成（默认 V11 空间图谱）与批量队列 / 系列母版 | 支持 `mode="v11_atlas"`（默认 · 生成 V11 3D 空间图谱长片剧本与 4 种开场变体）及 `v5_silhouette` 经典模式；`--batch` + `--series-kit` 批量套用系列母版 | 已实现 | `src/engine/generator.py:build_v11_atlas_prompt,build_director_prompt,generate_project_with_llm`, `src/engine/batch.py:run_batch_queue,apply_series_kit` |
 
 ### 模块 7：本地 Web 导演台、Agent Skills 与工具脚本
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
-| 本地 Web 导演台 | 实时预览 iframe 拖拽素材、动效曲线可视化编辑、微音效试听、静态角色换图、审片点跳转、单幕局部重渲、批量渲染队列与历史记录 | 已实现 | `app.py`, `web/index.html` |
+| 本地 Web 导演台 | 实时预览 iframe（支持 `16:9` / `9:16` / `3:4 封面` / `16:9 封面` 四视图切换）、单幕局部补录与单幕快看、V11 空间图谱默认 AI 生剧本、动效曲线编辑、微音效试听、静态角色换图、审片点跳转、单幕重渲、批量队列与历史记录 | 已实现 | `app.py`, `web/index.html` |
 | 项目内 Agent Skills（3 套） | `cineloom-director`（通用导演流）、`ai-motion-craft`（AE 曲线/180° 模糊/避坑日志）、`v11-spatial-atlas-doc`（V11 长片规范与视觉基准） | 已实现 | `.agents/skills/*/SKILL.md` |
 | Three.js 离线运行库与教学模型构建脚本 | 打包 `web/stage/space3d.min.js` 及生成 `assets/models/` 下教学 GLB 的独立 Node 脚本 | 实验中（离线维护工具，非主运行链路） | `tools/space/vendor.mjs`, `tools/space/chip.mjs`, `tools/space/package.json` |
 | 高考篇完整归档工程 | 含无损配音/原创配乐 `.flac`、字幕、台词、交互式 HTML 判分演示与复现文档 | 已实现 | `episodes/gaokao/` |

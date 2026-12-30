@@ -12,14 +12,15 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import imageio_ffmpeg
 
+from ..audio.atlas_bgm import synth_atlas_documentary_bgm
 from ..audio.beat_sync import detect_audio_beats, synth_pv_electronic_bgm
 from ..audio.soundscape import synth_cinematic_soundscape
 from ..config import video_settings, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
 from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
 from ..renderer.video import detect_video_encoder, render_stage_to_mp4, resolve_worker_count
-from .cover_builder import build_vertical_cover_html
-from .exporter import export_publish_pack
+from .cover_builder import build_horizontal_cover_html, build_vertical_cover_html
+from .exporter import export_publish_pack, transcode_web_copy
 from .stage_builder import build_master_stage_html
 from .timeline import build_voice_and_timeline
 
@@ -70,6 +71,8 @@ def run_cineloom_pipeline(
     shutter_samples: int | None = None,
     micro_sfx: bool = True,
     profile: str = "master",
+    web_copy: bool = False,
+    web_copy_mb: float = 45.0,
 ) -> Dict[str, Any]:
     short, fps = video_settings(profile, fps)
     project = dict(project)
@@ -96,7 +99,7 @@ def run_cineloom_pipeline(
     bgm_mode = (custom_bgm or "").strip()
     if not bgm_mode and project.get("bgm_id"):
         bgm_mode = str(project["bgm_id"])
-        if bgm_mode not in ("none", "soundscape", "beat_sync"):
+        if bgm_mode not in ("none", "soundscape", "beat_sync", "atlas_tech"):
             track = BGM_DIR / bgm_mode
             if Path(bgm_mode).name != bgm_mode or track.is_symlink() or not track.is_file():
                 raise ValueError("请在本地配乐目录中选择有效的 bgm_id")
@@ -106,7 +109,7 @@ def run_cineloom_pipeline(
 
     # 若剧本为 beat_sync 且用户提供了外置 BGM 但未显式写 bpm，先自动检测真实 BPM 再建时间轴
     pre_bgm_path: Path | None = None
-    if bgm_mode and bgm_mode.lower() not in ("none", "soundscape", "beat_sync"):
+    if bgm_mode and bgm_mode.lower() not in ("none", "soundscape", "beat_sync", "atlas_tech"):
         pre_bgm_path = _resolve_custom_bgm_path(bgm_mode)
         if pre_bgm_path and audio_mode == "beat_sync" and not project.get("beat_times") and not float(project.get("bpm") or 0.0):
             beat_info = detect_audio_beats(pre_bgm_path)
@@ -161,6 +164,19 @@ def run_cineloom_pipeline(
         if bundle.voice_audio is None:
             eff_bgm_volume = max(eff_bgm_volume, 0.85)
             eff_duck_bgm = False
+    elif bgm_mode.lower() == "atlas_tech":
+        bpm_val = float(project.get("bpm") or 112.0)
+        bounds = [s.start_sec for s in bundle.timed_scenes[1:]]
+        notify(26, f"合成 {bpm_val:.0f} BPM 四乐章极简科技科普 BGM（自动贴合分幕切点）…")
+        soundscape_wav = synth_atlas_documentary_bgm(
+            tmp_dir / "atlas_tech_bgm.wav",
+            total_dur=bundle.total_dur + 0.15,
+            scene_boundaries=bounds,
+            bpm=bpm_val,
+        )
+        if bundle.voice_audio is None:
+            eff_bgm_volume = max(eff_bgm_volume, 0.72)
+            eff_duck_bgm = False
     elif bgm_mode.lower() == "beat_sync" or audio_mode == "beat_sync":
         bpm_val = float(project.get("bpm") or 124.0)
         drop_beat = int(project.get("drop_beat") or 32)
@@ -175,11 +191,16 @@ def run_cineloom_pipeline(
         soundscape_wav = synth_cinematic_soundscape(bundle.timed_scenes, bundle.total_dur, tmp_dir / "soundscape.wav")
 
     cover_path_str = ""
+    cover_16x9_path_str = ""
     if render_cover:
-        notify(33, "渲染 3:4 竖版电影感封面…")
+        browser_exe = find_browser_executable()
+        notify(33, "渲染 3:4 竖版 + 16:9 横版双封面…")
         cover_png = run_dir / f"{_slugify(title)}_cover_3x4.png"
-        render_html_to_png(build_vertical_cover_html(project), cover_png, 1080, 1440, find_browser_executable())
+        render_html_to_png(build_vertical_cover_html(project), cover_png, 1080, 1440, browser_exe)
         cover_path_str = str(cover_png.resolve())
+        cover_wide = run_dir / f"{_slugify(title)}_cover_16x9.png"
+        render_html_to_png(build_horizontal_cover_html(project), cover_wide, 1920, 1080, browser_exe)
+        cover_16x9_path_str = str(cover_wide.resolve())
 
     # 规划输出画幅列表（16:9 / 9:16 / both）
     aspect_norm = (aspect or "16:9").strip().lower()
@@ -265,6 +286,13 @@ def run_cineloom_pipeline(
             else:
                 video_9x16_str = str(out_mp4.resolve())
 
+    web_copy_info: Dict[str, Any] = {}
+    if web_copy and (video_16x9_str or video_9x16_str):
+        src_vid = Path(video_16x9_str or video_9x16_str)
+        notify(95, f"生成 <{web_copy_mb:.0f}MB 网页上传轻量版…")
+        web_out = run_dir / f"{src_vid.stem}_web.mp4"
+        web_copy_info = transcode_web_copy(src_vid, web_out, max_mb=web_copy_mb, duration_sec=bundle.total_dur)
+
     pack_info: Dict[str, Any] = {}
     if export_pack:
         notify(96, "导出 .srt 外挂字幕与多平台发布文案包…")
@@ -289,7 +317,10 @@ def run_cineloom_pipeline(
         "video_path": primary_video,
         "video_16x9_path": video_16x9_str,
         "video_9x16_path": video_9x16_str,
+        "web_copy_path": web_copy_info.get("path", ""),
+        "web_copy_size_mb": web_copy_info.get("size_mb", 0.0),
         "cover_path": cover_path_str,
+        "cover_16x9_path": cover_16x9_path_str,
         "srt_path": pack_info.get("srt_path", ""),
         "publish_copy_md_path": pack_info.get("publish_copy_md_path", ""),
         "publish_copy_json_path": pack_info.get("publish_copy_json_path", ""),

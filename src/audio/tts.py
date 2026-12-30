@@ -17,15 +17,17 @@ import shutil
 import subprocess
 import time
 import uuid
+import wave
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import edge_tts
 import imageio_ffmpeg
+import numpy as np
 import requests
 
-from ..config import DOUBAO_RECOMMENDED_SPEAKERS, SEED_AUDIO_STYLES, reload_env
+from ..config import DEFAULT_PRONUNCIATION_MAP, DOUBAO_RECOMMENDED_SPEAKERS, SEED_AUDIO_STYLES, reload_env
 from .aligner import WordBound
 
 
@@ -303,6 +305,337 @@ def _has_doubao_key() -> bool:
     )
 
 
+def apply_pronunciation_map(
+    text: str,
+    overrides: Dict[str, str] | bool | None = None,
+) -> str:
+    """将常见易读错品牌/术语替换为中文口播友好读法（仅用于 TTS 输入，不修改字幕原文）。"""
+    if overrides is False or not text:
+        return text
+    mapping: Dict[str, str] = dict(DEFAULT_PRONUNCIATION_MAP)
+    if isinstance(overrides, dict):
+        for k, v in overrides.items():
+            key = str(k).strip()
+            if not key:
+                continue
+            if v is None or v is False:
+                mapping.pop(key, None)
+            else:
+                mapping[key] = str(v)
+    if not mapping:
+        return text
+
+    out = text
+    for key in sorted(mapping.keys(), key=len, reverse=True):
+        val = mapping[key]
+        if key == val:
+            continue
+        if all(ord(ch) < 128 for ch in key):
+            # 英文/数字词在左边界与非字母右边界匹配（让 Qwen3 也能替换成 千问3）
+            pattern = re.compile(rf"(?<![A-Za-z]){re.escape(key)}(?![A-Za-z])", re.IGNORECASE)
+            out = pattern.sub(val, out)
+        else:
+            out = out.replace(key, val)
+    return out
+
+
+def _read_mono_f32(audio_path: Path, sr: int = 24000) -> np.ndarray:
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    res = subprocess.run(
+        [ff, "-v", "error", "-i", str(audio_path), "-ac", "1", "-ar", str(sr), "-f", "f32le", "pipe:1"],
+        capture_output=True,
+        check=True,
+    )
+    if not res.stdout:
+        return np.zeros(0, dtype=np.float32)
+    return np.frombuffer(res.stdout, dtype="<f4").copy()
+
+
+def _write_mono_wav(samples: np.ndarray, out_wav: Path, sr: int = 24000) -> Path:
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    clipped = np.clip(samples, -0.99, 0.99)
+    pcm16 = (clipped * 32767.0).astype("<i2")
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm16.tobytes())
+    return out_wav
+
+
+def _active_rms(samples: np.ndarray, floor: float = 0.01) -> float:
+    if samples.size == 0:
+        return 0.0
+    active = samples[np.abs(samples) > floor]
+    src = active if active.size >= 64 else samples
+    return float(np.sqrt(np.mean(np.square(src.astype(np.float64))) + 1e-12))
+
+
+def _match_rms(samples: np.ndarray, target_rms: float, max_gain: float = 2.5) -> np.ndarray:
+    cur = _active_rms(samples)
+    if cur <= 1e-5 or target_rms <= 1e-5:
+        return samples
+    gain = max(1.0 / max_gain, min(max_gain, target_rms / cur))
+    return np.tanh(samples * gain * 1.02) / 1.02
+
+
+def _trim_edges(samples: np.ndarray, sr: int = 24000, thresh: float = 0.008, pad_sec: float = 0.035) -> np.ndarray:
+    if samples.size == 0:
+        return samples
+    idx = np.flatnonzero(np.abs(samples) > thresh)
+    if idx.size == 0:
+        return samples
+    pad = int(round(sr * pad_sec))
+    lo = max(0, int(idx[0]) - pad)
+    hi = min(samples.size, int(idx[-1]) + pad)
+    return samples[lo:hi]
+
+
+def _extract_reference_audio_data_uri(audio_path: Path, max_sec: float = 10.0) -> str:
+    """将参考音轨前 max_sec 秒转码为轻量单声道 MP3 Data URI，供 Seed-Audio-1.5 克隆音色。"""
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    res = subprocess.run(
+        [
+            ff, "-v", "error", "-i", str(audio_path),
+            "-t", f"{max_sec:.2f}", "-ac", "1", "-ar", "24000",
+            "-b:a", "64k", "-f", "mp3", "pipe:1",
+        ],
+        capture_output=True,
+        check=True,
+    )
+    b64 = base64.b64encode(res.stdout).decode("ascii")
+    return f"data:audio/mp3;base64,{b64}"
+
+
+def split_text_into_acts(
+    full_text: str,
+    max_chars_per_act: int = 185,
+) -> List[str]:
+    """将长口播按句边界均匀拆分为多幕，避免单次合成过长或强行变速。"""
+    clean = re.sub(r"\s+", " ", (full_text or "").strip())
+    if not clean:
+        return []
+    if len(clean) <= max_chars_per_act:
+        return [clean]
+    parts = [p.strip() for p in re.split(r"(?<=[。！？!?；;])", clean) if p.strip()]
+    if not parts:
+        return [clean]
+    acts: List[str] = []
+    buf: List[str] = []
+    buf_len = 0
+    for seg in parts:
+        if buf and buf_len + len(seg) > max_chars_per_act:
+            acts.append("".join(buf))
+            buf = [seg]
+            buf_len = len(seg)
+        else:
+            buf.append(seg)
+            buf_len += len(seg)
+    if buf:
+        if len(acts) >= 1 and buf_len < max_chars_per_act * 0.25:
+            acts[-1] += "".join(buf)
+        else:
+            acts.append("".join(buf))
+    return acts
+
+
+def synthesize_multi_act_voice(
+    act_texts: Sequence[str],
+    work_dir: Path,
+    style: str = "susu_female",
+    pause_sec: float = 0.38,
+    pronunciation: Dict[str, str] | bool | None = None,
+    reference_audio_path: Path | None = None,
+    sr: int = 24000,
+) -> SynthesisResult:
+    """
+    多幕连贯音色克隆合成（Doubao-Seed-Audio-1.5）：
+    - 先合成第 1 幕并立即留档备份；
+    - 自动截取第 1 幕（或外部 reference_audio_path）前 10 秒作为 reference_audio 驱动第 2..N 幕；
+    - 统一各幕主动 RMS 响度并以平滑淡入淡出和气口停顿拼接，杜绝长片后半段音色突变。
+    """
+    cleaned = [t.strip() for t in act_texts if str(t or "").strip()]
+    if not cleaned:
+        raise ValueError("act_texts 不能为空")
+
+    acts_dir = work_dir / "acts"
+    acts_dir.mkdir(parents=True, exist_ok=True)
+    ref_uri = _extract_reference_audio_data_uri(reference_audio_path) if (reference_audio_path and reference_audio_path.exists()) else ""
+
+    segments: List[np.ndarray] = []
+    manifest_acts: List[Dict[str, Any]] = []
+    target_rms = 0.0
+    cursor = 0.0
+    fade_n = max(1, int(round(sr * 0.012)))
+    gap = np.zeros(max(0, int(round(sr * pause_sec))), dtype=np.float32)
+
+    for idx, raw_act in enumerate(cleaned, start=1):
+        spoken = apply_pronunciation_map(raw_act, pronunciation)
+        act_wav = acts_dir / f"act_{idx:02d}.wav"
+        _synthesize_seed_audio_1_5(
+            text=spoken,
+            out_audio=act_wav,
+            style=style or "susu_female",
+            reference_audio_url=ref_uri,
+        )
+        if not ref_uri:
+            ref_uri = _extract_reference_audio_data_uri(act_wav)
+
+        samples = _trim_edges(_read_mono_f32(act_wav, sr=sr), sr=sr)
+        if idx == 1:
+            target_rms = _active_rms(samples)
+        else:
+            samples = _match_rms(samples, target_rms)
+
+        if samples.size > fade_n * 2:
+            ramp = np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
+            samples[:fade_n] *= ramp
+            samples[-fade_n:] *= ramp[::-1]
+
+        dur = samples.size / float(sr)
+        manifest_acts.append(
+            {
+                "act": idx,
+                "raw_text": raw_act,
+                "spoken_text": spoken,
+                "audio_path": str(act_wav.resolve()),
+                "start_sec": round(cursor, 4),
+                "end_sec": round(cursor + dur, 4),
+                "duration_sec": round(dur, 4),
+                "cloned_from_act1": idx > 1 or bool(reference_audio_path),
+            }
+        )
+        segments.append(samples)
+        cursor += dur
+        if idx < len(cleaned) and gap.size > 0:
+            segments.append(gap)
+            cursor += pause_sec
+
+    stitched = np.concatenate(segments) if segments else np.zeros(sr, dtype=np.float32)
+    out_wav = _write_mono_wav(stitched, work_dir / "continuous_voice.wav", sr=sr)
+    (acts_dir / "manifest.json").write_text(
+        json.dumps(
+            {
+                "sr": sr,
+                "style": style,
+                "pause_sec": pause_sec,
+                "audio_path": str(out_wav.resolve()),
+                "acts": manifest_acts,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return SynthesisResult(
+        audio_path=out_wav,
+        duration_sec=round(stitched.size / float(sr), 4),
+        provider_used="seed_audio",
+        word_bounds=[],
+        note=f"Doubao-Seed-Audio-1.5 多幕音色克隆（{len(cleaned)} 幕 · 首幕锁定 + RMS 统一）",
+    )
+
+
+def patch_voice_segment(
+    base_audio: Path,
+    start_sec: float,
+    end_sec: float,
+    new_text: str,
+    out_audio: Path,
+    *,
+    reference_audio: Path | None = None,
+    tts_provider: str = "auto",
+    speaker: str = "susu_female",
+    voice: str = "zh-CN-XiaoxiaoNeural",
+    rate: str = "+14%",
+    resource_id: str = "",
+    pronunciation: Dict[str, str] | bool | None = None,
+    crossfade_ms: float = 18.0,
+    sr: int = 24000,
+) -> Dict[str, Any]:
+    """
+    局部重配单句/片段并无缝拼接回原音轨：
+    - 默认抽取原音轨（或 reference_audio）前 10 秒做音色参考；
+    - 对新片段应用读音词典、去首尾静音、匹配原音轨主动 RMS 响度，并用余弦交叉淡变无缝替换 [start_sec, end_sec]。
+    """
+    if not base_audio.exists():
+        raise FileNotFoundError(f"找不到原始配音文件: {base_audio}")
+    clean_text = str(new_text or "").strip()
+    if not clean_text:
+        raise ValueError("补录文本 new_text 不能为空")
+    if start_sec < 0 or end_sec <= start_sec:
+        raise ValueError(f"无效的替换区间 [{start_sec}, {end_sec}]")
+
+    base_samples = _read_mono_f32(base_audio, sr=sr)
+    total_old = base_samples.size / float(sr)
+    s_idx = max(0, min(base_samples.size, int(round(start_sec * sr))))
+    e_idx = max(s_idx, min(base_samples.size, int(round(end_sec * sr))))
+
+    patch_dir = out_audio.parent / f"_patch_{uuid.uuid4().hex[:6]}"
+    patch_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        spoken = apply_pronunciation_map(clean_text, pronunciation)
+        req = (tts_provider or "auto").lower().strip()
+        if req == "auto":
+            req = "seed_audio" if _has_ark_key() else ("doubao" if _has_doubao_key() else "edge")
+
+        if req == "seed_audio" and _has_ark_key():
+            ref_src = reference_audio if (reference_audio and reference_audio.exists()) else base_audio
+            ref_uri = _extract_reference_audio_data_uri(ref_src)
+            clip_path = patch_dir / "clip.wav"
+            _synthesize_seed_audio_1_5(spoken, clip_path, style=speaker or "susu_female", reference_audio_url=ref_uri)
+            provider_used = "seed_audio"
+        elif req == "doubao" and _has_doubao_key():
+            clip_path = patch_dir / "clip.mp3"
+            m_r = re.search(r"([+-]?\d+)", str(rate))
+            rate_num = max(-50, min(50, int(m_r.group(1)))) if m_r else 8
+            _synthesize_doubao(spoken, clip_path, speaker=speaker, resource_id=resource_id, speech_rate=rate_num)
+            provider_used = "doubao"
+        else:
+            clip_path = patch_dir / "clip.mp3"
+            _synthesize_edge(spoken, clip_path, voice=voice, rate=rate)
+            provider_used = "edge"
+
+        clip_samples = _trim_edges(_read_mono_f32(clip_path, sr=sr), sr=sr)
+        target_rms = _active_rms(base_samples[s_idx:e_idx]) or _active_rms(base_samples)
+        clip_samples = _match_rms(clip_samples, target_rms)
+
+        head = base_samples[:s_idx]
+        tail = base_samples[e_idx:]
+        xf = max(0, int(round(sr * (crossfade_ms / 1000.0))))
+
+        def _join(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+            if a.size == 0:
+                return b
+            if b.size == 0:
+                return a
+            n = min(xf, a.size // 2, b.size // 2)
+            if n <= 1:
+                return np.concatenate([a, b])
+            t = np.linspace(0.0, np.pi * 0.5, n, dtype=np.float32)
+            fade_out = np.cos(t) ** 2
+            fade_in = np.sin(t) ** 2
+            mid = a[-n:] * fade_out + b[:n] * fade_in
+            return np.concatenate([a[:-n], mid, b[n:]])
+
+        merged = _join(_join(head, clip_samples), tail)
+        _write_mono_wav(merged, out_audio, sr=sr)
+        new_dur = clip_samples.size / float(sr)
+        old_dur = (e_idx - s_idx) / float(sr)
+        return {
+            "audio_path": str(out_audio.resolve()),
+            "provider_used": provider_used,
+            "spoken_text": spoken,
+            "old_span": [round(s_idx / float(sr), 4), round(e_idx / float(sr), 4)],
+            "new_span": [round(s_idx / float(sr), 4), round(s_idx / float(sr) + new_dur, 4)],
+            "delta_sec": round(new_dur - old_dur, 4),
+            "old_total_dur": round(total_old, 4),
+            "total_dur": round(merged.size / float(sr), 4),
+        }
+    finally:
+        shutil.rmtree(patch_dir, ignore_errors=True)
+
+
 def synthesize_continuous_voice(
     full_text: str,
     work_dir: Path,
@@ -314,12 +647,17 @@ def synthesize_continuous_voice(
     custom_audio: Path | None = None,
     max_target_dur: float = 56.0,
     allow_fallback: bool = True,
+    pronunciation: Dict[str, str] | bool | None = None,
+    act_texts: Sequence[str] | None = None,
+    reference_audio_path: Path | None = None,
+    auto_split_chars: int = 190,
 ) -> SynthesisResult:
     """
     统一配音路由：
     - 传入 custom_audio：直接导入外置干声；
     - tts_provider='auto'：若配置了 ARK_API_KEY 优先用 Seed-Audio-1.5，其次豆包，否则零密钥 Edge-TTS；
-    - 显式指定 seed_audio / doubao 但未配密钥时，若 allow_fallback=True 则优雅降级为 Edge-TTS。
+    - Seed-Audio-1.5 面对多幕或长文本（>auto_split_chars 字）自动拆幕并用首幕 reference_audio 全程克隆音色；
+    - 所有 TTS 引擎自动经过读音纠音词典（仅改口播，不改显示字幕）。
     """
     work_dir.mkdir(parents=True, exist_ok=True)
     if custom_audio and custom_audio.exists():
@@ -360,9 +698,33 @@ def synthesize_continuous_voice(
         else:
             raise RuntimeError("未在 .env 中配置豆包 TTS 密钥")
 
+    spoken_full = apply_pronunciation_map(full_text, pronunciation)
+
     if requested == "seed_audio":
+        acts = [t.strip() for t in (act_texts or []) if str(t or "").strip()]
+        if len(acts) <= 1 and len(full_text.strip()) > auto_split_chars:
+            acts = split_text_into_acts(full_text, max_chars_per_act=auto_split_chars)
+        if len(acts) >= 2:
+            return synthesize_multi_act_voice(
+                act_texts=acts,
+                work_dir=work_dir,
+                style=speaker or "susu_female",
+                pronunciation=pronunciation,
+                reference_audio_path=reference_audio_path,
+            )
+
         voice_wav = work_dir / "continuous_voice.wav"
-        _synthesize_seed_audio_1_5(text=full_text, out_audio=voice_wav, style=speaker or "susu_female")
+        ref_uri = (
+            _extract_reference_audio_data_uri(reference_audio_path)
+            if (reference_audio_path and reference_audio_path.exists())
+            else ""
+        )
+        _synthesize_seed_audio_1_5(
+            text=spoken_full,
+            out_audio=voice_wav,
+            style=speaker or "susu_female",
+            reference_audio_url=ref_uri,
+        )
         raw_d = get_audio_duration(voice_wav)
         if max_target_dur > 0 and raw_d > max_target_dur:
             tempo = min(1.22, round(raw_d / max(20.0, max_target_dur - 4.0), 3))
@@ -390,7 +752,7 @@ def synthesize_continuous_voice(
         if m_r:
             rate_num = max(-50, min(50, int(m_r.group(1))))
         bounds = _synthesize_doubao(
-            text=full_text,
+            text=spoken_full,
             out_mp3=voice_mp3,
             speaker=speaker,
             resource_id=resource_id,
@@ -406,7 +768,7 @@ def synthesize_continuous_voice(
 
     # 默认 / 降级：免费 Edge-TTS
     voice_mp3 = work_dir / "continuous_voice.mp3"
-    bounds = _synthesize_edge(full_text=full_text, out_mp3=voice_mp3, voice=voice, rate=rate)
+    bounds = _synthesize_edge(full_text=spoken_full, out_mp3=voice_mp3, voice=voice, rate=rate)
     return SynthesisResult(
         audio_path=voice_mp3,
         duration_sec=get_audio_duration(voice_mp3),

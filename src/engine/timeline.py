@@ -540,7 +540,41 @@ def build_voice_and_timeline(
     if not flat_lines:
         raise ValueError("剧本 scenes 中没有任何有效台词 lines（如使用无口播模式请勿传外置干声或设置 audio_mode='bgm_only'）")
 
+    # 按分幕显式 act 分组或长篇自动按幕合并成 150~190 字均衡口播幕，供 Seed-Audio 首幕音色克隆
+    per_scene_text: Dict[int, List[str]] = {}
+    for s_idx, txt in flat_lines:
+        per_scene_text.setdefault(s_idx, []).append(strip_markers(txt))
+    has_explicit_acts = any("act" in sc for sc in scenes_cfg)
+    act_texts: List[str] = []
+    if has_explicit_acts:
+        act_buckets: Dict[Any, List[str]] = {}
+        act_order: List[Any] = []
+        for s_idx, sc in enumerate(scenes_cfg):
+            if s_idx not in per_scene_text:
+                continue
+            key = sc.get("act", 1)
+            if key not in act_buckets:
+                act_buckets[key] = []
+                act_order.append(key)
+            act_buckets[key].extend(per_scene_text[s_idx])
+        act_texts = [" ".join(act_buckets[k]) for k in act_order if act_buckets[k]]
+    elif str(project.get("format", "")).lower() == "long_form":
+        cur_chunks: List[str] = []
+        cur_len = 0
+        for s_idx in sorted(per_scene_text.keys()):
+            seg = " ".join(per_scene_text[s_idx])
+            if cur_chunks and cur_len + len(seg) > 185:
+                act_texts.append(" ".join(cur_chunks))
+                cur_chunks = [seg]
+                cur_len = len(seg)
+            else:
+                cur_chunks.append(seg)
+                cur_len += len(seg)
+        if cur_chunks:
+            act_texts.append(" ".join(cur_chunks))
+
     full_spoken_text = " ".join(strip_markers(t) for _, t in flat_lines)
+    is_long_form = str(project.get("format", "")).lower() == "long_form" or len(act_texts) >= 2
     synth: SynthesisResult = synthesize_continuous_voice(
         full_text=full_spoken_text,
         work_dir=work_dir,
@@ -550,6 +584,9 @@ def build_voice_and_timeline(
         speaker=doubao_speaker,
         resource_id=doubao_resource_id,
         custom_audio=custom_audio,
+        max_target_dur=0.0 if is_long_form else 56.0,
+        pronunciation=project.get("pronunciation"),
+        act_texts=act_texts or None,
     )
 
     raw_dur = synth.duration_sec

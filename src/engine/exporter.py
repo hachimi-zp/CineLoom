@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
+
+import imageio_ffmpeg
 
 from ..audio.aligner import strip_markers
 from .timeline import TimedScene, TimedSubtitle
@@ -154,7 +158,12 @@ def build_publish_copy(
     quote_excerpt = "".join(quotes[:2]) if quotes else (strip_markers(subtitles[-1].raw_text).strip() if subtitles else "")
 
     keywords = _extract_keywords(project, subtitles)
-    base_tags = list(dict.fromkeys(keywords + ["电影感动画", "历史人物", "深度故事"]))[:8]
+    is_atlas = any(
+        isinstance((sc.get("composition") or {}).get("atlas_stage"), dict)
+        for sc in (project.get("scenes") or [])
+    )
+    default_tags = ["AI科普", "大模型", "3D图解"] if is_atlas else ["电影感动画", "历史人物", "深度故事"]
+    base_tags = list(dict.fromkeys(keywords + default_tags))[:8]
     hashtag_str = " ".join(f"#{t.replace(' ', '')}" for t in base_tags)
 
     chapters = [
@@ -164,6 +173,7 @@ def build_publish_copy(
     chapter_lines = "\n".join(f"{c['time']} {c['chapter']}" for c in chapters)
 
     douyin_caption = f"{cover_title}\n{quote_excerpt}\n{hashtag_str}".strip()
+    channels_caption = f"{cover_title}\n{cover_sub or hook_line}\n{hashtag_str}".strip()
     xhs_title = cover_title[:20] if len(cover_title) > 20 else cover_title
     xhs_body = (
         f"{hook_line}\n\n"
@@ -187,22 +197,81 @@ def build_publish_copy(
         "hashtags": base_tags,
         "chapters": chapters,
         "platforms": {
+            "douyin": {
+                "name": "抖音",
+                "caption": douyin_caption,
+            },
             "douyin_channels": {
                 "name": "抖音 / 微信视频号",
                 "caption": douyin_caption,
             },
+            "channels": {
+                "name": "微信视频号（配 16:9 横版封面）",
+                "caption": channels_caption,
+            },
             "xiaohongshu": {
-                "name": "小红书（配 3:4 封面 + 9:16 竖屏）",
+                "name": "小红书（配 3:4 竖版封面）",
                 "title": xhs_title,
                 "body": xhs_body,
             },
             "bilibili": {
-                "name": "B站（配 16:9 横屏 + 章节空降）",
+                "name": "B站（配 16:9 横版封面 + 章节空降）",
                 "title": title,
                 "description": bili_desc,
                 "tags": base_tags,
             },
         },
+    }
+
+
+def transcode_web_copy(
+    master_mp4: Path,
+    out_mp4: Path,
+    max_mb: float = 45.0,
+    duration_sec: float = 0.0,
+) -> Dict[str, Any]:
+    """将大体积母版 MP4 转码为不超过 max_mb MiB 的高画质网页上传版（faststart + yuv420p）。"""
+    if not master_mp4.exists():
+        raise FileNotFoundError(f"找不到母版视频: {master_mp4}")
+    cap_bytes = max(5.0, float(max_mb)) * 1024.0 * 1024.0
+    src_bytes = master_mp4.stat().st_size
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    if src_bytes <= cap_bytes:
+        shutil.copy2(master_mp4, out_mp4)
+        return {
+            "path": str(out_mp4.resolve()),
+            "size_mb": round(src_bytes / (1024.0 * 1024.0), 2),
+            "copied": True,
+            "bitrate_kbps": 0,
+        }
+
+    dur = float(duration_sec or 0.0)
+    if dur <= 0.5:
+        from ..audio.tts import get_audio_duration
+        dur = max(1.0, get_audio_duration(master_mp4))
+
+    audio_kbps = 128
+    # 留 8% 封装与码率波动余量确保稳落上限以内
+    total_kbps = (cap_bytes * 0.92 * 8.0) / (dur * 1000.0)
+    video_kbps = int(max(900, min(8000, total_kbps - audio_kbps)))
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    subprocess.run(
+        [
+            ff, "-y", "-v", "error", "-i", str(master_mp4),
+            "-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p",
+            "-b:v", f"{video_kbps}k", "-maxrate", f"{int(video_kbps * 1.25)}k",
+            "-bufsize", f"{video_kbps * 2}k",
+            "-c:a", "aac", "-b:a", f"{audio_kbps}k",
+            "-movflags", "+faststart", str(out_mp4),
+        ],
+        check=True,
+    )
+    out_bytes = out_mp4.stat().st_size
+    return {
+        "path": str(out_mp4.resolve()),
+        "size_mb": round(out_bytes / (1024.0 * 1024.0), 2),
+        "copied": False,
+        "bitrate_kbps": video_kbps,
     }
 
 
@@ -222,7 +291,7 @@ def export_publish_pack(
     json_path.write_text(json.dumps(copy_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
     platforms = copy_data["platforms"]
-    p_dy = platforms.get("douyin") or platforms["douyin_channels"]
+    p_dy = platforms.get("douyin_channels") or platforms["douyin"]
     subtitle_note = f"- **外挂字幕**：`{srt_path.name}`\n" if subtitles else ""
     p_xhs = copy_data["platforms"]["xiaohongshu"]
     p_bili = copy_data["platforms"]["bilibili"]
