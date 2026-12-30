@@ -1,56 +1,78 @@
-# CineLoom 当前工作交接 · V11 空间图谱全套产品优化（P0–P2 全部落地）
+# CineLoom 当前工作交接 · 今晚任务交接（2027 前夜版改稿重渲）
 
 2026-12-30 · `main` · **V14.0.0** · [全量功能清单](FEATURES.md) · [V11 主风格规范](../.agents/skills/v11-spatial-atlas-doc/SKILL.md)
 
-> **🎯 默认主风格铁律（最高优先级）**
+> **🎯 默认主风格铁律（最高优先级 · 严禁违背）**
 >
-> - **唯一正片主风格**：以已发布的 **《AI 混战 1000 天》**（`presets/v11_ai_1000days_epic.json`）与 **《一条提示词的环球旅行》**（`presets/v11_prompt_journey.json`）为基准——亮白摄影棚网格桌面 + 真 3D 针孔透视空间图谱 + 极简描边字幕 + 16:9 60fps。
-> - **AI 娘角色定位**：纯净静态高清 2.5D 立牌，严禁 2D 切块皮影旋转、贴皮假嘴、橡皮拉伸或身体摇晃。
-> - **V14 漫画模式**：`atlas_stage.take` 仅作为可选副模式冻结保留，不用于默认正片、不开发 P3/P4。
+> - **唯一正片主风格**：**V11 极简 3D 空间图谱科普纪录片风**（亮白 Apple/瑞士摄影棚网格桌面 + 真 3D 针孔透视漫游/拆解/抬卡读卡 + 极简描边字幕 + 16:9 60fps），详见 `.agents/skills/v11-spatial-atlas-doc/SKILL.md`。
+> - **AI 娘角色定位**：**纯净静态高清 2.5D 立牌**，严禁 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸或身体摇晃。
+> - **V14 漫画模式**：`atlas_stage.take` 仅保留代码与测试，**禁止用于正片，不启动 V14 P3/P4**。
 
-## 1. 本轮已完成（全部 7 项产品优化 + 旗舰新片实战落地）
+---
 
-- **旗舰新片《开源模型，为什么一年就追上了闭源巨头？》**（`presets/v11_opensource_catchup.json`）：
-  - 8 幕 4 大幕 `140.23s`（2 分 20.2 秒）1080p60 旗舰 V11 3D 空间图谱科普纪录片（《AI 混战 1000 天》姊妹篇）；
-  - 全链路实战验证今日全部新能力：`versus_clash` 双阵营亮白开场、`chart_card`（-95% 成本暴跌曲线）、`layer_tower`（开源四层加速栈 3D 拆解）、`radar_card`（五维能力雷达）、声明式口播踩点、4 幕自动首幕音色克隆 + `Qwen→千问`/`MoE` 纠音 + **分幕锁定 DP-VAD 对齐**（4 幕锚定 · 19/19 句间停顿全命中，听音逐句核验 23/23 句零飘移）、112 BPM 四乐章 `atlas_tech` BGM；
-  - 产物位于本地 `output/v11_opensource_catchup/`（1080p60 母版 + 网页轻量版 `40.39 MiB` + 纯净干声 `voice_master.wav` + `3:4` & `16:9` 双封面 + `.srt` + 四平台发布文案包，未做任何平台发布，等待用户审片）。
-- **音画同步根因修复（`per_act_vad` + 中英音节计重）**（`src/audio/tts.py`、`src/audio/aligner.py`、`src/engine/timeline.py`、`src/engine/pipeline.py`）：
-  - `SynthesisResult.act_spans` 透传多幕真实起止时间，`align_acts_to_audio` 在每幕精确窗口内独立运行全局 DP-VAD 停顿匹配；
-  - `_spoken_units` 修正中英混排音节计重（避免 `GPT-4` / `Claude` / `Gemini` / `DeepSeek` / `Token` 按字母数虚高 2.5 倍导致单句偏慢）；
-  - `pipeline.py` 自动保留 `voice_master.wav` 与 `voice_acts_manifest.json` 便于后续局部补录。
+## 1. 今晚待办任务（交接给 Codex 直接执行）
 
-- **P0-1 多幕自动音色克隆 + 读音词典 + 单句局部补录**（`src/config.py`、`src/audio/tts.py`、`src/engine/timeline.py`、`cineloom.py`、`app.py`）：
-  - 新增 `DEFAULT_PRONUNCIATION_MAP` 与 `apply_pronunciation_map`（自动将口播中的 `Qwen`→`千问`、`MoE`→`M o E`、`DeepSeek-R1`、`GPT-4o` 等纠音，支持剧本 `pronunciation` 覆盖且不改显示字幕）；
-  - 新增 `synthesize_multi_act_voice` 与长片自动拆幕：Seed-Audio-1.5 自动以第 1 幕前 10 秒 MP3 作为 `reference_audio` 驱动后续全幕、自动匹配主动 RMS 响度并存档 `acts/manifest.json`；
-  - 新增 `patch_voice_segment` + CLI `--patch-audio/--patch-start/--patch-end/--patch-text` + Web API `POST /api/patch-line`，支持单句/单幕局部重配并余弦交叉淡变无缝拼接回原音轨。
-- **P0-2 `atlas_stage` 声明式口播精准踩点**（`src/engine/spatial_atlas.py`）：
-  - 全面打通 `on_line` / `on_keyword` / `enter_on` / `enter_line` / `eliminated_on` / `eliminated_line` / `flow_on` / `offset_sec` 与 `occurrence`；
-  - 升级 `camera_stops[].arrive_on`，同时支持 `timed_captions`、普通 `scenes[].lines` VAD 对齐字幕与句号索引；声明式 `actions` 自动安全贴边防越界。
-- **P0-3 AI 一键生剧本升级到 V11 3D 空间图谱**（`src/engine/generator.py`、`cineloom.py`、`app.py`、`web/index.html`）：
-  - 新增 `build_v11_atlas_prompt` 与 `--generate-mode {v11_atlas,v5_silhouette}`（CLI 与 Web 导演台默认 `v11_atlas`），支持指定 4 套亮白三拍开场变体，保留 `v5_silhouette` 向下兼容。
-- **P1-4 双画幅封面（3:4 + 16:9）+ 网页上传轻量版 + 四平台发布文案**（`src/engine/cover_builder.py`、`src/engine/exporter.py`、`src/engine/pipeline.py`）：
-  - 新增 `build_horizontal_cover_html`（1920×1080 Apple/瑞士极简摄影棚横版封面，含 `text-wrap: balance` 自动均衡折行）与 `build_cover_html`，`pipeline.py` 每次自动输出 `cover_3x4.png` + `cover_16x9.png` 双封面；
-  - 新增 `transcode_web_copy` 与 `--web-copy [--web-copy-mb 45]`，自动输出 `<45 MiB` `faststart` 网页上传版；`build_publish_copy` 补齐抖音、微信视频号、小红书、B站四平台文案与智能 AI 科普标签。
-- **P1-5 V11 3D 视觉资产扩容 + 四乐章极简科技 BGM**（`web/stage/spatial_atlas.js`、`src/audio/atlas_bgm.py`、`src/audio/soundscape.py`）：
-  - 新增 3 套亮白三拍开场变体：`versus_clash`（双阵营对决）、`timeline_pulse`（时间轴脉冲）、`question_flip`（悬念问题卡 3D 翻转）；
-  - 新增 3 种原生 3D 科普道具：`chart_card`（动态趋势/成本曲线卡，支持 `read`）、`radar_card`（五维能力雷达对照卡，支持 `read`）、`layer_tower`（两遍绘制零遮挡可拆解 3D 分层架构塔，支持 `explode`）；
-  - 新增 `synth_atlas_documentary_bgm`（112 BPM 48kHz 立体声四乐章极简科技 BGM，通过 `bgm_id: "atlas_tech"` 或 `--bgm-file atlas_tech` 启用）。
-- **P2-6 按需 JS 打包**（`src/engine/stage_builder.py`）：
-  - 新增 `detect_required_stage_files`，按剧本实际使用的舞台引擎与节点按需内联 JS（纯 V11 图谱剧本跳过 20+ 套无关实验舞台与 Three.js 运行库）。
-- **P2-7 Web 导演台微调补齐**（`app.py`、`web/index.html`）：
-  - 新增 `16:9 封面` 实时切换标签、`单幕局部补录` 与 `单幕快看` 按钮、V11 模式与 4 种开场变体选择器，以及 `atlas_tech` BGM 下拉项。
-- **测试与视觉核验**：新增 `tests/test_v15_product_upgrades.py`（8 项测试覆盖全部 7 项能力 + 真实无头 Chromium 渲染验证），抽帧检查 `16:9` 封面、3 套开场变体与 3 种 3D 道具并修复 `layer_tower` 标签层级与 `radar_card` 顶部间距；全仓单元测试与 32/32 SVG 体检全部通过。
+### 任务目标：将 `presets/v11_opensource_catchup.json` 升级为 2026 年底真实格局版并重渲全套产物
 
-## 2. 本轮新增与修改文件
+> **背景**：原版 `presets/v11_opensource_catchup.json` 未做 2026 年底最新事实核查，仍使用 `GPT-4` / `DeepSeek-V3` 及“开源全面追平甚至反超闭源”的过时口径，已被用户叫停上传。请按以下 **2026-12-30 联网核实后的真实格局** 改稿并重渲（**完成后等用户审片确认，切勿擅自发布到社交平台**）。
 
-- 新增：`src/audio/atlas_bgm.py`、`tests/test_v15_product_upgrades.py`
-- 修改：`src/config.py`、`src/audio/tts.py`、`src/audio/soundscape.py`、`src/engine/timeline.py`、`src/engine/spatial_atlas.py`、`src/engine/generator.py`、`src/engine/cover_builder.py`、`src/engine/exporter.py`、`src/engine/pipeline.py`、`src/engine/stage_builder.py`、`web/stage/spatial_atlas.js`、`cineloom.py`、`app.py`、`web/index.html`、`docs/FEATURES.md`、`docs/HANDOFF.md`
+### 必改事实、文案与视觉清单
 
-## 3. 未完成 / 阻塞点
+1. **核心主题与标题**：
+   - 正片标题改为：**《2027 前夜：美国御三家强得离谱，开源凭什么还没出局？》**
+   - 封面（`cover`）：`title` 改为 `"2027 前夜\n御三家强得离谱"`，`subtitle` 改为 `"开源凭什么还没出局？从分层路由看懂 AI 真实格局"`，`cast` 保持 `claude_school_think.png`（CLAUDE）× `deepseek_school_blazer.png`（DEEPSEEK）。
+2. **正面承认 2026 年底真实代差（严禁写“开源全面追平/反超闭源”）**：
+   - **美国闭源御三家最新旗舰**：OpenAI **GPT-6 系列**（如 GPT-6.3 Astra）、Anthropic **Claude 5 系列**（如 Claude Opus 5.6 / Fable 5.2）、Google **Gemini 4 系列**（如 Gemini 4 Neon）。
+   - **真实差距点**：靠巨额后训练强化学习（Post-training RL）算力与长程对齐，御三家在 **极限科学推理（如高阶数学/科研难题）、复杂多文件代码工程（SWE-bench Verified 仍领先约 9–10 分）和长程自主 Agent 稳定性** 上把天花板顶得极高、依然明显强于开源。
+3. **讲清开源阵营（DeepSeek / 千问 Qwen / Llama / Kimi 等）为什么不但没出局、反而不可替代**：
+   - 底牌一：**稀疏 MoE + 高效注意力**，把每次推理激活参数与显存门槛压到极致；
+   - 底牌二：**成本暴跌 95% 击穿价格地板**，让高频批量任务与长程调用真正用得起（同时倒逼御三家降价和推轻量版）；
+   - 底牌三：**蒸馏小模型 + 本地/私有化部署**，数据不出内网、零延迟可微调，加上全球开源四层飞轮（权重 / 量化 / vLLM·SGLang 推理引擎 / 社区微调）按周迭代。
+4. **修正第 7 幕 `radar_card` 与 `bracket_node`、第 8 幕结论**：
+   - `radar_card` 五维数值必须如实呈现分化：**闭源御三家**在「极限推理 (97) / 复杂工程 (96) / 原生多模态 (95)」大幅领先，**开源阵营**在「性价比 (98) / 隐私可控 (97)」大幅领先、在常规推理与代码处于紧咬的第一追赶梯队（约 82–87）；
+   - `bracket_node` 不再写“闭源永远领先被划红叉”，改为体现旧二元思维破产（如 `“二选一”旧思路` 被划红叉），引出 2027 真实行业共识 —— **「分层路由（Routing）」：极限难题与复杂 Agent 交给御三家，高频批量与隐私数据交给开源**。
+5. **保持画面干净无溢出 & 口播读音准确**：
+   - 替换旧卡片文字（`GPT-4`→`GPT-6 系列`、`Claude`→`Claude 5 系列`、`Gemini`→`Gemini 4 系列`、`DeepSeek-V3/R1`→`DeepSeek 开源系列`、`Qwen`→`千问 Qwen 开源全家桶`），确保卡片文字简短不溢出边框、立牌与卡片/标签零遮挡；
+   - `pronunciation` 词典同步覆盖新出现的英文型号（如 `"GPT-6": "G P T 6"`, `"Qwen": "千问"`, `"MoE": "M o E"`, `"API": "A P I"`, `"Agent": "Agent"`），必要时微调长句拆短（每句 18–26 字最利于字幕和对齐）。
 
-- 无阻塞；所有 P0–P2 优化已通过测试与视觉验收并推上 GitHub。
+### 一键渲染与验收命令（直接复用已内置全套引擎能力，勿重造轮子）
 
-## 4. 下一步具体动作
+```bash
+# 1) 静态校验（必须 0 errors 0 warnings）
+.venv/bin/python cineloom.py --script presets/v11_opensource_catchup.json --validate --json
 
-1. 等待用户审看新旗舰成品 `output/v11_opensource_catchup/开源模型，为什么一年就追上了闭源巨头？_16x9_1080p.mp4`（含 40.27 MiB 网页上传版与 3:4 & 16:9 双封面）；
-2. 审片确认后按用户指令微调或安排多平台定时发布（小红书 / 抖音 / 微信视频号 / B站）。
+# 2) 渲染前快拍 8 幕与双封面自检构图
+.venv/bin/python cineloom.py --script presets/v11_opensource_catchup.json --snapshot --aspect 16:9 --out-name _snap_ep1
+
+# 3) 一键全流程出片（4 幕自动首幕音色克隆 + per_act_vad 零飘移对齐 + 112 BPM 四乐章 BGM + 3:4 & 16:9 双封面 + <45MB 网页版 + 保留 voice_master.wav）
+.venv/bin/python cineloom.py \
+  --script presets/v11_opensource_catchup.json \
+  --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 \
+  --tts seed_audio --speaker susu_female --align vad \
+  --bgm-file atlas_tech --bgm-volume 0.24 \
+  --web-copy --web-copy-mb 45 --workers 4 \
+  --out-name v11_opensource_catchup
+
+# 4) 回归测试 + SVG 体检
+.venv/bin/python -m unittest discover -s tests -p "test_*.py"
+.venv/bin/python cineloom.py --audit-svg
+```
+
+### 交付验收门禁
+- 成片 `output/v11_opensource_catchup/` 下完整输出：1080p60 母版、`<45 MiB` 网页轻量版（`*_web.mp4`）、`cover_3x4.png` + `cover_16x9.png` 双封面、`voice_master.wav`、`.srt` 与四平台 `publish_copy.md`；
+- 抽帧确认 8 幕与双封面零遮挡、零文字溢出；确认 `per_act_vad` 4 幕锚定与 `.srt` 时间轴同步无飘移；
+- 全仓库单测全绿（231+ 项）+ 32/32 SVG PASS；同步更新本文件后停下等待用户审片（**用户原计划明天 2026-12-31 12:00 四平台定时发布，审片通过后再执行上传**）。
+
+---
+
+## 2. 本日已完成并推送的底座升级（均已在 `main`）
+
+- **风格铁律锁定 & 关闭立绘乱动**（`fe260a0`）：`AGENTS.md` 锁定 V11 3D 空间图谱主风格；`portrait_motion.js` / `takes.js` 改为纯静态高清原画直绘。
+- **P0–P2 全套 7 项产品升级**（`42c6f9c`、`238e167`）：
+  - `src/audio/tts.py` + `src/config.py`：长片多幕自动首幕 `reference_audio` 音色克隆 + 主动 RMS 统一 + 品牌纠音词典 + 单句补录（`--patch-audio` / `POST /api/patch-line`）；
+  - `src/engine/spatial_atlas.py`：声明式口播踩点（`on_line` / `on_keyword` / `enter_on` / `eliminated_on` / `flow_on` / `arrive_on` 兼容普通 `lines` 对齐字幕）；
+  - `src/engine/generator.py`：默认 `mode="v11_atlas"` 一键生 V11 空间图谱剧本；
+  - `src/engine/cover_builder.py` + `src/engine/exporter.py` + `src/engine/pipeline.py`：自动输出 `3:4 + 16:9` 双封面、`--web-copy` 轻量版、四平台文案包与 `voice_master.wav` 留档；
+  - `web/stage/spatial_atlas.js` + `src/audio/atlas_bgm.py`：3 套亮白三拍开场变体（`versus_clash` / `timeline_pulse` / `question_flip`）、3 种原生 3D 道具（`chart_card` / `radar_card` / `layer_tower`）与 112 BPM 四乐章 `atlas_tech` BGM；
+  - `src/engine/stage_builder.py` + `app.py` + `web/index.html`：按需打包舞台 JS + Web 导演台双封面预览/单幕局部补录/V11 生剧本模式。
+- **音画同步根因彻底修复**（`abc45e1`）：`SynthesisResult.act_spans` + `align_acts_to_audio` 分幕锁定全局 DP-VAD + `_spoken_units` 中英混排音节计重，已实测 23/23 句零飘移；全仓 **231/231 单测全绿 + 32/32 SVG PASS**。
