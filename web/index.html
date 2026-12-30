@@ -547,7 +547,7 @@
           <button class="btn btn-sm" onclick="quickAddInfographic('compare')">+ 量化对比</button>
         </div>
         <div class="cue-builder" style="background:rgba(105,114,235,0.08);border-color:rgba(105,114,235,0.34);">
-          <span style="font-size:11px;color:#A5AEFF;font-weight:700;">✦ V7.0 纯矢量AI娘与OP场景:</span>
+          <span style="font-size:11px;color:#A5AEFF;font-weight:700;">✦ 纯矢量AI娘与OP场景:</span>
           <button class="btn btn-sm" onclick="quickAddInfographic('actor_claude')">+ Claude娘</button>
           <button class="btn btn-sm" onclick="quickAddInfographic('actor_gpt')">+ GPT龙娘</button>
           <button class="btn btn-sm" onclick="quickAddInfographic('actor_gemini')">+ Gemini猫娘</button>
@@ -676,15 +676,23 @@
           </label>
         </div>
       </div>
+      <button class="btn btn-sm" onclick="auditLibrary(this)">全库 SVG 体检</button>
+      <pre id="auditReport" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font-size:12px"></pre>
       <div id="assetGrid" class="asset-grid"></div>
     </div>
 
     <div class="panel">
       <div class="panel-h">
         <span>多画幅并行导出 · 配音 · 对齐</span>
-        <span class="badge badge-cyan">1080p</span>
+        <span class="badge badge-cyan" id="profileBadge">1080p</span>
       </div>
 
+      <label for="renderProfile">视频导出档位 · 单片和批量共用</label>
+      <select id="renderProfile" onchange="syncProfile()">
+        <option value="master">成片 · 1080p · 使用所选帧率</option>
+        <option value="preview">预览 · 720p · 30 fps</option>
+        <option value="draft">草稿 · 540p · 24 fps</option>
+      </select>
       <div class="row-2">
         <div>
           <label>输出画幅</label>
@@ -830,7 +838,7 @@
     <input type="text" id="aiStyle" placeholder="例如：突出雨夜孤独与破晓转折，偏史诗纪录片感">
     <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
       <button id="aiGenBtn" class="btn btn-gold" onclick="runAiGenerate()">直连 LLM 生成剧本 + SVG 剪影</button>
-      <button class="btn btn-cyan" onclick="copyDirectorPrompt()">零 API：复制完整 V5 导演 Prompt</button>
+      <button class="btn btn-cyan" onclick="copyDirectorPrompt()">零 API：复制完整导演 Prompt</button>
     </div>
     <div id="aiStatus" style="font-size:12px; color:var(--gold); margin-top:10px;"></div>
     <textarea id="aiPromptPreview" style="display:none; min-height:220px; margin-top:10px; font-family:'SF Mono','Consolas',monospace; font-size:11.5px;"></textarea>
@@ -1142,7 +1150,7 @@ async function init() {
   document.getElementById('verLabel').textContent = META.version;
   document.getElementById('aiHint').textContent = META.llm_configured
     ? `已检测到 .env 中的 LLM_API_KEY（模型: ${META.llm_model}），可直接一键生成新剧本与专属 SVG 剪影。`
-    : '当前未配置 LLM_API_KEY：你可以点「零 API：复制完整 V5 导演 Prompt」发给任意网页版 AI，把返回的 JSON 粘进「导入 JSON」同样自动提取保存 SVG 剪影！';
+    : '当前未配置 LLM_API_KEY：你可以点「零 API：复制完整导演 Prompt」发给任意网页版 AI，把返回的 JSON 粘进「导入 JSON」同样自动提取保存 SVG 剪影！';
 
   refreshPresetSelect(META.presets || []);
   fillSelect('edgeVoice', META.voices);
@@ -1684,6 +1692,33 @@ function syncProjectMeta() {
   });
   PROJECT.hud = Object.assign({}, PROJECT.hud || {}, { minimal: document.getElementById('projMinimalHud').checked });
   schedulePreview();
+}
+
+function syncProfile() {
+  const profile = document.getElementById('renderProfile').value;
+  document.getElementById('profileBadge').textContent =
+    {master:'1080p',preview:'720p · 30 fps',draft:'540p · 24 fps'}[profile];
+}
+
+async function auditLibrary(button) {
+  const report = document.getElementById('auditReport');
+  button.disabled = true;
+  report.textContent = '正在检查 SVG…';
+  try {
+    const response = await fetch('/api/audit-svgs');
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    const lines = [`共 ${data.total_svgs} 个 SVG · 骨骼 ${data.rigged_count} · 失败 ${data.failed_count}`];
+    for (const item of data.items) {
+      for (const msg of item.errors) lines.push(`错误 · ${item.name} · ${msg}`);
+      for (const msg of item.warnings) lines.push(`提示 · ${item.name} · ${msg}`);
+    }
+    report.textContent = lines.join('\n');
+  } catch (error) {
+    report.textContent = '体检请求失败，请重试。' + error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function runValidateQuick() {
@@ -2819,7 +2854,7 @@ async function copyDirectorPrompt() {
   box.style.display = 'block';
   box.value = data.prompt;
   try { await navigator.clipboard.writeText(data.prompt); } catch (e) {}
-  document.getElementById('aiStatus').textContent = '已生成并复制完整 V5 导演 Prompt！粘贴给任意网页 AI 后，把返回的 JSON 粘入「导入 JSON」即可自动提取剪影并预览。';
+  document.getElementById('aiStatus').textContent = '已生成并复制完整导演 Prompt！粘贴给任意网页 AI 后，把返回的 JSON 粘入「导入 JSON」即可自动提取剪影并预览。';
 }
 
 async function runAiGenerate() {
@@ -2872,7 +2907,7 @@ async function startRender(coverOnly) {
     bgm_id: document.getElementById('bgmSelect').value,
     bgm_volume: parseFloat(document.getElementById('bgmVol').value || '0.24'),
     bgm_start: parseFloat(document.getElementById('bgmStart').value || '0'),
-    fps: parseInt(document.getElementById('fpsSelect').value || '30', 10),
+    profile: document.getElementById('renderProfile').value, fps: selectedFPS(),
     use_cache: document.getElementById('useCacheToggle').checked,
     only_scenes: (document.getElementById('onlyScenesInput').value || '').trim(),
     duck_bgm: document.getElementById('cinemaAudioToggle').checked,
@@ -2970,7 +3005,7 @@ async function startBatchRender() {
       align_mode: document.getElementById('alignMode').value,
       bgm_id: document.getElementById('bgmSelect').value,
       bgm_volume: parseFloat(document.getElementById('bgmVol').value || '0.24'),
-      fps: parseInt(document.getElementById('fpsSelect').value || '30', 10),
+      profile: document.getElementById('renderProfile').value, fps: selectedFPS(),
     }),
   });
   const data = await res.json();

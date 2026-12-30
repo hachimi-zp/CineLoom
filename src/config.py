@@ -25,7 +25,17 @@ STAGE_DIR = WEB_DIR / "stage"
 for _d in (PRESETS_DIR, SILHOUETTES_DIR, CHARACTERS_DIR, CHARACTER_PACKS_DIR, EDITORIAL_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "V12 预览版 · 空间运镜与分镜审片"
+APP_VERSION = "V13.0.0"
+
+# Short edge and fixed video rate. Master retains the caller's frame rate.
+RENDER_PROFILES = {"master": (1080, None), "draft": (540, 24), "preview": (720, 30)}
+
+
+def video_settings(profile, fps):
+    if not isinstance(profile, str) or profile not in RENDER_PROFILES:
+        raise ValueError("导出档位仅支持 master / draft / preview")
+    short, fixed = RENDER_PROFILES[profile]
+    return short, fixed or fps
 
 ASPECT_DIMENSIONS = {
     "16:9": (1920, 1080),

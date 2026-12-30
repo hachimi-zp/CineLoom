@@ -356,9 +356,15 @@ async def _browser_session(worker_id, stage_html, width, height, browser_exe, us
                                 raise RuntimeError(f"CDP {method}: {result['exceptionDetails']}")
                             return result
 
+                # The stage uses design pixels. Rasterize the whole viewport at
+                # preview density instead of cropping its bottom and right edges.
+                from ..config import ASPECT_DIMENSIONS, RENDER_PROFILES
+                w, h = ASPECT_DIMENSIONS["16:9" if width > height else "9:16"]
+                if width*h != height*w or min(width,height) not in {p[0] for p in RENDER_PROFILES.values()}:
+                    w, h = width, height
                 await cdp(
                     "Emulation.setDeviceMetricsOverride",
-                    {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
+                    {"width": w, "height": h, "deviceScaleFactor": width/w, "mobile": False},
                 )
                 await cdp(
                     "Runtime.evaluate",

@@ -115,6 +115,7 @@ def run_batch_queue(
     shutter_angle: float | None = None,
     shutter_samples: int | None = None,
     micro_sfx: bool = True,
+    profile: str = "master",
 ) -> Dict[str, Any]:
     """顺序执行多期剧本队列（单期内仍享多路并行 + 增量缓存），返回批量汇总报告。"""
     t0 = time.monotonic()
@@ -157,7 +158,7 @@ def run_batch_queue(
                 custom_bgm=eff_bgm,
                 bgm_volume=eff_vol,
                 micro_sfx=micro_sfx,
-                fps=eff_fps, shutter_angle=shutter_angle, shutter_samples=shutter_samples,
+                profile=profile, fps=eff_fps, shutter_angle=shutter_angle, shutter_samples=shutter_samples,
                 aspect=eff_aspect,
                 workers=eff_workers,
                 render_video=render_video,

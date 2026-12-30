@@ -88,13 +88,13 @@ def export_pages(project, directory):
     return outputs
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("story", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--voice-dir", type=Path)
     parser.add_argument("--page-dir", type=Path, help="每四格输出一张 3:4 漫画页")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     project, audio = compile_story(json.loads(args.story.read_text(encoding="utf8")), args.voice_dir)
     from .validator import validate_project
     errors = validate_project(project).errors

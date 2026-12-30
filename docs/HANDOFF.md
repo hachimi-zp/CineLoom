@@ -1,40 +1,28 @@
-# CineLoom 当前工作交接（HANDOFF）
+# CineLoom 当前工作交接
 
-> **更新时间**：2026-12-30  
-> **当前基线**：`main`（V13 已合入，全量 205 项单元测试全绿，SVG 体检 PASS）  
-> **全量能力索引**：见 [docs/FEATURES.md](FEATURES.md)
+2026-12-30 · main · V13.0.0 · [功能清单](FEATURES.md) · [导出示例](../README.md#2-先看草稿再导出成片)
 
----
+## 已完成
 
-## 1. 已完成
+- 主线保留 V13 的跨幕道具、统一判分、漫画分格、遮挡审片与缓存裁剪。高考篇的[工程和两条无损音轨](../episodes/gaokao/README.md)可直接复现。成片在本地输出目录。
+- 版本已统一。用 `python cineloom.py --version` 或导演台 `/api/meta` 查看。README 的 V10 动效规范链接已复核。
+- 视频单片和批量均可指定 `--profile draft`（540p/24）、`preview`（720p/30）或默认 `master`（1080p，沿用选择的帧率）。Web 导演台从导出面板选择。预览和草稿目录分别带后缀，按实际尺寸、帧率隔离缓存。实时编辑、审片快拍和封面尺寸保持原样。
+- 剪影库已提供只读「全库 SVG 体检」。主 CLI 已接通[四格漫画](comic.md)，保留独立模块入口。
 
-- **CineLoom V13 核心能力合入主线（`629ba47`）**：
-  - 跨幕固定 ID 道具接力（`prop_cues` / `flight.prop_id`）、统一实验判分（`experiments` / `graphics.bind`）与漫画反应分格（`panels`）：`src/engine/atlas_direction.py`、`web/stage/atlas_direction.js`。
-  - 保守连续可见性裁剪：`src/renderer/visibility.py` + `src/renderer/scene_cache.py`（修改第 3 幕装饰铅笔 `lead2` 仅重渲第 3、4 幕，不再连坐后续 9 幕）。
-  - 笔杆轮廓遮挡检测与漫画人物顶边防裁切：`src/engine/director_review.py`、`src/renderer/snapshot.py`。
-  - 预设与单元测试：`presets/v13_gaokao.json`（《AI 娘参加高考》V13）、`presets/v11_prompt_journey.json`（纸飞机跨幕接力版）、`tests/test_v13_direction.py`（5/5 通过）。
-- **已出片与定时发布（本地 `output/`，不入 Git）**：
-  - 《AI 混战 1000 天》全四幕同声线克隆终版与《一条提示词的环球旅行》已在小红书、抖音、微信视频号、B站完成上传与排期发布。
-  - 《AI 娘参加高考》V13 横屏 60fps 成片（`02:12.40`，`-13.6 LUFS`）与 3:4 封面已归档至 `output/v13_gaokao_studio/`。
-- **项目记忆与文档分层规范落地**：
-  - 已向 `AGENTS.md` 追加「项目记忆与交接规则」（`4731d4c`）。
-  - 已基于源码全量扫描生成 `docs/FEATURES.md` 并初始化本交接文件 `docs/HANDOFF.md`。
+## 修改范围
 
-## 2. 本轮修改文件
+- 版本与命令行涉及 `src/config.py`、`pyproject.toml`、`cineloom.py`、`启动工作台.bat` 和 `src/engine/comic.py`。
+- 导演台与导出涉及 `app.py`、`web/index.html`、`src/engine/{pipeline,batch}.py`、`src/renderer/{video,scene_cache}.py`。
+- 回归用例在 `tests/test_export_profiles.py`。已同步 README、功能清单、漫画指南和旧交接页入口。
 
-- `AGENTS.md`（追加项目记忆与交接规则）
-- `docs/FEATURES.md`（新建：基于代码真相源的全量功能清单与文档差异报告）
-- `docs/HANDOFF.md`（新建：覆盖式当前进度交接页）
+## 验收与限制
 
-## 3. 未完成 / 已知待办与差异
+- 210 项 unittest 通过，32 个 SVG 通过，其中 14 个含分层骨骼。用 `stories/tea.json` 导出剧本和整页 PNG。
+- 用 6 秒 `v12_card_graphics.json` 实际导出三档横竖屏共 6 个视频，核对了解码尺寸、帧率、时长和相同时间的构图。成片档此次选 30 fps。
+- 本机两路并行、每档同时输出两个画幅，三次用时分别约 26、29、29 秒。短片的启动和封面生成等固定开销占比较大。该结果仅供参考，未对长片加速幅度作结论。
 
-- **版本与文档小对齐**：`src/config.py:APP_VERSION` 仍显示 `V12 预览版`；`README.md` 顶部徽章仍写 `V12 / 200 Passing` 且第 43 行存在错链（`docs/MOTION_V10.md` 指向 `docs/DIRECTOR_V12.md`）。
-- **性能与交互待办（原 V12 规划，代码尚未实现）**：草稿/预览分辨率分档渲染（540p/24、720p/30）；Web 导演台尚未给 `GET /api/audit-svgs` 挂 UI 按钮；`src/engine/comic.py` 尚未挂入主 CLI `cineloom.py`。
-- **高考篇多平台发布**：《AI 娘参加高考》V13 已有 16:9 成片与 3:4 封面，若要发 B站/抖音/视频号/小红书，可补一张 16:9 横版封面并压制 `<50 MiB` 上传版。
+## 待办与下一步
 
-## 4. 下一步具体动作
+上轮交接页列出的工程任务已完成，无阻塞。后续可在同一负载下对高考篇做冷缓存耗时对比。完整三维拖拽和时间轴编辑属于远期规划。
 
-1. 按用户需求决定优先级：
-   - **出片线**：为《AI 娘参加高考》V13 生成 16:9 横版封面，并走四平台定时发布流程；或基于 V13 能力（统一判分 + 漫画分格 + 红笔轨迹）制作下一期新选题。
-   - **工程线**：同步修正 `APP_VERSION` 与 `README.md` 错链/徽章；实现 `540p/24` 草稿与 `720p/30` 预览渲染档位以缩短试看等待；在 Web 导演台接通 `/api/audit-svgs`。
-2. 任何代码改动完成后，执行 `.venv/bin/python -m unittest discover -s tests` 与 `.venv/bin/python cineloom.py --audit-svg`，并同步更新 `docs/FEATURES.md` 与 `docs/HANDOFF.md`。
+发布线独立保留。前次交接记录《AI 混战 1000 天》和《一条提示词的环球旅行》已排期，本轮未核查发布平台。高考篇如需发布，可另做 16:9 封面及小于 50 MiB 的上传版。本轮未发片。

@@ -20,7 +20,7 @@ from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import extract_audio_from_video, list_available_bgms, list_available_sfx
 from src.config import (
     ALIGN_MODES,
-    APP_VERSION,
+    APP_VERSION, video_settings,
     ASSETS_DIR,
     BGM_DIR,
     CAMERA_PRESETS_META,
@@ -209,7 +209,9 @@ def _motion_options(body):
     enabled = body.get("micro_sfx", project.get("micro_sfx", True))
     if not isinstance(enabled, bool):
         raise ValueError("微音效开关必须为布尔值")
-    return dict(fps=int(fps), shutter_angle=angle, micro_sfx=enabled)
+    profile = body.get("profile", "master")
+    _, rate = video_settings(profile, int(fps))
+    return dict(profile=profile, fps=rate, shutter_angle=angle, micro_sfx=enabled)
 
 
 @app.route("/api/preview-stage", methods=["POST"])

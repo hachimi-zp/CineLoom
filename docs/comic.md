@@ -2,12 +2,14 @@
 
 [《三万字的结论》原稿](../stories/tea.json) 有四句台词。编排器生成[导演台剧本](../presets/tea_comic.json)，每句一个镜头，每四句自动加一页回顾。改台词优先改原稿再编排。直接在导演台编辑时请另存，避免被下一次编排覆盖。
 
+主命令中请先写 `--comic`，后面的参数交给漫画编排器。原有 `python -m src.engine.comic` 入口继续可用。
+
 ## 先出图，再做视频
 
 在项目根目录运行。第一条命令无需配音，生成可编辑剧本和 1080 × 1440 整页漫画。图片和视频都需要本机 Chromium。
 
 ```bash
-python -m src.engine.comic stories/tea.json output/read/tea.json --page-dir output/read
+python cineloom.py --comic stories/tea.json output/read/tea.json --page-dir output/read
 python cineloom.py --script output/read/tea.json --validate
 python cineloom.py --script output/read/tea.json --snapshot --aspect both --out-name tea_preview
 ```
@@ -15,7 +17,7 @@ python cineloom.py --script output/read/tea.json --snapshot --aspect both --out-
 复现包附带按顺序命名的四段合成对白和对齐的整轨。更换对白时在 voice/tea 里放置从 0.mp3 起连续编号的单句干声，每格一个文件。指定 --voice-dir 后自动裁掉首尾静音、统一峰值、留出反应时间，并把口型和每幕时长写进剧本。可用以下两条命令重编和渲染。
 
 ```bash
-python -m src.engine.comic stories/tea.json output/read/tea.json --voice-dir voice/tea --page-dir output/read
+python cineloom.py --comic stories/tea.json output/read/tea.json --voice-dir voice/tea --page-dir output/read
 python cineloom.py --script output/read/tea.json --audio output/read/tea.wav --aspect 9:16 --fps 30 --bgm-file none --out-name tea_episode
 ```
 

@@ -250,7 +250,10 @@ def compute_scene_cache_entries(
         global_sig["space"] = {k: v for k, v in space.items() if k != "sound"}
         if space.get("model"):
             global_sig["model"] = hashlib.sha256(model_path(space["model"]).read_bytes()).hexdigest()
-    scene_sigs = [_scene_visual_signature(sc, width, height) for sc in timed_scenes]
+    # Projection and layout use full design pixels even on a low-density surface.
+    from ..config import ASPECT_DIMENSIONS
+    viewport = ASPECT_DIMENSIONS.get(aspect, (width, height))
+    scene_sigs = [_scene_visual_signature(sc, *viewport) for sc in timed_scenes]
     entries: List[SceneCacheEntry] = []
 
     for i, (sc, (_, sf, ef)) in enumerate(zip(timed_scenes, slices)):

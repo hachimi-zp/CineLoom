@@ -1,6 +1,6 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
-> **盘点基线**：仓库 `main`（截至 `4731d4c` / V13 已合入），扫描时间 `2026-12-30`。  
+> **盘点基线**：仓库 `main`（V13.0.0），扫描时间 `2026-12-30`。
 > **盘点原则**：完全以当前仓库源码为唯一真相源，忽略过往对话记忆与旧交接文档中的规划陈述。  
 > **状态口径**：`已实现`（已接通 CLI/Web/管线且可用）｜`实验中`（已有代码与测试/样片但偏专题或独立工具）｜`未接通入口`（代码存在但未挂入主 CLI 或 Web UI）｜`已废弃`（仅留向下兼容垫片，无活跃调用方）。
 
@@ -12,20 +12,21 @@
 
 | 入口文件 | 角色 | 启动方式 |
 | :--- | :--- | :--- |
-| `cineloom.py` (560L) | 统一命令行总入口（校验、快拍、审片、渲染、批量、资产导入、AI 生成、节拍检测） | `.venv/bin/python cineloom.py ...` |
-| `app.py` (794L) + `web/index.html` (3066L) | 本地 Flask Web 导演台（默认端口 `5188`） | `./start_studio.sh` / `启动工作台.bat` / `.venv/bin/python app.py` |
-| `src/engine/comic.py` (115L) | 四格漫画脚本编译与漫画页导出独立 CLI（未挂入 `cineloom.py`） | `.venv/bin/python -m src.engine.comic ...` |
-| `src/config.py` (146L) | 全局目录常量、画幅、TTS 音色、对齐模式、天光/转场/运镜/情绪元数据注册表 | 模块导入 |
-| `src/engine/stage_builder.py` (528L) | 单文件 HTML 舞台汇编器（内联 `web/stage/` 全部 32 个 JS + `stage.css` 及离线资产） | 渲染与预览调用 |
-| `src/engine/pipeline.py` (314L) | 端到端出片编排器（配音/卡拍 → 对齐 → 口型 → 微音效 → 封面 → MP4 → 发布包） | `cineloom.py` 与 `app.py` 调用 |
+| `cineloom.py` | 统一命令行总入口（校验、快拍、审片、渲染、批量、资产导入、AI 生成、节拍检测） | `.venv/bin/python cineloom.py ...` |
+| `app.py` + `web/index.html` | 本地 Flask Web 导演台（默认端口 `5188`） | `./start_studio.sh` / `启动工作台.bat` / `.venv/bin/python app.py` |
+| `src/engine/comic.py` | 四格漫画编排与漫画页导出，支持主 CLI 和独立入口 | `.venv/bin/python -m src.engine.comic ...` |
+| `src/config.py` | 全局目录常量、画幅、TTS 音色、对齐模式、天光/转场/运镜/情绪元数据注册表 | 模块导入 |
+| `src/engine/stage_builder.py` | 单文件 HTML 舞台汇编器（内联 `web/stage/` 全部 32 个 JS + `stage.css` 及离线资产） | 渲染与预览调用 |
+| `src/engine/pipeline.py` | 端到端出片编排器（配音/卡拍 → 对齐 → 口型 → 微音效 → 封面 → MP4 → 发布包） | `cineloom.py` 与 `app.py` 调用 |
 
 ### 1.2 CLI 命令参数注册表（`cineloom.py:build_parser`）
 
 | 类别 | 参数 |
 | :--- | :--- |
+| **版本与漫画** | `--version`、`--comic 故事.json 剧本.json [--voice-dir 目录] [--page-dir 目录]` |
 | **资产与体检** | `--list-assets`, `--validate`, `--audit-svg`, `--fix-svg`, `--json` |
 | **预览与审片** | `--snapshot`, `--review`, `--debug-motion`, `--scene`, `--cover-only` |
-| **渲染与缓存** | `--script`, `--aspect {16:9,9:16,both}`, `--fps {24,30,60}`, `--shutter-angle`, `--shutter-samples {3..8}`, `--workers`, `--no-gpu`, `--no-cache`, `--only-scenes`, `--clear-cache`, `--out-name` |
+| **渲染与缓存** | `--profile {master,draft,preview}`, `--script`, `--aspect {16:9,9:16,both}`, `--fps {24,30,60}`, `--shutter-angle`, `--shutter-samples {3..8}`, `--workers`, `--no-gpu`, `--no-cache`, `--only-scenes`, `--clear-cache`, `--out-name` |
 | **批量与系列** | `--batch`, `--series-kit` |
 | **配音与音频** | `--tts {auto,seed_audio,doubao,edge}`, `--speaker`, `--resource-id`, `--voice`, `--rate`, `--audio`, `--align {auto,native,whisper_api,whisper_local,vad,proportional}`, `--bgm-file`, `--bgm-start`, `--bgm-volume`, `--detect-beats`, `--target-dur`, `--no-micro-sfx`, `--no-duck`, `--no-loudnorm`, `--no-export-pack` |
 | **AI 脚本与素材入库** | `--generate`, `--style-note`, `--generate-only`, `--dump-prompt`, `--silhouettize`, `--cutout-mode`, `--out-asset`, `--import-character`, `--char-colors`, `--posterize-anime`, `--bust-crop`, `--char-palette`, `--character-prompt`, `--rig-vtracer`, `--rig-sheet`, `--rig-mode {hd,flat,cel,raw}`, `--rig-colors`, `--split-head`, `--pack-char`, `--pack-pose` |
@@ -39,7 +40,7 @@
 | `/api/micro-sfx/<kind>`, `/api/bgm/<name>` | GET | `api_micro_sfx`, `api_bgm` | 已接入 |
 | `/api/preview-stage`, `/api/preview-audio`, `/api/preview-cover` | POST | `api_preview_stage`, `api_preview_audio`, `api_preview_cover` | 已接入 |
 | `/api/validate`, `/api/director-review`, `/api/clear-cache` | POST | `api_validate`, `api_director_review`, `api_clear_cache` | 已接入 |
-| `/api/audit-svgs` | GET | `api_audit_svgs` | **未在 `web/index.html` 中调用** |
+| `/api/audit-svgs` | GET | `api_audit_svgs` | 剪影资产库 → 全库 SVG 体检 |
 | `/api/import-json`, `/api/director-prompt`, `/api/generate-script` | POST | `api_import_json`, `api_director_prompt`, `api_generate_script` | 已接入 |
 | `/api/upload-silhouette`, `/api/import-character`, `/api/upload-sfx`, `/api/upload-voice`, `/api/upload-bgm` | POST | 对应上传与入库接口 | 已接入 |
 | `/api/analyze_bgm`, `/api/detect_beats` | POST | `api_detect_beats`（双路由绑定同一函数） | 已接入 |
@@ -85,7 +86,7 @@
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
 | 离线 Three.js GLB 空间信息图 (`space`) | 内嵌裁剪版 Three.js + GLTFLoader，支持本地无扩展 GLB 2.0 模型按部件拆解/复原、3D 柱图/树图/卡片/立牌与 3D 空间动效声 | 已实现 | `src/engine/space.py:validate_space,check_glb`, `web/stage/space.js:CineSpace`, `web/stage/space3d.min.js`, `src/audio/motion_fx.py`, `tools/space/` |
-| 对话舞台与四格漫画 (`dialogue_stage`) | 支持双人/单人对话、气泡、30Hz 干声驱动口型、四格漫回顾与 3:4 漫画整页导出 | 已实现（四格编译脚本未接通主 CLI） | `web/stage/dialogue.js:CineDialogue`, `web/stage/comic.js:CineComic`, `src/engine/comic.py:compile_story,export_pages`（独立 CLI `python -m src.engine.comic`） |
+| 对话舞台与四格漫画 (`dialogue_stage`) | 支持双人/单人对话、气泡、30Hz 干声驱动口型、四格漫回顾与 3:4 漫画整页导出 | 已实现 | `web/stage/dialogue.js:CineDialogue`, `web/stage/comic.js:CineComic`, `src/engine/comic.py:compile_story,export_pages`（独立 CLI `python -m src.engine.comic`） |
 | 采样温度专题舞台 (`temperature` / `temperature_v3`) | 扭蛋机/分支叙事与 V3 导演精修镜头解释采样温度 | 已实现 | `web/stage/temperature.js:CineTemperature`, `web/stage/temperature_v3.js:CineTemperatureV3` |
 | 丝网版画舞台与分层木偶 (`print_stage`) | 丝网版画排版与 6 套分层插画木偶动作驱动 | 已实现 | `web/stage/print_stage.js:CinePrint`, `web/stage/puppet.js:CinePuppet` |
 | 10 套 AI 科普/辩论专题竖屏舞台 | 赛博电影 (`cyber_stage`)、推理显微镜 (`micro_stage`)、谣言击碎 (`shatter_stage`)、幻觉实验室 (`hallucination_stage`)、竞技场能力卡 (`arena_stage`)、中文房间 (`room_stage`)、AGI 升空 (`agi_stage`)、AI 辩论 (`debate_stage`)、深夜聊天 (`chat_stage`)、感官棱镜 (`prism_stage`) | 已实现（各用独立预设格式） | `web/stage/cyber_cinema.js`, `llm_micro.js`, `myth_shatter.js`, `hallucination_lab.js`, `arena_cards.js`, `chinese_room.js`, `agi_ladder.js`, `debate_ring.js`, `midnight_chat.js`, `sensory_prism.js` |
@@ -98,7 +99,7 @@
 | 程序化矢量角色引擎 | 零素材时的纯矢量人物回退绘制 | 已实现 | `web/stage/actor_engine.js:CineActorEngine` |
 | V7.1 HD 分层自动抠图、VTracer 矢量化与三视图切分 | 支持 `hd`/`flat`/`cel`/`raw` 绑骨、颈部拆头 `--split-head`、三视图自动切分为 Multi-Pose 角色包及头身比例自动缩放 | 已实现 | `src/engine/vtracer_rig.py:rig_image_with_vtracer,rig_turnaround_sheet_to_pack,import_character_pack_pose` |
 | V7.0 扁平角色 SVG 导入与静图去底剪影化 | 将二次元原图/普通照片转为 2~6 色分层矢量 SVG 或纯黑剪影/保色抠图资产入库，并可输出标准重绘提示词 | 已实现 | `src/engine/character_svg.py:convert_image_to_character_svg`, `src/engine/image_cutout.py:convert_image_to_asset` |
-| 分层 SVG 骨骼提取与安全/质量体检 | 解析 `<g data-pivot>` 与命名部件，执行 SVG 安全、viewBox 与骨骼审计并支持 `--fix-svg` 自动修复 | 已实现（Web 端 `/api/audit-svgs` 未挂按钮） | `src/engine/svg_rig.py:extract_svg_rig_spec`, `src/engine/svg_audit.py:audit_silhouettes_dir,normalize_svg_text` |
+| 分层 SVG 骨骼提取与安全/质量体检 | 解析 `<g data-pivot>` 与命名部件，执行 SVG 安全、viewBox 与骨骼审计并支持 `--fix-svg` 自动修复 | 已实现 | `src/engine/svg_rig.py:extract_svg_rig_spec`, `src/engine/svg_audit.py:audit_silhouettes_dir,normalize_svg_text` |
 
 ### 模块 5：音频、配音、对齐与演播室混音
 
@@ -116,6 +117,7 @@
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
+| 视频分档导出 | CLI 与导演台单片、批量支持 draft 540p/24、preview 720p/30、master 1080p。固定布局视口，按档位调整像素密度。 | 已实现 | `src/config.py:video_settings`、`src/engine/pipeline.py`、`src/renderer/video.py` |
 | 无头 Chromium 多进程并发 CDP 渲染 | 常驻浏览器池 + 多路并发分片管道送 FFmpeg，自动探测硬件 H.264 编码（如 macOS `h264_videotoolbox`）与 `--no-gpu` 开关 | 已实现 | `src/renderer/video.py`, `src/renderer/browser.py:find_browser_executable` |
 | 单幕内容哈希增量缓存 + V13 保守可见性裁剪 | 按引擎代码指纹 + 场景可见节点/资产/字幕求 SHA-256 键，`--only-scenes` 局部重渲无损 `concat`；V13 `outside_card` 避免改幕外静止卡引发全片重渲 | 已实现 | `src/renderer/scene_cache.py:compute_scene_cache_entries,parse_only_scenes`, `src/renderer/visibility.py:outside_card` |
 | 极速关键帧快拍与 V12/V13 自动审片 | `--snapshot` 按幕拍关键帧与 3:4 封面；`--review` 自动覆盖落稳、读卡、拆解、飞行中段/交接前后、漫画分格与道具落点，输出 `review.json` 及投影/笔杆遮挡预警 | 已实现 | `src/renderer/snapshot.py`, `src/engine/director_review.py:review_shots,review_project,source_complete` |
@@ -127,7 +129,7 @@
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
-| 本地 Web 导演台 | 实时预览 iframe 拖拽素材、动效曲线可视化编辑、微音效试听、静态角色换图、审片点跳转、单幕局部重渲、批量渲染队列与历史记录 | 已实现（缺 `/api/audit-svgs` 界面入口） | `app.py`, `web/index.html` |
+| 本地 Web 导演台 | 实时预览 iframe 拖拽素材、动效曲线可视化编辑、微音效试听、静态角色换图、审片点跳转、单幕局部重渲、批量渲染队列与历史记录 | 已实现 | `app.py`, `web/index.html` |
 | 项目内 Agent Skills（3 套） | `cineloom-director`（通用导演流）、`ai-motion-craft`（AE 曲线/180° 模糊/避坑日志）、`v11-spatial-atlas-doc`（V11 长片规范与视觉基准） | 已实现 | `.agents/skills/*/SKILL.md` |
 | Three.js 离线运行库与教学模型构建脚本 | 打包 `web/stage/space3d.min.js` 及生成 `assets/models/` 下教学 GLB 的独立 Node 脚本 | 实验中（离线维护工具，非主运行链路） | `tools/space/vendor.mjs`, `tools/space/chip.mjs`, `tools/space/package.json` |
 | 高考篇完整归档工程 | 含无损配音/原创配乐 `.flac`、字幕、台词、交互式 HTML 判分演示与复现文档 | 已实现 | `episodes/gaokao/` |
@@ -138,7 +140,7 @@
 
 ### 3.1 本次未深入逐行读取的目录或文件（防止漏扫）
 
-- `tests/`（43 个测试文件、共 205 项用例）：仅列出文件清单并运行过全量测试通过，未逐行审阅全部历史测试断言。
+- `tests/`（43 个测试文件、共 210 项用例）：仅列出文件清单并运行过全量测试通过，未逐行审阅全部历史测试断言。
 - `presets/`（36 份剧本 JSON）：仅核对文件名清单与核心代表预设，未逐份展开阅读全部 36 个 JSON 内部字段。
 - `web/index.html`（3066 行）：仅扫描了全部 `/api/*` 请求端点与核心交互绑定，未逐行审查前端样式与所有表单边界校验逻辑。
 - `web/stage/space3d.min.js`（3550 行）：压缩打包后的 Three.js 运行库，未人工展开阅读源码。
@@ -147,17 +149,16 @@
 
 ### 3.2 文档与代码差异清单
 
-#### A. 旧文档提到但代码里未实现 / 已过时的项
+#### A. 仍需区分的能力
 
-1. **草稿/预览分档分辨率渲染（540p/24、720p/30）与三维拖拽/时间轴编辑**：在 `docs/GEMINI_HANDOFF_V12.md`（P0-3、P1）作为待办提出，但当前代码中 `src/config.py:ASPECT_DIMENSIONS` 仅支持 `1920x1080` 与 `1080x1920`，尚无分辨率降档参数或三维拖拽时间轴编辑。
-2. **“补齐剩余 16 张日常立绘”待办**：`AGENTS.md` 第 6 节与旧 `docs/SESSION_HANDOVER.md` 仍提示从家里同步剩余 16 张 `jp_daily/` 立绘，但实际 `assets/character_packs/jp_daily/` 已齐备全部 15 位角色、34 张 PNG。
-3. **`README.md` 断链/错链**：`README.md` 第 43 行链接文字写 `docs/MOTION_V10.md`，实际跳转目标错写为 `docs/DIRECTOR_V12.md`；徽章写 `V12` / `200 Passing`，滞后于当前主线 `V13` / `205 Passing`。
-4. **`src/config.py` 版本号字符串滞后**：`APP_VERSION` 仍写为 `"V12 预览版 · 空间运镜与分镜审片"`，尚未更新至 V13。
+- 导演台可拖拽平面素材。完整三维物体拖拽和时间轴编辑仍属后续规划。
+- `jp_daily` 已收录 15 位角色的 34 张立绘。旧交接记录中的补图任务已完成。
+- 草稿和预览是 MP4 导出档位，沿用设计分辨率计算空间图谱可见性。关键帧审片与实时编辑保持原规格。
 
-#### B. 代码里已有但旧文档未提及或已明显滞后的项
+#### B. 入口核对
 
-1. **V13 全套能力已合入 `main`**：`src/engine/atlas_direction.py`、`web/stage/atlas_direction.js`、`src/renderer/visibility.py`、`presets/v13_gaokao.json`、`tests/test_v13_direction.py` 均已上线并通过测试，但 `docs/UPGRADE_HISTORY.md` 仍写「未见独立 V13 代码分支」，`docs/CAPABILITIES.md` 仍写「34 份预设 / 200 项测试 / 高考篇尚未制作」，`AGENTS.md` 架构树仍停留在 V10（缺少 V11/V12/V13 模块、36 预设与 205 测试）。
-2. **`src/engine/comic.py` 独立 CLI 与 `stories/tea.json`**：代码存在独立命令行 `python -m src.engine.comic` 与源故事文件 `stories/tea.json`，但未接入 `cineloom.py` 或 `app.py`。
-3. **`app.py` 的 `GET /api/audit-svgs` 接口**：后端路由已实现，但 `web/index.html` 中没有任何按钮或 `fetch` 调用该接口（仅 CLI `--audit-svg` 可用）。
-4. **`tools/space/` 离线构建工具链**：仓库实际包含打包 Three.js 与生成教学 GLB 的 Node 工具（`vendor.mjs`、`chip.mjs`），多数概览文档未登记其存在。
-5. **`src/v4_living_engine.py` 兼容层与空资产目录**：`src/v4_living_engine.py` 已无任何业务引用；`assets/bgm/`、`assets/characters/`、`assets/voices/` 仅在启动时自动创建，Git 仓库内目前为 0 文件。
+- 包版本、导演台元数据与命令行显示对应 V13.0.0。通过 `python cineloom.py --version` 检查。
+- 四格漫画已接入主 CLI。SVG 体检可在网页查看结果，修复仍需显式运行 CLI。
+- [高考篇](../episodes/gaokao/README.md)提供 V13 分镜和音轨。[当前交接](HANDOFF.md)记录本轮验收。
+- **`tools/space/` 离线构建工具链**：仓库实际包含打包 Three.js 与生成教学 GLB 的 Node 工具（`vendor.mjs`、`chip.mjs`），多数概览文档未登记其存在。
+- **`src/v4_living_engine.py` 兼容层与空资产目录**：`src/v4_living_engine.py` 已无任何业务引用；`assets/bgm/`、`assets/characters/`、`assets/voices/` 仅在启动时自动创建，Git 仓库内目前为 0 文件。

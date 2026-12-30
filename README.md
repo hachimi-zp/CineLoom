@@ -2,13 +2,13 @@
 
 # CineLoom · 影织
 
-**声明式 2.5D / 3D 确定性动效与短视频生产引擎（V13）**
+**声明式 2.5D / 3D 确定性动效与短视频生产引擎（V13.0.0）**
 
 *用一份 JSON 剧本替代“人工 AE 熬夜”与“AI 生视频抽卡”，一键输出 16:9 横屏 + 9:16 手机安全区竖屏 + 3:4 封面 + 多平台发布文案包*
 
-[![Version](https://img.shields.io/badge/Release-V13-6366F1?style=flat-square)](docs/FEATURES.md)
+[![Version](https://img.shields.io/badge/Release-V13.0.0-6366F1?style=flat-square)](docs/FEATURES.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-205%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-210%20Passing-10B981?style=flat-square)](tests/)
 [![Agent Ready](https://img.shields.io/badge/AI%20Agent-3%20Skills%20%26%20CLI-8B5CF6?style=flat-square)](AGENTS.md)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
@@ -87,7 +87,7 @@ flowchart LR
 
 ### 4. Web 导演台 + AI Agent 工程化协同（拒绝“盲改抽卡”）
 - **本地 Web 导演台（`http://127.0.0.1:5188`）**：可视化拖拽构图、调整机位与桌面光影、查看「审片与素材清单」并跳转风险帧、一键替换角色立绘、试听微音效与触发「仅重渲本幕」。
-- **为 AI Coding Agent 设计的 Eval 闭环**：内置 [AGENTS.md](AGENTS.md) 工程规范、**3 套 Agent Skills**（`cineloom-director` / `ai-motion-craft` / `v11-spatial-atlas-doc`）与 **205 项自动化单元测试**；通过 `--snapshot --debug-motion`（2 秒级单幕抽帧+速度曲线 HUD）与 `--review` 自动审片，让 AI Agent 能够像剪辑师一样“先看帧、再定位、只重渲出错的分幕”。
+- **为 AI Coding Agent 设计的 Eval 闭环**：内置 [AGENTS.md](AGENTS.md) 工程规范、**3 套 Agent Skills**（`cineloom-director` / `ai-motion-craft` / `v11-spatial-atlas-doc`）与 **210 项自动化单元测试**；通过 `--snapshot --debug-motion`（2 秒级单幕抽帧+速度曲线 HUD）与 `--review` 自动审片，让 AI Agent 能够像剪辑师一样“先看帧、再定位、只重渲出错的分幕”。
 
 ---
 
@@ -150,7 +150,28 @@ python app.py
 
 > 如需接入 Seed-Audio / 豆包语音或 LLM 剧本生成，请复制 `.env.example` 为 `.env` 填写密钥；如需本地 Whisper 强制对齐，额外安装 `python -m pip install -r requirements-align.txt`。
 
-### 2. 30 秒体验核心出片工作流
+### 2. 先看草稿，再导出成片
+
+在导演台「多画幅并行导出」中选择视频档位。单片、批量队列和命令行共用同一组设置。
+
+| 选项 | 横屏 | 竖屏 | 帧率 |
+| --- | --- | --- | --- |
+| `--profile draft` 草稿 | 960 × 540 | 540 × 960 | 24 |
+| `--profile preview` 预览 | 1280 × 720 | 720 × 1280 | 30 |
+| `--profile master` 成片（默认） | 1920 × 1080 | 1080 × 1920 | 按所选帧率，默认 30 |
+
+草稿和预览会覆盖本次视频导出的 `--fps`，输出目录分别追加 `_draft` 和 `_preview`。两个档位保留原构图、音轨、字幕和 3:4 封面，缓存按实际尺寸与帧率分开。网页实时画布、关键帧快拍与审片保持原设计尺寸。判断高速运动和切镜节奏时建议用目标帧率再看一次。
+
+```bash
+python cineloom.py --version
+python cineloom.py --script presets/v12_card_graphics.json --profile draft --aspect both --bgm-file none --out-name paper
+python cineloom.py --script presets/v12_card_graphics.json --profile preview --aspect both --bgm-file none --out-name paper
+python cineloom.py --comic stories/tea.json output/read/tea.json --page-dir output/read
+```
+
+在剪影资产库点击「全库 SVG 体检」，可查看骨骼数量、错误与警告。该操作仅读取文件。四格对白的配音与整页导出见[漫画指南](docs/comic.md)。
+
+### 3. 体验核心出片工作流
 
 ```bash
 # 体验 V12/V13 纸面随动批注（含自动审片）与 AI 实验室教学道具
@@ -206,7 +227,7 @@ CineLoom/
 ├── assets/                     # 角色立绘包、版画插画、32 套安全审计剪影、教学 GLB、Foley 音效库
 ├── presets/                    # 36 份内置可运行样片剧本库
 ├── episodes/                   # 完整归档成片工程（含高考篇音画与判分演示）
-├── tests/                      # 43 个测试文件、205 项自动化单元测试
+├── tests/                      # 43 个测试文件、210 项自动化单元测试
 └── .agents/skills/             # 3 套 AI Agent 导演 Skill（支持 Agent Skills 客户端直接加载）
 ```
 

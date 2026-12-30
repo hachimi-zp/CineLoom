@@ -1,4 +1,4 @@
-"""CineLoom · 影织 V6.0 — 双形态半程序化 2.5D 电影动画引擎 CLI（独立工具 + Agent Skill 渲染后端）。
+"""CineLoom · 影织 — 双形态半程序化 2.5D 电影动画引擎 CLI（独立工具 + Agent Skill 渲染后端）。
 
 示例：
   # 1) 盘点可用剪影、Foley 音效、天光、运镜、转场与字幕样式枚举
@@ -33,6 +33,7 @@ from pathlib import Path
 from src.audio.beat_sync import detect_audio_beats
 from src.audio.soundscape import list_available_bgms, list_available_sfx
 from src.config import (
+    APP_VERSION, RENDER_PROFILES,
     CAMERA_PRESETS_META,
     CHARACTERS_DIR,
     CLASSIC_SCENE_IDS,
@@ -65,7 +66,7 @@ from src.renderer.snapshot import render_project_snapshots
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="CineLoom · 影织 V6.0 — 半程序化 2.5D 多画幅电影动画引擎（Web 导演台 + Agent Skill 双形态）"
+        description=f"CineLoom · 影织 {APP_VERSION} — 半程序化 2.5D 多画幅电影动画引擎（Web 导演台 + Agent Skill 双形态）"
     )
     parser.add_argument(
         "--script",
@@ -78,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--validate", action="store_true", help="静态校验剧本结构、字数时长、SVG 合法性与关键词踩点命中")
     parser.add_argument("--audit-svg", action="store_true", help="对 assets/silhouettes/ 下全部 SVG 执行安全、viewBox 与分层骨骼体检")
     parser.add_argument("--fix-svg", action="store_true", help="配合 --audit-svg：自动规范化修复有告警/缺 viewBox 的 SVG")
+    parser.add_argument("--version", action="version", version=f"CineLoom {APP_VERSION}")
+    parser.add_argument("--profile", choices=RENDER_PROFILES, default="master",
+                        help="视频导出 master 原帧率 1080p，draft 540p/24，preview 720p/30")
+    parser.add_argument("--comic", nargs=argparse.REMAINDER, help="独立命令，后接 故事.json 剧本.json [--voice-dir 目录] [--page-dir 目录]")
     parser.add_argument("--debug-motion", action="store_true", help="快拍叠加当前速度曲线和快门状态")
     parser.add_argument("--review", action="store_true", help="按落稳、读卡和拆解自动快拍，并导出审片报告 review.json")
     parser.add_argument("--snapshot", action="store_true", help="秒级拍出全片各幕关键帧与 3:4 封面（供看图自检构图，不压视频）")
@@ -219,6 +224,9 @@ def _handle_list_assets(as_json: bool) -> None:
 def main(argv: list[str] | None = None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.comic is not None:
+        from src.engine.comic import main as comic
+        return comic(args.comic)
     if args.shutter_angle is not None and not 0 <= args.shutter_angle <= 360:
         parser.error("--shutter-angle 必须在 0 到 360 之间")
 
@@ -263,7 +271,7 @@ def _run(args, parser):
             print(json.dumps(info, ensure_ascii=False, indent=2))
         else:
             print(
-                f"[CineLoom V8.0 节拍检测] BPM={info['bpm']} · 拍距={info['beat_period']}s · "
+                f"[CineLoom {APP_VERSION} 节拍检测] BPM={info['bpm']} · 拍距={info['beat_period']}s · "
                 f"总时长={info['duration_sec']}s · 共 {len(info['beat_times'])} 拍"
             )
             print(f"  前 16 拍时间戳: {info['beat_times'][:16]}")
@@ -302,7 +310,7 @@ def _run(args, parser):
             summary = ", ".join(
                 f"{vn}({v['file_kb']}KB/{v['path_count']}p)" for vn, v in res["views"].items()
             )
-            print(f"[CineLoom V7.1 三视图角色包完成] {res['character']} → {res['pack_dir']} | {summary}")
+            print(f"[CineLoom {APP_VERSION} 三视图角色包完成] {res['character']} → {res['pack_dir']} | {summary}")
         return
 
     if args.rig_vtracer:
@@ -335,7 +343,7 @@ def _run(args, parser):
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
             print(
-                f"[CineLoom V7.1 VTracer 绑骨完成] {res.get('pack_asset_id') or res.get('asset_id') or res['path']} "
+                f"[CineLoom {APP_VERSION} VTracer 绑骨完成] {res.get('pack_asset_id') or res.get('asset_id') or res['path']} "
                 f"({res['width']}x{res['height']} · {res['file_kb']} KB · {res['path_count']} paths · layers={res['layer_path_counts']})"
             )
         return
@@ -365,7 +373,7 @@ def _run(args, parser):
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
             print(
-                f"[CineLoom V7.0 角色矢量化完成] {res['asset_id']} "
+                f"[CineLoom {APP_VERSION} 角色矢量化完成] {res['asset_id']} "
                 f"({res['width']}x{res['height']} · {res['file_kb']} KB · {res['path_count']} paths · rig={res['rig_layers']})"
             )
         return
@@ -411,6 +419,7 @@ def _run(args, parser):
                 print(f"  [{pct:3d}%] {msg}", flush=True)
 
         rep = run_batch_queue(
+            profile=args.profile,
             script_paths=paths,
             series_kit=series_kit,
             aspect=args.aspect,
@@ -498,7 +507,7 @@ def _run(args, parser):
         sys.exit(1)
 
     if not args.json:
-        print(f"[CineLoom V6.0] 加载剧本：{project.get('title')}（{len(project.get('scenes', []))} 幕 · 画幅 {args.aspect}）")
+        print(f"[CineLoom {APP_VERSION}] 加载剧本：{project.get('title')}（{len(project.get('scenes', []))} 幕 · 画幅 {args.aspect}）")
 
     def _cb(pct: int, msg: str):
         if not args.json:
@@ -517,7 +526,7 @@ def _run(args, parser):
         bgm_start_sec=args.bgm_start,
         bgm_volume=args.bgm_volume,
         micro_sfx=not args.no_micro_sfx,
-        **motion,
+        profile=args.profile, **motion,
         aspect=args.aspect,
         workers=args.workers,
         output_name=args.out_name,
@@ -535,7 +544,7 @@ def _run(args, parser):
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
 
-    print("\n================ CineLoom V6.0 成品清单 ================")
+    print(f"\n================ CineLoom {APP_VERSION} 成品清单 ================")
     print(f"输出目录   : {res['output_dir']}")
     print(f"总时长     : {res['duration_sec']}s | 渲染耗时: {res['render_sec']}s ({res['workers_used']} 路并行)")
     print(f"配音引擎   : {res['provider_used']} ({res['voice_note']})")

@@ -14,7 +14,7 @@ import imageio_ffmpeg
 
 from ..audio.beat_sync import detect_audio_beats, synth_pv_electronic_bgm
 from ..audio.soundscape import synth_cinematic_soundscape
-from ..config import ASPECT_DIMENSIONS, BGM_DIR, OUTPUT_DIR
+from ..config import video_settings, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
 from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
 from ..renderer.video import detect_video_encoder, render_stage_to_mp4, resolve_worker_count
@@ -69,7 +69,9 @@ def run_cineloom_pipeline(
     shutter_angle: float | None = None,
     shutter_samples: int | None = None,
     micro_sfx: bool = True,
+    profile: str = "master",
 ) -> Dict[str, Any]:
+    short, fps = video_settings(profile, fps)
     project = dict(project)
     if shutter_angle is not None:
         project["shutter_angle"] = shutter_angle
@@ -84,6 +86,8 @@ def run_cineloom_pipeline(
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     title = str(project.get("title", "cineloom_story"))
     folder = output_name or f"{stamp}_{_slugify(title)}"
+    if profile != "master":
+        folder += "_" + profile
     run_dir = OUTPUT_DIR / folder
     run_dir.mkdir(parents=True, exist_ok=True)
     tmp_dir = run_dir / "_tmp"
@@ -197,8 +201,9 @@ def run_cineloom_pipeline(
         micro_path = project_effects(project, bundle, run_dir, micro_sfx)
         n_targets = len(target_aspects)
         for ti, asp in enumerate(target_aspects):
-            w, h = ASPECT_DIMENSIONS[asp]
-            tag = "16x9_1080p" if asp == "16:9" else "9x16_1080p"
+            long_edge = short * 16 // 9
+            w, h = (long_edge, short) if asp == "16:9" else (short, long_edge)
+            tag = f"{asp.replace(':', 'x')}_{short}p"
             out_mp4 = run_dir / f"{_slugify(title)}_{tag}.mp4"
             base_pct = 38 + int(56 * ti / n_targets)
             span_pct = int(56 / n_targets)
@@ -274,6 +279,7 @@ def run_cineloom_pipeline(
 
     result = {
         "run_id": folder,
+        "profile": profile, "fps": fps, "short_edge": short,
         "title": title,
         "output_dir": str(run_dir.resolve()),
         "video_path": primary_video,

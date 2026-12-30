@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 >nul
-title CineLoom · 影织 — V12 预览版导演台
+title CineLoom · 影织 — 本地电影动画导演台
 cd /d "%~dp0"
 
 echo.
 echo   ====================================================
-echo     CineLoom · 影织 — V12 预览版导演台
+echo     CineLoom · 影织 — 本地电影动画导演台
 echo   ====================================================
 echo.
 
