@@ -313,6 +313,30 @@
       if (config.debug_motion && SCENES.length) drawProbe(t);
     };
 
+    // Only full-canvas atlas shots own every visible pixel (including captions).
+    // Other stages may composite DOM text and must use a browser screenshot.
+    let delivery;
+    global.__atlasJPEG = (t, fi, quality) => {
+      global.__renderAt(t, fi);
+      const sc = sceneAt(t);
+      if (!(sc.composition || sc.params?.composition)?.atlas_stage ||
+          !stageEl.classList.contains('full-canvas')) return null;
+      const w = Math.round(WIDTH * devicePixelRatio), h = Math.round(HEIGHT * devicePixelRatio);
+      let target = cvs;
+      if (w !== WIDTH || h !== HEIGHT) {
+        if (!delivery || delivery.width !== w || delivery.height !== h) {
+          delivery = document.createElement('canvas');
+          delivery.width = w; delivery.height = h;
+        }
+        delivery.getContext('2d').drawImage(cvs,0,0,w,h);
+        target = delivery;
+      }
+      try {
+        const encoded = target.toDataURL('image/jpeg',quality/100);
+        return encoded.startsWith('data:image/jpeg;base64,') ? encoded.slice(23) : null;
+      } catch { return null; }
+    };
+
     function paint(t, frameIdx, collect) {
       const cur = sceneAt(t);
       const dur = Math.max(0.1, cur.end - cur.start);

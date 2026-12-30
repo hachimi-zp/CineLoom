@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import math
+import os
 import hashlib
 import json
 from dataclasses import dataclass, replace
@@ -219,6 +220,7 @@ def compute_scene_cache_entries(
     # Computing keys is read-only. The encoder creates the bucket on a cache miss.
 
     global_sig = {
+        "canvas_jpeg": os.environ.get("CINELOOM_CANVAS_JPEG", "1") != "0",
         "engine_fp": engine_fp,
         "video_encoder": video_encoder or "libx264",
         "bpm": project.get("bpm", 0),

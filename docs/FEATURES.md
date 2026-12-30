@@ -118,6 +118,8 @@
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
 | 视频分档导出 | CLI 与导演台单片、批量支持 draft 540p/24、preview 720p/30、master 1080p。固定布局视口，按档位调整像素密度。 | 已实现 | `src/config.py:video_settings`、`src/engine/pipeline.py`、`src/renderer/video.py` |
+| 图谱舞台导出加速 | 全画布图谱直接输出 JPEG，保留布局尺寸与快门采样。网页叠层镜头和取帧失败时回退浏览器截图。用 `CINELOOM_CANVAS_JPEG=0` 强制截图，两种模式分开缓存。[高考篇实测](../episodes/gaokao/README.md#渲染基准) | 已实现 | `src/renderer/{video,scene_cache}.py`、`web/stage/runtime.js` |
+| 图谱卡片纹理 | 投影剔除后再生成纹理，带动画图层的空白卡片复用纸底和阴影。每个舞台最多保留 16,777,216 像素卡片纹理，超限淘汰最久未使用项。 | 已实现 | `web/stage/spatial_atlas.js` |
 | 无头 Chromium 多进程并发 CDP 渲染 | 常驻浏览器池 + 多路并发分片管道送 FFmpeg，自动探测硬件 H.264 编码（如 macOS `h264_videotoolbox`）与 `--no-gpu` 开关 | 已实现 | `src/renderer/video.py`, `src/renderer/browser.py:find_browser_executable` |
 | 单幕内容哈希增量缓存 + V13 保守可见性裁剪 | 按引擎代码指纹 + 场景可见节点/资产/字幕求 SHA-256 键，`--only-scenes` 局部重渲无损 `concat`；V13 `outside_card` 避免改幕外静止卡引发全片重渲 | 已实现 | `src/renderer/scene_cache.py:compute_scene_cache_entries,parse_only_scenes`, `src/renderer/visibility.py:outside_card` |
 | 极速关键帧快拍与 V12/V13 自动审片 | `--snapshot` 按幕拍关键帧与 3:4 封面；`--review` 自动覆盖落稳、读卡、拆解、飞行中段/交接前后、漫画分格与道具落点，输出 `review.json` 及投影/笔杆遮挡预警 | 已实现 | `src/renderer/snapshot.py`, `src/engine/director_review.py:review_shots,review_project,source_complete` |
@@ -140,7 +142,7 @@
 
 ### 3.1 本次未深入逐行读取的目录或文件（防止漏扫）
 
-- `tests/`（43 个测试文件、共 210 项用例）：仅列出文件清单并运行过全量测试通过，未逐行审阅全部历史测试断言。
+- `tests/`（43 个测试文件、共 213 项用例）：仅列出文件清单并运行过全量测试通过，未逐行审阅全部历史测试断言。
 - `presets/`（36 份剧本 JSON）：仅核对文件名清单与核心代表预设，未逐份展开阅读全部 36 个 JSON 内部字段。
 - `web/index.html`（3066 行）：仅扫描了全部 `/api/*` 请求端点与核心交互绑定，未逐行审查前端样式与所有表单边界校验逻辑。
 - `web/stage/space3d.min.js`（3550 行）：压缩打包后的 Three.js 运行库，未人工展开阅读源码。

@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from src.engine.timeline import _build_duration_only_scenes
 from src.renderer import video
@@ -20,6 +20,30 @@ class VideoPerfTests(unittest.TestCase):
             SceneCacheEntry(i, "", 0, n, str(i), self.root / f"{i}.mp4")
             for i, n in enumerate([2, 9, 5, 3, 7])
         ]
+
+    @patch.dict(os.environ, CINELOOM_CANVAS_JPEG="1")
+    def test_direct_capture_preserves_frame_clock_and_quality(self):
+        cdp = AsyncMock(return_value={"result": {"value": "jpeg"}})
+        self.assertEqual(asyncio.run(video._capture_frame(cdp, 7, 60, 94)), "jpeg")
+        cdp.assert_awaited_once()
+        method, params = cdp.await_args.args
+        self.assertEqual(method, "Runtime.evaluate")
+        self.assertTrue(params["returnByValue"])
+        self.assertIn("__atlasJPEG(7/60,7,94)", params["expression"])
+
+    def test_capture_dom_and_disabled_path_use_one_screenshot(self):
+        for switch in ("0", "1"):
+            with patch.dict(os.environ, CINELOOM_CANVAS_JPEG=switch):
+                cdp = AsyncMock(side_effect=[{"result": {"value": None}}, {"data": "shot"}])
+                self.assertEqual(asyncio.run(video._capture_frame(cdp, 8, 30, 90)), "shot")
+                render, shot = cdp.await_args_list
+                self.assertEqual("__atlasJPEG" in render.args[1]["expression"], switch == "1")
+                self.assertEqual(shot.args[0], "Page.captureScreenshot")
+                self.assertEqual(shot.args[1]["quality"], 90)
+
+    def test_empty_capture_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "Empty CDP"):
+            asyncio.run(video._capture_frame(AsyncMock(return_value={}), 0, 24, 80))
 
     def test_partition(self):
         batches = video.partition_scene_entries(self.entries, 2)
@@ -70,6 +94,10 @@ class VideoPerfTests(unittest.TestCase):
 
         self.assertNotEqual(key("libx264"), key("h264_amf"))
         self.assertEqual(key(""), key("libx264"))
+        with patch.dict(os.environ, CINELOOM_CANVAS_JPEG="0"):
+            screenshot_key = key("")
+        with patch.dict(os.environ, CINELOOM_CANVAS_JPEG="1"):
+            self.assertNotEqual(screenshot_key, key(""))
 
     @patch.dict(os.environ, CINELOOM_GPU="auto")
     @patch.object(video, "_GPU_FALLBACK_DISABLED", False)

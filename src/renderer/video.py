@@ -235,6 +235,23 @@ def _stop_process(proc):
             proc.wait()
 
 
+async def _capture_frame(cdp, fi, fps, quality):
+    # Keep one render call per frame. A null value means the stage needs DOM compositing.
+    expr = f"(window.__renderAt({fi}/{fps}, {fi}),null)"
+    if os.environ.get("CINELOOM_CANVAS_JPEG", "1") != "0":
+        expr = f"window.__atlasJPEG ? window.__atlasJPEG({fi}/{fps},{fi},{quality}) : {expr}"
+    result = await cdp("Runtime.evaluate", {"expression": expr, "returnByValue": True})
+    data = result.get("result", {}).get("value")
+    if not data:
+        shot = await cdp("Page.captureScreenshot", {
+            "format": "jpeg", "quality": quality, "optimizeForSpeed": True,
+        })
+        data = shot.get("data")
+    if not data:
+        raise RuntimeError("Empty CDP screenshot")
+    return data
+
+
 async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_tick):
     entry.cache_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_mp4 = entry.cache_path.with_suffix(f".tmp_{uuid4().hex}.mp4")
@@ -272,15 +289,10 @@ async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_t
                 for fi in range(entry.start_frame, entry.end_frame):
                     # The stage HTML carries shutter settings for every worker. Keep
                     # the exact rational timestamp through the browser boundary.
-                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({fi}/{fps}, {fi})"})
-                    shot = await cdp("Page.captureScreenshot", {
-                        "format": "jpeg", "quality": jpeg_quality, "optimizeForSpeed": True,
-                    })
-                    if not shot.get("data"):
-                        raise RuntimeError("Empty CDP screenshot")
+                    data = await _capture_frame(cdp, fi, fps, jpeg_quality)
                     if pending is not None:
                         await finish_write(pending)
-                    pending = asyncio.create_task(asyncio.to_thread(write_frame, shot["data"]))
+                    pending = asyncio.create_task(asyncio.to_thread(write_frame, data))
                     on_tick(1)
                 if pending is not None:
                     await finish_write(pending)

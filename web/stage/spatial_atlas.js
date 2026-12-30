@@ -60,7 +60,23 @@ window.CineSpatialAtlas = (() => {
   };
 
   const focusIds = (k) => [].concat(k?.focus_node || []);
+  // Bound retained RGBA surfaces per browser, including intermediate MG states.
   const cardCache = new Map();
+  const cardPad = 22;
+  let cachePixels = 0;
+  function rememberCard(key, result) {
+    const cost = result.canvas.width * result.canvas.height;
+    const limit = 16 * 1024 * 1024;
+    if (cost > limit) return;
+    while (cachePixels + cost > limit) {
+      const oldest = cardCache.keys().next().value;
+      const {canvas} = cardCache.get(oldest);
+      cachePixels -= canvas.width * canvas.height;
+      cardCache.delete(oldest);
+    }
+    cardCache.set(key,result);
+    cachePixels += cost;
+  }
 
   function shotPose(atlas, k, W, H) {
     const ids = focusIds(k);
@@ -536,7 +552,7 @@ window.CineSpatialAtlas = (() => {
   // Render crisp 2x card texture into an offscreen canvas (cached for static cards!)
   function renderCardTexture(n, palette, image, animProgress, eliminatedU, t) {
     const scale = 2;
-    const pad = 22;
+    const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
     const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase' || (n.kind === 'bracket_node' && n.eliminated_abs != null);
@@ -544,7 +560,12 @@ window.CineSpatialAtlas = (() => {
     const layers = n.graphics || [];
     const changing = layers.some(l => t >= l.start && t < l.end);
     const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, layers.filter(l => t >= l.end).length]);
-    if (cacheKey && cardCache.has(cacheKey)) return cardCache.get(cacheKey);
+    if (cacheKey && cardCache.has(cacheKey)) {
+      const hit = cardCache.get(cacheKey);
+      cardCache.delete(cacheKey);
+      cardCache.set(cacheKey,hit);
+      return hit;
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = cw;
@@ -556,6 +577,21 @@ window.CineSpatialAtlas = (() => {
     const W = n.w, H = n.h;
     const accent = n.color || palette.accent;
     const r = n.kind === 'bracket_node' ? 14 : 20;
+
+    // Blank MG cards share an immutable paper base (including both shadows).
+    // Never reuse a surface after painting a timed annotation onto it.
+    if (n.kind === 'card' && n.blank && layers.length) {
+      const base = renderCardTexture({kind:'card', blank:true, w:W, h:H,
+        winner:n.winner, color:n.color, bg:n.bg}, palette, image, 0, 0, 0);
+      c.drawImage(base.canvas,-pad,-pad,cw/scale,ch/scale);
+      c.beginPath();
+      c.roundRect(0,0,W,H,r);
+      c.clip();
+      drawCardGraphics(c,layers,t);
+      const result = {canvas,pad};
+      if(cacheKey) rememberCard(cacheKey,result);
+      return result;
+    }
 
     if (palette.studio) {
       c.save();
@@ -916,7 +952,7 @@ window.CineSpatialAtlas = (() => {
     if (layers.length) drawCardGraphics(c, layers, t);
     c.restore();
     const result = { canvas, pad };
-    if (cacheKey) cardCache.set(cacheKey, result);
+    if (cacheKey) rememberCard(cacheKey, result);
     return result;
   }
 
@@ -2035,7 +2071,7 @@ window.CineSpatialAtlas = (() => {
       const elimU = n.eliminated_abs != null && t >= n.eliminated_abs
         ? C.applyEase((t - n.eliminated_abs) / 0.34, '0/100')
         : 0;
-      const { canvas: tex, pad } = renderCardTexture(n, palette, image, animP, elimU, t);
+      const pad = cardPad;
       const liftZ = (n.wz || 0) + (1 - enterU) * 65;
       const scalePop = 0.88 + 0.12 * enterU;
       const drawW = (n.w + pad * 2) * scalePop;
@@ -2045,6 +2081,8 @@ window.CineSpatialAtlas = (() => {
       const raised = read?.target === n.id && focus > 0;
       const plane = raised ? readingProjector(cam, n, focus, W, H, liftZ) : proj;
       const draw = () => {
+        // Only allocate/rasterize after projection rejects off-screen cards.
+        const {canvas:tex} = renderCardTexture(n, palette, image, animP, elimU, t);
         if (raised && focus === 1) {
           const a = plane(n.wx-drawW/2,n.wy-drawH/2), b = plane(n.wx+drawW/2,n.wy+drawH/2);
           ctx.drawImage(tex,a[0],a[1],b[0]-a[0],b[1]-a[1]);

@@ -8,6 +8,20 @@
 python cineloom.py --script presets/v13_gaokao.json --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 --audio episodes/gaokao/voice.flac --bgm-file episodes/gaokao/score.flac --bgm-volume 0.44 --workers 4 --out-name gaokao13
 ```
 
+## 渲染基准
+
+Apple M1，8 GB 内存。使用上方命令，在独立输出目录依次附加 `--profile draft`、`--profile preview`、`--profile master`，每次加 `--only-scenes 1-11` 强制重渲全部 11 幕。两个版本各档串行跑一次，六份 `manifest.json` 均为 0 幕复用。这里的冷缓存仅指分幕缓存。
+
+| 档位 | 旧版 `741cabe` | 优化后 | 同档节省 | 耗时下降 | 新版相对成片档速度 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| draft · 540p/24 | 71.80 s | 61.06 s | 10.74 s | 15.0% | 2.39× |
+| preview · 720p/30 | 97.03 s | 78.88 s | 18.15 s | 18.7% | 1.85× |
+| master · 1080p/60 | 178.02 s | 146.08 s | 31.94 s | 17.9% | 1.00× |
+
+全片 132.4 秒，横屏，4 路并行，180° 快门，运动模糊启用时采样 4 次。用清单中的 `render_sec` 统计整条流水线，包括已有音轨处理、封面、渲染、编码和混音。末列为新版成片用时除以该档用时，包含分辨率和帧率差异。单次实测受后台负载影响，适用于本集图谱舞台。
+
+逐帧比较新旧编码视频，三档依次为 3,178、3,972、7,944 帧。FFmpeg 全片平均 SSIM 分别为 0.999974、0.999979、0.999854，画面有细微编码差异。三份新版视频帧间隔均匀，未检出持续 60 毫秒的黑屏或 1.5 秒的冻结（−60 dB 阈值）。同档 SRT 字节一致。
+
 ## 可用作视频简介
 
 “老师，我明明选了 C，怎么一分都没有？”

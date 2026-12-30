@@ -8,7 +8,7 @@
 
 [![Version](https://img.shields.io/badge/Release-V13.0.0-6366F1?style=flat-square)](docs/FEATURES.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-210%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-213%20Passing-10B981?style=flat-square)](tests/)
 [![Agent Ready](https://img.shields.io/badge/AI%20Agent-3%20Skills%20%26%20CLI-8B5CF6?style=flat-square)](AGENTS.md)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
@@ -87,7 +87,7 @@ flowchart LR
 
 ### 4. Web 导演台 + AI Agent 工程化协同（拒绝“盲改抽卡”）
 - **本地 Web 导演台（`http://127.0.0.1:5188`）**：可视化拖拽构图、调整机位与桌面光影、查看「审片与素材清单」并跳转风险帧、一键替换角色立绘、试听微音效与触发「仅重渲本幕」。
-- **为 AI Coding Agent 设计的 Eval 闭环**：内置 [AGENTS.md](AGENTS.md) 工程规范、**3 套 Agent Skills**（`cineloom-director` / `ai-motion-craft` / `v11-spatial-atlas-doc`）与 **210 项自动化单元测试**；通过 `--snapshot --debug-motion`（2 秒级单幕抽帧+速度曲线 HUD）与 `--review` 自动审片，让 AI Agent 能够像剪辑师一样“先看帧、再定位、只重渲出错的分幕”。
+- **为 AI Coding Agent 设计的 Eval 闭环**：内置 [AGENTS.md](AGENTS.md) 工程规范、**3 套 Agent Skills**（`cineloom-director` / `ai-motion-craft` / `v11-spatial-atlas-doc`）与 **213 项自动化单元测试**；通过 `--snapshot --debug-motion`（2 秒级单幕抽帧+速度曲线 HUD）与 `--review` 自动审片，让 AI Agent 能够像剪辑师一样“先看帧、再定位、只重渲出错的分幕”。
 
 ---
 
@@ -227,7 +227,7 @@ CineLoom/
 ├── assets/                     # 角色立绘包、版画插画、32 套安全审计剪影、教学 GLB、Foley 音效库
 ├── presets/                    # 36 份内置可运行样片剧本库
 ├── episodes/                   # 完整归档成片工程（含高考篇音画与判分演示）
-├── tests/                      # 43 个测试文件、210 项自动化单元测试
+├── tests/                      # 43 个测试文件、213 项自动化单元测试
 └── .agents/skills/             # 3 套 AI Agent 导演 Skill（支持 Agent Skills 客户端直接加载）
 ```
 
