@@ -139,12 +139,30 @@
     const transition = sc => sc.transition || sc.params?.transition || DEFAULT_TRANSITION;
     const fadeTime = kind => kind === 'dip_black' ? .54 : kind === 'light_leak' ? .58 : .42;
     const sceneAt = t => SCENES.find(s => t < s.end) || SCENES[SCENES.length - 1];
-    let accumulation, source;
+    let accumulation, source, adaptive = false, density = 1;
+    const boardOf = sc => sc.composition || sc.params?.composition;
+    const atlasOnly = SCENES.length > 0 && SCENES.every(sc => boardOf(sc)?.atlas_stage);
+    // Only offline workers call this, once assets have loaded. Editor and snapshots
+    // keep the full-resolution canvas and explicit shutter sample count.
+    global.__configureExport = (w,h,adaptiveBlur) => {
+      if (!atlasOnly) return;
+      adaptive = adaptiveBlur;
+      ctx.offlineAtlas = true;
+      stageEl.classList.add('full-canvas');
+      if (Math.min(w,h) !== 540 || w*HEIGHT !== h*WIDTH || w >= WIDTH) return;
+      density = w/WIDTH;
+      cvs.width = w;
+      cvs.height = h;
+      ctx.designWidth = WIDTH;
+      ctx.designHeight = HEIGHT;
+      ctx.scale(density,density);
+      accumulation = source = dissolveBuffer = null;
+    };
 
     function buffer() {
       const canvas = document.createElement('canvas');
-      canvas.width = WIDTH;
-      canvas.height = HEIGHT;
+      canvas.width = cvs.width;
+      canvas.height = cvs.height;
       return canvas.getContext('2d');
     }
 
@@ -188,8 +206,8 @@
       const pos = before ? progress : progress-1;
       const x = Math.round(dx*pos), y = Math.round(dy*pos);
       drawSingleScene(before ? incoming : outgoing, incoming.start, before ? 0 : 1, null, frameIdx);
-      ctx.drawImage(cvs, x + (before ? -dx : dx), y + (before ? -dy : dy));
-      ctx.drawImage(source.canvas, x, y);
+      ctx.drawImage(cvs, x + (before ? -dx : dx), y + (before ? -dy : dy), WIDTH, HEIGHT);
+      ctx.drawImage(source.canvas, x, y, WIDTH, HEIGHT);
     }
 
     global.__renderShutterAt = function (t, frameIdx, shutterAngle, samples) {
@@ -204,11 +222,33 @@
       const dur = Math.max(.1, sc.end - sc.start);
       const blur = angle > 0 && (match || fade || config.force_blur || sc.params?.force_blur ||
         comp?.force_blur || (comp && HYBRID?.isMoving(comp, t, (t-sc.start)/dur, dur, fps)));
-      const n = blur ? C.clamp(Math.round(samples ?? config.shutter_samples) || 5, 3, 8) : 1;
+      let n = blur ? C.clamp(Math.round(samples ?? config.shutter_samples) || 5, 3, 8) : 1;
+      // A full-width panel traverses hundreds of pixels on a short ease.
+      // Its normalized curve velocity alone understates the actual displacement.
+      const panelCut = comp?.atlas_stage?.panels?.some(panel =>
+        t >= panel.start && t < panel.end && (t-panel.start < .32 || panel.end-t < .24));
+      // Preserve the full shutter interval, both endpoints and fast transitions.
+      if (adaptive && samples == null && n > 2 && !panelCut && !match && !fade && !config.force_blur &&
+          !sc.params?.force_blur && !comp?.force_blur && comp?.atlas_stage) {
+        const [curve,u] = global.CineSpatialAtlas.probe(comp.atlas_stage,t);
+        const atlas = comp.atlas_stage;
+        let speed = curve ? Math.abs(C.sampleCurveVelocity(curve,u)) : Infinity;
+        // A long dolly can cover many pixels even near the tail of its ease.
+        if (atlas.track?.some(k => t >= k.start && t < k.end)) {
+          const dt = angle/(720*fps);
+          const pose = at => global.CineSpatialAtlas.cameraAt(atlas,at,WIDTH,HEIGHT);
+          const a = pose(t-dt), b = pose(t+dt);
+          const drift = Math.hypot(a.x-b.x,a.y-b.y)*Math.max(a.z,b.z) +
+            Math.max(WIDTH,HEIGHT)*(Math.abs(a.yaw-b.yaw)+Math.abs(a.tilt-b.tilt)+Math.abs(Math.log(b.z/a.z)));
+          if (drift*density > 8) speed = Infinity;
+        }
+        if (speed < .35) n = 2;
+        else if (speed < 1.1) n = Math.min(n,3);
+      }
       global.__lastShutterAngle = angle;
       global.__lastShutterSamples = n;
       lastSceneIndex = sc.index;
-      updateOverlay(sc, t, C.clamp((t-sc.start)/dur, 0, 1), frameIdx);
+      if (!ctx.offlineAtlas) updateOverlay(sc, t, C.clamp((t-sc.start)/dur, 0, 1), frameIdx);
       if (n === 1) return paint(t, frameIdx, true);
       accumulation ||= buffer();
       const exposure = angle / (360 * fps);
@@ -223,7 +263,7 @@
         accumulation.globalAlpha = 1/(i+1);
         accumulation.drawImage(cvs, 0, 0);
       }
-      ctx.drawImage(accumulation.canvas, 0, 0);
+      ctx.drawImage(accumulation.canvas, 0, 0, WIDTH, HEIGHT);
     };
     function motionProbe(t) {
       const sc=sceneAt(t), comp=sc.composition || sc.params?.composition || {};
@@ -315,26 +355,102 @@
 
     // Only full-canvas atlas shots own every visible pixel (including captions).
     // Other stages may composite DOM text and must use a browser screenshot.
-    let delivery;
-    global.__atlasJPEG = (t, fi, quality) => {
-      global.__renderAt(t, fi);
+    let delivery, previousKey, previousJpeg;
+    const stats = global.__exportStats = { reused:0, samples:0, painted:0 };
+    function frameKey(sc,t) {
+      const comp = boardOf(sc);
+      if (!atlasOnly || config.debug_motion || config.force_blur || sc.params?.force_blur ||
+          comp.force_blur || (GLOBAL_POST_FX !== false && comp.post_fx !== false) ||
+          comp.particles || comp.editorial_quote || comp.overlays || comp.compare ||
+          comp.crowd_sim || comp.stroke_paths || matchAt(sc,t) ||
+          (sc.index && transition(sc)!=='none' && t-sc.start < fadeTime(transition(sc)))) return null;
+      const key = global.CineSpatialAtlas.holdKey(comp.atlas_stage,t,WIDTH,HEIGHT);
+      if (key === null) return null;
+      const caption = SUBS.findIndex(s => t >= s.start && t < s.end);
+      return sc.index + '/' + caption + '/' + key;
+    }
+
+    function exportFrame(t,fi) {
       const sc = sceneAt(t);
-      if (!(sc.composition || sc.params?.composition)?.atlas_stage ||
-          !stageEl.classList.contains('full-canvas')) return null;
+      const key = frameKey(sc,t);
+      if (key !== null && key === previousKey) {
+        stats.reused++;
+        return delivery || cvs;
+      }
+      previousKey = previousJpeg = null;
+      global.__renderAt(t,fi);
+      stats.painted++;
+      stats.samples += global.__lastShutterSamples;
+      if (!boardOf(sc)?.atlas_stage || !stageEl.classList.contains('full-canvas')) return null;
       const w = Math.round(WIDTH * devicePixelRatio), h = Math.round(HEIGHT * devicePixelRatio);
-      let target = cvs;
-      if (w !== WIDTH || h !== HEIGHT) {
+      if (w !== cvs.width || h !== cvs.height) {
         if (!delivery || delivery.width !== w || delivery.height !== h) {
           delivery = document.createElement('canvas');
           delivery.width = w; delivery.height = h;
         }
         delivery.getContext('2d').drawImage(cvs,0,0,w,h);
-        target = delivery;
       }
+      previousKey = key;
+      return delivery || cvs;
+    }
+
+    global.__atlasJPEG = (t,fi,quality) => {
+      const target = exportFrame(t,fi);
+      if (!target) return null;
+      if (previousJpeg?.quality === quality) return previousJpeg.data;
       try {
         const encoded = target.toDataURL('image/jpeg',quality/100);
-        return encoded.startsWith('data:image/jpeg;base64,') ? encoded.slice(23) : null;
+        if (!encoded.startsWith('data:image/jpeg;base64,')) return null;
+        const data = encoded.slice(23);
+        if (previousKey !== null) previousJpeg = {quality,data};
+        return data;
       } catch { return null; }
+    };
+
+    // Annex B carries SPS/PPS with the first IDR of every independent scene.
+    // Only accept presentation-order output: the remuxer assigns a CFR clock.
+    let codec, failure, lastTimestamp, chunks;
+    global.__encodeAtlas = async (start,end,first,last) => {
+      if (!atlasOnly || !global.VideoEncoder) throw Error('WebCodecs requires an all-atlas stage and VideoEncoder');
+      if (first) {
+        failure = null;
+        lastTimestamp = -1;
+        const width = Math.round(WIDTH * devicePixelRatio);
+        const height = Math.round(HEIGHT * devicePixelRatio);
+        const options = {
+          codec:'avc1.42002a', avc:{format:'annexb'}, width, height, framerate:fps,
+          bitrate:Math.round(Math.max(2100000,width*height*fps*.105)),
+          latencyMode:'realtime',
+        };
+        if (!(await VideoEncoder.isConfigSupported(options)).supported) throw Error('Unsupported AVC config');
+        codec = new VideoEncoder({
+          output(chunk) {
+            if (chunk.timestamp <= lastTimestamp) failure = Error('Reordered video frames');
+            lastTimestamp = chunk.timestamp;
+            const data = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(data);
+            chunks.push(data);
+          },
+          error(err) { failure = err; }
+        });
+        codec.configure(options);
+      }
+      chunks = [];
+      for (let fi=start; fi<end; fi++) {
+        const canvas = exportFrame(fi/fps,fi);
+        const frame = new VideoFrame(canvas,{timestamp:Math.round(fi*1e6/fps)});
+        try { codec.encode(frame,{keyFrame:(first && fi===start) || fi%fps===0}); }
+        finally { frame.close(); }
+      }
+      await codec.flush();
+      if (last) codec.close();
+      if (failure) throw failure;
+      if (chunks.length !== end-start) throw Error('Encoder dropped frames');
+      let raw = '';
+      for (const bytes of chunks) {
+        for (let i=0;i<bytes.length;i+=16384) raw += String.fromCharCode(...bytes.subarray(i,i+16384));
+      }
+      return btoa(raw);
     };
 
     function paint(t, frameIdx, collect) {
@@ -409,8 +525,8 @@
           // Composite the complete scenes, even if a layer sets globalAlpha itself.
           if (!dissolveBuffer) {
             dissolveBuffer = document.createElement('canvas');
-            dissolveBuffer.width = WIDTH;
-            dissolveBuffer.height = HEIGHT;
+            dissolveBuffer.width = cvs.width;
+            dissolveBuffer.height = cvs.height;
           }
           dissolveBuffer.getContext('2d').drawImage(ctx.canvas, 0, 0);
           ctx.save();
@@ -418,7 +534,7 @@
           ctx.restore();
           ctx.save();
           ctx.globalAlpha = 1 - alphaPrev;
-          ctx.drawImage(dissolveBuffer, 0, 0);
+          ctx.drawImage(dissolveBuffer, 0, 0, WIDTH, HEIGHT);
           ctx.restore();
           if (transType === 'light_leak') {
             const leakA = Math.sin(u * Math.PI) * 0.52;

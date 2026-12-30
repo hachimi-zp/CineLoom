@@ -16,6 +16,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -31,10 +32,24 @@ from .browser import find_browser_executable
 from .scene_cache import SceneCacheEntry
 
 
+def _resource_limit(cpu: int) -> int:
+    """Sample once per export. Leave headroom for the editor and OS."""
+    cap = min(4, max(1, cpu // 2))
+    try:
+        import psutil
+        available = psutil.virtual_memory().available // (1024 * 1024)
+        busy = psutil.cpu_percent(interval=0.1)
+    except (ImportError, OSError, NotImplementedError):
+        return cap
+    memory_slots = max(1, (available - 512) // 640)
+    cpu_slots = max(1, round(cpu * (100 - busy) / 150))
+    return min(cap, memory_slots, cpu_slots)
+
+
 def resolve_worker_count(workers: int | None = None, total_frames: int = 0) -> int:
     if workers is None or workers <= 0:
         cpu = os.cpu_count() or 2
-        auto_w = min(4, max(1, cpu // 2))
+        auto_w = _resource_limit(cpu)
         # 自动模式下每路至少分摊 90 帧，避免短片被多浏览器冷启动开销抵消
         if total_frames > 0 and total_frames < auto_w * 90:
             return max(1, total_frames // 90)
@@ -176,8 +191,13 @@ def _probe_encoder(ffmpeg_exe: str, preference: str) -> str:
     return "libx264"
 
 
-def detect_video_encoder(ffmpeg_exe: str) -> Tuple[str, List[str]]:
+def detect_video_encoder(ffmpeg_exe: str, *, atlas_only: bool = False) -> Tuple[str, List[str]]:
     preference = os.environ.get("CINELOOM_HWENC", "auto").strip().lower()
+    if (preference == "auto" and atlas_only and sys.platform == "darwin"
+            and _resolve_gpu_preference() != "off" and os.environ.get("CINELOOM_CANVAS_JPEG") != "0"):
+        preference = "webcodecs"
+    if preference == "webcodecs":
+        return preference, ["-c:v", "copy"]
     name = _probe_encoder(ffmpeg_exe, preference)
     return name, _encoder_args(name)
 
@@ -252,10 +272,29 @@ async def _capture_frame(cdp, fi, fps, quality):
     return data
 
 
+async def _capture_avc(cdp, start, end, first, last):
+    flags = f"{str(first).lower()},{str(last).lower()}"
+    try:
+        result = await cdp("Runtime.evaluate", {
+            "expression": f"window.__encodeAtlas({start},{end},{flags})",
+            "returnByValue": True, "awaitPromise": True,
+        })
+        value = result["result"]["value"]
+        if not value:
+            raise ValueError("empty AVC batch")
+        return value
+    except (RuntimeError, ValueError, KeyError, TypeError, asyncio.TimeoutError) as exc:
+        raise _HardwareEncodeError(f"WebCodecs: {exc}") from exc
+
+
 async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_tick):
     entry.cache_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_mp4 = entry.cache_path.with_suffix(f".tmp_{uuid4().hex}.mp4")
+    direct = encoder == "webcodecs"
     cmd = [
+        ffmpeg_exe, "-y", "-f", "h264", "-r", str(fps), "-i", "pipe:0",
+        "-c:v", "copy", "-video_track_timescale", "15360", str(tmp_mp4),
+    ] if direct else [
         ffmpeg_exe, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(fps),
         # MJPEG is full range. Convert the samples as well as the H.264 range flag.
         "-i", "pipe:0", "-vf", "scale=in_range=full:out_range=tv", "-color_range", "tv",
@@ -286,14 +325,17 @@ async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_t
             pending = None
             try:
                 # At most one write overlaps the next capture. Never reorder pipe writes.
-                for fi in range(entry.start_frame, entry.end_frame):
-                    # The stage HTML carries shutter settings for every worker. Keep
-                    # the exact rational timestamp through the browser boundary.
-                    data = await _capture_frame(cdp, fi, fps, jpeg_quality)
+                batch = 8 if direct else 1
+                for fi in range(entry.start_frame, entry.end_frame, batch):
+                    end = min(fi + batch, entry.end_frame)
+                    if direct:
+                        data = await _capture_avc(cdp, fi, end, fi == entry.start_frame, end == entry.end_frame)
+                    else:
+                        data = await _capture_frame(cdp, fi, fps, jpeg_quality)
                     if pending is not None:
                         await finish_write(pending)
                     pending = asyncio.create_task(asyncio.to_thread(write_frame, data))
-                    on_tick(1)
+                    on_tick(end - fi)
                 if pending is not None:
                     await finish_write(pending)
                 try:
@@ -386,7 +428,16 @@ async def _browser_session(worker_id, stage_html, width, height, browser_exe, us
                     },
                 )
                 await cdp("Runtime.evaluate", {"expression": "document.fonts.ready", "awaitPromise": True})
+                adaptive = os.environ.get("CINELOOM_ADAPTIVE_BLUR", "1") != "0"
+                await cdp("Runtime.evaluate", {
+                    "expression": f"window.__configureExport?.({width},{height},{str(adaptive).lower()})"
+                })
                 await render(cdp)
+                if os.environ.get("CINELOOM_RENDER_STATS") == "1":
+                    metrics = await cdp("Runtime.evaluate", {
+                        "expression": "window.__exportStats", "returnByValue": True,
+                    })
+                    print(f"Render worker {worker_id}: {metrics['result'].get('value')}")
                 # Let Chromium release profile locks before removing its directory.
                 try:
                     await ws.send_json({"id": mid + 1, "method": "Browser.close"})
@@ -508,7 +559,7 @@ def _render_parallel_sync(
         with lock:
             done_frames += inc
             snap = done_frames
-        if progress_cb and (snap % step_report == 0 or snap == total_frames):
+        if progress_cb and (snap % step_report < inc or snap == total_frames):
             progress_cb(snap, total_frames, f"{workers} 路并行渲染 ({snap}/{total_frames} 帧)")
 
     def _run_worker(wi: int, s: int, e: int) -> Path:
@@ -677,7 +728,7 @@ def _render_scene_cached_sync(
         with lock:
             done_frames += inc
             snap = done_frames
-        if progress_cb and (snap % step_report == 0 or snap >= total_frames):
+        if progress_cb and (snap % step_report < inc or snap >= total_frames):
             progress_cb(
                 min(snap, total_frames),
                 total_frames,
@@ -702,6 +753,7 @@ def _render_scene_cached_sync(
         cache_stats.update(
             {
                 "enabled": True,
+                "video_encoder": encoder,
                 "total_scenes": len(scene_entries),
                 "cache_hits": len(hits),
                 "cache_misses": len(misses),
@@ -749,6 +801,7 @@ def render_stage_to_mp4(
     force_scenes: Set[int] | None = None,
     cache_stats: Optional[Dict[str, Any]] = None,
     micro_sfx_wav: Path | None = None,
+    video_encoder: str = "",
 ) -> Path:
     """同步入口：支持分幕增量缓存重渲、N 路并行分片渲染 + 侧链闪避与 -14 LUFS 响度标准化输出 MP4。"""
     total_frames = max(int(fps), int(round(total_dur * fps)))
@@ -768,7 +821,7 @@ def render_stage_to_mp4(
                 **common, scene_entries=scene_cache_entries,
                 force_scenes=force_scenes or set(), cache_stats=cache_stats,
             )
-        return _render_parallel_sync(**common)
+        return _render_parallel_sync(**common, encoder=video_encoder)
     except _HardwareEncodeError as exc:
         # Rebuild the entire stream outside the hardware cache, including any hits.
         logging.warning("Hardware encoding failed, retrying with libx264: %s", exc)

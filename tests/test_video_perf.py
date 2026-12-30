@@ -1,4 +1,5 @@
 ﻿import asyncio
+import json
 import os
 import subprocess
 import tempfile
@@ -6,7 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from src.engine.timeline import _build_duration_only_scenes
+from src.engine.stage_builder import build_master_stage_html
+from src.engine.timeline import _build_duration_only_scenes, build_preview_timeline
 from src.renderer import video
 from src.renderer.scene_cache import SceneCacheEntry, compute_scene_cache_entries
 
@@ -44,6 +46,79 @@ class VideoPerfTests(unittest.TestCase):
     def test_empty_capture_fails(self):
         with self.assertRaisesRegex(RuntimeError, "Empty CDP"):
             asyncio.run(video._capture_frame(AsyncMock(return_value={}), 0, 24, 80))
+
+    @patch("psutil.cpu_percent", return_value=10)
+    @patch("psutil.virtual_memory")
+    @patch("os.cpu_count", return_value=8)
+    def test_auto_workers_respect_pressure_and_explicit_override(self, cores, mem, busy):
+        mem.return_value.available = 8 * 1024**3
+        self.assertEqual(video.resolve_worker_count(0, 600), 4)
+        self.assertEqual(video.resolve_worker_count(0, 100), 1)
+        busy.return_value = 95
+        self.assertEqual(video.resolve_worker_count(0, 600), 1)
+        busy.return_value = 0
+        mem.return_value.available = 1850 * 1024**2
+        self.assertEqual(video.resolve_worker_count(0, 600), 2)
+        self.assertEqual(video.resolve_worker_count(4, 600), 4)
+
+    @patch("src.renderer.video.sys.platform", "darwin")
+    @patch.dict(os.environ, CINELOOM_HWENC="auto", CINELOOM_GPU="auto", CINELOOM_CANVAS_JPEG="1")
+    @patch.object(video, "_probe_encoder", return_value="libx264")
+    def test_direct_encoder_policy(self, probe):
+        self.assertEqual(video.detect_video_encoder("ffmpeg", atlas_only=True)[0], "webcodecs")
+        probe.assert_not_called()
+        self.assertEqual(video.detect_video_encoder("ffmpeg")[0], "libx264")
+        for switch in ("CINELOOM_GPU", "CINELOOM_CANVAS_JPEG", "CINELOOM_HWENC"):
+            with patch.dict(os.environ, {switch:"0"}):
+                self.assertEqual(video.detect_video_encoder("ffmpeg", atlas_only=True)[0], "libx264")
+
+    @patch.dict(os.environ, CINELOOM_HWENC="webcodecs")
+    def test_annex_b_batch_and_fallback(self):
+        self.assertEqual(video.detect_video_encoder("ffmpeg"), ("webcodecs", ["-c:v", "copy"]))
+        cdp = AsyncMock(return_value={"result": {"value": "stream"}})
+        self.assertEqual(asyncio.run(video._capture_avc(cdp, 13, 16, False, True)), "stream")
+        self.assertEqual(cdp.await_args.args[1]["expression"], "window.__encodeAtlas(13,16,false,true)")
+        self.assertTrue(cdp.await_args.args[1]["awaitPromise"])
+        for response in (RuntimeError("unsupported"), {"result": {"value": ""}}):
+            cdp = AsyncMock(side_effect=[response])
+            with self.assertRaises(video._HardwareEncodeError):
+                asyncio.run(video._capture_avc(cdp, 0, 8, True, False))
+
+    @patch.dict(os.environ, CINELOOM_ADAPTIVE_BLUR="1", CINELOOM_CANVAS_JPEG="1")
+    def test_native_atlas_hold_and_motion_in_chromium(self):
+        project = json.loads((Path(__file__).parents[1] / "presets/v12_card_graphics.json").read_text(encoding="utf8"))
+        atlas = project["scenes"][0]["composition"]["atlas_stage"]
+        atlas["nodes"][0]["graphics"] = [
+            {"type":"text", "text":"Test", "t":2, "duration":1, "x":150, "y":110, "size":32}
+        ]
+        atlas["camera_stops"] = atlas["camera_stops"][:1]
+        atlas["actions"] = []
+        duration, scenes, subs = build_preview_timeline(project)
+        html = build_master_stage_html(project, scenes, subs, duration, fps=24, aspect="16:9")
+
+        async def check(cdp):
+            async def evaluate(expr):
+                return (await cdp("Runtime.evaluate", {"expression":expr, "returnByValue":True}))["result"]["value"]
+            self.assertEqual(await evaluate("[bgCanvas.width,bgCanvas.height]"), [960,540])
+            a = await video._capture_frame(cdp, 24, 24, 90)
+            b = await video._capture_frame(cdp, 25, 24, 90)
+            self.assertEqual(a,b)
+            self.assertEqual(await evaluate("__exportStats.reused"), 1)
+            await video._capture_frame(cdp, 70, 24, 90)
+            self.assertIn(await evaluate("__lastShutterSamples"), (2,3))
+            self.assertNotEqual(a, await video._capture_frame(cdp, 97, 24, 90))
+            self.assertEqual(await evaluate("__exportStats.reused"), 1)
+            # A fast comic exit must retain the configured shutter budget even
+            # near the slow end of its normalized curve.
+            await evaluate("(__CINELOOM_CONFIG.scenes[0].composition.atlas_stage.panels="
+                           "[{start:1,end:3.15,src:'unused'}],true)")
+            await video._capture_frame(cdp, 70, 24, 90)
+            self.assertEqual(await evaluate("__lastShutterSamples"), 4)
+            await evaluate("(__CINELOOM_CONFIG.scenes[0].composition.atlas_stage.panels=[],true)")
+            await evaluate("(__renderShutterAt(70/24,70,180,4),true)")
+            self.assertEqual(await evaluate("__lastShutterSamples"), 4)
+
+        asyncio.run(video._browser_session(0, html, 960, 540, video.find_browser_executable(), False, check))
 
     def test_partition(self):
         batches = video.partition_scene_entries(self.entries, 2)
@@ -93,6 +168,11 @@ class VideoPerfTests(unittest.TestCase):
             )[0].cache_key
 
         self.assertNotEqual(key("libx264"), key("h264_amf"))
+        self.assertNotEqual(key("libx264"), key("webcodecs"))
+        with patch.dict(os.environ, CINELOOM_ADAPTIVE_BLUR="0"):
+            fixed_key = key("")
+        with patch.dict(os.environ, CINELOOM_ADAPTIVE_BLUR="1"):
+            self.assertNotEqual(fixed_key, key(""))
         self.assertEqual(key(""), key("libx264"))
         with patch.dict(os.environ, CINELOOM_CANVAS_JPEG="0"):
             screenshot_key = key("")

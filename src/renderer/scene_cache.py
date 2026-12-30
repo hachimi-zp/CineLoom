@@ -220,6 +220,7 @@ def compute_scene_cache_entries(
     # Computing keys is read-only. The encoder creates the bucket on a cache miss.
 
     global_sig = {
+        "adaptive_blur": os.environ.get("CINELOOM_ADAPTIVE_BLUR", "1") != "0",
         "canvas_jpeg": os.environ.get("CINELOOM_CANVAS_JPEG", "1") != "0",
         "engine_fp": engine_fp,
         "video_encoder": video_encoder or "libx264",

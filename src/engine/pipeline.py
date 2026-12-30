@@ -213,9 +213,11 @@ def run_cineloom_pipeline(
                 project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=fps, aspect=asp
             )
 
+            atlas_only = all((sc.composition or {}).get("atlas_stage") for sc in bundle.timed_scenes)
+            encoder = detect_video_encoder(imageio_ffmpeg.get_ffmpeg_exe(), atlas_only=atlas_only)[0]
             entries = (
                 compute_scene_cache_entries(
-                    video_encoder=detect_video_encoder(imageio_ffmpeg.get_ffmpeg_exe())[0],
+                    video_encoder=encoder,
                     project=project,
                     timed_scenes=bundle.timed_scenes,
                     subtitles=bundle.subtitles,
@@ -250,6 +252,7 @@ def run_cineloom_pipeline(
                 progress_cb=_vid_cb,
                 duck_bgm=eff_duck_bgm,
                 normalize_loudness=normalize_loudness,
+                video_encoder=encoder,
                 scene_cache_entries=entries,
                 force_scenes=force_scenes,
                 cache_stats=asp_cache_stats,

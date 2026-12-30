@@ -137,7 +137,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-gpu", action="store_true", help="关闭 Chromium GPU 加速，覆盖 CINELOOM_GPU=auto/0/1")
     parser.add_argument("--scene", help="仅快拍指定幕，编号从 1 开始，例如 3 或 3,5")
     parser.add_argument("--target-dur", type=float, default=35.0, help="推荐 BGM 窗口目标时长（秒）")
-    parser.add_argument("--workers", type=int, default=0, help="并行渲染路数（0=自动按核数与帧数决定，1=单路）")
+    parser.add_argument("--workers", type=int, default=0, help="并行渲染路数（0=自动按内存、CPU 负载与帧数决定，1=单路）")
     parser.add_argument(
         "--tts",
         type=str,

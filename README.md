@@ -8,7 +8,7 @@
 
 [![Version](https://img.shields.io/badge/Release-V13.0.0-6366F1?style=flat-square)](docs/FEATURES.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-213%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-217%20Passing-10B981?style=flat-square)](tests/)
 [![Agent Ready](https://img.shields.io/badge/AI%20Agent-3%20Skills%20%26%20CLI-8B5CF6?style=flat-square)](AGENTS.md)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
@@ -87,7 +87,7 @@ flowchart LR
 
 ### 4. Web 导演台 + AI Agent 工程化协同（拒绝“盲改抽卡”）
 - **本地 Web 导演台（`http://127.0.0.1:5188`）**：可视化拖拽构图、调整机位与桌面光影、查看「审片与素材清单」并跳转风险帧、一键替换角色立绘、试听微音效与触发「仅重渲本幕」。
-- **为 AI Coding Agent 设计的 Eval 闭环**：内置 [AGENTS.md](AGENTS.md) 工程规范、**3 套 Agent Skills**（`cineloom-director` / `ai-motion-craft` / `v11-spatial-atlas-doc`）与 **213 项自动化单元测试**；通过 `--snapshot --debug-motion`（2 秒级单幕抽帧+速度曲线 HUD）与 `--review` 自动审片，让 AI Agent 能够像剪辑师一样“先看帧、再定位、只重渲出错的分幕”。
+- **为 AI Coding Agent 设计的 Eval 闭环**：内置 [AGENTS.md](AGENTS.md) 工程规范、**3 套 Agent Skills**（`cineloom-director` / `ai-motion-craft` / `v11-spatial-atlas-doc`）与 **217 项自动化单元测试**；通过 `--snapshot --debug-motion`（2 秒级单幕抽帧+速度曲线 HUD）与 `--review` 自动审片，让 AI Agent 能够像剪辑师一样“先看帧、再定位、只重渲出错的分幕”。
 
 ---
 
@@ -169,6 +169,12 @@ python cineloom.py --script presets/v12_card_graphics.json --profile preview --a
 python cineloom.py --comic stories/tea.json output/read/tea.json --page-dir output/read
 ```
 
+全片都使用图谱舞台时，草稿直接在 540p 画布绘制。离线渲染会复用静止画面，慢动作减少快门采样，快速切镜保留完整采样。详见[高考篇三档实测](episodes/gaokao/README.md#渲染基准)。
+
+- 默认 `--workers 0` 在每次导出前读取 CPU 负载和可用内存，自动选择 1–4 路。固定对比可以指定 `--workers 4`。已有环境可用 `python -m pip install "psutil>=5.9"` 补装负载检测依赖。
+- macOS 上全图谱项目默认优先使用 WebCodecs 直编 H.264。其他平台可设置 `CINELOOM_HWENC=webcodecs` 试用。直编失败则整片回退至 libx264。指定 `CINELOOM_HWENC=libx264` 走传统编码，`CINELOOM_CANVAS_JPEG=0` 可在传统路径上强制浏览器截图。
+- 需要固定运动模糊采样次数时设置 `CINELOOM_ADAPTIVE_BLUR=0`。设置 `CINELOOM_RENDER_STATS=1` 可查看各渲染进程的画布绘制帧数、复用帧数和总采样次数。
+
 在剪影资产库点击「全库 SVG 体检」，可查看骨骼数量、错误与警告。该操作仅读取文件。四格对白的配音与整页导出见[漫画指南](docs/comic.md)。
 
 ### 3. 体验核心出片工作流
@@ -227,7 +233,7 @@ CineLoom/
 ├── assets/                     # 角色立绘包、版画插画、32 套安全审计剪影、教学 GLB、Foley 音效库
 ├── presets/                    # 36 份内置可运行样片剧本库
 ├── episodes/                   # 完整归档成片工程（含高考篇音画与判分演示）
-├── tests/                      # 43 个测试文件、213 项自动化单元测试
+├── tests/                      # 43 个测试文件、217 项自动化单元测试
 └── .agents/skills/             # 3 套 AI Agent 导演 Skill（支持 Agent Skills 客户端直接加载）
 ```
 

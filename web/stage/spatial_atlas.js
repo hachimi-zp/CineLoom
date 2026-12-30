@@ -212,8 +212,12 @@ window.CineSpatialAtlas = (() => {
   }
 
   let focusBuffer;
+  // Projection, grid and focus geometry stay in design pixels at draft density.
+  const logicalWidth = ctx => ctx.designWidth || ctx.canvas.width;
+  const logicalHeight = ctx => ctx.designHeight || ctx.canvas.height;
+
   function rackFocus(ctx, u) {
-    const {width:w, height:h} = ctx.canvas;
+    const w = logicalWidth(ctx), h = logicalHeight(ctx);
     focusBuffer ||= document.createElement('canvas');
     if (focusBuffer.width !== w/2 || focusBuffer.height !== h/2) {
       focusBuffer.width = w/2; focusBuffer.height = h/2;
@@ -235,14 +239,14 @@ window.CineSpatialAtlas = (() => {
   function drawGrid(ctx, cam, proj, palette) {
     const zoom = Math.log2(1 / Math.max(.04, cam.z));
     const level = Math.floor(zoom), frac = zoom - level;
-    const near = Math.max(ctx.canvas.width,ctx.canvas.height) * (cam.lens ?? 1.48) * .78;
+    const near = Math.max(logicalWidth(ctx),logicalHeight(ctx)) * (cam.lens ?? 1.48) * .78;
     function line(a,b) {
       if (!cam.studio) { ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);return; }
       if (a[2] >= near && b[2] >= near) return;
       if (a[2] > near || b[2] > near) {
         const [p,q] = a[2] > near ? [a,b] : [b,a];
         const u = (near-q[2])/(p[2]-q[2]);
-        const cx = ctx.canvas.width/2, cy = ctx.canvas.height*(ctx.canvas.height>ctx.canvas.width ? .475 : .495);
+        const cx = logicalWidth(ctx)/2, cy = logicalHeight(ctx)*(logicalHeight(ctx)>logicalWidth(ctx) ? .475 : .495);
         for (const [j,center] of [[0,cx],[1,cy]]) {
           p[j] = center + C.lerp((q[j]-center)*p[3]/q[3],p[j]-center,u);
         }
@@ -335,6 +339,33 @@ window.CineSpatialAtlas = (() => {
       if (t >= sp.enter && t < sp.enter+.72) return ['100/100', (t-sp.enter)/.72];
     }
     return [null, 1];
+  }
+
+  // A hold is reusable only if every visible layer is time independent.
+  // Include discrete states so even a seek across a short cue invalidates it.
+  function holdKey(atlas, t, W, H) {
+    if (atlas.flight || atlas.edges?.length || atlas.timeline_spines?.length ||
+        atlas.panels?.some(p => t >= p.start && t < p.end) || moving(atlas,t)) return null;
+    const cam = cameraAt(atlas,t,W,H);
+    const proj = makeProjector(cam,W,H);
+    const state = [cam];
+    for (const track of atlas.prop_tracks || []) {
+      if (track.keys.some(k => t >= k.start && t < k.end)) return null;
+      state.push(track.keys.filter(k => t >= k.end).length);
+    }
+    for (const m of atlas.motion || []) {
+      if (t >= m.start && t < m.end) return null;
+    }
+    for (const n of atlas.nodes || []) {
+      if (t < n.enter || t >= n.leave) continue;
+      if (['character_standee','voxel_stack','memory_module','gpu_prop','lab_prop','journey_prop'].includes(n.kind)) {
+        const base = proj(n.wx,n.wy);
+        if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+      }
+      if (n.kind !== 'card' || (!n.present && t < n.enter+.48)) return null;
+      state.push([n.id,(n.graphics || []).filter(l => t >= l.end).length]);
+    }
+    return JSON.stringify(state);
   }
 
   function moving(atlas, t) {
@@ -549,9 +580,8 @@ window.CineSpatialAtlas = (() => {
     }
   }
 
-  // Render crisp 2x card texture into an offscreen canvas (cached for static cards!)
-  function renderCardTexture(n, palette, image, animProgress, eliminatedU, t) {
-    const scale = 2;
+  // Keep 2x textures for final output and 1x for the half-density draft.
+  function renderCardTexture(n, palette, image, animProgress, eliminatedU, t, scale) {
     const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
@@ -559,7 +589,7 @@ window.CineSpatialAtlas = (() => {
     // Layer clocks are absolute so seeking and rendering scenes out of order agree.
     const layers = n.graphics || [];
     const changing = layers.some(l => t >= l.start && t < l.end);
-    const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, layers.filter(l => t >= l.end).length]);
+    const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, scale, layers.filter(l => t >= l.end).length]);
     if (cacheKey && cardCache.has(cacheKey)) {
       const hit = cardCache.get(cacheKey);
       cardCache.delete(cacheKey);
@@ -582,7 +612,7 @@ window.CineSpatialAtlas = (() => {
     // Never reuse a surface after painting a timed annotation onto it.
     if (n.kind === 'card' && n.blank && layers.length) {
       const base = renderCardTexture({kind:'card', blank:true, w:W, h:H,
-        winner:n.winner, color:n.color, bg:n.bg}, palette, image, 0, 0, 0);
+        winner:n.winner, color:n.color, bg:n.bg}, palette, image, 0, 0, 0, scale);
       c.drawImage(base.canvas,-pad,-pad,cw/scale,ch/scale);
       c.beginPath();
       c.roundRect(0,0,W,H,r);
@@ -1053,18 +1083,18 @@ window.CineSpatialAtlas = (() => {
       pts.push(proj(n.wx+n.w*a,n.wy+b,z));
     const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
     const x = Math.max(0,Math.floor(Math.min(...xs)-64)), y = Math.max(0,Math.floor(Math.min(...ys)-64));
-    const w = Math.min(ctx.canvas.width,Math.ceil(Math.max(...xs)+128))-x;
-    const h = Math.min(ctx.canvas.height,Math.ceil(Math.max(...ys)+128))-y;
+    const w = Math.min(logicalWidth(ctx),Math.ceil(Math.max(...xs)+128))-x;
+    const h = Math.min(logicalHeight(ctx),Math.ceil(Math.max(...ys)+128))-y;
     if (w<=0 || h<=0) return;
     const blur = C.clamp((proj(n.wx,n.wy,n.h*.5)[2]-200)/52,0,15);
     if (blur < .5) { draw(ctx); return; }
     nearLayer ||= document.createElement('canvas');
-    if (nearLayer.width!==ctx.canvas.width/2 || nearLayer.height!==ctx.canvas.height/2) {
-      nearLayer.width=ctx.canvas.width/2;nearLayer.height=ctx.canvas.height/2;
+    if (nearLayer.width!==logicalWidth(ctx)/2 || nearLayer.height!==logicalHeight(ctx)/2) {
+      nearLayer.width=logicalWidth(ctx)/2;nearLayer.height=logicalHeight(ctx)/2;
     }
     const g=nearLayer.getContext('2d');
     g.setTransform(.5,0,0,.5,0,0);
-    g.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+    g.clearRect(0,0,logicalWidth(ctx),logicalHeight(ctx));
     draw(g);
     ctx.save();
     ctx.filter='blur('+blur+'px)';
@@ -1453,11 +1483,9 @@ window.CineSpatialAtlas = (() => {
     return intersects(x-n.w*s/2,x+n.w*s/2,y-n.h*s/2,y+n.h*s/2);
   }
 
-  function render(ctx, comp, t, p, image) {
+  function drawWorld(ctx, comp, t, p, image, palette, W, H) {
     const atlas = comp.atlas_stage;
-    const W = ctx.canvas.width, H = ctx.canvas.height;
     const vertical = H > W;
-    const palette = { ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}), studio: atlas.finish === 'studio' };
 
     // 1. Clean studio radial vignette backdrop (or full-bleed prompt_showcase wall!)
     const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter);
@@ -2082,7 +2110,7 @@ window.CineSpatialAtlas = (() => {
       const plane = raised ? readingProjector(cam, n, focus, W, H, liftZ) : proj;
       const draw = () => {
         // Only allocate/rasterize after projection rejects off-screen cards.
-        const {canvas:tex} = renderCardTexture(n, palette, image, animP, elimU, t);
+        const {canvas:tex} = renderCardTexture(n, palette, image, animP, elimU, t, ctx.designWidth ? 1 : 2);
         if (raised && focus === 1) {
           const a = plane(n.wx-drawW/2,n.wy-drawH/2), b = plane(n.wx+drawW/2,n.wy+drawH/2);
           ctx.drawImage(tex,a[0],a[1],b[0]-a[0],b[1]-a[1]);
@@ -2162,8 +2190,22 @@ window.CineSpatialAtlas = (() => {
     if (comp.overlays || comp.compare || comp.crowd_sim || comp.stroke_paths) {
       window.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
     }
+    return {boundsOut, reviewing, letters, objects, foreground, fullBleedPrompt, uprightNodes, proj};
+  }
+
+  function render(ctx, comp, t, p, image) {
+    const atlas = comp.atlas_stage;
+    const W = logicalWidth(ctx), H = logicalHeight(ctx);
+    const vertical = H > W;
+    const palette = { ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}), studio: atlas.finish === 'studio' };
+    const direction = window.CineDirection;
     const panels=(atlas.panels||[]).filter(panel=>image(panel.src));
     const wash=panels.reduce((m,p)=>Math.max(m,Math.min(1,(t-p.start)/.17,(p.end-t)/.16)),0);
+    // A fully opaque comic background covers the whole set. Keep its animated
+    // artwork, captions and header live, and preserve bounds during review.
+    const hidden = ctx.offlineAtlas && wash === 1 && !window.__reviewBounds && ctx.globalAlpha === 1;
+    const {boundsOut, reviewing, letters, objects, foreground, fullBleedPrompt, uprightNodes, proj} =
+      hidden ? {boundsOut:[]} : drawWorld(ctx,comp,t,p,image,palette,W,H);
     if(wash>0){
       ctx.save();ctx.globalAlpha*=wash;ctx.fillStyle='#F2F1E8';ctx.fillRect(0,0,W,H);
       ctx.strokeStyle='#14332612';ctx.lineWidth=1;
@@ -2251,5 +2293,5 @@ window.CineSpatialAtlas = (() => {
     }
   }
 
-  return { render, cameraAt, probe, moving, actionAt, objectAt, makeProjector, readingProjector };
+  return { render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector };
 })();
