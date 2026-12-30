@@ -1,0 +1,778 @@
+{
+  "title": "开源模型，为什么一年就追上了闭源巨头？",
+  "brand_en": "CINELOOM",
+  "brand_zh": "影织 · AI 科普",
+  "ep_meta": "AI 混战姊妹篇 · 3D 空间图谱",
+  "geo_tag": "OPEN VS CLOSED · 2023—2026",
+  "format": "long_form",
+  "bgm_id": "atlas_tech",
+  "bpm": 112,
+  "default_transition": "none",
+  "subtitle_style": "cinema",
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0.0,
+    "vignette": false
+  },
+  "pronunciation": {
+    "Qwen": "千问",
+    "MoE": "M o E",
+    "DeepSeek-R1": "DeepSeek R 1",
+    "DeepSeek-V3": "DeepSeek V 3",
+    "GPT-4": "G P T 4",
+    "API": "A P I",
+    "GPU": "G P U"
+  },
+  "cover": {
+    "theme": "spatial_poster",
+    "badge": "3D SPATIAL ATLAS · 深度图解",
+    "title": "开源为什么\n一年追上闭源？",
+    "subtitle": "稀疏架构 · 成本暴跌 95% · 全球社区飞轮",
+    "accent": "#0E9F6E",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "title": "DEEPSEEK",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "开场：双阵营正面交锋",
+      "act": 1,
+      "transition": "none",
+      "lines": [
+        "两年前，几乎所有人都笃定，【顶尖大模型】只能属于闭源巨头。",
+        "可短短一年后，开源阵营在推理、代码和性价比上，一路追到了【几乎齐平】。",
+        "这背后，其实是【三张彻底改写规则的底牌】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "intro_open_closed",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "nodes": [
+            {
+              "id": "opener_vs",
+              "kind": "prompt_showcase",
+              "full_bleed": true,
+              "style": "versus_clash",
+              "kicker": "AI 混战姊妹篇  ·  OPEN VS CLOSED",
+              "hero_title": "开源为什么一年追上闭源？",
+              "hero_subtitle": "稀疏架构 · 成本暴跌 95% · 全球社区飞轮",
+              "left_team": {
+                "name": "闭源旗舰",
+                "sub": "千亿算力 · 商业黑盒",
+                "color": "#0E9F6E",
+                "items": ["GPT", "Claude", "Gemini"]
+              },
+              "right_team": {
+                "name": "开源铁军",
+                "sub": "开放权重 · 极速迭代",
+                "color": "#2563EB",
+                "items": ["DeepSeek", "千问", "Llama"]
+              },
+              "beat1_end": 5.0,
+              "beat2_end": 10.2,
+              "total_dur": 15.0
+            }
+          ],
+          "camera_stops": [
+            {
+              "cam_x": 0,
+              "cam_y": 0,
+              "zoom": 1.0,
+              "tilt_x_deg": 0
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "t": 0.15, "type": "whoosh_soft", "gain": 0.30 },
+        { "t": 5.00, "type": "card_pop", "gain": 0.34 },
+        { "t": 10.20, "type": "chime_hit", "gain": 0.42 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "昔日高墙：算力与闭源垄断",
+      "act": 1,
+      "transition": "zoom_match",
+      "lines": [
+        "回到故事起点，GPT-4、Claude 和 Gemini 筑起了看似无法逾越的【闭源高墙】。",
+        "训练一次动辄上亿美元，数据、配方与权重【全部锁在云端黑盒】。",
+        "外界唯一的选择，就是按条付费调用它们的 API。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "headline": "01 / 闭源巨头的千亿算力高墙",
+          "number": "ACT 01",
+          "nodes": [
+            {
+              "id": "card_gpt",
+              "kind": "model_card",
+              "wx": -1520,
+              "wy": -300,
+              "w": 360,
+              "h": 220,
+              "tag": "CLOSED",
+              "title": "GPT-4 系列",
+              "subtitle": "闭源先发 · 万卡集群",
+              "brand": "openai",
+              "color": "#10A37F",
+              "items": ["商业 API 闭环", "超高训练门槛"],
+              "enter_line": 0
+            },
+            {
+              "id": "card_claude",
+              "kind": "model_card",
+              "wx": -1100,
+              "wy": -300,
+              "w": 360,
+              "h": 220,
+              "tag": "CLOSED",
+              "title": "Claude 系列",
+              "subtitle": "代码与审美标杆",
+              "brand": "claude",
+              "color": "#D94E3B",
+              "items": ["长程工程稳定", "企业级收费墙"],
+              "enter_on": "Claude"
+            },
+            {
+              "id": "card_gemini",
+              "kind": "model_card",
+              "wx": -680,
+              "wy": -300,
+              "w": 360,
+              "h": 220,
+              "tag": "CLOSED",
+              "title": "Gemini 系列",
+              "subtitle": "原生多模态 · 百万上下文",
+              "brand": "gemini",
+              "color": "#3B82F6",
+              "items": ["自研 TPU 算力", "全栈云端封装"],
+              "enter_on": "Gemini"
+            },
+            {
+              "id": "card_moat",
+              "kind": "card",
+              "wx": -1100,
+              "wy": 100,
+              "w": 520,
+              "h": 250,
+              "tag": "MOAT",
+              "title": "旧时代的三重护城河",
+              "color": "#0F172A",
+              "items": [
+                "算力壁垒：数万张顶级芯片集群",
+                "配方黑盒：数据清洗与对齐不公开",
+                "收费模式：按百万 Token 持续抽税"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "standee_claude",
+              "kind": "character_standee",
+              "wx": -1860,
+              "wy": 180,
+              "w": 300,
+              "h": 470,
+              "title": "CLAUDE",
+              "color": "#D94E3B",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "enter_line": 0
+            },
+            {
+              "id": "standee_gpt",
+              "kind": "character_standee",
+              "wx": -340,
+              "wy": 180,
+              "w": 300,
+              "h": 470,
+              "title": "GPT",
+              "color": "#10A37F",
+              "src": "character_packs/jp_daily/gpt_school_smile.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            { "from": "card_gpt", "to": "card_moat", "style": "orthogonal", "enter_line": 1, "flow": 1.1 },
+            { "from": "card_claude", "to": "card_moat", "style": "orthogonal", "enter_line": 1, "flow": 1.1 },
+            { "from": "card_gemini", "to": "card_moat", "style": "orthogonal", "enter_line": 1, "flow": 1.1 }
+          ],
+          "actions": [
+            { "type": "read", "target": "card_moat", "on_keyword": "黑盒", "duration": 2.6, "ramp": 0.48 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["card_gpt", "card_claude", "card_gemini", "standee_claude", "standee_gpt"],
+              "tilt_x_deg": 28,
+              "yaw_deg": -4,
+              "lens": 1.14
+            },
+            {
+              "focus_node": ["card_moat", "standee_claude"],
+              "arrive_on": 1,
+              "duration": 1.1,
+              "tilt_x_deg": 26,
+              "yaw_deg": 3,
+              "arc": -180,
+              "dolly": 0.90,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_line": 0, "type": "whoosh_fast", "gain": 0.34 },
+        { "on_keyword": "黑盒", "type": "card_pop", "gain": 0.36 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "底牌一：稀疏 MoE 改写算力账",
+      "act": 2,
+      "lines": [
+        "转折点来自第一张底牌：【稀疏 MoE 专家架构】。",
+        "以 DeepSeek-V3 为代表的开源路线，把六千七百亿参数拆成专家团，每次只唤醒【三百七十亿】。",
+        "不用每次出动整支军队，只派最懂这道题的小队上场，【算力消耗直接断崖下降】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "02 / 底牌一：稀疏 MoE 只唤醒 5.5% 参数",
+          "number": "ACT 02",
+          "nodes": [
+            {
+              "id": "vx_moe",
+              "kind": "voxel_stack",
+              "wx": 680,
+              "wy": -260,
+              "w": 260,
+              "h": 240,
+              "cols": 4,
+              "rows": 4,
+              "layers": 4,
+              "color": "#2563EB",
+              "label": "671B 总参数 → 仅激活 37B",
+              "enter_line": 0
+            },
+            {
+              "id": "card_ds",
+              "kind": "model_card",
+              "wx": 1160,
+              "wy": -260,
+              "w": 420,
+              "h": 240,
+              "tag": "OPEN WEIGHTS",
+              "title": "DeepSeek-V3 / R1",
+              "subtitle": "稀疏专家路由 · 强化学习推理",
+              "brand": "open",
+              "color": "#1D4ED8",
+              "items": [
+                "每次推理仅激活约 5.5% 参数",
+                "MLA 注意力大幅压缩显存占用"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "standee_ds",
+              "kind": "character_standee",
+              "wx": 260,
+              "wy": -60,
+              "w": 300,
+              "h": 470,
+              "title": "DEEPSEEK",
+              "color": "#1D4ED8",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            { "from": "card_moat", "to": "vx_moe", "style": "dashed", "enter_line": 0, "flow": 1.2 },
+            { "from": "vx_moe", "to": "card_ds", "style": "orthogonal", "enter_line": 1, "flow": 1.2 }
+          ],
+          "actions": [
+            { "type": "explode", "target": "vx_moe", "on_keyword": "拆成", "duration": 3.4, "ramp": 0.52 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["vx_moe", "standee_ds", "card_ds"],
+              "tilt_x_deg": 32,
+              "yaw_deg": 5,
+              "arc": 220,
+              "dolly": 0.88,
+              "ease": "43/53"
+            },
+            {
+              "focus_node": ["vx_moe", "standee_ds"],
+              "arrive_on": "拆成",
+              "duration": 1.3,
+              "orbit_node": "vx_moe",
+              "tilt_x_deg": 40,
+              "yaw_deg": -12,
+              "lens": 1.20,
+              "ease": "43/53"
+            },
+            {
+              "focus_node": ["vx_moe", "card_ds"],
+              "arrive_on": 2,
+              "duration": 1.2,
+              "tilt_x_deg": 30,
+              "yaw_deg": 4,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_line": 0, "type": "whoosh_soft", "gain": 0.30 },
+        { "on_keyword": "拆成", "type": "shutter_snap", "gain": 0.45 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "底牌二：百万 Token 成本暴跌 95%",
+      "act": 2,
+      "lines": [
+        "架构效率一上来，第二张底牌立刻引爆：【推理价格雪崩】。",
+        "看这张成本曲线，百万 Token 接口价格，从几十美元一路跌破【一美元红线】。",
+        "智能价格被打下百分之九十五，闭源靠信息差收高溢价的时代，彻底松动了。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "03 / 底牌二：百万 Token 推理价格暴跌 95%",
+          "number": "ACT 02",
+          "nodes": [
+            {
+              "id": "chart_cost",
+              "kind": "chart_card",
+              "wx": 1960,
+              "wy": -260,
+              "w": 600,
+              "h": 360,
+              "tag": "COST DROP",
+              "title": "百万 Token 推理成本演进",
+              "highlight_badge": "-95% 暴跌",
+              "unit": "$",
+              "color": "#0E9F6E",
+              "labels": ["2023", "2024Q1", "2024Q3", "2025Q1", "2026"],
+              "series": [
+                { "name": "闭源旗舰", "color": "#0E9F6E", "values": [30, 15, 7.5, 4.0, 2.5] },
+                { "name": "开源前沿", "color": "#2563EB", "values": [12, 4.5, 1.4, 0.45, 0.20] }
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_price_impact",
+              "kind": "card",
+              "wx": 1960,
+              "wy": 150,
+              "w": 520,
+              "h": 210,
+              "tag": "ECONOMICS",
+              "title": "价格击穿带来的连锁反应",
+              "color": "#2563EB",
+              "items": [
+                "中小企业敢大规模接入长程 Agent",
+                "闭源被迫连夜降价跟进，不再一家独大"
+              ],
+              "enter_line": 2
+            }
+          ],
+          "edges": [
+            { "from": "card_ds", "to": "chart_cost", "style": "orthogonal", "enter_line": 0, "flow": 1.1 },
+            { "from": "chart_cost", "to": "card_price_impact", "style": "orthogonal", "enter_line": 2, "flow": 1.0 }
+          ],
+          "actions": [
+            { "type": "read", "target": "chart_cost", "on_line": 1, "offset_sec": 0.15, "duration": 3.2, "ramp": 0.48 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["chart_cost"],
+              "tilt_x_deg": 26,
+              "yaw_deg": -3,
+              "arc": 190,
+              "lens": 1.18,
+              "ease": "43/53"
+            },
+            {
+              "focus_node": ["chart_cost", "card_price_impact"],
+              "arrive_on": 2,
+              "duration": 1.1,
+              "tilt_x_deg": 30,
+              "yaw_deg": 4,
+              "dolly": 0.90,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_line": 1, "type": "card_pop", "gain": 0.36 },
+        { "on_keyword": "百分之九十五", "type": "chime_hit", "gain": 0.42 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "底牌三：蒸馏与消费级显卡普惠",
+      "act": 3,
+      "lines": [
+        "更让巨头坐不住的是第三张底牌：【大模型蒸馏与全尺寸小模型】。",
+        "像 Qwen 家族把旗舰思考链提炼进小权重，哪怕一张【消费级显卡】也能本地跑出惊人水准。",
+        "数据不用出公司大门，还能随时微调，这就是开发者倒向开源的真正理由。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "04 / 蒸馏提纯：旗舰大脑装进单张显卡",
+          "number": "ACT 03",
+          "nodes": [
+            {
+              "id": "gpu_local",
+              "kind": "gpu_prop",
+              "wx": 2980,
+              "wy": -220,
+              "w": 360,
+              "h": 200,
+              "color": "#0E9F6E",
+              "label": "单卡 24G 本地部署",
+              "enter_line": 0
+            },
+            {
+              "id": "mem_fg",
+              "kind": "memory_module",
+              "wx": 3460,
+              "wy": 180,
+              "w": 300,
+              "h": 100,
+              "color": "#10A37F",
+              "present": true
+            },
+            {
+              "id": "card_qwen",
+              "kind": "model_card",
+              "wx": 2980,
+              "wy": 170,
+              "w": 420,
+              "h": 220,
+              "tag": "FULL SPECTRUM",
+              "title": "千问 Qwen 开源全家桶",
+              "subtitle": "0.5B 到旗舰全尺寸覆盖",
+              "brand": "open",
+              "color": "#6366F1",
+              "items": [
+                "手机、笔记本到机房无缝适配",
+                "私有数据完全留在本地内网"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "standee_qwen",
+              "kind": "character_standee",
+              "wx": 2520,
+              "wy": 80,
+              "w": 300,
+              "h": 470,
+              "title": "QWEN 千问",
+              "color": "#6366F1",
+              "src": "character_packs/jp_daily/qwen_school.png",
+              "enter_line": 1
+            }
+          ],
+          "edges": [
+            { "from": "chart_cost", "to": "gpu_local", "style": "orthogonal", "enter_line": 0, "flow": 1.1 },
+            { "from": "gpu_local", "to": "card_qwen", "style": "orthogonal", "enter_line": 1, "flow": 1.0 }
+          ],
+          "actions": [
+            { "type": "explode", "target": "gpu_local", "on_keyword": "显卡", "duration": 3.2, "ramp": 0.52 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["gpu_local", "standee_qwen", "card_qwen"],
+              "tilt_x_deg": 34,
+              "yaw_deg": -6,
+              "arc": -210,
+              "lens": 1.16,
+              "ease": "43/53"
+            },
+            {
+              "focus_node": ["gpu_local", "standee_qwen"],
+              "arrive_on": "显卡",
+              "duration": 1.3,
+              "orbit_node": "gpu_local",
+              "tilt_x_deg": 44,
+              "yaw_deg": 16,
+              "lens": 1.22,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_keyword": "显卡", "type": "shutter_snap", "gain": 0.45 },
+        { "on_line": 2, "type": "ui_tick", "gain": 0.34 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "四层开源加速飞轮",
+      "act": 3,
+      "lines": [
+        "把视角拉高，开源真正的杀手锏，是一座【全球协作的四层加速塔】。",
+        "只要一家公开论文和权重，一周内全球社区就会把量化、引擎与微调全部打通。",
+        "大模型的进化节奏，从此从【按年算变成了按周算】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "05 / 全球开源飞轮：四层架构同步演进",
+          "number": "ACT 03",
+          "nodes": [
+            {
+              "id": "tower_open",
+              "kind": "layer_tower",
+              "wx": 2120,
+              "wy": 860,
+              "w": 270,
+              "h": 200,
+              "title": "开源 AI 四层加速栈",
+              "layers": [
+                { "label": "开放权重底座", "sub": "DeepSeek / 千问 / Llama", "color": "#334155" },
+                { "label": "稀疏 MoE 与量化", "sub": "FP8 / INT4 极致瘦身", "color": "#2563EB" },
+                { "label": "推理引擎生态", "sub": "vLLM / SGLang 提速", "color": "#0E9F6E" },
+                { "label": "全球社区微调", "sub": "垂直 Agent 一周上线", "color": "#D97706" }
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "standee_llama",
+              "kind": "character_standee",
+              "wx": 1620,
+              "wy": 920,
+              "w": 295,
+              "h": 465,
+              "title": "LLAMA",
+              "color": "#2563EB",
+              "src": "character_packs/jp_daily/llama_school.png",
+              "enter_line": 0
+            },
+            {
+              "id": "standee_kimi",
+              "kind": "character_standee",
+              "wx": 2860,
+              "wy": 920,
+              "w": 295,
+              "h": 465,
+              "title": "KIMI",
+              "color": "#0F766E",
+              "src": "character_packs/jp_daily/kimi_casual.png",
+              "enter_line": 1
+            }
+          ],
+          "edges": [
+            { "from": "card_qwen", "to": "tower_open", "style": "orthogonal", "enter_line": 0, "flow": 1.2 }
+          ],
+          "actions": [
+            { "type": "explode", "target": "tower_open", "on_keyword": "一周内", "duration": 3.4, "ramp": 0.50 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["tower_open", "standee_llama", "standee_kimi"],
+              "tilt_x_deg": 34,
+              "yaw_deg": -6,
+              "arc": 240,
+              "zoom": 0.80,
+              "ease": "43/53"
+            },
+            {
+              "focus_node": ["tower_open", "standee_llama", "standee_kimi"],
+              "arrive_on": "一周内",
+              "duration": 1.3,
+              "orbit_node": "tower_open",
+              "tilt_x_deg": 38,
+              "yaw_deg": 6,
+              "zoom": 0.78,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_line": 0, "type": "whoosh_soft", "gain": 0.30 },
+        { "on_keyword": "一周内", "type": "card_pop", "gain": 0.40 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "五维对照：旧神话被划掉",
+      "act": 4,
+      "lines": [
+        "拉出今天的五维能力雷达，闭源在复杂工程和多模态仍有一线优势。",
+        "但开源已在数学推理、性价比和私有部署上【全面追平甚至反超】。",
+        "那句“只有闭源才能做出顶尖 AI”的旧神话，正式被划上了【红叉】。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "06 / 五维雷达：闭源垄断神话终结",
+          "number": "ACT 04",
+          "nodes": [
+            {
+              "id": "radar_compare",
+              "kind": "radar_card",
+              "wx": 180,
+              "wy": 840,
+              "w": 520,
+              "h": 410,
+              "tag": "5D RADAR",
+              "title": "闭源旗舰 vs 开源前沿 · 能力轮廓",
+              "color": "#0E9F6E",
+              "axes": ["数学推理", "代码工程", "多模态", "性价比", "隐私可控"],
+              "series": [
+                { "name": "闭源旗舰", "color": "#D94E3B", "values": [94, 96, 95, 62, 55] },
+                { "name": "开源前沿", "color": "#2563EB", "values": [93, 91, 82, 98, 97] }
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "bracket_myth",
+              "kind": "bracket_node",
+              "wx": -520,
+              "wy": 860,
+              "w": 280,
+              "h": 240,
+              "tag": "OLD MYTH",
+              "title": "闭源永远领先两代",
+              "subtitle": "2023 行业共识",
+              "color": "#64748B",
+              "eliminated_on": "红叉",
+              "enter_line": 0
+            },
+            {
+              "id": "standee_gemini",
+              "kind": "character_standee",
+              "wx": 820,
+              "wy": 920,
+              "w": 295,
+              "h": 465,
+              "title": "GEMINI",
+              "color": "#3B82F6",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            { "from": "tower_open", "to": "radar_compare", "style": "orthogonal", "enter_line": 0, "flow": 1.1 },
+            { "from": "radar_compare", "to": "bracket_myth", "style": "dashed", "enter_line": 2, "flow": 0.9 }
+          ],
+          "actions": [
+            { "type": "read", "target": "radar_compare", "on_keyword": "雷达", "duration": 2.9, "ramp": 0.48 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["radar_compare", "standee_gemini"],
+              "tilt_x_deg": 28,
+              "yaw_deg": 4,
+              "arc": -220,
+              "lens": 1.16,
+              "ease": "43/53"
+            },
+            {
+              "focus_node": ["radar_compare", "bracket_myth"],
+              "arrive_on": 2,
+              "duration": 1.0,
+              "tilt_x_deg": 32,
+              "yaw_deg": -5,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_keyword": "雷达", "type": "card_pop", "gain": 0.36 },
+        { "on_keyword": "红叉", "type": "shutter_snap", "gain": 0.55 }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "全景收束：真正的赢家",
+      "act": 4,
+      "lines": [
+        "开源追上闭源，从不是为了消灭谁，而是把【顶级智能的入场券】交到每个人桌前。",
+        "下一轮比拼，不再是谁的卡更多，而是谁能把算力真正用进现实世界。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "07 / 全景收束 · 双轨竞速的新起点",
+          "number": "FINALE",
+          "nodes": [
+            {
+              "id": "card_finale",
+              "kind": "card",
+              "wx": 680,
+              "wy": 320,
+              "w": 620,
+              "h": 250,
+              "tag": "TAKEAWAY",
+              "title": "闭源探上限 · 开源定地板",
+              "color": "#0E9F6E",
+              "winner": true,
+              "items": [
+                "稀疏架构 + 蒸馏：让顶级智能走向普惠",
+                "真正的胜负手：从拼算力转向拼真实场景落地"
+              ],
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            { "from": "bracket_myth", "to": "card_finale", "style": "dashed", "enter_line": 0, "flow": 1.0 },
+            { "from": "radar_compare", "to": "card_finale", "style": "orthogonal", "enter_line": 0, "flow": 1.0 }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": ["card_finale", "chart_cost", "radar_compare"],
+              "tilt_x_deg": 36,
+              "yaw_deg": 2,
+              "lens": 1.12,
+              "ease": "43/53"
+            },
+            {
+              "cam_x": 740,
+              "cam_y": 320,
+              "zoom": 0.36,
+              "tilt_x_deg": 45,
+              "yaw_deg": -5,
+              "arrive_on": 1,
+              "duration": 1.8,
+              "dolly": 0.92,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        { "on_line": 0, "type": "chime_hit", "gain": 0.44 },
+        { "on_line": 1, "type": "riser_short", "gain": 0.30 }
+      ]
+    }
+  ]
+}
