@@ -5,7 +5,7 @@ from datetime import date
 from urllib.parse import urlsplit
 import unicodedata
 
-from .timeline import build_preview_timeline
+from .timeline import atlas_captions, build_preview_timeline
 
 
 def review_shots(scene):
@@ -60,7 +60,24 @@ def review_shots(scene):
     if not shots:
         # Continuous dolly without a hold. Stay just inside the cut, near ease-out.
         capture(end - min(.075, (end - start) / 3), "连续运镜")
-    return sorted(shots, key=lambda s: s["time_sec"])
+    for n in atlas.get("nodes", ()):
+        layers = n.get("graphics", ())
+        if layers and start <= n["enter"] < end:
+            last = max(l["end"] for l in layers)
+            capture(min(last+.08, end-.001), "图形完成 · " + n["id"])
+    flight = atlas.get("flight")
+    if flight:
+        length = float(flight["duration"])
+        landing = start + length
+        margin = min(.08, length / 4)
+        for t, label in ((start + length/2, "飞行中段"), (landing-margin, "交接前"),
+                         (landing+min(.08, (end-landing)/2), "交接后")):
+            if start <= t < end:
+                capture(t, label)
+    unique = {}
+    for shot in shots:
+        unique.setdefault(shot["time_sec"], shot)
+    return [unique[t] for t in sorted(unique)]
 
 
 def source_complete(node):
@@ -88,7 +105,7 @@ def review_project(project, aspect="16:9", scenes=None):
                            "code": code, "message": message})
 
         last = 0
-        for c in atlas.get("timed_captions", ()):
+        for c in atlas_captions(atlas, sc.end_sec - sc.start_sec):
             a, b, text = float(c["start"]), float(c["end"]), c["text"]
             if a < last - .001:
                 flag(a, "overlap", "字幕重叠 · " + text)

@@ -1,4 +1,4 @@
-# CineLoom V12 预览版
+# CineLoom V12 导演台与空间批注
 
 ## 在导演台里使用
 
@@ -55,8 +55,34 @@
 .\.venv\Scripts\python.exe cineloom.py --script presets/v12_lab.json --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 --bgm-file none --out-name lab
 ```
 
-`--review` 生成多张关键帧和 `review.json`，`--snapshot` 仍按每幕固定进度取单帧。幕号筛选使用 1 起始编号，报告的 scene_index 从 0 开始。时间点取自编译后的轨迹、读卡和拆解动作。命令行渲染时额外根据立体道具和立牌的投影估算字幕遮挡，需人工看图确认。它不会逐帧扫描整片。
+`--review` 生成多张关键帧和 `review.json`，`--snapshot` 仍按每幕固定进度取单帧。幕号筛选使用 1 起始编号，报告的 scene_index 从 0 开始。时间点取自编译后的轨迹、读卡、拆解与卡片图层。每段飞行加入中点、交接前和幕内可用的交接后画面。相同时刻去重。命令行渲染时额外根据立体道具和立牌的投影估算字幕遮挡，需人工看图确认。它不会逐帧扫描整片。
 
 字幕检查包含重叠、短于 0.55 秒、疑似超宽和阅读速度偏快。榜单及带 price、parameters、score 或 requires_source 的节点应填写 source 网址和 as_of 日期。示意图设 illustrative 为 true，榜单隐藏名次与分值。检查只判断字段格式，不核实事实。自由文本中的数字需要人工核对。
 
 浏览器自动发现会试拍临时 PNG，失败后继续尝试其他浏览器。设置 CINELOOM_BROWSER 时始终尊重手动选择。
+
+## 把 MG 动画贴在桌面卡片上
+
+[六秒完整预设](../presets/v12_card_graphics.json)可直接预览。普通屏幕图层写在 `composition` 下，支持 `overlays`、`compare`、`crowd_sim` 和 `stroke_paths`。它们在桌面之后、字幕之前绘制，适合固定的统计和注释。全屏片头使用自己的画布。
+
+跟随卡面移动的图层写在 `atlas_stage.nodes[].graphics`。用 `card` 或 `model_card`，需要空白讲义时给 `card` 加 `blank: true`。以纸面左上角为原点，x、y 是图层中心，w、h 是局部宽高。图层先画到纸面纹理上，再与纸张一起经历相机透视、抬卡和景深。
+
+```json
+{
+  "id": "sheet", "kind": "card", "blank": true, "w": 620, "h": 320,
+  "graphics": [
+    {"type": "text", "x": 310, "y": 150, "text": "答题格式", "size": 46, "t": 0.1},
+    {"type": "circle", "x": 310, "y": 150, "w": 256, "h": 92, "color": "#C24429", "t": 0.8}
+  ]
+}
+```
+
+- 按数组顺序叠加。每层接受幕内秒数 `t`、进度 `at`、词边界 `on_word`、`on_keyword` 或 `on_line`。默认与卡片同时出场。`duration` 默认 0.45 秒，动画需在本幕完成，结果留在同一个 world。乱序预览按绝对时间计算。
+- `text`、`number`、`stamp` 可设字号 `size`，数字以 `from`、`value`、`suffix` 表示起止和单位。`box` 和 `bar` 支持 `radius`。圈划与勾选用 `circle`、`underline`、`strike`、`check`。颜色建议六位十六进制，`angle` 为旋转角度。数字是剧本提供的展示值，程序不代替评测。
+- 无口播图谱也会导出字幕。有 `timed_captions` 时按显式时间窗输出且保留停顿，只有 `caption` 时覆盖整幕。无字幕项目不再生成或报告空 SRT。换配音后应重新核对词边界。
+- 审片能提示素材引用、来源日期与字幕风险，不能判定事实是否真实或物体是否跳变。旧片飞行落点仍需人工检查。
+
+```sh
+python cineloom.py --script presets/v12_card_graphics.json --snapshot --aspect both --out-name paper_check
+python cineloom.py --script presets/v11_prompt_journey.json --review --aspect 16:9 --fps 60 --out-name flight_check
+```

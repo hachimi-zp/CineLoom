@@ -1,0 +1,173 @@
+{
+  "title": "一张会动的讲义",
+  "format": "long_form",
+  "audio_mode": "silent",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "随纸面一起动",
+    "subtitle": "MG 批注与透视投影",
+    "cast": []
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "纸面批注",
+      "duration_sec": 6,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "note",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "caption": "批注和数据跟着纸面一起移动",
+          "nodes": [
+            {
+              "id": "demo",
+              "kind": "card",
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "t": 0,
+                  "x": 380,
+                  "y": 56,
+                  "text": "REVIEW    /    演示数据",
+                  "size": 21,
+                  "color": "#006F62"
+                },
+                {
+                  "type": "text",
+                  "t": 0.25,
+                  "x": 380,
+                  "y": 139,
+                  "text": "找对了方向，还差一步",
+                  "size": 49
+                },
+                {
+                  "type": "underline",
+                  "t": 1.05,
+                  "x": 258,
+                  "y": 178,
+                  "w": 237,
+                  "color": "#CF4229"
+                },
+                {
+                  "type": "box",
+                  "t": 1.25,
+                  "x": 380,
+                  "y": 265,
+                  "w": 640,
+                  "h": 12,
+                  "color": "#DEEBE5"
+                },
+                {
+                  "type": "bar",
+                  "t": 1.45,
+                  "x": 293,
+                  "y": 265,
+                  "w": 466,
+                  "h": 12,
+                  "color": "#006F62",
+                  "duration": 1.28
+                },
+                {
+                  "type": "text",
+                  "t": 1.45,
+                  "x": 179,
+                  "y": 328,
+                  "text": "完成进度",
+                  "size": 29
+                },
+                {
+                  "type": "number",
+                  "t": 1.45,
+                  "x": 556,
+                  "y": 328,
+                  "size": 46,
+                  "value": 73,
+                  "suffix": "%",
+                  "color": "#006F62",
+                  "duration": 1.28
+                },
+                {
+                  "type": "circle",
+                  "t": 2.9,
+                  "x": 556,
+                  "y": 328,
+                  "w": 168,
+                  "h": 76,
+                  "color": "#CF4229"
+                },
+                {
+                  "type": "stamp",
+                  "t": 3.83,
+                  "x": 612,
+                  "y": 64,
+                  "text": "复核",
+                  "color": "#CF4229",
+                  "w": 111,
+                  "h": 52,
+                  "angle": -9
+                }
+              ],
+              "w": 760,
+              "h": 405,
+              "wx": 0,
+              "wy": 0,
+              "present": true,
+              "illustrative": true
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "demo",
+              "t": 2,
+              "duration": 3,
+              "ramp": 0.58
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "cam_x": -155,
+              "cam_y": -45,
+              "zoom": 1.27,
+              "tilt_x_deg": 36,
+              "yaw_deg": -12
+            },
+            {
+              "t": 0.12,
+              "duration": 1.79,
+              "cam_x": 0,
+              "cam_y": -3,
+              "zoom": 1.64,
+              "tilt_x_deg": 24,
+              "yaw_deg": 5,
+              "move": "orbit",
+              "orbit_node": "demo"
+            },
+            {
+              "t": 4.96,
+              "duration": 1.02,
+              "cam_x": 92,
+              "cam_y": 0,
+              "zoom": 1.18,
+              "tilt_x_deg": 42,
+              "yaw_deg": 17,
+              "move": "sweep"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

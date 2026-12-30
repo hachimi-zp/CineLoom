@@ -452,17 +452,28 @@ def _build_duration_only_scenes(
     return cursor, timed_scenes
 
 
-def _dialogue_subtitles(scenes: Sequence[TimedScene]) -> List[TimedSubtitle]:
+def atlas_captions(atlas, duration):
+    """Caption windows in scene-relative seconds. Explicit windows own their gaps."""
+    timed = atlas.get("timed_captions")
+    if timed:
+        return timed
+    text = atlas.get("caption")
+    return [{"text": text, "start": 0, "end": duration}] if isinstance(text, str) and text.strip() else []
+
+
+def _dialogue_subtitles(scenes: Sequence[TimedScene], *, atlas_only=False) -> List[TimedSubtitle]:
     result = []
     for index, scene in enumerate(scenes):
         comp = scene.composition or {}
         atlas = comp.get("atlas_stage") or {}
-        timed_caps = atlas.get("timed_captions")
+        timed_caps = atlas_captions(atlas, scene.end_sec - scene.start_sec)
         if isinstance(timed_caps, list) and timed_caps:
             for item in timed_caps:
                 st = scene.start_sec + float(item["start"])
                 ed = scene.start_sec + float(item["end"])
                 result.append(TimedSubtitle(st, ed, str(item["text"]), scene_index=index))
+            continue
+        if atlas_only:
             continue
         sample = comp.get("temperature_stage") or comp.get("temperature_v3_stage") or {}
         captions = sample.get("captions", [])
@@ -518,7 +529,7 @@ def build_voice_and_timeline(
             voice_audio=timed_voice,
             total_dur=total_dur,
             timed_scenes=timed_scenes,
-            subtitles=_dialogue_subtitles(timed_scenes) if audio_mode == "dialogue" else [],
+            subtitles=_dialogue_subtitles(timed_scenes, atlas_only=audio_mode != "dialogue"),
             quote_ranges=[],
             provider_used="external" if timed_voice else ("beat_sync" if using_grid or bpm > 0 else "bgm_only"),
             align_method="beat_grid" if using_grid or bpm > 0 else "explicit_duration",
@@ -582,7 +593,7 @@ def build_preview_timeline(
     flat_lines, line_meta = _collect_flat_lines(scenes_cfg)
     if audio_mode in ("bgm_only", "beat_sync", "silent", "no_voice", "dialogue") or not flat_lines:
         total_dur, timed_scenes = _build_duration_only_scenes(scenes_cfg, bpm=bpm, beat_times=project.get("beat_times"))
-        return total_dur, timed_scenes, _dialogue_subtitles(timed_scenes) if audio_mode == "dialogue" else []
+        return total_dur, timed_scenes, _dialogue_subtitles(timed_scenes, atlas_only=audio_mode != "dialogue")
 
     total_chars = sum(max(1, len(clean_for_count(ln))) for _, ln in flat_lines)
     est_voice_dur = max(6.0, total_chars / max(1.5, chars_per_sec) + len(flat_lines) * 0.25)

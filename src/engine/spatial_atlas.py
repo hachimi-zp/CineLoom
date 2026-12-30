@@ -166,6 +166,27 @@ def compile_atlases(scenes, subtitles=()):
                 **raw,
                 "enter": to_abs_time(raw, 0.0),
             }
+            if "graphics" in raw:
+                graphics = raw["graphics"]
+                if kind not in ("model_card", "card") or not isinstance(graphics, list):
+                    raise ValueError("atlas_stage graphics 仅支持卡片上的图层数组")
+                layers = []
+                for layer in graphics:
+                    if not isinstance(layer, dict) or layer.get("type") not in (
+                        "text", "number", "box", "circle", "underline", "strike", "check", "stamp", "bar"
+                    ):
+                        raise ValueError("atlas_stage graphics 未知图层")
+                    at = to_abs_time(layer, max(0, node["enter"]-start)/dur)
+                    length = float(layer.get("duration", .45))
+                    if at < node["enter"]-1e-6 or not 0 < length <= start+dur-at+.001:
+                        raise ValueError("atlas_stage graphics 动画时间无效")
+                    for field in ("x", "y", "w", "h", "size", "angle", "value", "from", "weight", "radius"):
+                        if field in layer and (type(layer[field]) not in (int, float) or not isfinite(layer[field])):
+                            raise ValueError("atlas_stage graphics 参数无效")
+                    if any(layer.get(f, 1) <= 0 for f in ("w", "h", "size")):
+                        raise ValueError("atlas_stage graphics 尺寸无效")
+                    layers.append({**layer, "start": at, "end": at+length})
+                node["graphics"] = layers
             if kind == "lab_prop":
                 if raw.get("prop") not in LAB_PROPS:
                     raise ValueError("atlas_stage 未知道具")

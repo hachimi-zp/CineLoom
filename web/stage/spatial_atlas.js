@@ -289,6 +289,10 @@ window.CineSpatialAtlas = (() => {
       }
     }
     for (const n of atlas.nodes || []) {
+      for (const layer of n.graphics || []) {
+        if (t >= layer.start && t < layer.end)
+          return ['0/100', (t-layer.start)/(layer.end-layer.start)];
+      }
       const length = ['character_standee','voxel_stack','gpu_prop','memory_module'].includes(n.kind) ? .52 : .48;
       if (!n.present && t >= n.enter && t < n.enter+length) return ['0/100', (t-n.enter)/length];
       if (n.eliminated_abs != null && t >= n.eliminated_abs && t < n.eliminated_abs + 0.36) {
@@ -470,14 +474,62 @@ window.CineSpatialAtlas = (() => {
     c.restore();
   }
 
+  // Reuse the original MG pen strokes in local paper coordinates, before projection.
+  function drawCardGraphics(c, layers, t) {
+    const mg = window.CineInfographicEngine;
+    for (const l of layers) {
+      if (t < l.start) continue;
+      const u = C.clamp((t-l.start)/(l.end-l.start), 0, 1);
+      const v = 1 - Math.pow(1-u, 3);
+      const {type, x=0, y=0, size=28, w=100, h=32, color='#162E38'} = l;
+      c.save();
+      c.translate(x,y);
+      c.rotate((l.angle || 0)*Math.PI/180);
+      c.fillStyle = c.strokeStyle = color;
+      c.lineWidth = l.weight || 4;
+      c.lineCap = c.lineJoin = 'round';
+      if (type === 'circle') mg.drawHandCircle(c,0,0,w/2,h/2,u,color,c.lineWidth);
+      else if (type === 'underline') mg.drawHandUnderline(c,-w/2,w/2,0,u,color,c.lineWidth);
+      else if (type === 'strike') mg.drawHandStrike(c,-w/2,w/2,0,u,color,c.lineWidth);
+      else if (type === 'check') {
+        c.beginPath(); c.moveTo(-w/2,0);
+        const q = Math.min(1, u*3);
+        c.lineTo(-w/2+w*.33*q,h*.46*q);
+        if (u>1/3) c.lineTo(-w*.17+w*.67*(u*1.5-.5),h*(.46-.96*(u*1.5-.5)));
+        c.stroke();
+      } else {
+        c.globalAlpha *= Math.min(1, u*4);
+        if (type === 'box' || type === 'bar') {
+          const width = type === 'bar' ? w*v : w;
+          c.beginPath(); c.roundRect(-w/2,-h/2,width,h,Math.max(0,l.radius ?? 6)); c.fill();
+        } else {
+          const stamp = type === 'stamp';
+          if (stamp) {
+            const scale = 1+.6*(1-v)-.07*Math.sin(Math.PI*u);
+            c.scale(scale,scale);
+            c.beginPath();c.roundRect(-w/2,-h/2,w,h,7);c.stroke();
+          } else c.translate(0,(1-v)*10);
+          c.font = font(size, l.weight || 850, !!l.mono);
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          const value = type === 'number' ? Math.round(C.lerp(l.from || 0,l.value || 0,v))+(l.suffix || '') : l.text || '';
+          c.fillText(value,0,0,l.w ? w*(stamp ? .85 : 1) : 4096);
+        }
+      }
+      c.restore();
+    }
+  }
+
   // Render crisp 2x card texture into an offscreen canvas (cached for static cards!)
-  function renderCardTexture(n, palette, image, animProgress = 1, eliminatedU = 0) {
+  function renderCardTexture(n, palette, image, animProgress, eliminatedU, t) {
     const scale = 2;
     const pad = 22;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
     const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase' || (n.kind === 'bracket_node' && n.eliminated_abs != null);
-    const cacheKey = isDynamic ? null : JSON.stringify([n, palette]);
+    // Layer clocks are absolute so seeking and rendering scenes out of order agree.
+    const layers = n.graphics || [];
+    const changing = layers.some(l => t >= l.start && t < l.end);
+    const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, layers.filter(l => t >= l.end).length]);
     if (cacheKey && cardCache.has(cacheKey)) return cardCache.get(cacheKey);
 
     const canvas = document.createElement('canvas');
@@ -825,7 +877,7 @@ window.CineSpatialAtlas = (() => {
       c.moveTo(-8, -2); c.lineTo(0, -10); c.lineTo(8, -2);
       c.stroke();
       c.restore();
-    } else {
+    } else if (!n.blank) {
       // Standard crisp editorial card
       c.fillStyle = accent;
       c.beginPath(); c.roundRect(24, 24, 118, 32, 16); c.fill();
@@ -847,6 +899,7 @@ window.CineSpatialAtlas = (() => {
       });
     }
 
+    if (layers.length) drawCardGraphics(c, layers, t);
     c.restore();
     const result = { canvas, pad };
     if (cacheKey) cardCache.set(cacheKey, result);
@@ -1965,7 +2018,7 @@ window.CineSpatialAtlas = (() => {
       const elimU = n.eliminated_abs != null && t >= n.eliminated_abs
         ? C.applyEase((t - n.eliminated_abs) / 0.34, '0/100')
         : 0;
-      const { canvas: tex, pad } = renderCardTexture(n, palette, image, animP, elimU);
+      const { canvas: tex, pad } = renderCardTexture(n, palette, image, animP, elimU, t);
       const liftZ = (n.wz || 0) + (1 - enterU) * 65;
       const scalePop = 0.88 + 0.12 * enterU;
       const drawW = (n.w + pad * 2) * scalePop;
@@ -2028,6 +2081,10 @@ window.CineSpatialAtlas = (() => {
       rackFocus(ctx,focus);
       foreground();
     }
+    // The traditional MG layer uses screen coordinates and stays below captions.
+    if (comp.overlays || comp.compare || comp.crowd_sim || comp.stroke_paths) {
+      window.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
+    }
     window.__atlasBounds = boundsOut;
 
     // 6. Subtle Editorial Top Header with soft frosted paper backing so distant 3D nodes never clash
@@ -2058,7 +2115,7 @@ window.CineSpatialAtlas = (() => {
 
     // 7. Minimal Cinematic Outlined Subtitles (strict half-open interval prevents multi-subframe ghosting!)
     if (window.__reviewBounds) window.__reviewBounds = [];
-    let capText = atlas.caption || '';
+    let capText = atlas.timed_captions?.length && atlas.sync_subtitles !== false ? '' : atlas.caption || '';
     if (atlas.sync_subtitles !== false) {
       const subs = window.__CINELOOM_CONFIG?.subtitles || [];
       const active = subs.find((s) => t >= s.start && t < s.end);

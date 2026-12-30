@@ -1102,7 +1102,7 @@
   }
 
   global.CineInfographicEngine = {
-    renderInfographics,
+    renderInfographics, drawHandCircle, drawHandUnderline, drawHandStrike,
     DEFAULT_PALETTE,
   };
 })(window);

@@ -2,16 +2,16 @@
 
 # CineLoom · 影织
 
-**声明式 2.5D / 3D 电影级动效与竖屏短视频引擎（V10.0）**
+**声明式 2.5D / 3D 电影级动效与竖屏短视频引擎（V12）**
 
 用一份 JSON 剧本确定性编排 AE 级曲线动效、2.5D 共享空间白板、11+ 套原创竖屏视觉舞台、15 位日系角色立绘、微音效与多引擎旁白，一键输出 **16:9 横屏**、**9:16 手机安全区竖屏**、**3:4 海报封面** 及 **多平台发布文案包**。
 
-[![Version](https://img.shields.io/badge/CineLoom-V10.0-6366F1?style=flat-square)](docs/MOTION_V10.md)
+[![Version](https://img.shields.io/badge/CineLoom-V12-6366F1?style=flat-square)](docs/DIRECTOR_V12.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-165%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Unit%20Tests-200%20Passing-10B981?style=flat-square)](tests/)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
-[快速开始](#快速开始) · [核心能力](#核心能力全景) · [原创舞台矩阵](#原创舞台引擎与样片索引) · [角色立绘库](#角色立绘库与骨骼驱动) · [命令行速查](#命令行与自动化工作流) · [换机交接](docs/SESSION_HANDOVER.md)
+[现有能力与选片指南](docs/CAPABILITIES.md) · [升级记录](docs/UPGRADE_HISTORY.md) · [快速开始](#快速开始) · [核心能力](#核心能力全景) · [原创舞台矩阵](#原创舞台引擎与样片索引) · [角色立绘库](#角色立绘库与骨骼驱动) · [命令行速查](#命令行与自动化工作流) · [换机交接](docs/SESSION_HANDOVER.md)
 
 <br>
 
@@ -23,6 +23,13 @@
 
 ## 核心能力全景
 
+**[V12 导演台与空间批注](docs/DIRECTOR_V12.md)** · [六秒纸面动效示例](presets/v12_card_graphics.json)展示圈划、数字、进度条和盖章怎样跟随卡片抬起、转正、落回。[实验室](presets/v12_lab.json)有七种教学道具。[现有能力](docs/CAPABILITIES.md)按镜头查预设，[升级历史](docs/UPGRADE_HISTORY.md)按版本查来源。
+
+```sh
+python cineloom.py --script presets/v12_card_graphics.json --review --aspect 16:9 --fps 60 --out-name paper_review
+python cineloom.py --script presets/v12_lab.json --aspect 16:9 --fps 60 --bgm-file none --out-name lab
+```
+
 **V11 空间图谱** · [显存预算样片预设](presets/v11_memory_budget.json)通过一组连续镜头演示读卡与对焦、显卡拆解、体素压缩和缓存流向。参见[词时间戳、人物动作和渲染用法](docs/ATLAS_MOTION.md)。
 
 CineLoom 采用 **「HTML5 Canvas2D 确定性渲染 + 无头 Chromium 多进程并发 + FFmpeg 演播室级混音」** 架构，天然兼顾 **Web 导演台可视化精调** 与 **AI Coding Agent（Codex / Claude Code / Antigravity）自动化生产** 双形态。
@@ -31,7 +38,7 @@ CineLoom 采用 **「HTML5 Canvas2D 确定性渲染 + 无头 Chromium 多进程�
 - **AE 双数字贝塞尔曲线引擎（`aeEase(X, Y)`）**：内置 5 大高频电影动效预设——`ae_snap`（100/100 爆裂急停）、`ae_charge`（100/33 蓄力弹射）、`ae_glide`（33/100 优雅滑入）、`ae_cue_out`（0/100 干脆离场）、`ae_drop_in`（100/0 砸落定格），支持任意 `X/Y` 或 `cubic-bezier(...)` 及实时速度函数 `sampleCurveVelocity`。
 - **180° 快门自适应动态模糊**：支持 `24 / 30 / 60 fps` 渲染与 `0°–360°` 快门角多子帧采样（`--shutter-angle 180 --shutter-samples 5`），静止帧自动单次绘制零额外开销，高速运镜自动拉出胶片级拖影。
 - **动量峰值匹配切镜转场**：内置 `whip_pan_left`、`whip_pan_right`、`zoom_match`、`slide_match_up` 等峰值动量转场，在速度峰值点完成无痕接力切镜。
-- **动效体检与调试 HUD**：`--validate` 自动校验曲线规范与 70/20/10 对比度；`--snapshot --debug-motion` 在关键帧上叠加实时速度曲线 $v(t)$、快门角与子帧采样数。详见 [docs/MOTION_V10.md](docs/MOTION_V10.md)。
+- **动效体检与调试 HUD**：`--validate` 自动校验曲线规范与 70/20/10 对比度；`--snapshot --debug-motion` 在关键帧上叠加实时速度曲线 $v(t)$、快门角与子帧采样数。详见 [docs/MOTION_V10.md](docs/DIRECTOR_V12.md)。
 
 ### 2. V10.0 共享 2.5D/3D 空间白板（`spatial_board`）
 - **连续空间、跨幕无硬切**：相邻分幕共用同一 `world` 纸艺网格世界（`paper_studio` / `slate_lab` 70/20/10 配色），通过绝对时间镜头轨在任意节点间丝滑推拉摇移，同时保持确定性随机访问与多进程并发渲染。
@@ -194,7 +201,7 @@ CineLoom/
 │   └── sfx/                    # 免费 Foley 音效库
 ├── presets/                    # 20 套开箱即用的公开样片剧本（自定义本地脚本可保存为 *.local.json）
 ├── docs/                       # V10 动效指南、空间白板手册、DSL 规范、跨机交接文档
-└── tests/                      # 165 项自动化单元测试（含真实 Chromium 安全区与动效像素探针）
+└── tests/                      # 200 项自动化单元测试（含真实 Chromium 安全区与动效像素探针）
 ```
 
 ---
@@ -202,7 +209,7 @@ CineLoom/
 ## 测试与质量保障
 
 ```bash
-# 运行全部 165 项自动化单元测试
+# 运行全部 200 项自动化单元测试
 python -m unittest discover -s tests -v
 
 # 运行全部 32 项内置剪影 SVG 安全与骨骼结构审计

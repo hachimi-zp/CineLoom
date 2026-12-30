@@ -215,7 +215,7 @@ def export_publish_pack(
     slug: str,
 ) -> Dict[str, Any]:
     """一键在输出目录写入 .srt 字幕、publish_copy.md 与 publish_copy.json。"""
-    srt_path = export_srt_subtitles(subtitles, run_dir / f"{slug}.srt")
+    srt_path = export_srt_subtitles(subtitles, run_dir / f"{slug}.srt") if subtitles else None
     copy_data = build_publish_copy(project, timed_scenes, subtitles, total_dur)
 
     json_path = run_dir / "publish_copy.json"
@@ -242,7 +242,7 @@ def export_publish_pack(
     md_path.write_text(md_text, encoding="utf-8")
 
     return {
-        "srt_path": str(srt_path.resolve()),
+        "srt_path": str(srt_path.resolve()) if srt_path else "",
         "publish_copy_md_path": str(md_path.resolve()),
         "publish_copy_json_path": str(json_path.resolve()),
         "publish_copy": copy_data,
