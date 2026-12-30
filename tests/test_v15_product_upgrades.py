@@ -13,6 +13,7 @@ from unittest.mock import patch
 import numpy as np
 
 import app as flask_app
+from src.audio.aligner import _spoken_units, align_acts_to_audio
 from src.audio.atlas_bgm import synth_atlas_documentary_bgm
 from src.audio.tts import (
     _write_mono_wav,
@@ -191,6 +192,37 @@ class TestV15ProductUpgrades(unittest.TestCase):
         acts = split_text_into_acts(long_text, max_chars_per_act=150)
         self.assertGreaterEqual(len(acts), 3)
         self.assertEqual("".join(acts), long_text)
+
+    def test_per_act_alignment_and_bilingual_weights(self):
+        # 英文品牌名按口播音节计重，不再按字母数虚高 2.5 倍
+        self.assertLess(_spoken_units("DeepSeek 和 Gemini 对比。"), 12.0)
+        self.assertGreater(_spoken_units("DeepSeek 和 Gemini 对比。"), 5.0)
+
+        # 构造两幕不同语速音频（第 1 幕慢 6.0s，第 2 幕快 3.0s），验证分幕锚定对齐零漂移
+        sr = 16000
+        tone = lambda d: (0.25 * np.sin(2.0 * np.pi * 320.0 * np.arange(int(d * sr), dtype=np.float32) / sr))
+        sil = lambda d: np.zeros(int(d * sr), dtype=np.float32)
+        act1 = np.concatenate([tone(2.8), sil(0.4), tone(2.8)])  # 6.0s, 停顿在 3.0s
+        gap = sil(0.4)
+        act2 = np.concatenate([tone(1.3), sil(0.4), tone(1.3)])  # 3.0s, 停顿在 6.4+1.5=7.9s
+        full = np.concatenate([act1, gap, act2])
+        with tempfile.TemporaryDirectory() as folder:
+            wav_p = _write_mono_wav(full, Path(folder) / "acts.wav", sr=sr)
+            out = align_acts_to_audio(
+                act_line_groups=[
+                    [(0, "第一幕第一句十个汉字测试。"), (0, "第一幕第二句十个汉字测试。")],
+                    [(1, "第二幕第一句十个汉字测试。"), (1, "第二幕第二句十个汉字测试。")],
+                ],
+                act_spans=[(0.0, 6.0), (6.4, 9.4)],
+                audio_path=wav_p,
+                audio_dur=9.4,
+            )
+            self.assertEqual(out.method_used, "per_act_vad")
+            self.assertEqual(len(out.spans), 4)
+            # 第 1 幕切点在 ~3.0s，第 2 幕起点锁定在 6.4s，第 2 幕内部切点在 ~7.9s
+            self.assertAlmostEqual(out.spans[0].end_sec, 3.0, delta=0.25)
+            self.assertAlmostEqual(out.spans[2].start_sec, 6.4, delta=0.20)
+            self.assertAlmostEqual(out.spans[2].end_sec, 7.9, delta=0.25)
 
     def test_multi_act_voice_cloning_and_patch_segment(self):
         calls = []

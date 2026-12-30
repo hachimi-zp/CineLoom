@@ -11,9 +11,13 @@
 ## 1. 本轮已完成（全部 7 项产品优化 + 旗舰新片实战落地）
 
 - **旗舰新片《开源模型，为什么一年就追上了闭源巨头？》**（`presets/v11_opensource_catchup.json`）：
-  - 8 幕 4 大幕 `138.83s`（2 分 18.8 秒）1080p60 旗舰 V11 3D 空间图谱科普纪录片（《AI 混战 1000 天》姊妹篇）；
-  - 全链路实战验证今日全部新能力：`versus_clash` 双阵营亮白开场、`chart_card`（-95% 成本暴跌曲线）、`layer_tower`（开源四层加速栈 3D 拆解）、`radar_card`（五维能力雷达）、声明式口播踩点、4 幕自动首幕音色克隆 + `Qwen→千问`/`MoE` 纠音（22/22 VAD 停顿全命中）、112 BPM 四乐章 `atlas_tech` BGM（`-16.3 dB` / `-1.0 dB`）；
-  - 产物位于本地 `output/v11_opensource_catchup/`（1080p60 母版 `125.99 MiB` + 网页轻量版 `40.27 MiB` + `3:4` & `16:9` 双封面 + `.srt` + 四平台发布文案包，未做任何平台发布，等待用户审片）。
+  - 8 幕 4 大幕 `140.23s`（2 分 20.2 秒）1080p60 旗舰 V11 3D 空间图谱科普纪录片（《AI 混战 1000 天》姊妹篇）；
+  - 全链路实战验证今日全部新能力：`versus_clash` 双阵营亮白开场、`chart_card`（-95% 成本暴跌曲线）、`layer_tower`（开源四层加速栈 3D 拆解）、`radar_card`（五维能力雷达）、声明式口播踩点、4 幕自动首幕音色克隆 + `Qwen→千问`/`MoE` 纠音 + **分幕锁定 DP-VAD 对齐**（4 幕锚定 · 19/19 句间停顿全命中，听音逐句核验 23/23 句零飘移）、112 BPM 四乐章 `atlas_tech` BGM；
+  - 产物位于本地 `output/v11_opensource_catchup/`（1080p60 母版 + 网页轻量版 `40.39 MiB` + 纯净干声 `voice_master.wav` + `3:4` & `16:9` 双封面 + `.srt` + 四平台发布文案包，未做任何平台发布，等待用户审片）。
+- **音画同步根因修复（`per_act_vad` + 中英音节计重）**（`src/audio/tts.py`、`src/audio/aligner.py`、`src/engine/timeline.py`、`src/engine/pipeline.py`）：
+  - `SynthesisResult.act_spans` 透传多幕真实起止时间，`align_acts_to_audio` 在每幕精确窗口内独立运行全局 DP-VAD 停顿匹配；
+  - `_spoken_units` 修正中英混排音节计重（避免 `GPT-4` / `Claude` / `Gemini` / `DeepSeek` / `Token` 按字母数虚高 2.5 倍导致单句偏慢）；
+  - `pipeline.py` 自动保留 `voice_master.wav` 与 `voice_acts_manifest.json` 便于后续局部补录。
 
 - **P0-1 多幕自动音色克隆 + 读音词典 + 单句局部补录**（`src/config.py`、`src/audio/tts.py`、`src/engine/timeline.py`、`cineloom.py`、`app.py`）：
   - 新增 `DEFAULT_PRONUNCIATION_MAP` 与 `apply_pronunciation_map`（自动将口播中的 `Qwen`→`千问`、`MoE`→`M o E`、`DeepSeek-R1`、`GPT-4o` 等纠音，支持剧本 `pronunciation` 覆盖且不改显示字幕）；

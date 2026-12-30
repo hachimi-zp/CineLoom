@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 from ..audio.aligner import (
     AlignedLineSpan,
+    align_acts_to_audio,
     align_lines_proportional,
     align_lines_to_audio,
     clean_for_count,
@@ -540,39 +541,41 @@ def build_voice_and_timeline(
     if not flat_lines:
         raise ValueError("剧本 scenes 中没有任何有效台词 lines（如使用无口播模式请勿传外置干声或设置 audio_mode='bgm_only'）")
 
-    # 按分幕显式 act 分组或长篇自动按幕合并成 150~190 字均衡口播幕，供 Seed-Audio 首幕音色克隆
-    per_scene_text: Dict[int, List[str]] = {}
+    # 按分幕显式 act 分组或长篇自动按幕合并成 150~190 字均衡口播幕，供 Seed-Audio 首幕音色克隆与分幕精确对齐
+    per_scene_lines: Dict[int, List[Tuple[int, str]]] = {}
     for s_idx, txt in flat_lines:
-        per_scene_text.setdefault(s_idx, []).append(strip_markers(txt))
+        per_scene_lines.setdefault(s_idx, []).append((s_idx, txt))
     has_explicit_acts = any("act" in sc for sc in scenes_cfg)
-    act_texts: List[str] = []
+    act_line_groups: List[List[Tuple[int, str]]] = []
     if has_explicit_acts:
-        act_buckets: Dict[Any, List[str]] = {}
+        act_buckets: Dict[Any, List[Tuple[int, str]]] = {}
         act_order: List[Any] = []
         for s_idx, sc in enumerate(scenes_cfg):
-            if s_idx not in per_scene_text:
+            if s_idx not in per_scene_lines:
                 continue
             key = sc.get("act", 1)
             if key not in act_buckets:
                 act_buckets[key] = []
                 act_order.append(key)
-            act_buckets[key].extend(per_scene_text[s_idx])
-        act_texts = [" ".join(act_buckets[k]) for k in act_order if act_buckets[k]]
+            act_buckets[key].extend(per_scene_lines[s_idx])
+        act_line_groups = [act_buckets[k] for k in act_order if act_buckets[k]]
     elif str(project.get("format", "")).lower() == "long_form":
-        cur_chunks: List[str] = []
+        cur_group: List[Tuple[int, str]] = []
         cur_len = 0
-        for s_idx in sorted(per_scene_text.keys()):
-            seg = " ".join(per_scene_text[s_idx])
-            if cur_chunks and cur_len + len(seg) > 185:
-                act_texts.append(" ".join(cur_chunks))
-                cur_chunks = [seg]
-                cur_len = len(seg)
+        for s_idx in sorted(per_scene_lines.keys()):
+            seg_lines = per_scene_lines[s_idx]
+            seg_len = sum(len(strip_markers(t)) for _, t in seg_lines)
+            if cur_group and cur_len + seg_len > 185:
+                act_line_groups.append(cur_group)
+                cur_group = list(seg_lines)
+                cur_len = seg_len
             else:
-                cur_chunks.append(seg)
-                cur_len += len(seg)
-        if cur_chunks:
-            act_texts.append(" ".join(cur_chunks))
+                cur_group.extend(seg_lines)
+                cur_len += seg_len
+        if cur_group:
+            act_line_groups.append(cur_group)
 
+    act_texts = [" ".join(strip_markers(t) for _, t in grp) for grp in act_line_groups if grp]
     full_spoken_text = " ".join(strip_markers(t) for _, t in flat_lines)
     is_long_form = str(project.get("format", "")).lower() == "long_form" or len(act_texts) >= 2
     synth: SynthesisResult = synthesize_continuous_voice(
@@ -592,13 +595,22 @@ def build_voice_and_timeline(
     raw_dur = synth.duration_sec
     total_dur = raw_dur + max(0.0, tail_pad_sec)
 
-    align_out = align_lines_to_audio(
-        flat_lines=flat_lines,
-        audio_path=synth.audio_path,
-        audio_dur=raw_dur,
-        native_bounds=synth.word_bounds,
-        align_mode=align_mode,
-    )
+    if synth.act_spans and len(synth.act_spans) == len(act_line_groups) and align_mode in ("auto", "vad", "proportional"):
+        align_out = align_acts_to_audio(
+            act_line_groups=act_line_groups,
+            act_spans=synth.act_spans,
+            audio_path=synth.audio_path,
+            audio_dur=raw_dur,
+            align_mode=align_mode,
+        )
+    else:
+        align_out = align_lines_to_audio(
+            flat_lines=flat_lines,
+            audio_path=synth.audio_path,
+            audio_dur=raw_dur,
+            native_bounds=synth.word_bounds,
+            align_mode=align_mode,
+        )
     timed_scenes, subtitles, quote_ranges = _assemble_scenes_and_subtitles(
         scenes_cfg, align_out.spans, line_meta, total_dur
     )

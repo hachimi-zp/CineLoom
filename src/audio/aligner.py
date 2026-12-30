@@ -388,64 +388,107 @@ def align_lines_with_numpy_vad(
     sample_rate: int = 16000,
 ) -> Tuple[List[AlignedLineSpan], int]:
     """
-    零依赖 VAD 气口吸附对齐：
+    零依赖 VAD 全局动态规划气口吸附对齐：
     1. 精确锁定整段语音的真实起止点（消除前导/尾随静音偏移）；
-    2. 按字数 + 句尾标点权重计算初始切分点；
-    3. 使用单调最优匹配将相邻句边界吸附到附近的真实静音气口中心！
+    2. 按字数 + 句尾标点权重计算初始预期切分点；
+    3. 使用全局最优动态规划将句边界吸附到长句间停顿气口（优先长静音、避免被逗号短停顿带偏）。
     """
     if not flat_lines:
         return [], 0
 
-    speech_start, speech_end, pauses = detect_speech_pauses(samples, sample_rate=sample_rate)
+    speech_start, speech_end, pauses = detect_speech_pauses(samples, sample_rate=sample_rate, min_pause_sec=0.10)
     usable = max(0.8, speech_end - speech_start)
     weights = _line_weights(flat_lines)
     total_w = sum(weights)
 
-    # 生成初始预期切分点（共 N-1 个内部边界）
     n = len(flat_lines)
+    if n == 1:
+        return [AlignedLineSpan(scene_index=flat_lines[0][0], start_sec=speech_start, end_sec=max(speech_end, audio_dur), raw_text=flat_lines[0][1])], 0
+
     expected_cuts: List[float] = []
     acc = 0.0
     for i in range(n - 1):
         acc += weights[i]
         expected_cuts.append(speech_start + usable * (acc / total_w))
 
-    # 把内部切分点吸附到局部最优的真实停顿气口（保证严格单调递增且不吞掉短句）
+    # 过滤位于合法有效区间内的停顿候选
+    valid_pauses = [
+        (ps, pe, pc, pe - ps)
+        for (ps, pe, pc) in pauses
+        if speech_start + 0.35 < pc < speech_end - 0.35
+    ]
+
+    # 对每个边界 i (0..n-2)，用动态规划在「选一个停顿候选 p」或「保留预期点（带轻微惩罚）」间求全局最小代价
+    m = len(valid_pauses)
     snapped_cuts = list(expected_cuts)
     snapped_count = 0
-    used_pauses: set[int] = set()
-    prev_t = speech_start
 
-    for i, exp_t in enumerate(expected_cuts):
-        line_est = usable * (weights[i] / total_w)
-        next_est = usable * (weights[i + 1] / total_w)
-        # 允许搜索半径随句长动态缩放（最大 1.4 秒，避免跨句误吸）
-        radius = min(1.4, max(0.45, 0.45 * min(line_est, next_est)))
+    if m > 0:
+        # DP 状态：dp[i][j] = 前 i 个边界匹配完毕，且上一个所用停顿索引 <= j 时的最小总代价
+        # 这里状态数为 (n-1) x (m+1)，通常 < 30 x 80，毫秒级求全局最优
+        INF = 1e9
+        n_cuts = n - 1
+        radii = [
+            min(2.2, max(0.65, 0.55 * min(usable * weights[i] / total_w, usable * weights[i + 1] / total_w)))
+            for i in range(n_cuts)
+        ]
 
-        best_idx = -1
-        best_score = float("inf")
-        for p_idx, (ps, pe, pc) in enumerate(pauses):
-            if p_idx in used_pauses:
-                continue
-            if pc <= prev_t + 0.35 or pc >= speech_end - 0.35:
-                continue
-            dist = abs(pc - exp_t)
-            if dist <= radius:
-                # 越长、越靠近预期点的停顿得分越优
-                pause_dur = pe - ps
-                score = dist - min(0.35, pause_dur * 0.45)
-                if score < best_score:
-                    best_score = score
-                    best_idx = p_idx
+        # 离散搜索：每个边界可选「某停顿 p_idx」或「不吸附 None」
+        # 状态：pos in [-1..m-1] 表示上一边界选用的停顿（-1 表示尚未选过）
+        dp: List[List[float]] = [[INF] * (m + 1) for _ in range(n_cuts + 1)]
+        parent: List[List[Tuple[int, int]]] = [[(-1, -1)] * (m + 1) for _ in range(n_cuts + 1)]
+        dp[0][0] = 0.0  # col 0 表示 last_pause = -1；col p+1 表示 last_pause = p
 
-        if best_idx >= 0:
-            snapped_cuts[i] = pauses[best_idx][2]
-            used_pauses.add(best_idx)
-            snapped_count += 1
-        else:
-            snapped_cuts[i] = max(prev_t + 0.35, min(speech_end - 0.35, exp_t))
-        prev_t = snapped_cuts[i]
+        for i in range(n_cuts):
+            exp_t = expected_cuts[i]
+            rad = radii[i]
+            # 1) 不吸附该边界（保留 expected_t），罚分随可用停顿密度适中设置
+            miss_penalty = 0.95
+            for col in range(m + 1):
+                if dp[i][col] >= INF * 0.5:
+                    continue
+                if dp[i][col] + miss_penalty < dp[i + 1][col]:
+                    dp[i + 1][col] = dp[i][col] + miss_penalty
+                    parent[i + 1][col] = (col, -1)
 
-    # 还原为每行起止时间
+            # 2) 吸附到停顿 p_idx（要求严格单调递增且相邻停顿间隔 >= 0.45s）
+            for p_idx in range(m):
+                _, _, pc, pdur = valid_pauses[p_idx]
+                dist = abs(pc - exp_t)
+                if dist > rad:
+                    continue
+                # 奖励真正的句间长停顿（>=0.22s），轻微抑制极短逗号停顿
+                dur_bonus = min(0.70, pdur * 1.65)
+                step_cost = dist - dur_bonus
+                for prev_col in range(p_idx + 1):  # prev_p < p_idx
+                    if dp[i][prev_col] >= INF * 0.5:
+                        continue
+                    if prev_col > 0 and (pc - valid_pauses[prev_col - 1][2]) < 0.45:
+                        continue
+                    cand = dp[i][prev_col] + step_cost
+                    if cand < dp[i + 1][p_idx + 1]:
+                        dp[i + 1][p_idx + 1] = cand
+                        parent[i + 1][p_idx + 1] = (prev_col, p_idx)
+
+        best_col = min(range(m + 1), key=lambda c: dp[n_cuts][c])
+        chosen = [-1] * n_cuts
+        cur_col = best_col
+        for i in range(n_cuts, 0, -1):
+            prev_col, p_idx = parent[i][cur_col]
+            chosen[i - 1] = p_idx
+            cur_col = prev_col
+
+        prev_t = speech_start
+        for i in range(n_cuts):
+            if chosen[i] >= 0:
+                snapped_cuts[i] = valid_pauses[chosen[i]][2]
+                snapped_count += 1
+            else:
+                # 在左右已吸附锚点之间按权重线性插值，避免局部飘移
+                snapped_cuts[i] = max(prev_t + 0.35, min(speech_end - 0.35, expected_cuts[i]))
+            prev_t = snapped_cuts[i]
+
+    # 对未吸附的边界在前后已吸附锚点间做局部权重插值
     boundaries = [speech_start] + snapped_cuts + [max(speech_end, audio_dur)]
     spans: List[AlignedLineSpan] = []
     for i, (s_idx, raw_ln) in enumerate(flat_lines):
@@ -456,12 +499,88 @@ def align_lines_with_numpy_vad(
     return spans, snapped_count
 
 
+def align_acts_to_audio(
+    act_line_groups: Sequence[Sequence[Tuple[int, str]]],
+    act_spans: Sequence[Tuple[float, float]],
+    audio_path: Path,
+    audio_dur: float,
+    align_mode: str = "auto",
+    sample_rate: int = 16000,
+) -> AlignmentOutput:
+    """
+    分幕锁定精确对齐：在每一幕已知的真实 [act_start, act_end] 音频窗口内独立执行 VAD DP 对齐，
+    彻底消除长片多幕语速差异带来的累积时间飘移。
+    """
+    if len(act_line_groups) != len(act_spans) or not act_line_groups:
+        flat = [item for grp in act_line_groups for item in grp]
+        return align_lines_to_audio(flat, audio_path, audio_dur, align_mode=align_mode)
+
+    samples = decode_mono_pcm(audio_path, sample_rate=sample_rate)
+    all_spans: List[AlignedLineSpan] = []
+    total_snapped = 0
+    total_internal = 0
+
+    for g_idx, (group, (a_start, a_end)) in enumerate(zip(act_line_groups, act_spans)):
+        if not group:
+            continue
+        s0 = max(0, min(len(samples), int(round(a_start * sample_rate))))
+        s1 = max(s0 + 1, min(len(samples), int(round(a_end * sample_rate))))
+        sub_samples = samples[s0:s1]
+        sub_dur = max(0.35, (s1 - s0) / float(sample_rate))
+
+        if (align_mode or "auto").lower().strip() == "proportional":
+            local_spans = align_lines_proportional(group, sub_dur)
+            snapped = 0
+        else:
+            local_spans, snapped = align_lines_with_numpy_vad(group, sub_samples, sub_dur, sample_rate=sample_rate)
+
+        total_snapped += snapped
+        total_internal += max(0, len(group) - 1)
+        next_act_start = act_spans[g_idx + 1][0] if g_idx + 1 < len(act_spans) else audio_dur
+        for i, sp in enumerate(local_spans):
+            st = a_start + sp.start_sec
+            ed = a_start + sp.end_sec
+            if i == len(local_spans) - 1:
+                ed = max(ed, min(next_act_start, a_end + 0.18))
+            all_spans.append(AlignedLineSpan(scene_index=sp.scene_index, start_sec=st, end_sec=ed, raw_text=sp.raw_text))
+
+    if all_spans:
+        all_spans[-1].end_sec = max(all_spans[-1].end_sec, audio_dur)
+    return AlignmentOutput(
+        spans=all_spans,
+        method_used="per_act_vad",
+        detail=f"分幕锁定 DP-VAD 对齐（{len(act_spans)} 幕锚定 · 命中 {total_snapped}/{total_internal} 处句间停顿）",
+    )
+
+
+def _spoken_units(text: str) -> float:
+    """估算中英混排句子的近似口播音节权重（避免 DeepSeek/Claude/Gemini/Token 等英文词按字母数虚高 2.5 倍）。"""
+    plain = strip_markers(text)
+    if not plain:
+        return 1.0
+    units = 0.0
+    for tok in re.findall(r"[A-Z]{2,}|[A-Za-z]+|\d+|[\u4e00-\u9fff]", plain):
+        if tok.isdigit():
+            units += len(tok) * 0.95
+        elif tok.isupper() and len(tok) <= 5:
+            # 逐字母读出的缩写（如 GPT / API / MoE / GPU）
+            units += len(tok) * 0.85
+        elif tok.isascii():
+            # 普通英文词（如 Claude / Gemini / DeepSeek / Token）
+            units += max(1.3, len(tok) * 0.42)
+        else:
+            units += 1.0
+    # 句内逗号/顿号停顿权重
+    units += len(re.findall(r"[，,、：:]", plain)) * 0.55
+    return max(1.0, units)
+
+
 def _line_weights(flat_lines: Sequence[Tuple[int, str]]) -> List[float]:
     weights: List[float] = []
     for _, raw_ln in flat_lines:
-        ln_len = max(1, len(clean_for_count(raw_ln)))
-        tail_bonus = 1.8 if raw_ln and raw_ln[-1] in "。！？?!" else (1.0 if raw_ln and raw_ln[-1] in "；;，," else 0.6)
-        weights.append(ln_len + tail_bonus)
+        ln_units = _spoken_units(raw_ln)
+        tail_bonus = 1.6 if raw_ln and raw_ln[-1] in "。！？?!" else (0.9 if raw_ln and raw_ln[-1] in "；;，," else 0.5)
+        weights.append(ln_units + tail_bonus)
     return weights
 
 

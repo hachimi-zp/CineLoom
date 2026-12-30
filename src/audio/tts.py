@@ -18,7 +18,7 @@ import subprocess
 import time
 import uuid
 import wave
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
 
@@ -38,6 +38,7 @@ class SynthesisResult:
     provider_used: str
     word_bounds: List[WordBound]
     note: str = ""
+    act_spans: List[Tuple[float, float]] = field(default_factory=list)
 
 
 def _run_coro_safe(coro):
@@ -533,6 +534,7 @@ def synthesize_multi_act_voice(
         provider_used="seed_audio",
         word_bounds=[],
         note=f"Doubao-Seed-Audio-1.5 多幕音色克隆（{len(cleaned)} 幕 · 首幕锁定 + RMS 统一）",
+        act_spans=[(float(a["start_sec"]), float(a["end_sec"])) for a in manifest_acts],
     )
 
 

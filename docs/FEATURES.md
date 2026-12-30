@@ -108,7 +108,7 @@
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
 | 多引擎连贯配音、多幕音色克隆与局部补录 | 支持火山方舟 `Doubao-Seed-Audio-1.5`（长篇自动拆幕并用首幕 `reference_audio` 全程音色克隆 + RMS 响度对齐）、豆包 V3/V1、Edge-TTS 及外置干声；内置品牌读音纠音词典（`DEFAULT_PRONUNCIATION_MAP` + 剧本 `pronunciation` 覆盖）与单句/片段无损补录拼接（`patch_voice_segment` / `--patch-audio` / `/api/patch-line`） | 已实现 | `src/audio/tts.py:synthesize_continuous_voice,synthesize_multi_act_voice,patch_voice_segment,apply_pronunciation_map`, `src/config.py:DEFAULT_PRONUNCIATION_MAP` |
-| 三级时间轴强制对齐与无口播字幕 | 自适应链路：原生词边界 DP 对齐 → Whisper API → 本地 faster-whisper → 零依赖 NumPy VAD 气口吸附 → 字数比例回退；支持 `atlas_captions` 无口播字幕保留 | 已实现 | `src/audio/aligner.py:align_lines_to_audio,align_lines_with_numpy_vad`, `src/engine/timeline.py:build_voice_and_timeline,atlas_captions` |
+| 三级时间轴强制对齐与分幕锚定 DP-VAD | 自适应链路：原生词边界 DP → Whisper API → 本地 faster-whisper → **分幕锁定全局动态规划 VAD（`align_acts_to_audio` + 中英音节计重 `_spoken_units`，消除多幕语速差与英文品牌名权重偏移）** → 字数比例回退；支持 `atlas_captions` 无口播字幕保留 | 已实现 | `src/audio/aligner.py:align_lines_to_audio,align_acts_to_audio,align_lines_with_numpy_vad,_spoken_units`, `src/engine/timeline.py:build_voice_and_timeline` |
 | 30Hz 干声嘴型同步 | 从音频能量提取 30Hz 帧级口型开合度并绑定到对话与 `gesture` 场景 | 已实现 | `src/audio/lip_sync.py:mouth_levels,attach_lips` |
 | 节拍检测与高燃卡拍电音 BGM | NumPy 频谱通量 BPM/鼓点检测、推荐剪辑窗与 124 BPM 程序化电子卡拍 BGM 合成 | 已实现 | `src/audio/beat_sync.py:detect_audio_beats,synth_pv_electronic_bgm,resolve_beat_scene_durations` |
 | V11 四乐章极简科技纪录片 BGM | 112 BPM 纯 NumPy 48kHz 立体声合成，自动贴合分幕切点演进（玻璃钟琴→拨弦低音→高潮脉冲→暖和弦尾声），通过 `bgm_id: "atlas_tech"` 或 `--bgm-file atlas_tech` 启用 | 已实现 | `src/audio/atlas_bgm.py:synth_atlas_documentary_bgm` |

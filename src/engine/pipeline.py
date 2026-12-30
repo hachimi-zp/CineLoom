@@ -305,6 +305,16 @@ def run_cineloom_pipeline(
             slug=_slugify(title),
         )
 
+    voice_master_str = ""
+    if bundle.voice_audio and bundle.voice_audio.exists():
+        ext = bundle.voice_audio.suffix.lower() or ".wav"
+        dest_voice = run_dir / f"voice_master{ext}"
+        shutil.copy2(bundle.voice_audio, dest_voice)
+        voice_master_str = str(dest_voice.resolve())
+        acts_manifest = tmp_dir / "acts" / "manifest.json"
+        if acts_manifest.exists():
+            shutil.copy2(acts_manifest, run_dir / "voice_acts_manifest.json")
+
     shutil.rmtree(tmp_dir, ignore_errors=True)
     elapsed = round(time.monotonic() - t0, 2)
     primary_video = video_16x9_str or video_9x16_str
@@ -319,6 +329,7 @@ def run_cineloom_pipeline(
         "video_9x16_path": video_9x16_str,
         "web_copy_path": web_copy_info.get("path", ""),
         "web_copy_size_mb": web_copy_info.get("size_mb", 0.0),
+        "voice_master_path": voice_master_str,
         "cover_path": cover_path_str,
         "cover_16x9_path": cover_16x9_path_str,
         "srt_path": pack_info.get("srt_path", ""),
