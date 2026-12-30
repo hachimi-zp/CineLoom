@@ -314,6 +314,8 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         try:
             _, compiled, _ = build_preview_timeline(project)
             for sc in compiled:
+                for panel in ((sc.composition or {}).get("atlas_stage") or {}).get("panels", []):
+                    check_image_asset(panel.get("src"), "atlas_stage.panels")
                 for node in ((sc.composition or {}).get("atlas_stage") or {}).get("nodes", []):
                     for key in ("src", "thumb"):
                         check_image_asset(node.get(key), f"atlas_stage.{key}")

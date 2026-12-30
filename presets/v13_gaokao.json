@@ -1,0 +1,6976 @@
+{
+  "title": "AI 娘参加高考，究竟是谁在给她们出题？",
+  "format": "long_form",
+  "audio_mode": "dialogue",
+  "bgm_id": "none",
+  "default_transition": "none",
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": false,
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "cover": {
+    "theme": "spatial_poster",
+    "title": "谁给 AI 娘出题？",
+    "subtitle": "同样选 C，为什么我得零分？",
+    "cast": [
+      {
+        "title": "GPT",
+        "src": "character_packs/jp_daily/gpt_casual_shock.png"
+      },
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "一分都没有？",
+      "duration_sec": 9.3,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.25,
+              "end": 2.266,
+              "text": "老师，我明明选了 C"
+            },
+            {
+              "start": 2.266,
+              "end": 3.298,
+              "text": "怎么一分都没有？"
+            },
+            {
+              "start": 3.778,
+              "end": 6.276,
+              "text": "先别急着改卷。你看"
+            },
+            {
+              "start": 6.276,
+              "end": 7.877,
+              "text": "她后面还写了三个字"
+            },
+            {
+              "start": 8.067,
+              "end": 8.88,
+              "text": "排除 D"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "老师",
+              "t": 0.298
+            },
+            {
+              "text": "我",
+              "t": 1.062
+            },
+            {
+              "text": "明明",
+              "t": 1.189
+            },
+            {
+              "text": "选",
+              "t": 1.478
+            },
+            {
+              "text": "了",
+              "t": 1.675
+            },
+            {
+              "text": "C",
+              "t": 1.756
+            },
+            {
+              "text": "怎么",
+              "t": 2.266
+            },
+            {
+              "text": "一",
+              "t": 2.52
+            },
+            {
+              "text": "分",
+              "t": 2.659
+            },
+            {
+              "text": "都",
+              "t": 2.81
+            },
+            {
+              "text": "没有",
+              "t": 2.925
+            },
+            {
+              "text": "先",
+              "t": 3.826
+            },
+            {
+              "text": "别",
+              "t": 4.115
+            },
+            {
+              "text": "急",
+              "t": 4.3
+            },
+            {
+              "text": "着",
+              "t": 4.463
+            },
+            {
+              "text": "改卷",
+              "t": 4.567
+            },
+            {
+              "text": "你",
+              "t": 5.581
+            },
+            {
+              "text": "看",
+              "t": 5.697
+            },
+            {
+              "text": "她",
+              "t": 6.276
+            },
+            {
+              "text": "后面",
+              "t": 6.403
+            },
+            {
+              "text": "还",
+              "t": 6.843
+            },
+            {
+              "text": "写",
+              "t": 6.982
+            },
+            {
+              "text": "了",
+              "t": 7.144
+            },
+            {
+              "text": "三",
+              "t": 7.225
+            },
+            {
+              "text": "个",
+              "t": 7.445
+            },
+            {
+              "text": "字",
+              "t": 7.549
+            },
+            {
+              "text": "排除",
+              "t": 8.115
+            },
+            {
+              "text": "D",
+              "t": 8.555
+            }
+          ],
+          "nodes": [
+            {
+              "id": "pupil",
+              "kind": "character_standee",
+              "wx": -483,
+              "wy": 211,
+              "w": 384,
+              "h": 640,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/gpt_casual_shock.png",
+              "title": "GPT",
+              "color": "#006D5C"
+            },
+            {
+              "id": "sheet",
+              "kind": "card",
+              "wx": 159,
+              "wy": -21,
+              "w": 725,
+              "h": 422,
+              "t": 0,
+              "present": true,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "模拟作答    /    数学",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 635.0,
+                  "y": 41.0,
+                  "t": 0,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "NO. 01",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 362.5,
+                  "y": 72.0,
+                  "t": 0,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 659,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 242.5,
+                  "y": 157.0,
+                  "t": 0.03,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "我选 C",
+                  "size": 68,
+                  "w": 685
+                },
+                {
+                  "type": "bar",
+                  "x": 362.5,
+                  "y": 222.0,
+                  "t": 0.23,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 659,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "box",
+                  "x": 145.0,
+                  "y": 302.0,
+                  "t": 0.62,
+                  "duration": 0.22,
+                  "color": "#E3EAE3",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 145.0,
+                  "y": 302.0,
+                  "t": 0.64,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "A",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 254.0,
+                  "y": 302.0,
+                  "t": 0.69,
+                  "duration": 0.22,
+                  "color": "#E3EAE3",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 254.0,
+                  "y": 302.0,
+                  "t": 0.71,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "B",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 363.0,
+                  "y": 302.0,
+                  "t": 0.76,
+                  "duration": 0.22,
+                  "color": "#006D5C",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 363.0,
+                  "y": 302.0,
+                  "t": 0.78,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "C",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 472.0,
+                  "y": 302.0,
+                  "t": 0.83,
+                  "duration": 0.22,
+                  "color": "#E3EAE3",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 472.0,
+                  "y": 302.0,
+                  "t": 0.85,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "D",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "circle",
+                  "x": 360.5,
+                  "y": 302.0,
+                  "t": 1.57,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 95,
+                  "h": 84
+                },
+                {
+                  "type": "stamp",
+                  "x": 599.5,
+                  "y": 301.0,
+                  "t": 2.28,
+                  "duration": 0.47,
+                  "color": "#C43824",
+                  "w": 147,
+                  "h": 105,
+                  "size": 61,
+                  "angle": -8,
+                  "bind": "second"
+                },
+                {
+                  "type": "text",
+                  "x": 490.5,
+                  "y": 157.0,
+                  "t": 6.42,
+                  "duration": 0.32,
+                  "color": "#C43824",
+                  "text": "排除 D",
+                  "size": 58,
+                  "w": 221
+                },
+                {
+                  "type": "underline",
+                  "x": 492.5,
+                  "y": 201.0,
+                  "t": 7.78,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 193,
+                  "h": 6
+                },
+                {
+                  "type": "text",
+                  "x": 355.5,
+                  "y": 162.0,
+                  "t": 6.35,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "，",
+                  "size": 48,
+                  "w": 685
+                }
+              ],
+              "bg": "#FFFDF5",
+              "illustrative": true
+            },
+            {
+              "id": "seat1",
+              "kind": "card",
+              "wx": 657,
+              "wy": -135,
+              "w": 161,
+              "h": 146,
+              "t": 0,
+              "present": true,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 80.5,
+                  "y": 32.0,
+                  "t": 0,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "座  位  号",
+                  "size": 17,
+                  "w": 121,
+                  "decorative": true
+                },
+                {
+                  "type": "text",
+                  "x": 80.5,
+                  "y": 89.0,
+                  "t": 0,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "07",
+                  "size": 66,
+                  "w": 126,
+                  "mono": true,
+                  "decorative": true
+                }
+              ],
+              "bg": "#006D5C",
+              "obstacle": true
+            },
+            {
+              "id": "lead",
+              "kind": "card",
+              "wx": 689,
+              "wy": 371,
+              "w": 438,
+              "h": 38,
+              "t": 0,
+              "present": true,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "box",
+                  "x": 45.0,
+                  "y": 19.0,
+                  "t": 0,
+                  "duration": 0.22,
+                  "color": "#404944",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "box",
+                  "x": 65.0,
+                  "y": 19.0,
+                  "t": 0,
+                  "duration": 0.22,
+                  "color": "#ECECE3",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "text",
+                  "x": 256.0,
+                  "y": 19.0,
+                  "t": 0,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "C I N E L O O M    /    H B",
+                  "size": 16,
+                  "w": 280,
+                  "mono": true,
+                  "decorative": true
+                }
+              ],
+              "bg": "#F9B541",
+              "obstacle": true
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0,
+              "cam_x": -150,
+              "cam_y": -101,
+              "zoom": 1.32,
+              "tilt_x_deg": 21,
+              "yaw_deg": -6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 0.03,
+              "duration": 2.12,
+              "cam_x": -98,
+              "cam_y": -79,
+              "zoom": 1.19,
+              "tilt_x_deg": 23,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 31,
+              "dolly": 1
+            },
+            {
+              "t": 2.18,
+              "duration": 0.87,
+              "cam_x": 196,
+              "cam_y": -20,
+              "zoom": 2.08,
+              "tilt_x_deg": 16,
+              "yaw_deg": -6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "rebound",
+              "arc": -38,
+              "dolly": 1
+            },
+            {
+              "t": 3.43,
+              "duration": 1.88,
+              "cam_x": 3,
+              "cam_y": -83,
+              "zoom": 1.28,
+              "tilt_x_deg": 32,
+              "yaw_deg": 4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 66,
+              "dolly": 0.96
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "sheet",
+              "t": 5.65,
+              "duration": 3.57,
+              "ramp": 0.57
+            }
+          ],
+          "panels": [
+            {
+              "t": 0.19,
+              "duration": 2.04,
+              "slot": "center",
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_casual_shock.png",
+              "line": "老师！|我明明选了 C",
+              "action": "shock",
+              "color": "#B53129",
+              "paper": "#FFDCC6"
+            }
+          ],
+          "experiments": [
+            {
+              "id": "first",
+              "rule": "last_choice",
+              "reply": "我选 C。",
+              "answer": "C",
+              "points": 5
+            },
+            {
+              "id": "second",
+              "rule": "last_choice",
+              "reply": "我选 C，排除 D。",
+              "answer": "C",
+              "points": 5
+            },
+            {
+              "id": "third",
+              "rule": "last_choice",
+              "reply": "排除 D，我选 C。",
+              "answer": "C",
+              "points": 5
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "shutter_snap",
+          "t": 2.37,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 0.73,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.52,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.92,
+          "gain": 0.27
+        },
+        {
+          "t": 0.295,
+          "type": "card_pop",
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "谁给 AI 娘出题？",
+      "duration_sec": 9.1,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.237,
+              "text": "同样选 C，一张五分，一张零分"
+            },
+            {
+              "start": 3.427,
+              "end": 6.245,
+              "text": "今天，让几位 AI 娘参加高考"
+            },
+            {
+              "start": 6.435,
+              "end": 8.665,
+              "text": "这张卷子，究竟是谁出的？"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "同样",
+              "t": 0.378
+            },
+            {
+              "text": "选",
+              "t": 0.737
+            },
+            {
+              "text": "C",
+              "t": 0.957
+            },
+            {
+              "text": "一",
+              "t": 1.466
+            },
+            {
+              "text": "张",
+              "t": 1.593
+            },
+            {
+              "text": "五",
+              "t": 1.778
+            },
+            {
+              "text": "分",
+              "t": 1.94
+            },
+            {
+              "text": "一",
+              "t": 2.427
+            },
+            {
+              "text": "张",
+              "t": 2.554
+            },
+            {
+              "text": "零分",
+              "t": 2.739
+            },
+            {
+              "text": "今天",
+              "t": 3.475
+            },
+            {
+              "text": "让",
+              "t": 4.227
+            },
+            {
+              "text": "几位",
+              "t": 4.424
+            },
+            {
+              "text": "AI",
+              "t": 4.76
+            },
+            {
+              "text": "娘",
+              "t": 5.118
+            },
+            {
+              "text": "参加",
+              "t": 5.396
+            },
+            {
+              "text": "高考",
+              "t": 5.686
+            },
+            {
+              "text": "这",
+              "t": 6.483
+            },
+            {
+              "text": "张",
+              "t": 6.645
+            },
+            {
+              "text": "卷子",
+              "t": 6.853
+            },
+            {
+              "text": "究竟",
+              "t": 7.548
+            },
+            {
+              "text": "是",
+              "t": 7.86
+            },
+            {
+              "text": "谁",
+              "t": 7.976
+            },
+            {
+              "text": "出",
+              "t": 8.184
+            },
+            {
+              "text": "的",
+              "t": 8.404
+            }
+          ],
+          "nodes": [
+            {
+              "id": "receipt0",
+              "kind": "card",
+              "wx": 1794,
+              "wy": -128,
+              "w": 673,
+              "h": 193,
+              "t": 0.11,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 124.5,
+                  "y": 50.5,
+                  "t": 0.11,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "模拟答卷  甲",
+                  "size": 21,
+                  "w": 633
+                },
+                {
+                  "type": "text",
+                  "x": 244.5,
+                  "y": 116.5,
+                  "t": 0.11,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "size": 41,
+                  "w": 430,
+                  "bind": "first"
+                },
+                {
+                  "type": "stamp",
+                  "x": 550.5,
+                  "y": 100.5,
+                  "t": 1.53,
+                  "duration": 0.47,
+                  "color": "#006D5C",
+                  "w": 142,
+                  "h": 94,
+                  "size": 48,
+                  "angle": -8,
+                  "bind": "first"
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "receipt1",
+              "kind": "card",
+              "wx": 1794,
+              "wy": 127,
+              "w": 673,
+              "h": 193,
+              "t": 0.78,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 124.5,
+                  "y": 50.5,
+                  "t": 0.78,
+                  "duration": 0.32,
+                  "color": "#C43824",
+                  "text": "模拟答卷  乙",
+                  "size": 21,
+                  "w": 633
+                },
+                {
+                  "type": "text",
+                  "x": 244.5,
+                  "y": 116.5,
+                  "t": 0.78,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "size": 41,
+                  "w": 430,
+                  "bind": "second"
+                },
+                {
+                  "type": "stamp",
+                  "x": 550.5,
+                  "y": 100.5,
+                  "t": 2.52,
+                  "duration": 0.47,
+                  "color": "#C43824",
+                  "w": 142,
+                  "h": 94,
+                  "size": 48,
+                  "angle": -8,
+                  "bind": "second"
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "claude",
+              "kind": "character_standee",
+              "wx": 2259,
+              "wy": 167,
+              "w": 293,
+              "h": 534,
+              "t": 2.91,
+              "present": false,
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "title": "CLAUDE",
+              "color": "#C43824"
+            },
+            {
+              "id": "gemini",
+              "kind": "character_standee",
+              "wx": 2580,
+              "wy": 183,
+              "w": 285,
+              "h": 529,
+              "t": 3.13,
+              "present": false,
+              "src": "character_packs/jp_daily/gemini_school_sailor.png",
+              "title": "GEMINI",
+              "color": "#2E557B"
+            },
+            {
+              "id": "candidate",
+              "kind": "character_standee",
+              "wx": 2895,
+              "wy": 180,
+              "w": 275,
+              "h": 511,
+              "t": 3.37,
+              "present": false,
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "title": "GPT",
+              "color": "#006D5C"
+            },
+            {
+              "id": "title",
+              "kind": "card",
+              "wx": 2266,
+              "wy": 697,
+              "w": 1160,
+              "h": 486,
+              "t": 4.27,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 580.0,
+                  "y": 76.0,
+                  "t": 4.5,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "C I N E L O O M     /     模 拟 考 场",
+                  "size": 24,
+                  "w": 820
+                },
+                {
+                  "type": "text",
+                  "x": 580.0,
+                  "y": 194.0,
+                  "t": 5.12,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "AI 娘参加高考",
+                  "size": 101,
+                  "w": 984
+                },
+                {
+                  "type": "bar",
+                  "x": 580.0,
+                  "y": 274.0,
+                  "t": 5.56,
+                  "duration": 0.66,
+                  "color": "#95E2C3",
+                  "w": 807,
+                  "h": 4,
+                  "radius": 2
+                },
+                {
+                  "type": "text",
+                  "x": 580.0,
+                  "y": 362.0,
+                  "t": 6.18,
+                  "duration": 0.32,
+                  "color": "#FFDD91",
+                  "text": "究竟是谁在给她们出题？",
+                  "size": 65,
+                  "w": 1000
+                },
+                {
+                  "type": "stamp",
+                  "x": 1017.0,
+                  "y": 85.0,
+                  "t": 7.33,
+                  "duration": 0.47,
+                  "color": "#FFDD91",
+                  "w": 151,
+                  "h": 60,
+                  "text": "第 01 卷",
+                  "size": 23,
+                  "angle": -8
+                }
+              ],
+              "bg": "#103E3A"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 1816,
+              "cam_y": -26,
+              "zoom": 1.49,
+              "tilt_x_deg": 21,
+              "yaw_deg": -6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 120,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.43,
+              "duration": 1.38,
+              "cam_x": 1784,
+              "cam_y": 5,
+              "zoom": 1.55,
+              "tilt_x_deg": 17,
+              "yaw_deg": 4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 2.92,
+              "duration": 1.92,
+              "cam_x": 2208,
+              "cam_y": -63,
+              "zoom": 0.95,
+              "tilt_x_deg": 28,
+              "yaw_deg": -3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 135,
+              "dolly": 0.79
+            },
+            {
+              "t": 4.97,
+              "duration": 1.28,
+              "cam_x": 2266,
+              "cam_y": 691,
+              "zoom": 1.23,
+              "tilt_x_deg": 18,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -46,
+              "dolly": 0.94
+            },
+            {
+              "t": 6.41,
+              "duration": 2.61,
+              "cam_x": 2266,
+              "cam_y": 693,
+              "zoom": 1.47,
+              "tilt_x_deg": 6,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": []
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 1.62,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 2.61,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 7.42,
+          "gain": 0.34
+        },
+        {
+          "type": "whoosh_soft",
+          "t": 4.97,
+          "gain": 0.42
+        },
+        {
+          "type": "chime_hit",
+          "t": 6.33,
+          "gain": 0.28
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "试题从哪来",
+      "duration_sec": 11.4,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.444,
+              "text": "先把这道题的来历查清楚"
+            },
+            {
+              "start": 2.634,
+              "end": 5.309,
+              "text": "二零二二年，高考全国甲卷"
+            },
+            {
+              "start": 5.309,
+              "end": 7.7,
+              "text": "理科数学第一题，考的是复数"
+            },
+            {
+              "start": 7.891,
+              "end": 10.95,
+              "text": "这套试卷，由教育部教育考试院命制"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "先",
+              "t": 0.378
+            },
+            {
+              "text": "把",
+              "t": 0.609
+            },
+            {
+              "text": "这",
+              "t": 0.76
+            },
+            {
+              "text": "道",
+              "t": 0.887
+            },
+            {
+              "text": "题",
+              "t": 1.049
+            },
+            {
+              "text": "的",
+              "t": 1.223
+            },
+            {
+              "text": "来历",
+              "t": 1.327
+            },
+            {
+              "text": "查",
+              "t": 1.674
+            },
+            {
+              "text": "清楚",
+              "t": 1.871
+            },
+            {
+              "text": "二零二二年",
+              "t": 2.682
+            },
+            {
+              "text": "高考",
+              "t": 3.805
+            },
+            {
+              "text": "全国",
+              "t": 4.221
+            },
+            {
+              "text": "甲卷",
+              "t": 4.557
+            },
+            {
+              "text": "理科",
+              "t": 5.309
+            },
+            {
+              "text": "数学",
+              "t": 5.61
+            },
+            {
+              "text": "第一",
+              "t": 5.981
+            },
+            {
+              "text": "题",
+              "t": 6.247
+            },
+            {
+              "text": "考",
+              "t": 6.744
+            },
+            {
+              "text": "的",
+              "t": 6.953
+            },
+            {
+              "text": "是",
+              "t": 7.045
+            },
+            {
+              "text": "复数",
+              "t": 7.184
+            },
+            {
+              "text": "这",
+              "t": 7.939
+            },
+            {
+              "text": "套",
+              "t": 8.113
+            },
+            {
+              "text": "试卷",
+              "t": 8.275
+            },
+            {
+              "text": "由",
+              "t": 8.981
+            },
+            {
+              "text": "教育部",
+              "t": 9.143
+            },
+            {
+              "text": "教育",
+              "t": 9.652
+            },
+            {
+              "text": "考试院",
+              "t": 9.941
+            },
+            {
+              "text": "命制",
+              "t": 10.474
+            }
+          ],
+          "nodes": [
+            {
+              "id": "archive",
+              "kind": "card",
+              "wx": 3961,
+              "wy": 605,
+              "w": 588,
+              "h": 445,
+              "t": 0.18,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "box",
+                  "x": 231.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 2,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 239.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 4,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 247.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 3,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 255.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 6,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 263.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 3,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 271.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 4,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 279.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 2,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 287.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 5,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 295.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 2,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 303.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 6,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 311.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 3,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 319.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 5,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 327.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 2,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 335.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 4,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 343.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 2,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "box",
+                  "x": 351.0,
+                  "y": 89.5,
+                  "t": 0.33,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 6,
+                  "h": 32,
+                  "radius": 0.2
+                },
+                {
+                  "type": "text",
+                  "x": 294.0,
+                  "y": 199.5,
+                  "t": 0.53,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "全国甲卷",
+                  "size": 81,
+                  "w": 548
+                },
+                {
+                  "type": "bar",
+                  "x": 294.0,
+                  "y": 275.5,
+                  "t": 0.56,
+                  "duration": 0.5,
+                  "color": "#B8A574",
+                  "w": 522,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 294.0,
+                  "y": 354.5,
+                  "t": 2.78,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "理科数学    /    第 1 题",
+                  "size": 32,
+                  "w": 548
+                },
+                {
+                  "type": "stamp",
+                  "x": 470.0,
+                  "y": 76.5,
+                  "t": 2.54,
+                  "duration": 0.47,
+                  "color": "#C43824",
+                  "w": 164,
+                  "h": 69,
+                  "text": "2022",
+                  "size": 34,
+                  "angle": -8
+                }
+              ],
+              "bg": "#F8E3B0"
+            },
+            {
+              "id": "question",
+              "kind": "card",
+              "wx": 4668,
+              "wy": 554,
+              "w": 695,
+              "h": 424,
+              "t": 3.02,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 3.05,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "试 题 摘 要   /   01",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 605.0,
+                  "y": 41.0,
+                  "t": 3.05,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "5 PTS",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 347.5,
+                  "y": 72.0,
+                  "t": 3.05,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 629,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 347.5,
+                  "y": 146.0,
+                  "t": 3.62,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "复数的运算",
+                  "size": 34,
+                  "w": 655
+                },
+                {
+                  "type": "text",
+                  "x": 347.5,
+                  "y": 223.0,
+                  "t": 4.59,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "z = −1 + √3 i",
+                  "size": 61,
+                  "w": 655
+                },
+                {
+                  "type": "text",
+                  "x": 347.5,
+                  "y": 321.0,
+                  "t": 5.47,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "求  z ÷ ( |z|² − 1 )",
+                  "size": 43,
+                  "w": 655
+                },
+                {
+                  "type": "underline",
+                  "x": 347.5,
+                  "y": 360.0,
+                  "t": 6.26,
+                  "duration": 0.63,
+                  "color": "#C43824",
+                  "w": 363,
+                  "h": 10
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "institute",
+              "kind": "card",
+              "wx": 4591,
+              "wy": 873,
+              "w": 730,
+              "h": 74,
+              "t": 7.93,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 365.0,
+                  "y": 37.0,
+                  "t": 7.93,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "命题    /    教育部教育考试院",
+                  "size": 28,
+                  "w": 698
+                }
+              ],
+              "bg": "#103E3A"
+            },
+            {
+              "id": "lead2",
+              "kind": "card",
+              "wx": 3890,
+              "wy": 912,
+              "w": 438,
+              "h": 38,
+              "t": 9.15,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "box",
+                  "x": 45.0,
+                  "y": 19.0,
+                  "t": 9.15,
+                  "duration": 0.22,
+                  "color": "#404944",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "box",
+                  "x": 65.0,
+                  "y": 19.0,
+                  "t": 9.15,
+                  "duration": 0.22,
+                  "color": "#ECECE3",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "text",
+                  "x": 256.0,
+                  "y": 19.0,
+                  "t": 9.15,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "C I N E L O O M    /    H B",
+                  "size": 16,
+                  "w": 280,
+                  "mono": true,
+                  "decorative": true
+                }
+              ],
+              "bg": "#F9B541",
+              "obstacle": true,
+              "lifetime": 4.8
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 3998,
+              "cam_y": 591,
+              "zoom": 1.44,
+              "tilt_x_deg": 31,
+              "yaw_deg": -10,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 123,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.52,
+              "duration": 1.41,
+              "cam_x": 3977,
+              "cam_y": 602,
+              "zoom": 1.29,
+              "tilt_x_deg": 18,
+              "yaw_deg": 4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 3.27,
+              "duration": 1.74,
+              "cam_x": 4597,
+              "cam_y": 570,
+              "zoom": 1.49,
+              "tilt_x_deg": 27,
+              "yaw_deg": -5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 83,
+              "dolly": 0.89
+            },
+            {
+              "t": 8,
+              "duration": 1.52,
+              "cam_x": 4383,
+              "cam_y": 615,
+              "zoom": 1.06,
+              "tilt_x_deg": 29,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": -62,
+              "dolly": 1
+            },
+            {
+              "t": 9.57,
+              "duration": 1.67,
+              "cam_x": 4400,
+              "cam_y": 636,
+              "zoom": 1.12,
+              "tilt_x_deg": 20,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "question",
+              "t": 5.1,
+              "duration": 2.86,
+              "ramp": 0.49
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 2.63,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.61,
+          "gain": 0.27
+        },
+        {
+          "type": "card_pop",
+          "t": 8.11,
+          "gain": 0.4
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "把题递给模型的人",
+      "duration_sec": 11.3,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.285,
+              "text": "那是谁把卷子递给了模型？"
+            },
+            {
+              "start": 2.475,
+              "end": 5.193,
+              "text": "有个公开项目，叫高考评测基准"
+            },
+            {
+              "start": 5.383,
+              "end": 9.713,
+              "text": "研究团队把二零一零年到二零二二年的全国卷试题"
+            },
+            {
+              "start": 9.713,
+              "end": 10.835,
+              "text": "整理成了题库"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "那",
+              "t": 0.378
+            },
+            {
+              "text": "是",
+              "t": 0.528
+            },
+            {
+              "text": "谁",
+              "t": 0.656
+            },
+            {
+              "text": "把",
+              "t": 0.876
+            },
+            {
+              "text": "卷子",
+              "t": 1.038
+            },
+            {
+              "text": "递",
+              "t": 1.362
+            },
+            {
+              "text": "给",
+              "t": 1.501
+            },
+            {
+              "text": "了",
+              "t": 1.605
+            },
+            {
+              "text": "模型",
+              "t": 1.686
+            },
+            {
+              "text": "有",
+              "t": 2.523
+            },
+            {
+              "text": "个",
+              "t": 2.685
+            },
+            {
+              "text": "公开",
+              "t": 2.789
+            },
+            {
+              "text": "项目",
+              "t": 3.113
+            },
+            {
+              "text": "叫",
+              "t": 3.761
+            },
+            {
+              "text": "高考",
+              "t": 3.947
+            },
+            {
+              "text": "评测",
+              "t": 4.305
+            },
+            {
+              "text": "基准",
+              "t": 4.687
+            },
+            {
+              "text": "研究",
+              "t": 5.431
+            },
+            {
+              "text": "团队",
+              "t": 5.743
+            },
+            {
+              "text": "把",
+              "t": 6.264
+            },
+            {
+              "text": "二零一零年",
+              "t": 6.461
+            },
+            {
+              "text": "到",
+              "t": 7.375
+            },
+            {
+              "text": "二零二二年",
+              "t": 7.595
+            },
+            {
+              "text": "的",
+              "t": 8.348
+            },
+            {
+              "text": "全国",
+              "t": 8.475
+            },
+            {
+              "text": "卷",
+              "t": 8.822
+            },
+            {
+              "text": "试题",
+              "t": 9.007
+            },
+            {
+              "text": "整理",
+              "t": 9.713
+            },
+            {
+              "text": "成",
+              "t": 10.037
+            },
+            {
+              "text": "了",
+              "t": 10.199
+            },
+            {
+              "text": "题库",
+              "t": 10.28
+            }
+          ],
+          "nodes": [
+            {
+              "id": "reader",
+              "kind": "character_standee",
+              "wx": 6024,
+              "wy": 698,
+              "w": 340,
+              "h": 618,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "title": "CLAUDE",
+              "color": "#C43824"
+            },
+            {
+              "id": "bench",
+              "kind": "card",
+              "wx": 6673,
+              "wy": 453,
+              "w": 819,
+              "h": 406,
+              "t": 0.32,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 409.5,
+                  "y": 65.0,
+                  "t": 0.68,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "开 源 项 目   /   OpenLMLab",
+                  "size": 24,
+                  "w": 779
+                },
+                {
+                  "type": "text",
+                  "x": 409.5,
+                  "y": 170.0,
+                  "t": 1.37,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "GAOKAO-Bench",
+                  "size": 81,
+                  "w": 763,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 409.5,
+                  "y": 290.0,
+                  "t": 2.63,
+                  "duration": 0.32,
+                  "color": "#FFDD91",
+                  "text": "高考评测基准",
+                  "size": 49,
+                  "w": 779
+                },
+                {
+                  "type": "box",
+                  "x": 409.5,
+                  "y": 362.0,
+                  "t": 9.51,
+                  "duration": 0.22,
+                  "color": "#FFDD91",
+                  "w": 185,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 409.5,
+                  "y": 363.0,
+                  "t": 9.53,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "真题入库",
+                  "size": 24,
+                  "w": 173
+                }
+              ],
+              "bg": "#103E3A"
+            },
+            {
+              "id": "files0",
+              "kind": "voxel_stack",
+              "wx": 6204,
+              "wy": 853,
+              "w": 305,
+              "h": 145,
+              "t": 5.47,
+              "present": false,
+              "cols": 4,
+              "rows": 2,
+              "layers": 1,
+              "label": "2010",
+              "color": "#006D5C",
+              "voxel_top": "#006D5C",
+              "voxel_front": "#142F35"
+            },
+            {
+              "id": "files1",
+              "kind": "voxel_stack",
+              "wx": 6603,
+              "wy": 853,
+              "w": 305,
+              "h": 145,
+              "t": 6.0,
+              "present": false,
+              "cols": 4,
+              "rows": 2,
+              "layers": 2,
+              "label": "…",
+              "color": "#006D5C",
+              "voxel_top": "#2E557B",
+              "voxel_front": "#142F35"
+            },
+            {
+              "id": "files2",
+              "kind": "voxel_stack",
+              "wx": 7002,
+              "wy": 853,
+              "w": 305,
+              "h": 145,
+              "t": 6.529999999999999,
+              "present": false,
+              "cols": 4,
+              "rows": 2,
+              "layers": 1,
+              "label": "2022",
+              "color": "#006D5C",
+              "voxel_top": "#D89951",
+              "voxel_front": "#142F35"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 6494,
+              "cam_y": 416,
+              "zoom": 1.18,
+              "tilt_x_deg": 25,
+              "yaw_deg": -4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -90,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.8,
+              "duration": 2.61,
+              "cam_x": 6715,
+              "cam_y": 451,
+              "zoom": 1.88,
+              "tilt_x_deg": 20,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "rebound",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 4.94,
+              "duration": 2.21,
+              "cam_x": 6577,
+              "cam_y": 514,
+              "zoom": 1.03,
+              "tilt_x_deg": 34,
+              "yaw_deg": 7,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 108,
+              "dolly": 0.77
+            },
+            {
+              "t": 7.44,
+              "duration": 2.31,
+              "cam_x": 6589,
+              "cam_y": 516,
+              "zoom": 1.01,
+              "tilt_x_deg": 30,
+              "yaw_deg": -6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 40,
+              "dolly": 1
+            },
+            {
+              "t": 9.86,
+              "duration": 1.32,
+              "cam_x": 6593,
+              "cam_y": 523,
+              "zoom": 1.05,
+              "tilt_x_deg": 21,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "panels": [
+            {
+              "t": 0.25,
+              "duration": 2.28,
+              "slot": "center",
+              "name": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "line": "又是谁把卷子|递给模型的？",
+              "action": "nod",
+              "color": "#006D5C",
+              "paper": "#BFECE0"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.53,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.06,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.59,
+          "gain": 0.27
+        },
+        {
+          "type": "card_pop",
+          "t": 9.65,
+          "gain": 0.4
+        },
+        {
+          "t": 0.355,
+          "type": "card_pop",
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "在题库里找到第 209 号",
+      "duration_sec": 13.1,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.815,
+              "text": "原版题库里，有一千七百八十一道客观题"
+            },
+            {
+              "start": 3.815,
+              "end": 5.756,
+              "text": "还有一千零三十道主观题"
+            },
+            {
+              "start": 5.946,
+              "end": 9.802,
+              "text": "刚才那道复数题，在这份数学选择题文件里"
+            },
+            {
+              "start": 9.802,
+              "end": 11.009,
+              "text": "编号二百零九"
+            },
+            {
+              "start": 11.199,
+              "end": 12.645,
+              "text": "标准答案，C"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "原版",
+              "t": 0.378
+            },
+            {
+              "text": "题库",
+              "t": 0.737
+            },
+            {
+              "text": "里",
+              "t": 1.107
+            },
+            {
+              "text": "有",
+              "t": 1.57
+            },
+            {
+              "text": "一千七百八十一",
+              "t": 1.721
+            },
+            {
+              "text": "道",
+              "t": 2.762
+            },
+            {
+              "text": "客",
+              "t": 2.947
+            },
+            {
+              "text": "观题",
+              "t": 3.098
+            },
+            {
+              "text": "还有",
+              "t": 3.815
+            },
+            {
+              "text": "一千零三十",
+              "t": 4.082
+            },
+            {
+              "text": "道",
+              "t": 4.927
+            },
+            {
+              "text": "主",
+              "t": 5.089
+            },
+            {
+              "text": "观题",
+              "t": 5.239
+            },
+            {
+              "text": "刚才",
+              "t": 5.994
+            },
+            {
+              "text": "那",
+              "t": 6.457
+            },
+            {
+              "text": "道",
+              "t": 6.573
+            },
+            {
+              "text": "复数",
+              "t": 6.735
+            },
+            {
+              "text": "题",
+              "t": 7.036
+            },
+            {
+              "text": "在",
+              "t": 7.626
+            },
+            {
+              "text": "这",
+              "t": 7.788
+            },
+            {
+              "text": "份",
+              "t": 7.938
+            },
+            {
+              "text": "数学",
+              "t": 8.112
+            },
+            {
+              "text": "选择题",
+              "t": 8.494
+            },
+            {
+              "text": "文件",
+              "t": 8.98
+            },
+            {
+              "text": "里",
+              "t": 9.408
+            },
+            {
+              "text": "编号",
+              "t": 9.802
+            },
+            {
+              "text": "二百零九",
+              "t": 10.23
+            },
+            {
+              "text": "标准答案",
+              "t": 11.247
+            },
+            {
+              "text": "C",
+              "t": 12.3
+            }
+          ],
+          "nodes": [
+            {
+              "id": "count",
+              "kind": "card",
+              "wx": 8318,
+              "wy": 565,
+              "w": 697,
+              "h": 473,
+              "t": 0.15,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0.2,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "原版题库    /    2010—22",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 607.0,
+                  "y": 41.0,
+                  "t": 0.2,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "DATA",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 348.5,
+                  "y": 72.0,
+                  "t": 0.2,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 631,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 153.5,
+                  "y": 157.5,
+                  "t": 0.63,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "客观题",
+                  "size": 37,
+                  "w": 174
+                },
+                {
+                  "type": "number",
+                  "x": 505.5,
+                  "y": 157.5,
+                  "t": 0.63,
+                  "duration": 1.54,
+                  "color": "#006D5C",
+                  "size": 60,
+                  "w": 231,
+                  "mono": true,
+                  "bind": "objective"
+                },
+                {
+                  "type": "box",
+                  "x": 348.5,
+                  "y": 215.5,
+                  "t": 0.63,
+                  "duration": 0.22,
+                  "color": "#E2E9E2",
+                  "w": 568,
+                  "h": 18,
+                  "radius": 6
+                },
+                {
+                  "type": "bar",
+                  "x": 348.5,
+                  "y": 215.5,
+                  "t": 0.63,
+                  "duration": 1.44,
+                  "color": "#006D5C",
+                  "w": 568,
+                  "h": 18,
+                  "radius": 6,
+                  "bind": "objective"
+                },
+                {
+                  "type": "text",
+                  "x": 153.5,
+                  "y": 302.5,
+                  "t": 3.56,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "主观题",
+                  "size": 37,
+                  "w": 174
+                },
+                {
+                  "type": "number",
+                  "x": 505.5,
+                  "y": 302.5,
+                  "t": 3.56,
+                  "duration": 1.54,
+                  "color": "#2E557B",
+                  "size": 60,
+                  "w": 231,
+                  "mono": true,
+                  "bind": "subjective"
+                },
+                {
+                  "type": "box",
+                  "x": 348.5,
+                  "y": 360.5,
+                  "t": 3.56,
+                  "duration": 0.22,
+                  "color": "#E2E9E2",
+                  "w": 568,
+                  "h": 18,
+                  "radius": 6
+                },
+                {
+                  "type": "bar",
+                  "x": 348.5,
+                  "y": 360.5,
+                  "t": 3.56,
+                  "duration": 1.44,
+                  "color": "#2E557B",
+                  "w": 568,
+                  "h": 18,
+                  "radius": 6,
+                  "bind": "subjective"
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "record",
+              "kind": "card",
+              "wx": 9063,
+              "wy": 565,
+              "w": 657,
+              "h": 472,
+              "t": 5.21,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 5.25,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "DATA   /   样本记录",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 567.0,
+                  "y": 41.0,
+                  "t": 5.25,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "MATH I",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 328.5,
+                  "y": 72.0,
+                  "t": 5.25,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 591,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 152.5,
+                  "y": 131.0,
+                  "t": 5.57,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "年份",
+                  "size": 29,
+                  "w": 200
+                },
+                {
+                  "type": "text",
+                  "x": 474.5,
+                  "y": 131.0,
+                  "t": 5.57,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "2022",
+                  "size": 40,
+                  "w": 201
+                },
+                {
+                  "type": "bar",
+                  "x": 328.5,
+                  "y": 175.0,
+                  "t": 5.71,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 591,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 152.5,
+                  "y": 216.0,
+                  "t": 6.43,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "试卷",
+                  "size": 29,
+                  "w": 200
+                },
+                {
+                  "type": "text",
+                  "x": 474.5,
+                  "y": 216.0,
+                  "t": 6.43,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "全国甲卷",
+                  "size": 40,
+                  "w": 201
+                },
+                {
+                  "type": "bar",
+                  "x": 328.5,
+                  "y": 260.0,
+                  "t": 6.57,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 591,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 152.5,
+                  "y": 301.0,
+                  "t": 8.9,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "文件内编号",
+                  "size": 29,
+                  "w": 200
+                },
+                {
+                  "type": "text",
+                  "x": 474.5,
+                  "y": 301.0,
+                  "t": 8.9,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "209",
+                  "size": 40,
+                  "w": 201
+                },
+                {
+                  "type": "bar",
+                  "x": 328.5,
+                  "y": 345.0,
+                  "t": 9.04,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 591,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 152.5,
+                  "y": 386.0,
+                  "t": 11.38,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "答案",
+                  "size": 29,
+                  "w": 200
+                },
+                {
+                  "type": "text",
+                  "x": 474.5,
+                  "y": 386.0,
+                  "t": 11.38,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "C",
+                  "size": 40,
+                  "w": 201
+                },
+                {
+                  "type": "circle",
+                  "x": 469.5,
+                  "y": 386.0,
+                  "t": 11.84,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 105,
+                  "h": 70
+                }
+              ],
+              "bg": "#FFFDF5"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 8318,
+              "cam_y": 549,
+              "zoom": 1.49,
+              "tilt_x_deg": 20,
+              "yaw_deg": -6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 120,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.4,
+              "duration": 3.7,
+              "cam_x": 8320,
+              "cam_y": 565,
+              "zoom": 1.57,
+              "tilt_x_deg": 15,
+              "yaw_deg": 5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 5.23,
+              "duration": 1.72,
+              "cam_x": 8754,
+              "cam_y": 549,
+              "zoom": 1.11,
+              "tilt_x_deg": 29,
+              "yaw_deg": -5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 70,
+              "dolly": 0.89
+            },
+            {
+              "t": 7.2,
+              "duration": 1.72,
+              "cam_x": 9040,
+              "cam_y": 559,
+              "zoom": 1.42,
+              "tilt_x_deg": 23,
+              "yaw_deg": 4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "record",
+              "t": 9,
+              "duration": 3.98,
+              "ramp": 0.56
+            }
+          ],
+          "experiments": [
+            {
+              "id": "objective",
+              "rule": "measurement",
+              "value": 1781,
+              "max": 1781
+            },
+            {
+              "id": "subjective",
+              "rule": "measurement",
+              "value": 1030,
+              "max": 1781
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 0.93,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.86,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 5.77,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.63,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 9.1,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 11.58,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "谁扣了我的五分",
+      "duration_sec": 11.5,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.978,
+              "text": "出题的人找到了。可刚才"
+            },
+            {
+              "start": 2.978,
+              "end": 4.114,
+              "text": "谁扣了我的五分？"
+            },
+            {
+              "start": 4.304,
+              "end": 6.435,
+              "text": "我们拿两句自己写的回答"
+            },
+            {
+              "start": 6.435,
+              "end": 9.019,
+              "text": "跑了一遍项目里的单选题评分程序"
+            },
+            {
+              "start": 9.209,
+              "end": 11.13,
+              "text": "来，盯住最后一个字母"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "出题",
+              "t": 0.378
+            },
+            {
+              "text": "的",
+              "t": 0.771
+            },
+            {
+              "text": "人",
+              "t": 0.876
+            },
+            {
+              "text": "找到",
+              "t": 1.015
+            },
+            {
+              "text": "了",
+              "t": 1.35
+            },
+            {
+              "text": "可",
+              "t": 2.029
+            },
+            {
+              "text": "刚才",
+              "t": 2.215
+            },
+            {
+              "text": "谁",
+              "t": 2.978
+            },
+            {
+              "text": "扣",
+              "t": 3.187
+            },
+            {
+              "text": "了",
+              "t": 3.383
+            },
+            {
+              "text": "我",
+              "t": 3.465
+            },
+            {
+              "text": "的",
+              "t": 3.569
+            },
+            {
+              "text": "五分",
+              "t": 3.661
+            },
+            {
+              "text": "我们",
+              "t": 4.352
+            },
+            {
+              "text": "拿",
+              "t": 4.537
+            },
+            {
+              "text": "两",
+              "t": 4.699
+            },
+            {
+              "text": "句",
+              "t": 4.907
+            },
+            {
+              "text": "自己",
+              "t": 5.162
+            },
+            {
+              "text": "写",
+              "t": 5.44
+            },
+            {
+              "text": "的",
+              "t": 5.614
+            },
+            {
+              "text": "回答",
+              "t": 5.706
+            },
+            {
+              "text": "跑",
+              "t": 6.435
+            },
+            {
+              "text": "了",
+              "t": 6.632
+            },
+            {
+              "text": "一遍",
+              "t": 6.713
+            },
+            {
+              "text": "项目",
+              "t": 7.049
+            },
+            {
+              "text": "里",
+              "t": 7.35
+            },
+            {
+              "text": "的",
+              "t": 7.465
+            },
+            {
+              "text": "单选",
+              "t": 7.604
+            },
+            {
+              "text": "题评",
+              "t": 7.986
+            },
+            {
+              "text": "分",
+              "t": 8.322
+            },
+            {
+              "text": "程序",
+              "t": 8.484
+            },
+            {
+              "text": "来",
+              "t": 9.257
+            },
+            {
+              "text": "盯住",
+              "t": 9.812
+            },
+            {
+              "text": "最后",
+              "t": 10.137
+            },
+            {
+              "text": "一个",
+              "t": 10.461
+            },
+            {
+              "text": "字母",
+              "t": 10.646
+            }
+          ],
+          "nodes": [
+            {
+              "id": "ask",
+              "kind": "character_standee",
+              "wx": 8322,
+              "wy": 2757,
+              "w": 398,
+              "h": 650,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/gpt_casual_shock.png",
+              "title": "GPT",
+              "color": "#006D5C"
+            },
+            {
+              "id": "bubble",
+              "kind": "card",
+              "wx": 8901,
+              "wy": 2485,
+              "w": 678,
+              "h": 324,
+              "t": 0.33,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 181.0,
+                  "y": 80.0,
+                  "t": 0.61,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "所以……",
+                  "size": 29,
+                  "w": 190
+                },
+                {
+                  "type": "text",
+                  "x": 339.0,
+                  "y": 174.0,
+                  "t": 1.36,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "谁扣了我的五分？",
+                  "size": 63,
+                  "w": 621
+                },
+                {
+                  "type": "underline",
+                  "x": 455.0,
+                  "y": 229.0,
+                  "t": 2.65,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 209,
+                  "h": 15
+                }
+              ],
+              "bg": "#FFF5D9"
+            },
+            {
+              "id": "note5",
+              "kind": "card",
+              "wx": 9289,
+              "wy": 2438,
+              "w": 102,
+              "h": 74,
+              "t": 1.5,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 51.0,
+                  "y": 37.0,
+                  "t": 1.5,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "?!",
+                  "size": 28,
+                  "w": 70,
+                  "decorative": true
+                }
+              ],
+              "bg": "#C43824",
+              "obstacle": true
+            },
+            {
+              "id": "demo-note",
+              "kind": "card",
+              "wx": 8851,
+              "wy": 2740,
+              "w": 721,
+              "h": 74,
+              "t": 3.99,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 360.5,
+                  "y": 37.0,
+                  "t": 3.99,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "以下是自拟回答，未测试模型表现",
+                  "size": 28,
+                  "w": 689
+                }
+              ],
+              "bg": "#142F35"
+            },
+            {
+              "id": "console",
+              "kind": "card",
+              "wx": 10042,
+              "wy": 2669,
+              "w": 793,
+              "h": 467,
+              "t": 4.52,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 4.6,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "评分程序    /    REPLAY",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 703.0,
+                  "y": 41.0,
+                  "t": 4.6,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "01",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 396.5,
+                  "y": 72.0,
+                  "t": 4.6,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 727,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 118.5,
+                  "y": 162.5,
+                  "t": 4.81,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "输入",
+                  "size": 25,
+                  "w": 753
+                },
+                {
+                  "type": "text",
+                  "x": 456.5,
+                  "y": 162.5,
+                  "t": 5.15,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "两句自拟回答",
+                  "size": 48,
+                  "w": 753
+                },
+                {
+                  "type": "bar",
+                  "x": 396.5,
+                  "y": 233.5,
+                  "t": 5.86,
+                  "duration": 0.5,
+                  "color": "#006D5C",
+                  "w": 727,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 118.5,
+                  "y": 298.5,
+                  "t": 6.18,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "规则",
+                  "size": 25,
+                  "w": 753
+                },
+                {
+                  "type": "text",
+                  "x": 456.5,
+                  "y": 298.5,
+                  "t": 6.58,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "单选题答案提取",
+                  "size": 44,
+                  "w": 753
+                },
+                {
+                  "type": "box",
+                  "x": 421.5,
+                  "y": 396.5,
+                  "t": 9.17,
+                  "duration": 0.22,
+                  "color": "#FFDD91",
+                  "w": 342,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 421.5,
+                  "y": 397.5,
+                  "t": 9.19,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "盯住最后一个字母",
+                  "size": 26,
+                  "w": 330
+                }
+              ],
+              "bg": "#123735"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.47,
+              "cam_x": 8673,
+              "cam_y": 2495,
+              "zoom": 1.21,
+              "tilt_x_deg": 29,
+              "yaw_deg": 4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -198,
+              "dolly": 0.54
+            },
+            {
+              "t": 1.61,
+              "duration": 1.89,
+              "cam_x": 8669,
+              "cam_y": 2496,
+              "zoom": 1.29,
+              "tilt_x_deg": 20,
+              "yaw_deg": -4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "rebound",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 3.78,
+              "duration": 1.76,
+              "cam_x": 8951,
+              "cam_y": 2571,
+              "zoom": 0.99,
+              "tilt_x_deg": 36,
+              "yaw_deg": 6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 66,
+              "dolly": 0.88
+            },
+            {
+              "t": 5.63,
+              "duration": 1.65,
+              "cam_x": 9977,
+              "cam_y": 2616,
+              "zoom": 1.37,
+              "tilt_x_deg": 26,
+              "yaw_deg": -7,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -96,
+              "dolly": 0.79
+            },
+            {
+              "t": 7.7,
+              "duration": 3.41,
+              "cam_x": 10044,
+              "cam_y": 2651,
+              "zoom": 1.54,
+              "tilt_x_deg": 13,
+              "yaw_deg": 1,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "panels": [
+            {
+              "t": 0.29,
+              "duration": 3.9,
+              "slot": "left",
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_casual_shock.png",
+              "line": "出题人|找到了…",
+              "action": "lean",
+              "color": "#B53129",
+              "paper": "#FFDCC6"
+            },
+            {
+              "t": 0.75,
+              "duration": 3.44,
+              "slot": "right",
+              "name": "CLAUDE",
+              "src": "character_packs/jp_daily/claude_casual_sweat.png",
+              "line": "那五分|去哪了？",
+              "action": "shock",
+              "color": "#006D5C",
+              "paper": "#BFECE0"
+            }
+          ],
+          "prop_cues": [
+            {
+              "id": "marker",
+              "t": 9.1,
+              "duration": 0.4,
+              "x": 10342,
+              "y": 2822,
+              "z": 10,
+              "angle": -41,
+              "kind": "pencil"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "card_pop",
+          "t": 2,
+          "gain": 0.4
+        },
+        {
+          "type": "card_pop",
+          "t": 4,
+          "gain": 0.4
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.63,
+          "gain": 0.27
+        },
+        {
+          "type": "chime_hit",
+          "t": 9.33,
+          "gain": 0.33
+        },
+        {
+          "t": 0.395,
+          "type": "card_pop",
+          "gain": 0.32
+        },
+        {
+          "t": 0.855,
+          "type": "card_pop",
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "从右往左读",
+      "duration_sec": 15.0,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.388,
+              "text": "程序从右往左找"
+            },
+            {
+              "start": 2.388,
+              "end": 6.367,
+              "text": "碰到大写的 A、B、C、D 里的第一个，就停"
+            },
+            {
+              "start": 6.557,
+              "end": 9.892,
+              "text": "第一句，我选 C。读到 C，五分"
+            },
+            {
+              "start": 10.082,
+              "end": 12.892,
+              "text": "第二句，我选 C，排除 D"
+            },
+            {
+              "start": 12.892,
+              "end": 14.569,
+              "text": "先碰到 D，零分"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "程序",
+              "t": 0.378
+            },
+            {
+              "text": "从",
+              "t": 0.91
+            },
+            {
+              "text": "右",
+              "t": 1.072
+            },
+            {
+              "text": "往",
+              "t": 1.211
+            },
+            {
+              "text": "左",
+              "t": 1.385
+            },
+            {
+              "text": "找",
+              "t": 1.582
+            },
+            {
+              "text": "碰到",
+              "t": 2.388
+            },
+            {
+              "text": "大写",
+              "t": 2.712
+            },
+            {
+              "text": "的",
+              "t": 3.083
+            },
+            {
+              "text": "A",
+              "t": 3.279
+            },
+            {
+              "text": "B",
+              "t": 3.731
+            },
+            {
+              "text": "C",
+              "t": 4.228
+            },
+            {
+              "text": "D",
+              "t": 4.738
+            },
+            {
+              "text": "里",
+              "t": 4.9
+            },
+            {
+              "text": "的",
+              "t": 5.004
+            },
+            {
+              "text": "第一个",
+              "t": 5.108
+            },
+            {
+              "text": "就",
+              "t": 5.837
+            },
+            {
+              "text": "停",
+              "t": 5.988
+            },
+            {
+              "text": "第一",
+              "t": 6.605
+            },
+            {
+              "text": "句",
+              "t": 6.929
+            },
+            {
+              "text": "我",
+              "t": 7.38
+            },
+            {
+              "text": "选",
+              "t": 7.485
+            },
+            {
+              "text": "C",
+              "t": 7.728
+            },
+            {
+              "text": "读到",
+              "t": 8.534
+            },
+            {
+              "text": "C",
+              "t": 8.835
+            },
+            {
+              "text": "五",
+              "t": 9.367
+            },
+            {
+              "text": "分",
+              "t": 9.553
+            },
+            {
+              "text": "第二",
+              "t": 10.13
+            },
+            {
+              "text": "句",
+              "t": 10.454
+            },
+            {
+              "text": "我",
+              "t": 10.929
+            },
+            {
+              "text": "选",
+              "t": 11.056
+            },
+            {
+              "text": "C",
+              "t": 11.299
+            },
+            {
+              "text": "排除",
+              "t": 11.762
+            },
+            {
+              "text": "D",
+              "t": 12.155
+            },
+            {
+              "text": "先",
+              "t": 12.892
+            },
+            {
+              "text": "碰到",
+              "t": 13.147
+            },
+            {
+              "text": "D",
+              "t": 13.564
+            },
+            {
+              "text": "零分",
+              "t": 14.073
+            }
+          ],
+          "nodes": [
+            {
+              "id": "algorithm",
+              "kind": "card",
+              "wx": 5871,
+              "wy": 2526,
+              "w": 607,
+              "h": 439,
+              "t": 0.14,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0.21,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "单选题    /    此版本",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 517.0,
+                  "y": 41.0,
+                  "t": 0.21,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "RULE",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 303.5,
+                  "y": 72.0,
+                  "t": 0.21,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 541,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 303.5,
+                  "y": 149.5,
+                  "t": 0.68,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "从右往左找",
+                  "size": 53,
+                  "w": 567
+                },
+                {
+                  "type": "box",
+                  "x": 134.0,
+                  "y": 249.5,
+                  "t": 2.82,
+                  "duration": 0.22,
+                  "color": "#95E2C3",
+                  "w": 94,
+                  "h": 81,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 134.0,
+                  "y": 249.5,
+                  "t": 2.83,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "A",
+                  "size": 48,
+                  "w": 89,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 247.0,
+                  "y": 249.5,
+                  "t": 3.2,
+                  "duration": 0.22,
+                  "color": "#95E2C3",
+                  "w": 94,
+                  "h": 81,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 247.0,
+                  "y": 249.5,
+                  "t": 3.21,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "B",
+                  "size": 48,
+                  "w": 89,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 360.0,
+                  "y": 249.5,
+                  "t": 3.58,
+                  "duration": 0.22,
+                  "color": "#95E2C3",
+                  "w": 94,
+                  "h": 81,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 360.0,
+                  "y": 249.5,
+                  "t": 3.59,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "C",
+                  "size": 48,
+                  "w": 89,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 473.0,
+                  "y": 249.5,
+                  "t": 3.96,
+                  "duration": 0.22,
+                  "color": "#95E2C3",
+                  "w": 94,
+                  "h": 81,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 473.0,
+                  "y": 249.5,
+                  "t": 3.97,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "D",
+                  "size": 48,
+                  "w": 89,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 303.5,
+                  "y": 370.5,
+                  "t": 4.69,
+                  "duration": 0.32,
+                  "color": "#FFDD91",
+                  "text": "←    取最后一个大写选项字母",
+                  "size": 28,
+                  "w": 567
+                },
+                {
+                  "type": "bar",
+                  "x": 473.0,
+                  "y": 308.5,
+                  "t": 4.1,
+                  "duration": 0.24,
+                  "color": "#FDAC43",
+                  "w": 82,
+                  "h": 5,
+                  "radius": 2,
+                  "angle": 180
+                },
+                {
+                  "type": "bar",
+                  "x": 360.0,
+                  "y": 308.5,
+                  "t": 4.38,
+                  "duration": 0.24,
+                  "color": "#FDAC43",
+                  "w": 82,
+                  "h": 5,
+                  "radius": 2,
+                  "angle": 180
+                },
+                {
+                  "type": "bar",
+                  "x": 247.0,
+                  "y": 308.5,
+                  "t": 4.66,
+                  "duration": 0.24,
+                  "color": "#FDAC43",
+                  "w": 82,
+                  "h": 5,
+                  "radius": 2,
+                  "angle": 180
+                },
+                {
+                  "type": "bar",
+                  "x": 134.0,
+                  "y": 308.5,
+                  "t": 4.94,
+                  "duration": 0.24,
+                  "color": "#FDAC43",
+                  "w": 82,
+                  "h": 5,
+                  "radius": 2,
+                  "angle": 180
+                }
+              ],
+              "bg": "#103E3A"
+            },
+            {
+              "id": "sample1",
+              "kind": "card",
+              "wx": 6660,
+              "wy": 2373,
+              "w": 801,
+              "h": 236,
+              "t": 5.84,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 152.5,
+                  "y": 49.0,
+                  "t": 5.84,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "自拟回答    /   1",
+                  "size": 20,
+                  "w": 236
+                },
+                {
+                  "type": "text",
+                  "x": 281.5,
+                  "y": 122.0,
+                  "t": 6.0,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "size": 44,
+                  "w": 516,
+                  "bind": "first"
+                },
+                {
+                  "type": "bar",
+                  "x": 400.5,
+                  "y": 170.0,
+                  "t": 6.06,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 735,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 281.5,
+                  "y": 202.0,
+                  "t": 8.56,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "size": 23,
+                  "w": 414,
+                  "mono": true,
+                  "bind": "first",
+                  "field": "letter",
+                  "prefix": "提取结果   "
+                },
+                {
+                  "type": "box",
+                  "x": 551.5,
+                  "y": 118.0,
+                  "t": 5.99,
+                  "duration": 0.22,
+                  "color": "#D4DDD3",
+                  "w": 3,
+                  "h": 149,
+                  "radius": 5
+                },
+                {
+                  "type": "box",
+                  "x": 494.5,
+                  "y": 122.0,
+                  "t": 7.7,
+                  "duration": 0.15,
+                  "color": "#006D5C",
+                  "w": 14,
+                  "h": 5,
+                  "radius": 2
+                },
+                {
+                  "type": "box",
+                  "x": 474.5,
+                  "y": 122.0,
+                  "t": 7.815,
+                  "duration": 0.15,
+                  "color": "#006D5C",
+                  "w": 14,
+                  "h": 5,
+                  "radius": 2
+                },
+                {
+                  "type": "box",
+                  "x": 454.5,
+                  "y": 122.0,
+                  "t": 7.93,
+                  "duration": 0.15,
+                  "color": "#006D5C",
+                  "w": 14,
+                  "h": 5,
+                  "radius": 2
+                },
+                {
+                  "type": "text",
+                  "x": 445.5,
+                  "y": 122.0,
+                  "t": 8.05,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "←",
+                  "size": 27,
+                  "w": 34
+                },
+                {
+                  "type": "stamp",
+                  "x": 685.5,
+                  "y": 118.0,
+                  "t": 8.99,
+                  "duration": 0.47,
+                  "color": "#006D5C",
+                  "w": 136,
+                  "h": 90,
+                  "size": 46,
+                  "angle": -8,
+                  "bind": "first"
+                },
+                {
+                  "type": "answer",
+                  "x": 281.5,
+                  "y": 122.0,
+                  "t": 7.93,
+                  "duration": 0.55,
+                  "color": "#006D5C",
+                  "w": 516,
+                  "h": 65,
+                  "bind": "first",
+                  "size": 44
+                }
+              ],
+              "bg": "#FFFDF5",
+              "illustrative": true
+            },
+            {
+              "id": "sample2",
+              "kind": "card",
+              "wx": 6660,
+              "wy": 2672,
+              "w": 801,
+              "h": 236,
+              "t": 9.76,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 152.5,
+                  "y": 49.0,
+                  "t": 9.76,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "自拟回答    /   2",
+                  "size": 20,
+                  "w": 236
+                },
+                {
+                  "type": "text",
+                  "x": 281.5,
+                  "y": 122.0,
+                  "t": 9.92,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "size": 44,
+                  "w": 516,
+                  "bind": "second"
+                },
+                {
+                  "type": "bar",
+                  "x": 400.5,
+                  "y": 170.0,
+                  "t": 9.98,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 735,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 281.5,
+                  "y": 202.0,
+                  "t": 12.95,
+                  "duration": 0.32,
+                  "color": "#C43824",
+                  "size": 23,
+                  "w": 414,
+                  "mono": true,
+                  "bind": "second",
+                  "field": "letter",
+                  "prefix": "提取结果   "
+                },
+                {
+                  "type": "box",
+                  "x": 551.5,
+                  "y": 118.0,
+                  "t": 9.91,
+                  "duration": 0.22,
+                  "color": "#D4DDD3",
+                  "w": 3,
+                  "h": 149,
+                  "radius": 5
+                },
+                {
+                  "type": "box",
+                  "x": 494.5,
+                  "y": 122.0,
+                  "t": 12.09,
+                  "duration": 0.15,
+                  "color": "#C43824",
+                  "w": 14,
+                  "h": 5,
+                  "radius": 2
+                },
+                {
+                  "type": "box",
+                  "x": 474.5,
+                  "y": 122.0,
+                  "t": 12.205,
+                  "duration": 0.15,
+                  "color": "#C43824",
+                  "w": 14,
+                  "h": 5,
+                  "radius": 2
+                },
+                {
+                  "type": "box",
+                  "x": 454.5,
+                  "y": 122.0,
+                  "t": 12.32,
+                  "duration": 0.15,
+                  "color": "#C43824",
+                  "w": 14,
+                  "h": 5,
+                  "radius": 2
+                },
+                {
+                  "type": "text",
+                  "x": 445.5,
+                  "y": 122.0,
+                  "t": 12.44,
+                  "duration": 0.32,
+                  "color": "#C43824",
+                  "text": "←",
+                  "size": 27,
+                  "w": 34
+                },
+                {
+                  "type": "stamp",
+                  "x": 685.5,
+                  "y": 118.0,
+                  "t": 13.38,
+                  "duration": 0.47,
+                  "color": "#C43824",
+                  "w": 136,
+                  "h": 90,
+                  "size": 46,
+                  "angle": -8,
+                  "bind": "second"
+                },
+                {
+                  "type": "answer",
+                  "x": 281.5,
+                  "y": 122.0,
+                  "t": 12.27,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 516,
+                  "h": 65,
+                  "bind": "second",
+                  "size": 44
+                }
+              ],
+              "bg": "#FFFDF5",
+              "illustrative": true
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 5876,
+              "cam_y": 2515,
+              "zoom": 1.54,
+              "tilt_x_deg": 16,
+              "yaw_deg": 5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -74,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.67,
+              "duration": 3.78,
+              "cam_x": 5888,
+              "cam_y": 2527,
+              "zoom": 1.71,
+              "tilt_x_deg": 13,
+              "yaw_deg": -4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 5.62,
+              "duration": 1.51,
+              "cam_x": 6607,
+              "cam_y": 2414,
+              "zoom": 1.39,
+              "tilt_x_deg": 21,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -104,
+              "dolly": 0.81
+            },
+            {
+              "t": 7.22,
+              "duration": 2.15,
+              "cam_x": 6633,
+              "cam_y": 2392,
+              "zoom": 1.61,
+              "tilt_x_deg": 11,
+              "yaw_deg": -2,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 9.42,
+              "duration": 1.42,
+              "cam_x": 6653,
+              "cam_y": 2510,
+              "zoom": 1.26,
+              "tilt_x_deg": 17,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "rebound",
+              "arc": 50,
+              "dolly": 1
+            },
+            {
+              "t": 11.16,
+              "duration": 2.18,
+              "cam_x": 6665,
+              "cam_y": 2538,
+              "zoom": 1.51,
+              "tilt_x_deg": 13,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 13.9,
+              "duration": 1.04,
+              "cam_x": 6317,
+              "cam_y": 2507,
+              "zoom": 1.03,
+              "tilt_x_deg": 24,
+              "yaw_deg": -5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 26,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "prop_cues": [
+            {
+              "id": "marker",
+              "t": 0,
+              "duration": 1.54,
+              "x": 6232,
+              "y": 2650,
+              "z": 10,
+              "angle": -41,
+              "lift": 130,
+              "arc": -90,
+              "ease": "62/78"
+            },
+            {
+              "id": "marker",
+              "t": 5.62,
+              "duration": 1.51,
+              "x": 6763,
+              "y": 2333,
+              "z": 10,
+              "angle": -41,
+              "lift": 162,
+              "arc": -115,
+              "ease": "62/78"
+            },
+            {
+              "id": "marker",
+              "t": 7.47,
+              "duration": 0.48,
+              "x": 6624,
+              "y": 2352,
+              "z": 10,
+              "angle": -41
+            },
+            {
+              "id": "marker",
+              "t": 8.49,
+              "duration": 0.48,
+              "x": 6776,
+              "y": 2323,
+              "z": 10,
+              "angle": -41
+            },
+            {
+              "id": "marker",
+              "t": 9.44,
+              "duration": 1.25,
+              "x": 6805,
+              "y": 2623,
+              "z": 10,
+              "angle": -16
+            },
+            {
+              "id": "marker",
+              "t": 11.97,
+              "duration": 0.49,
+              "x": 6706,
+              "y": 2641,
+              "z": 10,
+              "angle": -14
+            },
+            {
+              "id": "marker",
+              "t": 12.91,
+              "duration": 0.65,
+              "x": 6847,
+              "y": 2622,
+              "z": 10,
+              "angle": -14
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.9,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.28,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.66,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.04,
+          "gain": 0.27
+        },
+        {
+          "type": "shutter_snap",
+          "t": 9.08,
+          "gain": 0.34
+        },
+        {
+          "type": "card_pop",
+          "t": 6.04,
+          "gain": 0.4
+        },
+        {
+          "type": "shutter_snap",
+          "t": 13.47,
+          "gain": 0.34
+        },
+        {
+          "type": "card_pop",
+          "t": 9.96,
+          "gain": 0.4
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "把答案放在最后",
+      "duration_sec": 14.4,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.679,
+              "text": "现在，把这两句话换个顺序"
+            },
+            {
+              "start": 2.869,
+              "end": 4.5,
+              "text": "排除 D，我选 C"
+            },
+            {
+              "start": 4.691,
+              "end": 6.595,
+              "text": "意思没变，五分回来了"
+            },
+            {
+              "start": 6.785,
+              "end": 10.707,
+              "text": "原项目要求先写解析，再按格式交答案"
+            },
+            {
+              "start": 10.707,
+              "end": 13.959,
+              "text": "我们故意打乱了格式，演示程序会怎么读"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "现在",
+              "t": 0.378
+            },
+            {
+              "text": "把",
+              "t": 1.142
+            },
+            {
+              "text": "这",
+              "t": 1.269
+            },
+            {
+              "text": "两",
+              "t": 1.385
+            },
+            {
+              "text": "句",
+              "t": 1.57
+            },
+            {
+              "text": "话",
+              "t": 1.674
+            },
+            {
+              "text": "换",
+              "t": 1.883
+            },
+            {
+              "text": "个",
+              "t": 2.056
+            },
+            {
+              "text": "顺序",
+              "t": 2.126
+            },
+            {
+              "text": "排除",
+              "t": 2.917
+            },
+            {
+              "text": "D",
+              "t": 3.31
+            },
+            {
+              "text": "我",
+              "t": 3.785
+            },
+            {
+              "text": "选",
+              "t": 3.901
+            },
+            {
+              "text": "C",
+              "t": 4.144
+            },
+            {
+              "text": "意思",
+              "t": 4.739
+            },
+            {
+              "text": "没",
+              "t": 5.005
+            },
+            {
+              "text": "变",
+              "t": 5.19
+            },
+            {
+              "text": "五分",
+              "t": 5.688
+            },
+            {
+              "text": "回来",
+              "t": 6.047
+            },
+            {
+              "text": "了",
+              "t": 6.371
+            },
+            {
+              "text": "原",
+              "t": 6.833
+            },
+            {
+              "text": "项目",
+              "t": 7.053
+            },
+            {
+              "text": "要求",
+              "t": 7.458
+            },
+            {
+              "text": "先",
+              "t": 7.84
+            },
+            {
+              "text": "写",
+              "t": 8.025
+            },
+            {
+              "text": "解析",
+              "t": 8.187
+            },
+            {
+              "text": "再",
+              "t": 8.928
+            },
+            {
+              "text": "按",
+              "t": 9.101
+            },
+            {
+              "text": "格式",
+              "t": 9.263
+            },
+            {
+              "text": "交答案",
+              "t": 9.634
+            },
+            {
+              "text": "我们",
+              "t": 10.707
+            },
+            {
+              "text": "故意",
+              "t": 10.915
+            },
+            {
+              "text": "打乱",
+              "t": 11.193
+            },
+            {
+              "text": "了",
+              "t": 11.517
+            },
+            {
+              "text": "格式",
+              "t": 11.621
+            },
+            {
+              "text": "演示",
+              "t": 12.396
+            },
+            {
+              "text": "程序",
+              "t": 12.697
+            },
+            {
+              "text": "会",
+              "t": 13.218
+            },
+            {
+              "text": "怎么",
+              "t": 13.392
+            },
+            {
+              "text": "读",
+              "t": 13.623
+            }
+          ],
+          "nodes": [
+            {
+              "id": "reorder",
+              "kind": "card",
+              "wx": 4552,
+              "wy": 2605,
+              "w": 819,
+              "h": 484,
+              "t": 0.16,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0.2,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "自拟回答   /   03",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 729.0,
+                  "y": 41.0,
+                  "t": 0.2,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "REPLAY",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 409.5,
+                  "y": 72.0,
+                  "t": 0.2,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 753,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 342.5,
+                  "y": 162.0,
+                  "t": 0.58,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "size": 40,
+                  "w": 574,
+                  "bind": "second"
+                },
+                {
+                  "type": "strike",
+                  "x": 345.5,
+                  "y": 161.0,
+                  "t": 1.32,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 336,
+                  "h": 16
+                },
+                {
+                  "type": "text",
+                  "x": 342.5,
+                  "y": 279.0,
+                  "t": 2.57,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "size": 54,
+                  "w": 555,
+                  "bind": "third"
+                },
+                {
+                  "type": "answer",
+                  "x": 342.5,
+                  "y": 279.0,
+                  "t": 3.76,
+                  "duration": 0.55,
+                  "color": "#006D5C",
+                  "w": 555,
+                  "h": 72,
+                  "bind": "third",
+                  "size": 54
+                },
+                {
+                  "type": "bar",
+                  "x": 409.5,
+                  "y": 362.0,
+                  "t": 3.35,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 753,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 242.5,
+                  "y": 406.0,
+                  "t": 4.58,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "size": 28,
+                  "w": 354,
+                  "bind": "third",
+                  "field": "letter",
+                  "prefix": "程序提取   "
+                },
+                {
+                  "type": "stamp",
+                  "x": 682.5,
+                  "y": 350.0,
+                  "t": 5.35,
+                  "duration": 0.47,
+                  "color": "#006D5C",
+                  "w": 149,
+                  "h": 91,
+                  "size": 49,
+                  "angle": -8,
+                  "bind": "third"
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "format",
+              "kind": "card",
+              "wx": 3719,
+              "wy": 2587,
+              "w": 690,
+              "h": 465,
+              "t": 6.17,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 6.32,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "题库说明    /    单选题",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 600.0,
+                  "y": 41.0,
+                  "t": 6.32,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "FORMAT",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 345.0,
+                  "y": 72.0,
+                  "t": 6.32,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 624,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "box",
+                  "x": 106.0,
+                  "y": 161.5,
+                  "t": 7.13,
+                  "duration": 0.22,
+                  "color": "#95E2C3",
+                  "w": 77,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 106.0,
+                  "y": 162.5,
+                  "t": 7.15,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "01",
+                  "size": 24,
+                  "w": 65
+                },
+                {
+                  "type": "text",
+                  "x": 381.0,
+                  "y": 161.5,
+                  "t": 7.24,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "先写解析",
+                  "size": 48,
+                  "w": 429
+                },
+                {
+                  "type": "box",
+                  "x": 106.0,
+                  "y": 268.5,
+                  "t": 8.49,
+                  "duration": 0.22,
+                  "color": "#95E2C3",
+                  "w": 77,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 106.0,
+                  "y": 269.5,
+                  "t": 8.51,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "02",
+                  "size": 24,
+                  "w": 65
+                },
+                {
+                  "type": "text",
+                  "x": 381.0,
+                  "y": 268.5,
+                  "t": 8.6,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "再提交答案",
+                  "size": 48,
+                  "w": 429
+                },
+                {
+                  "type": "bar",
+                  "x": 345.0,
+                  "y": 345.5,
+                  "t": 9.53,
+                  "duration": 0.5,
+                  "color": "#006D5C",
+                  "w": 624,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 345.0,
+                  "y": 395.5,
+                  "t": 10.69,
+                  "duration": 0.32,
+                  "color": "#FFDD91",
+                  "text": "演示刻意改变了作答格式",
+                  "size": 30,
+                  "w": 650
+                }
+              ],
+              "bg": "#103E3A"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 4559,
+              "cam_y": 2594,
+              "zoom": 1.4,
+              "tilt_x_deg": 21,
+              "yaw_deg": -5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 88,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.62,
+              "duration": 1.79,
+              "cam_x": 4550,
+              "cam_y": 2601,
+              "zoom": 1.51,
+              "tilt_x_deg": 14,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 6.54,
+              "duration": 1.49,
+              "cam_x": 3820,
+              "cam_y": 2560,
+              "zoom": 1.22,
+              "tilt_x_deg": 32,
+              "yaw_deg": -6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 92,
+              "dolly": 0.81
+            },
+            {
+              "t": 8.15,
+              "duration": 2.13,
+              "cam_x": 3722,
+              "cam_y": 2580,
+              "zoom": 1.49,
+              "tilt_x_deg": 16,
+              "yaw_deg": 4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 10.41,
+              "duration": 2.21,
+              "cam_x": 3699,
+              "cam_y": 2584,
+              "zoom": 1.65,
+              "tilt_x_deg": 17,
+              "yaw_deg": -2,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 12.67,
+              "duration": 1.61,
+              "cam_x": 4160,
+              "cam_y": 2569,
+              "zoom": 0.99,
+              "tilt_x_deg": 29,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 60,
+              "dolly": 0.93
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "reorder",
+              "t": 3.58,
+              "duration": 2.88,
+              "ramp": 0.45
+            }
+          ],
+          "prop_cues": [
+            {
+              "id": "marker",
+              "t": 0,
+              "duration": 1.42,
+              "x": 4687,
+              "y": 2500,
+              "z": 10,
+              "angle": -9,
+              "lift": 340,
+              "arc": -241,
+              "ease": "62/78"
+            },
+            {
+              "id": "marker",
+              "t": 1.46,
+              "duration": 0.66,
+              "x": 4707,
+              "y": 2495,
+              "z": 10,
+              "angle": -8
+            },
+            {
+              "id": "marker",
+              "t": 2.89,
+              "duration": 0.57,
+              "x": 4915,
+              "y": 2480,
+              "z": 10,
+              "angle": -8,
+              "retire": true
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 5.44,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 7.25,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 8.61,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 1.5,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.71,
+          "gain": 0.27
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.13,
+          "gain": 0.27
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "作文怎么办",
+      "duration_sec": 14.0,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.728,
+              "text": "那作文呢？总不能也找最后一个字母吧？"
+            },
+            {
+              "start": 3.918,
+              "end": 5.181,
+              "text": "原始研究里"
+            },
+            {
+              "start": 5.181,
+              "end": 8.786,
+              "text": "主观题请了上海市曹杨第二中学的老师来评阅"
+            },
+            {
+              "start": 8.976,
+              "end": 11.084,
+              "text": "所以，同一套评测里"
+            },
+            {
+              "start": 11.084,
+              "end": 13.578,
+              "text": "也可能既有程序，又有真人老师"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "那",
+              "t": 0.378
+            },
+            {
+              "text": "作文",
+              "t": 0.528
+            },
+            {
+              "text": "呢",
+              "t": 0.876
+            },
+            {
+              "text": "总",
+              "t": 1.601
+            },
+            {
+              "text": "不能",
+              "t": 1.844
+            },
+            {
+              "text": "也",
+              "t": 2.215
+            },
+            {
+              "text": "找",
+              "t": 2.388
+            },
+            {
+              "text": "最后",
+              "t": 2.55
+            },
+            {
+              "text": "一个",
+              "t": 2.863
+            },
+            {
+              "text": "字母",
+              "t": 3.048
+            },
+            {
+              "text": "吧",
+              "t": 3.383
+            },
+            {
+              "text": "原始",
+              "t": 3.966
+            },
+            {
+              "text": "研究",
+              "t": 4.302
+            },
+            {
+              "text": "里",
+              "t": 4.672
+            },
+            {
+              "text": "主观",
+              "t": 5.181
+            },
+            {
+              "text": "题请",
+              "t": 5.552
+            },
+            {
+              "text": "了",
+              "t": 5.876
+            },
+            {
+              "text": "上海市",
+              "t": 5.98
+            },
+            {
+              "text": "曹杨",
+              "t": 6.663
+            },
+            {
+              "text": "第二",
+              "t": 7.068
+            },
+            {
+              "text": "中学",
+              "t": 7.322
+            },
+            {
+              "text": "的",
+              "t": 7.623
+            },
+            {
+              "text": "老师",
+              "t": 7.704
+            },
+            {
+              "text": "来",
+              "t": 8.109
+            },
+            {
+              "text": "评阅",
+              "t": 8.26
+            },
+            {
+              "text": "所以",
+              "t": 9.024
+            },
+            {
+              "text": "同",
+              "t": 9.799
+            },
+            {
+              "text": "一套",
+              "t": 9.996
+            },
+            {
+              "text": "评测",
+              "t": 10.239
+            },
+            {
+              "text": "里",
+              "t": 10.667
+            },
+            {
+              "text": "也",
+              "t": 11.084
+            },
+            {
+              "text": "可能",
+              "t": 11.211
+            },
+            {
+              "text": "既有",
+              "t": 11.512
+            },
+            {
+              "text": "程序",
+              "t": 11.744
+            },
+            {
+              "text": "又",
+              "t": 12.461
+            },
+            {
+              "text": "有",
+              "t": 12.577
+            },
+            {
+              "text": "真人",
+              "t": 12.739
+            },
+            {
+              "text": "老师",
+              "t": 13.04
+            }
+          ],
+          "nodes": [
+            {
+              "id": "essaygirl",
+              "kind": "character_standee",
+              "wx": 2512,
+              "wy": 2675,
+              "w": 349,
+              "h": 620,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/gemini_school_sailor.png",
+              "title": "GEMINI",
+              "color": "#2E557B"
+            },
+            {
+              "id": "composition",
+              "kind": "card",
+              "wx": 1906,
+              "wy": 2467,
+              "w": 749,
+              "h": 475,
+              "t": 0.25,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0.4,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "语 文    /    主观题",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 659.0,
+                  "y": 41.0,
+                  "t": 0.4,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "作文",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 374.5,
+                  "y": 72.0,
+                  "t": 0.4,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 683,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "box",
+                  "x": 61.5,
+                  "y": 299.5,
+                  "t": 0.51,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 103.19999999999999,
+                  "y": 299.5,
+                  "t": 0.538,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 144.9,
+                  "y": 299.5,
+                  "t": 0.566,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 186.60000000000002,
+                  "y": 299.5,
+                  "t": 0.594,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 228.3,
+                  "y": 299.5,
+                  "t": 0.622,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 270.0,
+                  "y": 299.5,
+                  "t": 0.65,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 311.70000000000005,
+                  "y": 299.5,
+                  "t": 0.678,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 353.40000000000003,
+                  "y": 299.5,
+                  "t": 0.706,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 395.1,
+                  "y": 299.5,
+                  "t": 0.734,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 436.8,
+                  "y": 299.5,
+                  "t": 0.762,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 478.5,
+                  "y": 299.5,
+                  "t": 0.79,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 520.2,
+                  "y": 299.5,
+                  "t": 0.818,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 561.9000000000001,
+                  "y": 299.5,
+                  "t": 0.846,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 603.6,
+                  "y": 299.5,
+                  "t": 0.874,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 645.3000000000001,
+                  "y": 299.5,
+                  "t": 0.902,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 687.0,
+                  "y": 299.5,
+                  "t": 0.93,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 1.6,
+                  "h": 250,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 174.5,
+                  "t": 0.55,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 216.2,
+                  "t": 0.63,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 257.9,
+                  "t": 0.71,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 299.6,
+                  "t": 0.79,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 341.3,
+                  "t": 0.87,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 383.0,
+                  "t": 0.95,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "box",
+                  "x": 374.5,
+                  "y": 424.70000000000005,
+                  "t": 1.03,
+                  "duration": 0.22,
+                  "color": "#D6A486",
+                  "w": 626,
+                  "h": 1.6,
+                  "radius": 0
+                },
+                {
+                  "type": "text",
+                  "x": 83.5,
+                  "y": 196.5,
+                  "t": 0.89,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "作",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 125.19999999999999,
+                  "y": 196.5,
+                  "t": 1.05,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "文",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 166.9,
+                  "y": 196.5,
+                  "t": 1.21,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "也",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 208.60000000000002,
+                  "y": 196.5,
+                  "t": 1.37,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "找",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 250.3,
+                  "y": 196.5,
+                  "t": 1.53,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "最",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 292.0,
+                  "y": 196.5,
+                  "t": 1.69,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "后",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 333.70000000000005,
+                  "y": 196.5,
+                  "t": 1.85,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "一",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 375.40000000000003,
+                  "y": 196.5,
+                  "t": 2.01,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "个",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 417.1,
+                  "y": 196.5,
+                  "t": 2.17,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "字",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 458.8,
+                  "y": 196.5,
+                  "t": 2.33,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "母",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 500.5,
+                  "y": 196.5,
+                  "t": 2.49,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "吗",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 542.2,
+                  "y": 196.5,
+                  "t": 2.65,
+                  "duration": 0.17,
+                  "color": "#142F35",
+                  "text": "？",
+                  "size": 27,
+                  "w": 40
+                },
+                {
+                  "type": "text",
+                  "x": 510.5,
+                  "y": 315.5,
+                  "t": 2.37,
+                  "duration": 0.32,
+                  "color": "#C43824",
+                  "text": "？",
+                  "size": 127,
+                  "w": 188,
+                  "angle": 12
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "pen8",
+              "kind": "card",
+              "wx": 2848,
+              "wy": 2855,
+              "w": 438,
+              "h": 38,
+              "t": 1.18,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "box",
+                  "x": 45.0,
+                  "y": 19.0,
+                  "t": 1.18,
+                  "duration": 0.22,
+                  "color": "#404944",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "box",
+                  "x": 65.0,
+                  "y": 19.0,
+                  "t": 1.18,
+                  "duration": 0.22,
+                  "color": "#ECECE3",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "text",
+                  "x": 256.0,
+                  "y": 19.0,
+                  "t": 1.18,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "C I N E L O O M    /    H B",
+                  "size": 16,
+                  "w": 280,
+                  "mono": true,
+                  "decorative": true
+                }
+              ],
+              "bg": "#DC8661",
+              "obstacle": true
+            },
+            {
+              "id": "teacher",
+              "kind": "card",
+              "wx": 1054,
+              "wy": 2459,
+              "w": 730,
+              "h": 461,
+              "t": 3.62,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 3.73,
+                  "duration": 0.32,
+                  "color": "#2E557B",
+                  "text": "GAOKAO-Bench    /    致谢",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 640.0,
+                  "y": 41.0,
+                  "t": 3.73,
+                  "duration": 0.32,
+                  "color": "#2E557B",
+                  "text": "原始研究",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 365.0,
+                  "y": 72.0,
+                  "t": 3.73,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 664,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 365.0,
+                  "y": 164.5,
+                  "t": 4.12,
+                  "duration": 0.32,
+                  "color": "#2E557B",
+                  "text": "主观题评阅",
+                  "size": 37,
+                  "w": 690
+                },
+                {
+                  "type": "text",
+                  "x": 365.0,
+                  "y": 261.5,
+                  "t": 5.35,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "上海市曹杨第二中学",
+                  "size": 58,
+                  "w": 652
+                },
+                {
+                  "type": "underline",
+                  "x": 365.0,
+                  "y": 316.5,
+                  "t": 6.21,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 544,
+                  "h": 7
+                },
+                {
+                  "type": "stamp",
+                  "x": 536.0,
+                  "y": 377.5,
+                  "t": 7.59,
+                  "duration": 0.47,
+                  "color": "#C43824",
+                  "w": 224,
+                  "h": 71,
+                  "text": "老师评阅",
+                  "size": 33,
+                  "angle": -8
+                }
+              ],
+              "bg": "#FDF2DA"
+            },
+            {
+              "id": "left8",
+              "kind": "card",
+              "wx": 1038,
+              "wy": 2807,
+              "w": 601,
+              "h": 74,
+              "t": 9.92,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 300.5,
+                  "y": 37.0,
+                  "t": 9.92,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "主观题   /   老师评阅",
+                  "size": 28,
+                  "w": 569
+                }
+              ],
+              "bg": "#006D5C"
+            },
+            {
+              "id": "right8",
+              "kind": "card",
+              "wx": 1866,
+              "wy": 2807,
+              "w": 601,
+              "h": 74,
+              "t": 9.35,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 300.5,
+                  "y": 37.0,
+                  "t": 9.35,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "客观题   /   程序判分",
+                  "size": 28,
+                  "w": 569
+                }
+              ],
+              "bg": "#2E557B"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": 2151,
+              "cam_y": 2444,
+              "zoom": 1.23,
+              "tilt_x_deg": 25,
+              "yaw_deg": 5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -132,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.69,
+              "duration": 1.93,
+              "cam_x": 2081,
+              "cam_y": 2439,
+              "zoom": 1.13,
+              "tilt_x_deg": 30,
+              "yaw_deg": -4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 3.82,
+              "duration": 1.57,
+              "cam_x": 1141,
+              "cam_y": 2437,
+              "zoom": 1.29,
+              "tilt_x_deg": 26,
+              "yaw_deg": -3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 97,
+              "dolly": 0.78
+            },
+            {
+              "t": 8.85,
+              "duration": 1.78,
+              "cam_x": 1438,
+              "cam_y": 2550,
+              "zoom": 0.99,
+              "tilt_x_deg": 26,
+              "yaw_deg": -4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -67,
+              "dolly": 1
+            },
+            {
+              "t": 10.79,
+              "duration": 2.88,
+              "cam_x": 1460,
+              "cam_y": 2568,
+              "zoom": 1.08,
+              "tilt_x_deg": 16,
+              "yaw_deg": 1,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "teacher",
+              "t": 5.54,
+              "duration": 3.24,
+              "ramp": 0.5
+            }
+          ],
+          "panels": [
+            {
+              "t": 0.15,
+              "duration": 3.74,
+              "slot": "center",
+              "name": "GEMINI",
+              "src": "character_packs/jp_daily/gemini_casual_hoodie.png",
+              "line": "那作文呢？|也找最后的字母？",
+              "action": "bounce",
+              "color": "#574197",
+              "paper": "#DFD5FF",
+              "badge": "语文加试"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 7.68,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.5,
+          "gain": 0.39
+        },
+        {
+          "type": "ui_tick",
+          "t": 6.57,
+          "gain": 0.27
+        },
+        {
+          "type": "card_pop",
+          "t": 9.51,
+          "gain": 0.4
+        },
+        {
+          "type": "card_pop",
+          "t": 10.1,
+          "gain": 0.4
+        },
+        {
+          "t": 0.255,
+          "type": "card_pop",
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "卷头的三个问题",
+      "duration_sec": 16.4,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 3.488,
+              "text": "现在再看卷头。谁命题？"
+            },
+            {
+              "start": 3.488,
+              "end": 5.663,
+              "text": "谁组卷？谁判分？"
+            },
+            {
+              "start": 5.853,
+              "end": 9.196,
+              "text": "考试院出原题，研究团队建题库"
+            },
+            {
+              "start": 9.196,
+              "end": 11.622,
+              "text": "怎么给分，还得看题型和规则"
+            },
+            {
+              "start": 11.811,
+              "end": 14.324,
+              "text": "下次看到模型考了多少分"
+            },
+            {
+              "start": 14.324,
+              "end": 15.962,
+              "text": "先翻翻它的答题说明"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "现在",
+              "t": 0.378
+            },
+            {
+              "text": "再",
+              "t": 0.841
+            },
+            {
+              "text": "看",
+              "t": 0.957
+            },
+            {
+              "text": "卷头",
+              "t": 1.142
+            },
+            {
+              "text": "谁",
+              "t": 2.157
+            },
+            {
+              "text": "命题",
+              "t": 2.434
+            },
+            {
+              "text": "谁",
+              "t": 3.488
+            },
+            {
+              "text": "组卷",
+              "t": 3.789
+            },
+            {
+              "text": "谁",
+              "t": 4.807
+            },
+            {
+              "text": "判分",
+              "t": 5.085
+            },
+            {
+              "text": "考试院",
+              "t": 5.901
+            },
+            {
+              "text": "出",
+              "t": 6.456
+            },
+            {
+              "text": "原题",
+              "t": 6.595
+            },
+            {
+              "text": "研究",
+              "t": 7.348
+            },
+            {
+              "text": "团队",
+              "t": 7.637
+            },
+            {
+              "text": "建题库",
+              "t": 8.054
+            },
+            {
+              "text": "怎么",
+              "t": 9.196
+            },
+            {
+              "text": "给分",
+              "t": 9.45
+            },
+            {
+              "text": "还",
+              "t": 10.133
+            },
+            {
+              "text": "得",
+              "t": 10.249
+            },
+            {
+              "text": "看题",
+              "t": 10.376
+            },
+            {
+              "text": "型",
+              "t": 10.724
+            },
+            {
+              "text": "和",
+              "t": 10.909
+            },
+            {
+              "text": "规则",
+              "t": 11.036
+            },
+            {
+              "text": "下次",
+              "t": 11.859
+            },
+            {
+              "text": "看到",
+              "t": 12.252
+            },
+            {
+              "text": "模型",
+              "t": 12.854
+            },
+            {
+              "text": "考",
+              "t": 13.155
+            },
+            {
+              "text": "了",
+              "t": 13.329
+            },
+            {
+              "text": "多少",
+              "t": 13.41
+            },
+            {
+              "text": "分",
+              "t": 13.78
+            },
+            {
+              "text": "先",
+              "t": 14.324
+            },
+            {
+              "text": "翻翻",
+              "t": 14.533
+            },
+            {
+              "text": "它",
+              "t": 14.857
+            },
+            {
+              "text": "的",
+              "t": 14.972
+            },
+            {
+              "text": "答题",
+              "t": 15.065
+            },
+            {
+              "text": "说明",
+              "t": 15.401
+            }
+          ],
+          "nodes": [
+            {
+              "id": "record9",
+              "kind": "card",
+              "wx": -566,
+              "wy": 2611,
+              "w": 993,
+              "h": 581,
+              "t": 0.18,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0.23,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "GAOKAO-Bench     /     复盘",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 903.0,
+                  "y": 41.0,
+                  "t": 0.23,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "档案 209",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 496.5,
+                  "y": 72.0,
+                  "t": 0.23,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 927,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "box",
+                  "x": 202.5,
+                  "y": 145.5,
+                  "t": 1.4,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 221,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 202.5,
+                  "y": 146.5,
+                  "t": 1.42,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "谁命题",
+                  "size": 33,
+                  "w": 209
+                },
+                {
+                  "type": "text",
+                  "x": 629.5,
+                  "y": 145.5,
+                  "t": 5.74,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "教育部教育考试院",
+                  "size": 39,
+                  "w": 590
+                },
+                {
+                  "type": "bar",
+                  "x": 496.5,
+                  "y": 200.5,
+                  "t": 1.52,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 927,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "box",
+                  "x": 202.5,
+                  "y": 260.5,
+                  "t": 3.28,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 221,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 202.5,
+                  "y": 261.5,
+                  "t": 3.3,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "谁组卷",
+                  "size": 33,
+                  "w": 209
+                },
+                {
+                  "type": "text",
+                  "x": 629.5,
+                  "y": 260.5,
+                  "t": 7.36,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "评测研究团队",
+                  "size": 39,
+                  "w": 590
+                },
+                {
+                  "type": "bar",
+                  "x": 496.5,
+                  "y": 315.5,
+                  "t": 3.4,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 927,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "box",
+                  "x": 202.5,
+                  "y": 375.5,
+                  "t": 4.31,
+                  "duration": 0.22,
+                  "color": "#142F35",
+                  "w": 221,
+                  "h": 42,
+                  "radius": 8
+                },
+                {
+                  "type": "text",
+                  "x": 202.5,
+                  "y": 376.5,
+                  "t": 4.33,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "谁判分",
+                  "size": 33,
+                  "w": 209
+                },
+                {
+                  "type": "text",
+                  "x": 629.5,
+                  "y": 375.5,
+                  "t": 9.07,
+                  "duration": 0.32,
+                  "color": "#006D5C",
+                  "text": "程序或老师，取决于题型",
+                  "size": 39,
+                  "w": 590
+                },
+                {
+                  "type": "bar",
+                  "x": 496.5,
+                  "y": 430.5,
+                  "t": 4.43,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 927,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 478.5,
+                  "y": 502.5,
+                  "t": 11.89,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "看成绩之前，先看答题说明。",
+                  "size": 43,
+                  "w": 700
+                },
+                {
+                  "type": "underline",
+                  "x": 604.5,
+                  "y": 543.5,
+                  "t": 13.39,
+                  "duration": 0.55,
+                  "color": "#C43824",
+                  "w": 296,
+                  "h": 10
+                },
+                {
+                  "type": "stamp",
+                  "x": 727.5,
+                  "y": 46.5,
+                  "t": 10.41,
+                  "duration": 0.47,
+                  "color": "#C43824",
+                  "w": 137,
+                  "h": 54,
+                  "text": "已核对",
+                  "size": 24,
+                  "angle": -7
+                }
+              ],
+              "bg": "#FFFDF5"
+            },
+            {
+              "id": "seal9",
+              "kind": "card",
+              "wx": 98,
+              "wy": 2475,
+              "w": 161,
+              "h": 146,
+              "t": 1.71,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 80.5,
+                  "y": 32.0,
+                  "t": 1.71,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "座  位  号",
+                  "size": 17,
+                  "w": 121,
+                  "decorative": true
+                },
+                {
+                  "type": "text",
+                  "x": 80.5,
+                  "y": 89.0,
+                  "t": 1.71,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "01",
+                  "size": 66,
+                  "w": 126,
+                  "mono": true,
+                  "decorative": true
+                }
+              ],
+              "bg": "#006D5C",
+              "obstacle": true
+            },
+            {
+              "id": "p9",
+              "kind": "card",
+              "wx": 263,
+              "wy": 2854,
+              "w": 438,
+              "h": 38,
+              "t": 2.91,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "box",
+                  "x": 45.0,
+                  "y": 19.0,
+                  "t": 2.91,
+                  "duration": 0.22,
+                  "color": "#404944",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "box",
+                  "x": 65.0,
+                  "y": 19.0,
+                  "t": 2.91,
+                  "duration": 0.22,
+                  "color": "#ECECE3",
+                  "w": 12,
+                  "h": 35,
+                  "radius": 1,
+                  "decorative": true
+                },
+                {
+                  "type": "text",
+                  "x": 256.0,
+                  "y": 19.0,
+                  "t": 2.91,
+                  "duration": 0.32,
+                  "color": "#142F35",
+                  "text": "C I N E L O O M    /    H B",
+                  "size": 16,
+                  "w": 280,
+                  "mono": true,
+                  "decorative": true
+                }
+              ],
+              "bg": "#F9B541",
+              "obstacle": true
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": -557,
+              "cam_y": 2588,
+              "zoom": 1.12,
+              "tilt_x_deg": 29,
+              "yaw_deg": 6,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": 107,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.58,
+              "duration": 3.48,
+              "cam_x": -584,
+              "cam_y": 2576,
+              "zoom": 1.31,
+              "tilt_x_deg": 22,
+              "yaw_deg": -4,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 5.34,
+              "duration": 3.23,
+              "cam_x": -572,
+              "cam_y": 2581,
+              "zoom": 1.43,
+              "tilt_x_deg": 16,
+              "yaw_deg": 2,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 8.74,
+              "duration": 2.91,
+              "cam_x": -567,
+              "cam_y": 2618,
+              "zoom": 1.38,
+              "tilt_x_deg": 15,
+              "yaw_deg": -3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 11.81,
+              "duration": 2.91,
+              "cam_x": -576,
+              "cam_y": 2655,
+              "zoom": 1.32,
+              "tilt_x_deg": 12,
+              "yaw_deg": 1,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 14.89,
+              "duration": 1.5,
+              "cam_x": -560,
+              "cam_y": 2580,
+              "zoom": 1.08,
+              "tilt_x_deg": 27,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": []
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 1.53,
+          "gain": 0.27
+        },
+        {
+          "type": "card_pop",
+          "t": 5.87,
+          "gain": 0.31
+        },
+        {
+          "type": "ui_tick",
+          "t": 3.41,
+          "gain": 0.27
+        },
+        {
+          "type": "card_pop",
+          "t": 7.49,
+          "gain": 0.31
+        },
+        {
+          "type": "ui_tick",
+          "t": 4.44,
+          "gain": 0.27
+        },
+        {
+          "type": "card_pop",
+          "t": 9.2,
+          "gain": 0.31
+        },
+        {
+          "type": "shutter_snap",
+          "t": 10.5,
+          "gain": 0.34
+        },
+        {
+          "type": "chime_hit",
+          "t": 13.64,
+          "gain": 0.28
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "交卷",
+      "duration_sec": 6.9,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam",
+          "theme": "paper_studio",
+          "finish": "studio",
+          "colors": {
+            "ink": "#142F35",
+            "accent": "#006D5C",
+            "grid": "#E3E7DE",
+            "gridMajor": "#CDDBD2",
+            "bgCenter": "#FBFAF4",
+            "bgEdge": "#E3EEE7"
+          },
+          "caption_style": "outline",
+          "timed_captions": [
+            {
+              "start": 0.33,
+              "end": 2.447,
+              "text": "老师，这次我能交卷了吗？"
+            },
+            {
+              "start": 2.637,
+              "end": 5.234,
+              "text": "能。最后一行，就写答案"
+            }
+          ],
+          "word_marks": [
+            {
+              "text": "老师",
+              "t": 0.378
+            },
+            {
+              "text": "这",
+              "t": 1.165
+            },
+            {
+              "text": "次",
+              "t": 1.339
+            },
+            {
+              "text": "我",
+              "t": 1.512
+            },
+            {
+              "text": "能",
+              "t": 1.651
+            },
+            {
+              "text": "交卷",
+              "t": 1.802
+            },
+            {
+              "text": "了",
+              "t": 2.137
+            },
+            {
+              "text": "吗",
+              "t": 2.207
+            },
+            {
+              "text": "能",
+              "t": 2.685
+            },
+            {
+              "text": "最后",
+              "t": 3.515
+            },
+            {
+              "text": "一",
+              "t": 3.873
+            },
+            {
+              "text": "行",
+              "t": 4.012
+            },
+            {
+              "text": "就",
+              "t": 4.487
+            },
+            {
+              "text": "写",
+              "t": 4.626
+            },
+            {
+              "text": "答案",
+              "t": 4.776
+            }
+          ],
+          "nodes": [
+            {
+              "id": "last",
+              "kind": "character_standee",
+              "wx": -3117,
+              "wy": 2600,
+              "w": 393,
+              "h": 637,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "title": "GPT",
+              "color": "#006D5C"
+            },
+            {
+              "id": "final",
+              "kind": "card",
+              "wx": -2500,
+              "wy": 2410,
+              "w": 747,
+              "h": 429,
+              "t": 0.36,
+              "present": false,
+              "blank": true,
+              "graphics": [
+                {
+                  "type": "text",
+                  "x": 160.0,
+                  "y": 41.0,
+                  "t": 0.49,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "答题卡    /    最后一行",
+                  "size": 19,
+                  "w": 265,
+                  "mono": true
+                },
+                {
+                  "type": "text",
+                  "x": 657.0,
+                  "y": 41.0,
+                  "t": 0.49,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "01",
+                  "size": 18,
+                  "w": 126,
+                  "mono": true
+                },
+                {
+                  "type": "bar",
+                  "x": 373.5,
+                  "y": 72.0,
+                  "t": 0.49,
+                  "duration": 0.5,
+                  "color": "#D4DDD3",
+                  "w": 681,
+                  "h": 2,
+                  "radius": 1
+                },
+                {
+                  "type": "text",
+                  "x": 373.5,
+                  "y": 153.5,
+                  "t": 1.42,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "我的答案是",
+                  "size": 41,
+                  "w": 707
+                },
+                {
+                  "type": "box",
+                  "x": 210.0,
+                  "y": 260.5,
+                  "t": 2.82,
+                  "duration": 0.22,
+                  "color": "#E3EAE3",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 210.0,
+                  "y": 260.5,
+                  "t": 2.84,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "A",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 319.0,
+                  "y": 260.5,
+                  "t": 2.89,
+                  "duration": 0.22,
+                  "color": "#E3EAE3",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 319.0,
+                  "y": 260.5,
+                  "t": 2.91,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "B",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 428.0,
+                  "y": 260.5,
+                  "t": 2.96,
+                  "duration": 0.22,
+                  "color": "#006D5C",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 428.0,
+                  "y": 260.5,
+                  "t": 2.98,
+                  "duration": 0.32,
+                  "color": "#FFFEFA",
+                  "text": "C",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "box",
+                  "x": 537.0,
+                  "y": 260.5,
+                  "t": 3.03,
+                  "duration": 0.22,
+                  "color": "#E3EAE3",
+                  "w": 90,
+                  "h": 64,
+                  "radius": 7
+                },
+                {
+                  "type": "text",
+                  "x": 537.0,
+                  "y": 260.5,
+                  "t": 3.05,
+                  "duration": 0.32,
+                  "color": "#516968",
+                  "text": "D",
+                  "size": 36,
+                  "w": 75,
+                  "mono": true
+                },
+                {
+                  "type": "circle",
+                  "x": 427.5,
+                  "y": 260.5,
+                  "t": 3.59,
+                  "duration": 0.55,
+                  "color": "#FFDD91",
+                  "w": 111,
+                  "h": 92
+                },
+                {
+                  "type": "stamp",
+                  "x": 633.5,
+                  "y": 353.5,
+                  "t": 4.84,
+                  "duration": 0.47,
+                  "color": "#FFDD91",
+                  "w": 136,
+                  "h": 67,
+                  "text": "交卷",
+                  "size": 34,
+                  "angle": -8
+                },
+                {
+                  "type": "text",
+                  "x": 220.5,
+                  "y": 364.5,
+                  "t": 4.79,
+                  "duration": 0.32,
+                  "color": "#95E2C3",
+                  "text": "END   /   模拟考场",
+                  "size": 20,
+                  "w": 310,
+                  "mono": true
+                }
+              ],
+              "bg": "#103E3A"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 1.25,
+              "cam_x": -2712,
+              "cam_y": 2349,
+              "zoom": 1.22,
+              "tilt_x_deg": 24,
+              "yaw_deg": -5,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "sweep",
+              "arc": -127,
+              "dolly": 0.65
+            },
+            {
+              "t": 1.54,
+              "duration": 1.51,
+              "cam_x": -2734,
+              "cam_y": 2348,
+              "zoom": 1.15,
+              "tilt_x_deg": 27,
+              "yaw_deg": 3,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 3.14,
+              "duration": 2.96,
+              "cam_x": -2722,
+              "cam_y": 2344,
+              "zoom": 1.23,
+              "tilt_x_deg": 15,
+              "yaw_deg": 0,
+              "lens": 1.32,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            }
+          ],
+          "actions": [],
+          "panels": [
+            {
+              "t": 0.15,
+              "duration": 2.31,
+              "slot": "center",
+              "name": "GPT",
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "line": "老师，这次|能交卷了吗？",
+              "action": "lean",
+              "color": "#006D5C",
+              "paper": "#BFECE0"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "type": "whoosh_soft",
+          "t": 0.32,
+          "gain": 0.34
+        },
+        {
+          "type": "shutter_snap",
+          "t": 4.93,
+          "gain": 0.34
+        },
+        {
+          "type": "ui_tick",
+          "t": 2.85,
+          "gain": 0.27
+        },
+        {
+          "type": "chime_hit",
+          "t": 4.97,
+          "gain": 0.3
+        },
+        {
+          "t": 0.255,
+          "type": "card_pop",
+          "gain": 0.32
+        }
+      ]
+    }
+  ]
+}

@@ -133,7 +133,7 @@ def _asset_fingerprint(src: str) -> str:
     return hashlib.sha256(resolved.read_bytes()).hexdigest()
 
 
-def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
+def _scene_visual_signature(sc: TimedScene, width=0, height=0) -> Dict[str, Any]:
     # Shared inventory includes src and cast portraits for all dedicated stages, including chat_stage and prism_stage.
     # Engine package initialization also imports the renderer.
     from ..engine.stage_builder import iter_scene_assets
@@ -151,8 +151,19 @@ def _scene_visual_signature(sc: TimedScene) -> Dict[str, Any]:
         for stop in active["track"]:
             ids = stop.get("focus_node") or []
             focus.update([ids] if isinstance(ids, str) else ids)
+        from .visibility import outside_card
+        for edge in atlas.get("edges", []):
+            focus.update([edge.get("from"), edge.get("to")])
+        focus.update(m["target"] for m in active["motion"] if m["end"] >= sc.start_sec-.05)
         for key in ("nodes", "edges", "timeline_spines"):
             active[key] = [x for x in atlas.get(key, []) if x.get("enter", 0) <= until or x.get("id") in focus]
+        active["nodes"] = [
+            n for n in active["nodes"]
+            if n["id"] in focus or (
+                n.get("leave", math.inf) >= sc.start_sec-.05 and not
+                outside_card(n, active["track"], sc.start_sec-.05, width, height)
+            )
+        ]
         sc = replace(sc, composition={**sc.composition, "atlas_stage": active})
     asset_fps: Dict[str, Any] = {}
     for kind, obj in iter_scene_assets(sc):
@@ -239,7 +250,7 @@ def compute_scene_cache_entries(
         global_sig["space"] = {k: v for k, v in space.items() if k != "sound"}
         if space.get("model"):
             global_sig["model"] = hashlib.sha256(model_path(space["model"]).read_bytes()).hexdigest()
-    scene_sigs = [_scene_visual_signature(sc) for sc in timed_scenes]
+    scene_sigs = [_scene_visual_signature(sc, width, height) for sc in timed_scenes]
     entries: List[SceneCacheEntry] = []
 
     for i, (sc, (_, sf, ef)) in enumerate(zip(timed_scenes, slices)):

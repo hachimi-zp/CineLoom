@@ -65,6 +65,12 @@ def review_shots(scene):
         if layers and start <= n["enter"] < end:
             last = max(l["end"] for l in layers)
             capture(min(last+.08, end-.001), "图形完成 · " + n["id"])
+    for panel in atlas.get("panels", []):
+        capture((panel["start"]+panel["end"])/2, "漫画 · "+panel["slot"])
+    for track in atlas.get("prop_tracks", []):
+        for key in track["keys"]:
+            capture((key["start"]+key["end"])/2, "道具 · "+track["id"])
+            capture(min(key["end"]+.04,end-.001), "落点 · "+track["id"])
     flight = atlas.get("flight")
     if flight:
         length = float(flight["duration"])
@@ -117,7 +123,7 @@ def review_project(project, aspect="16:9", scenes=None):
                 flag(a, "width", "字幕可能被压缩 · " + text)
             if width > 8 * (b - a) and b - a >= .55:
                 flag(a, "speed", "阅读时间偏短 · " + text)
-        for node in raw.get("nodes", ()):
+        for node in [*raw.get("nodes", ()), *raw.get("panels", ())]:
             # References come from each original scene, not the shared world's cumulative list.
             for ref in [node.get("src"), node.get("thumb"), *(node.get("gallery") or [])]:
                 if isinstance(ref, str) and ref:

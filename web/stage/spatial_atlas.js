@@ -283,6 +283,13 @@ window.CineSpatialAtlas = (() => {
   }
 
   function probe(atlas, t) {
+    for(const track of atlas.prop_tracks || []) for(const k of track.keys) {
+      if(t>=k.start && t<k.end) return [k.ease,(t-k.start)/(k.end-k.start)];
+    }
+    for(const p of atlas.panels || []) {
+      if(t>=p.start && t<p.end && (t-p.start<.32 || p.end-t<.24))
+        return ['18/92',Math.min((t-p.start)/.32,(p.end-t)/.24)];
+    }
     for (const k of (atlas.track || []).slice(1)) {
       if (t >= k.start && t < k.end) {
         return [k.ease || (k.move ? '56/70' : '100/100'), (t - k.start) / Math.max(0.01, k.end - k.start)];
@@ -500,7 +507,7 @@ window.CineSpatialAtlas = (() => {
       } else {
         c.globalAlpha *= Math.min(1, u*4);
         if (type === 'box' || type === 'bar') {
-          const width = type === 'bar' ? w*v : w;
+          const width = type === 'bar' ? w*v*(l.ratio??1) : w;
           c.beginPath(); c.roundRect(-w/2,-h/2,width,h,Math.max(0,l.radius ?? 6)); c.fill();
         } else {
           const stamp = type === 'stamp';
@@ -508,11 +515,18 @@ window.CineSpatialAtlas = (() => {
             const scale = 1+.6*(1-v)-.07*Math.sin(Math.PI*u);
             c.scale(scale,scale);
             c.beginPath();c.roundRect(-w/2,-h/2,w,h,7);c.stroke();
-          } else c.translate(0,(1-v)*10);
+          } else if(type!=='answer') c.translate(0,(1-v)*10);
           c.font = font(size, l.weight || 850, !!l.mono);
           c.textAlign = 'center'; c.textBaseline = 'middle';
           const value = type === 'number' ? Math.round(C.lerp(l.from || 0,l.value || 0,v))+(l.suffix || '') : l.text || '';
-          c.fillText(value,0,0,l.w ? w*(stamp ? .85 : 1) : 4096);
+          if(type!=='answer')c.fillText(value,0,0,l.w ? w*(stamp ? .85 : 1) : 4096);
+          if(type==='answer') {
+            const total=c.measureText(value).width;
+            const before=c.measureText(value.slice(0,l.index)).width;
+            const glyph=c.measureText(value[l.index]).width;
+            const dx=(before+glyph/2-total/2)*Math.min(1,w/total);
+            mg.drawHandCircle(c,dx,0,size*.57,size*.59,u,l.ink,4);
+          }
         }
       }
       c.restore();
@@ -1992,10 +2006,13 @@ window.CineSpatialAtlas = (() => {
 
     // 5. Render Flat 3D-Perspective Plane Cards FIRST (sorted back-to-front by camera depth),
     //    then Upright 3D Objects (Voxel Stacks, GPU Props, AI-Girl Standees) sorted back-to-front!
+    const direction=window.CineDirection;
+    const reviewing=!!window.__reviewBounds;
+    const letters=[], objects=reviewing?[]:null;
     const flatNodes = [];
     const uprightNodes = [];
     for (const n of atlas.nodes || []) {
-      if (t < n.enter) continue;
+      if (t < n.enter || t>=n.leave) continue;
       if (n.kind === 'prompt_showcase' && n.full_bleed) continue;
       const centerDepth = proj(n.wx, n.wy, n.wz || 0)[2];
       const item = { n, depth: centerDepth };
@@ -2039,6 +2056,20 @@ window.CineSpatialAtlas = (() => {
         foot(ctx,proj,n.wx,n.wy,n.w*.95,n.h*.94,focus*240,Math.sin(focus*Math.PI)*.5);
       if (raised) foreground = draw;
 
+      if(reviewing && enterU>.75) {
+        const rect=(x,y,w,h)=>direction.bounds(n.id,[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
+          plane(n.wx+(x+i*w/2)*scalePop,n.wy+(y+j*h/2)*scalePop,liftZ)));
+        const order=raised?Infinity:objects.length;
+        if(n.obstacle)objects.push({...rect(0,0,n.w,n.h),order});
+        for(const l of n.graphics||[]) {
+          if(t<l.start || !['text','number','answer','stamp'].includes(l.type) || l.decorative)continue;
+          const size=l.size||28;
+          ctx.save();ctx.font=font(size,l.weight||850,!!l.mono);
+          const width=Math.min(l.w||4096,ctx.measureText(l.text||String(l.value)).width);
+          ctx.restore();
+          letters.push({...rect(l.x-n.w/2,l.y-n.h/2,width,size),order});
+        }
+      }
       // Record screen bounds for automated testing
       const corners = [
         plane(n.wx - n.w * 0.5, n.wy - n.h * 0.5, liftZ),
@@ -2055,13 +2086,20 @@ window.CineSpatialAtlas = (() => {
       const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.52, '0/100');
       const base = proj(n.wx,n.wy);
       if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+      if(reviewing && enterU>.75) {
+        const [x,y,,s]=base;
+        const actor=n.kind==='character_standee';
+        const half=s*n.w*.39;
+        objects.push({id:n.id,l:x-half,r:x+half,t:y-s*n.h*(actor?.94:.43),b:y+s*n.h*(actor?.01:.43),order:Infinity});
+      }
       if (n.kind === 'lab_prop') {
         window.CineLab.draw(ctx,proj,n,t,enterU,{drawBox3D,foot,polygon});
         continue;
       }
       if (n.kind === 'journey_prop') {
         if (Math.abs(base[1]-H/2) > H/2 + (n.h+240)*base[3]) continue;
-        const airborne=atlas.flight && t-atlas.scene_start < atlas.flight.duration;
+        const airborne=atlas.prop_tracks?.some(p=>p.kind==='plane') ||
+          (atlas.flight && t-atlas.scene_start < atlas.flight.duration);
         window.CineJourney.draw(ctx, proj, n, t, enterU, {drawBox3D, polygon, foot}, airborne);
         continue;
       }
@@ -2076,7 +2114,8 @@ window.CineSpatialAtlas = (() => {
     }
 
     ctx.restore();
-    if (atlas.flight) window.CineJourney.fly(ctx,proj,atlas.flight,t-atlas.scene_start);
+    for(const track of atlas.prop_tracks||[])direction.prop(ctx,proj,track,t,objects);
+    if (atlas.flight && !atlas.flight.prop_id) window.CineJourney.fly(ctx,proj,atlas.flight,t-atlas.scene_start);
     if (foreground) {
       rackFocus(ctx,focus);
       foreground();
@@ -2084,6 +2123,16 @@ window.CineSpatialAtlas = (() => {
     // The traditional MG layer uses screen coordinates and stays below captions.
     if (comp.overlays || comp.compare || comp.crowd_sim || comp.stroke_paths) {
       window.CineInfographicEngine.renderInfographics(ctx, comp, t, p);
+    }
+    const panels=(atlas.panels||[]).filter(panel=>image(panel.src));
+    const wash=panels.reduce((m,p)=>Math.max(m,Math.min(1,(t-p.start)/.17,(p.end-t)/.16)),0);
+    if(wash>0){
+      ctx.save();ctx.globalAlpha*=wash;ctx.fillStyle='#F2F1E8';ctx.fillRect(0,0,W,H);
+      ctx.strokeStyle='#14332612';ctx.lineWidth=1;
+      for(let i=-H;i<W;i+=33){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+H,H);ctx.stroke();}
+      ctx.restore();
+      if(reviewing && wash===1){objects.length=0;letters.length=0;}
+      for(const panel of panels)direction.panel(ctx,panel,t,W,H,image,objects);
     }
     window.__atlasBounds = boundsOut;
 
@@ -2114,7 +2163,10 @@ window.CineSpatialAtlas = (() => {
     }
 
     // 7. Minimal Cinematic Outlined Subtitles (strict half-open interval prevents multi-subframe ghosting!)
-    if (window.__reviewBounds) window.__reviewBounds = [];
+    if (reviewing) {
+      window.__reviewBounds = [];
+      window.__reviewInk = direction.collisions(letters,objects,W,H,null);
+    }
     let capText = atlas.timed_captions?.length && atlas.sync_subtitles !== false ? '' : atlas.caption || '';
     if (atlas.sync_subtitles !== false) {
       const subs = window.__CINELOOM_CONFIG?.subtitles || [];
@@ -2127,8 +2179,10 @@ window.CineSpatialAtlas = (() => {
       const styleMode = atlas.caption_style || 'outline';
       ctx.save();
       ctx.font = font(capSize, 850);
-      if (window.__reviewBounds && !foreground && !fullBleedPrompt) {
+      if (window.__reviewBounds && !foreground && !fullBleedPrompt && wash<1) {
         const half = Math.min(W*.43,ctx.measureText(capText).width*.5+16);
+        window.__reviewInk = direction.collisions(letters,objects,W,H,
+          {l:W/2-half,r:W/2+half,t:capY-32,b:capY+32});
         for (const {n} of uprightNodes) {
           if (overlapsCaption(n,proj,W/2-half,W/2+half,capY-32,capY+32))
             window.__reviewBounds.push(n.id);

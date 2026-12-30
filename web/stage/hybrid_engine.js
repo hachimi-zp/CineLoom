@@ -231,6 +231,7 @@
         });
       }
       for (const node of comp?.spatial_board?.nodes || []) if (node.src) needed.add(node.src);
+      for (const panel of comp?.atlas_stage?.panels || []) if (panel.src) needed.add(panel.src);
       for (const node of comp?.atlas_stage?.nodes || []) {
         if (node.src) needed.add(node.src);
         if (node.thumb) needed.add(node.thumb);

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from math import isfinite
+from .atlas_direction import add_results, bind_layer, compile_props, compile_panels
 
 ATLAS_THEMES = {"atlas_light", "paper_studio", "slate_lab", "engineering", "night_desk", "blueprint"}
 CAMERA_MOVES = {"glide", "sweep", "rebound", "orbit", "dive", "follow"}
@@ -90,6 +91,7 @@ def compile_atlases(scenes, subtitles=()):
             nodes, edges, spines, keys, ids, motions = [], [], [], [], set(), []
             style = {k: atlas[k] for k in ("theme", "colors", "caption_style", "portrait_zoom", "finish") if k in atlas}
             active_world = world
+            live, results = {}, {}
         else:
             # Seamless shared-world camera handoff unless explicit momentum cut requested
             if sc.transition in ("crossfade", "light_leak", "dip_black", "horizontal_wipe"):
@@ -134,6 +136,9 @@ def compile_atlases(scenes, subtitles=()):
         if atlas.get("theme", "atlas_light") not in ATLAS_THEMES:
             raise ValueError("atlas_stage 主题无效")
 
+        compile_props(atlas, live, to_abs_time, start, start+dur)
+        compile_panels(atlas, to_abs_time, start+dur)
+        add_results(results, atlas)
         for raw in atlas.get("nodes", []):
             if not isinstance(raw, dict):
                 raise ValueError("atlas_stage 节点必须为对象")
@@ -166,6 +171,13 @@ def compile_atlases(scenes, subtitles=()):
                 **raw,
                 "enter": to_abs_time(raw, 0.0),
             }
+            if "lifetime" in raw:
+                lifetime = raw["lifetime"]
+                if kind not in ("card", "model_card", "character_standee", "lab_prop") or (
+                    type(lifetime) not in (int, float) or not isfinite(lifetime) or lifetime <= 0
+                ):
+                    raise ValueError("atlas_stage lifetime 需为正秒数并用于卡片、立牌或实验道具")
+                node["leave"] = node["enter"] + lifetime
             if "graphics" in raw:
                 graphics = raw["graphics"]
                 if kind not in ("model_card", "card") or not isinstance(graphics, list):
@@ -173,9 +185,12 @@ def compile_atlases(scenes, subtitles=()):
                 layers = []
                 for layer in graphics:
                     if not isinstance(layer, dict) or layer.get("type") not in (
-                        "text", "number", "box", "circle", "underline", "strike", "check", "stamp", "bar"
+                        "text", "number", "box", "circle", "underline", "strike", "check", "stamp", "bar", "answer"
                     ):
                         raise ValueError("atlas_stage graphics 未知图层")
+                    layer = bind_layer(layer, results)
+                    if layer["type"] == "answer" and "bind" not in layer:
+                        raise ValueError("answer 需要 bind")
                     at = to_abs_time(layer, max(0, node["enter"]-start)/dur)
                     length = float(layer.get("duration", .45))
                     if at < node["enter"]-1e-6 or not 0 < length <= start+dur-at+.001:

@@ -150,6 +150,8 @@ def iter_scene_assets(sc: TimedScene):
     for node in (comp.get("spatial_board") or {}).get("nodes", []):
         if node.get("src"):
             yield "asset", {"src": node["src"], "rig": False}
+    for panel in (comp.get("atlas_stage") or {}).get("panels", []):
+        yield "asset", {"src": panel["src"], "rig": False}
     for node in (comp.get("atlas_stage") or {}).get("nodes", []):
         for key in ("src", "thumb"):
             if node.get(key):
@@ -505,6 +507,7 @@ window.__CINELOOM_CONFIG = {config_json};
 {js_room}
 {_read_stage_file('spatial_board.js')}
 {_read_stage_file('journey.js')}
+{_read_stage_file('atlas_direction.js')}
 {_read_stage_file('lab_props.js')}
 {_read_stage_file('spatial_atlas.js')}
 {_read_stage_file('temperature.js')}

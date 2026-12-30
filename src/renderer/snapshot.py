@@ -118,10 +118,12 @@ async def _capture_shots_async(
                     await cdp("Runtime.evaluate", {"expression": "window.__reviewBounds = []"})
                 for index, (t_sec, out_jpg) in enumerate(shots):
                     fi = int(round(t_sec * fps))
-                    await cdp("Runtime.evaluate", {"expression": f"window.__renderAt({t_sec}, {fi})"})
+                    await cdp("Runtime.evaluate", {"expression": f"window.__reviewInk=[];window.__renderAt({t_sec}, {fi})"})
                     if review_rows is not None:
                         bounds = await cdp("Runtime.evaluate", {"expression": "window.__reviewBounds", "returnByValue": True})
                         review_rows[index]["occlusion"] = bounds["result"]["value"]
+                        ink = await cdp("Runtime.evaluate", {"expression": "window.__reviewInk", "returnByValue": True})
+                        review_rows[index]["ink"] = ink["result"]["value"]
                     res = await cdp("Page.captureScreenshot", {"format": "jpeg", "quality": 90})
                     raw = base64.b64decode(res["data"])
                     out_jpg.parent.mkdir(parents=True, exist_ok=True)
@@ -215,6 +217,9 @@ def render_project_snapshots(
         asyncio.run(_capture_shots_async(stage_html, w, h, shot_specs, fps=fps, **options))
         if review:
             for row in meta_rows:
+                for message in row.get("ink", []):
+                    report["issues"].append({"scene_index": row["scene_index"], "time_sec": row["time_sec"],
+                                             "code": "ink", "message": f"{asp} {message}"})
                 for target in row["occlusion"]:
                     report["issues"].append({"scene_index": row["scene_index"], "time_sec": row["time_sec"],
                                              "code": "occlusion", "message": f"{asp} 字幕可能遮住 {target}"})

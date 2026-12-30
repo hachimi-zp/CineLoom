@@ -672,6 +672,36 @@
               "text": "时区",
               "t": 10.658
             }
+          ],
+          "prop_cues": [
+            {
+              "id": "courier",
+              "kind": "plane",
+              "x": 25,
+              "y": 127,
+              "z": 55,
+              "t": 1.4,
+              "duration": 0.28
+            },
+            {
+              "id": "courier",
+              "t": 1.68,
+              "duration": 2.1,
+              "x": -331,
+              "y": -66,
+              "z": 305,
+              "angle": -22
+            },
+            {
+              "id": "courier",
+              "t": 4.92,
+              "duration": 2.12,
+              "x": 314,
+              "y": -199,
+              "z": 65,
+              "angle": -9,
+              "arc": -102
+            }
           ]
         }
       },
@@ -879,13 +909,13 @@
           "actions": [],
           "timeline_spines": [],
           "flight": {
-            "x1": 347,
-            "y1": -15,
             "duration": 1.64,
-            "x2": 2200,
-            "y2": 0,
+            "x2": 2118,
+            "y2": -223,
             "arc": 104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": -12
           },
           "timed_captions": [
             {
@@ -1262,13 +1292,13 @@
           ],
           "timeline_spines": [],
           "flight": {
-            "x1": 2220,
-            "y1": -30,
             "duration": 1.64,
-            "x2": 4400,
-            "y2": 0,
+            "x2": 4243,
+            "y2": -269,
             "arc": -104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": -22
           },
           "timed_captions": [
             {
@@ -1569,13 +1599,13 @@
           ],
           "timeline_spines": [],
           "flight": {
-            "x1": 4894,
-            "y1": -46,
             "duration": 1.64,
-            "x2": 6600,
-            "y2": 0,
+            "x2": 6970,
+            "y2": -235,
             "arc": 104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": -15
           },
           "timed_captions": [
             {
@@ -1845,13 +1875,13 @@
           ],
           "timeline_spines": [],
           "flight": {
-            "x1": 6463,
-            "y1": -18,
             "duration": 1.64,
-            "x2": 8800,
-            "y2": 0,
+            "x2": 9220,
+            "y2": -240,
             "arc": -104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": -18
           },
           "timed_captions": [
             {
@@ -2250,13 +2280,13 @@
           ],
           "timeline_spines": [],
           "flight": {
-            "x1": 8946,
-            "y1": -18,
             "duration": 1.64,
-            "x2": 8800,
-            "y2": 1720,
+            "x2": 8621,
+            "y2": 1385,
             "arc": 104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": 47
           },
           "timed_captions": [
             {
@@ -2568,13 +2598,13 @@
           ],
           "timeline_spines": [],
           "flight": {
-            "x1": 9174,
-            "y1": 1709,
             "duration": 1.64,
-            "x2": 6600,
-            "y2": 1720,
+            "x2": 7000,
+            "y2": 1474,
             "arc": -104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": 168
           },
           "timed_captions": [
             {
@@ -2826,13 +2856,13 @@
           "actions": [],
           "timeline_spines": [],
           "flight": {
-            "x1": 6464,
-            "y1": 1702,
             "duration": 1.64,
-            "x2": 4400,
-            "y2": 1720,
+            "x2": 4780,
+            "y2": 1456,
             "arc": 104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": 173
           },
           "timed_captions": [
             {
@@ -3068,13 +3098,13 @@
           "actions": [],
           "timeline_spines": [],
           "flight": {
-            "x1": 4388,
-            "y1": 1735,
             "duration": 1.64,
-            "x2": 2200,
-            "y2": 1720,
+            "x2": 2570,
+            "y2": 1480,
             "arc": -104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": 172
           },
           "timed_captions": [
             {
@@ -3316,13 +3346,13 @@
           "actions": [],
           "timeline_spines": [],
           "flight": {
-            "x1": 2200,
-            "y1": 1702,
             "duration": 1.64,
-            "x2": 0,
-            "y2": 1720,
+            "x2": -451,
+            "y2": 1618,
             "arc": 104,
-            "trail": false
+            "trail": false,
+            "prop_id": "courier",
+            "angle": 330
           },
           "timed_captions": [
             {
@@ -3437,6 +3467,24 @@
             {
               "text": "你",
               "t": 7.857
+            }
+          ],
+          "prop_cues": [
+            {
+              "id": "courier",
+              "t": 1.64,
+              "duration": 3.9,
+              "x": 0,
+              "y": 1807,
+              "z": 65,
+              "angle": 360,
+              "arc": -148
+            },
+            {
+              "id": "courier",
+              "t": 5.54,
+              "duration": 0.52,
+              "retire": true
             }
           ]
         }

@@ -331,5 +331,5 @@ window.CineJourney = (() => {
     }
     g.restore();
   }
-  return {draw,fly,position};
+  return {draw,fly,position,plane};
 })();

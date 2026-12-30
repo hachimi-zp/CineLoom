@@ -1,11 +1,11 @@
 # AI 娘参加高考，究竟是谁在给她们出题？
 
-[V12 分镜](../../presets/v12_gaokao.json) · [完整台词](lines.json) · [字幕](CineLoom-Gaokao.srt) · [判分演示](CineLoom-Gaokao.html)
+[V13 分镜（最新：统一判分 + 漫画分格 + 红笔轨迹）](../../presets/v13_gaokao.json) · [V12 分镜](../../presets/v12_gaokao.json) · [完整台词](lines.json) · [字幕](CineLoom-Gaokao.srt) · [判分演示](CineLoom-Gaokao.html)
 
-在装好依赖的仓库根目录运行。带时间戳的台词与合成配音对应，声效由引擎生成。项目含本期中文合成配音和原创配乐的无损音轨。无需重新合成或配置语音密钥。成片与封面输出至 `output/gaokao/`。
+在装好依赖的仓库根目录运行。带时间戳的台词与合成配音对应，声效由引擎生成。项目含本期中文合成配音和原创配乐的无损音轨。无需重新合成或配置语音密钥。成片与封面输出至 `output/gaokao13/`。
 
 ```sh
-python cineloom.py --script presets/v12_gaokao.json --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 --audio episodes/gaokao/voice.flac --bgm-file episodes/gaokao/score.flac --bgm-volume 0.44 --workers 4 --out-name gaokao
+python cineloom.py --script presets/v13_gaokao.json --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 --audio episodes/gaokao/voice.flac --bgm-file episodes/gaokao/score.flac --bgm-volume 0.44 --workers 4 --out-name gaokao13
 ```
 
 ## 可用作视频简介
