@@ -1,6 +1,23 @@
 # AI 娘参加高考，究竟是谁在给她们出题？
 
-[V13 分镜（最新：统一判分 + 漫画分格 + 红笔轨迹）](../../presets/v13_gaokao.json) · [V12 分镜](../../presets/v12_gaokao.json) · [完整台词](lines.json) · [字幕](CineLoom-Gaokao.srt) · [判分演示](CineLoom-Gaokao.html)
+[V13 完整分镜（统一判分、漫画分格、红笔轨迹）](../../presets/v13_gaokao.json) · [V12 分镜](../../presets/v12_gaokao.json) · [完整台词](lines.json) · [字幕](CineLoom-Gaokao.srt) · [判分演示](CineLoom-Gaokao.html)
+
+## V15 开头 20 秒
+
+[实验分镜](../../presets/v15_gaokao_20s.json) · [旁白剪辑表](opening.py) · [V14 漫画版复现](../../tools/render_gaokao_open.py)
+
+在仓库根目录激活虚拟环境后执行以下命令。旁白取自本目录 voice.flac，配乐沿用 score.flac，全程无需 TTS 密钥。快速预览可在渲染命令后追加 `--profile draft`。
+
+```sh
+python episodes/gaokao/opening.py
+python cineloom.py --script presets/v15_gaokao_20s.json --growth-check
+python cineloom.py --script presets/v15_gaokao_20s.json --snapshot --aspect both --out-name v15_final_stills
+python cineloom.py --script presets/v15_gaokao_20s.json --audio output/gaokao15-voice.wav --bgm-file episodes/gaokao/score.flac --bgm-volume 0.36 --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 --workers 3 --web-copy --out-name gaokao15_final
+```
+
+演示范围限于 [GAOKAO-Bench 该版本单选提取逻辑](https://github.com/OpenLMLab/GAOKAO-Bench/blob/6dbb24f8d8439041e5431c4c184a582182a6ce9c/Bench/bench_function.py#L39-L54)。回答由作者自拟，第二份故意把排除项放到末尾。程序从右往左找大写 A 至 D，标准答案为 C，命中计 5 分。不能据此推断真实模型的成绩或现实高考阅卷方法。
+
+## V13 完整视频
 
 在装好依赖的仓库根目录运行。带时间戳的台词与合成配音对应，声效由引擎生成。项目含本期中文合成配音和原创配乐的无损音轨。无需重新合成或配置语音密钥。成片与封面输出至 `output/gaokao13/`。
 

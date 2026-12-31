@@ -2,13 +2,13 @@
 
 # CineLoom · 影织
 
-**声明式 2.5D / 3D 确定性动效与短视频生产引擎（V14.0.0）**
+**声明式 2.5D / 3D 确定性动效与短视频生产引擎（V15.0.0）**
 
 *用一份 JSON 剧本替代“人工 AE 熬夜”与“AI 生视频抽卡”，一键输出 16:9 横屏 + 9:16 竖屏 + 3:4 & 16:9 双封面 + `<45MB` 网页上传版 + 四平台发布文案包*
 
-[![Version](https://img.shields.io/badge/Release-V14.0.0-6366F1?style=flat-square)](docs/FEATURES.md)
+[![Version](https://img.shields.io/badge/Release-V15.0.0-6366F1?style=flat-square)](docs/FEATURES.md)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-230%20Passing-10B981?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-252%20Passing-10B981?style=flat-square)](tests/)
 [![Agent Ready](https://img.shields.io/badge/AI%20Agent-3%20Skills%20%26%20CLI-8B5CF6?style=flat-square)](AGENTS.md)
 [![License](https://img.shields.io/badge/Code%20License-MIT-F59E0B?style=flat-square)](LICENSE)
 
@@ -70,7 +70,7 @@ flowchart LR
 
 ## 四大核心能力
 
-### 1. 电影级曲线动效与连续 2.5D/3D 空间导演引擎（V10–V13）
+### 1. 电影级曲线动效与连续 2.5D/3D 空间导演引擎（V10–V15）
 - **AE 双数字贝塞尔与 180° 快门模糊**：内置 `ae_snap` / `ae_charge` / `ae_glide` / `ae_cue_out` / `ae_drop_in` 曲线与 **60fps 180° 自适应动态模糊**（静止帧零额外开销，高速运镜拉出胶片拖影），支持峰值动量无痕切镜。详见 [V10 动效规范](docs/MOTION_V10.md)。
 - **真 3D 透视空间图谱与按词到达运镜**：跨幕共享同一纸艺/工程桌面世界（6 套视觉主题），支持 `sweep / rebound / dive / orbit / follow` 五种摄影机运动；通过 `arrive_on` 将机位精准锁死在字幕关键词或逐词时间戳上，同时内嵌离线 **Three.js GLB 3D 模型拆解**（GPU/芯片/内存条）与 7 种 AI 教学道具。详见 [V12 导演台指南](docs/DIRECTOR_V12.md) 与 [V11 空间图谱](docs/ATLAS_MOTION.md)。
 - **V13 连续叙事与确定性判分**：新增**跨幕固定 ID 道具接力**（`prop_cues`，如纸飞机/铅笔无缝续飞）、**无 `eval` 确定性实验判分绑定**（`experiments` + `graphics.bind`，自动驱动纸面圈注/印章/进度条）、**漫画反应分格**（`panels`）以及**保守可见性增量缓存**（改幕外静止卡不再触发全片重渲）。完整样片见 [高考篇归档工程](episodes/gaokao/README.md) 与 [presets/v13_gaokao.json](presets/v13_gaokao.json)。
@@ -108,6 +108,7 @@ flowchart LR
 
 | 舞台引擎 (`composition.*`) | 视觉风格与适用场景 | 可运行预设 |
 | :--- | :--- | :--- |
+| V15 对照实验 | 固定规则，替换输入，联动答案、圈画、计分和图表。附片头与成片检查 | [高考篇 20 秒](presets/v15_gaokao_20s.json) · [离线复现](episodes/gaokao/README.md) |
 | V13 连续导演图谱 (`atlas_stage`) | 跨幕固定道具接力、确定性实验判分绑定、漫画反应分格 | [v13_gaokao.json](presets/v13_gaokao.json) · [高考篇工程](episodes/gaokao/README.md) |
 | V12 纸面动效 & 实验室 | 卡片抬起/转正/落回随动批注、7 种 AI 教学道具 | [v12_card_graphics.json](presets/v12_card_graphics.json) · [v12_lab.json](presets/v12_lab.json) |
 | V11 空间图谱 | 连续镜头读卡对焦、显卡拆解、体素压缩与缓存流向 | [v11_memory_budget.json](presets/v11_memory_budget.json) |
@@ -239,7 +240,7 @@ CineLoom/
 ├── app.py                      # 本地 Web 导演台（http://127.0.0.1:5188）
 ├── src/
 │   ├── audio/                  # TTS 路由、三级强制对齐、30Hz 口型、BGM 节拍分析、48kHz 微音效
-│   ├── engine/                 # 时间轴、空间图谱与 V13 导演引擎、风控校验器、封面与四平台文案导出器
+│   ├── engine/                 # 时间轴、空间图谱与 V15 导演引擎、风控校验器、封面与四平台文案导出器
 │   └── renderer/               # 无头 Chromium 多进程管道、180° 快门采样、保守可见性内容哈希缓存
 ├── web/                        # Web 导演台前端 + Canvas2D 核心引擎 + 离线 Three.js + 10+ 原创舞台
 ├── assets/                     # 角色立绘包、版画插画、32 套安全审计剪影、教学 GLB、Foley 音效库

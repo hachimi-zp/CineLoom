@@ -86,7 +86,12 @@ def manifest(project, scenes, subtitles, duration):
                               if k in shot})
     bridges = [line["start"] for line in lines if re.search(r"[？?]", line["text"])]
     marks = [0, *bridges, duration]
-    return dict(title=title, cut=project.get("cut", "full"), duration=duration,
+    from .atlas_review import review_timeline
+    review = review_timeline(scenes, lines)
+    first = review["payoff"]
+    if first:
+        review["late_payoff"] = first[0]["at"] > 12
+    return dict(atlas_review=review, title=title, cut=project.get("cut", "full"), duration=duration,
                 cover=project.get("cover", {}).get("title"), chapters=chapters,
                 shots=shots, lines=lines, check=evaluate(title, [l["text"] for l in lines]),
                 question_gaps_over_30s=[[a,b] for a,b in zip(marks,marks[1:]) if b-a > 30])

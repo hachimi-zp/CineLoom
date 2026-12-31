@@ -25,7 +25,7 @@ STAGE_DIR = WEB_DIR / "stage"
 for _d in (PRESETS_DIR, SILHOUETTES_DIR, CHARACTERS_DIR, CHARACTER_PACKS_DIR, EDITORIAL_DIR, BGM_DIR, SFX_DIR, VOICE_UPLOAD_DIR, OUTPUT_DIR, WEB_DIR, STAGE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "V14.0.0"
+APP_VERSION = "V15.0.0"
 
 # Short edge and fixed video rate. Master retains the caller's frame rate.
 RENDER_PROFILES = {"master": (1080, None), "draft": (540, 24), "preview": (720, 30)}

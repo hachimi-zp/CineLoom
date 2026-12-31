@@ -62,23 +62,32 @@ def align_sfx_peak(clip, seconds):
     return round(seconds * RATE) - int(peak)
 
 
-def _filter_transitions_only(events, min_gap_sec=2.2):
+def _filter_transitions_only(events, min_gap_sec=2.2, audit=None):
     """Keep only smooth transition whooshes spaced at least min_gap_sec apart."""
     allowed = {"whoosh_fast", "whoosh_soft"}
     kept = []
+    last = None
     for t, kind, gain in sorted(events, key=lambda x: (x[0], -x[2])):
+        record = dict(at=t, sound=kind, gain=gain, reason="not_transition")
+        if audit is not None:
+            audit.append(record)
         if kind not in allowed:
             continue
         capped = min(float(gain), 0.36)
         if kept and (t - kept[-1][0]) < min_gap_sec:
             if capped > kept[-1][2]:
-                kept[-1] = (t, kind, capped)
-            continue
+                last.update(reason="replaced_by_louder", merged_at=t)
+                kept.pop()
+            else:
+                record.update(reason="within_gap", merged_at=kept[-1][0])
+                continue
+        record.update(reason="kept", output_gain=capped)
+        last = record
         kept.append((t, kind, capped))
     return kept
 
 
-def collect_events(scenes, subtitles=(), project=None):
+def collect_events(scenes, subtitles=(), project=None, audit=None):
     from ..engine.timeline import _resolve_trigger_time
     events = []
     project = project or {}
@@ -140,17 +149,21 @@ def collect_events(scenes, subtitles=(), project=None):
                 add((k["start"] + k["end"])/2, "whoosh_fast" if fast else "whoosh_soft", .36)
         for source in (sc.params, comp):
             explicit(source.get("sfx_events", []), a, b, [s for s in subtitles if s.scene_index == sc.index])
-    return _filter_transitions_only(events) if transitions_only else sorted(events)
+    if transitions_only:
+        return _filter_transitions_only(events, audit=audit)
+    if audit is not None:
+        audit.extend(dict(at=t, sound=k, gain=g, reason="kept", output_gain=g) for t,k,g in sorted(events))
+    return sorted(events)
 
 
-def project_effects(project, bundle, directory, enabled=True):
+def project_effects(project, bundle, directory, enabled=True, audit=None):
     """Keep the dry voice separate for lip sync, ducking and voice processing."""
     if not enabled or not project.get("micro_sfx", True):
         return None
     space = project.get("space") or {}
     sound = space.get("sound", {})
     spatial = sound.get("enabled") and sound.get("gain", 1)
-    events = collect_events(bundle.timed_scenes, bundle.subtitles, project)
+    events = collect_events(bundle.timed_scenes, bundle.subtitles, project, audit=audit)
     if not events and not spatial:
         return None
     return render_track(events, bundle.total_dur, directory / "micro_sfx.wav",

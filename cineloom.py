@@ -535,7 +535,7 @@ def _run(args, parser):
         from src.engine.timeline import build_preview_timeline
         duration, scenes, subs = build_preview_timeline(project)
         info = manifest(project, scenes, subs, duration)
-        print(json.dumps({k: info[k] for k in ("cut", "duration", "check", "question_gaps_over_30s")},
+        print(json.dumps({k: info[k] for k in ("cut", "duration", "check", "question_gaps_over_30s", "atlas_review")},
                          ensure_ascii=False, indent=2))
         return
 

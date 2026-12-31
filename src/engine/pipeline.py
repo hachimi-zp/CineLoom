@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -15,7 +16,7 @@ import imageio_ffmpeg
 from ..audio.atlas_bgm import synth_atlas_documentary_bgm
 from ..audio.beat_sync import detect_audio_beats, synth_pv_electronic_bgm
 from ..audio.soundscape import synth_cinematic_soundscape
-from ..config import video_settings, BGM_DIR, OUTPUT_DIR
+from ..config import APP_VERSION, video_settings, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
 from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
 from ..renderer.video import detect_video_encoder, render_stage_to_mp4, resolve_worker_count
@@ -230,9 +231,10 @@ def run_cineloom_pipeline(
     force_scenes = parse_only_scenes(only_scenes, len(bundle.timed_scenes))
     cache_report: Dict[str, Any] = {}
 
+    sound_audit = []
     if render_video:
         from ..audio.micro_sfx import project_effects
-        micro_path = project_effects(project, bundle, run_dir, micro_sfx)
+        micro_path = project_effects(project, bundle, run_dir, micro_sfx, audit=sound_audit)
         n_targets = len(target_aspects)
         for ti, asp in enumerate(target_aspects):
             long_edge = short * 16 // 9
@@ -317,6 +319,17 @@ def run_cineloom_pipeline(
             slug=_slugify(title),
         )
 
+    frame_checks = {}
+    if profile == "master" and project.get("review_frames", True) and any(
+        (sc.composition or {}).get("atlas_stage") for sc in bundle.timed_scenes
+    ):
+        from .atlas_review import review_master
+        for path in (video_16x9_str, video_9x16_str):
+            if path and Path(path).is_file():
+                data = review_master(path)
+                frame_checks[Path(path).name] = data
+                if data.get("error") or data.get("near_empty"):
+                    notify(98, f"请复查画面 {Path(path).name} {data}")
     voice_master_str = ""
     if bundle.voice_audio and bundle.voice_audio.exists():
         ext = bundle.voice_audio.suffix.lower() or ".wav"
@@ -332,6 +345,9 @@ def run_cineloom_pipeline(
     primary_video = video_16x9_str or video_9x16_str
 
     result = {
+        "engine_version": APP_VERSION,
+        "frame_checks": frame_checks,
+        "micro_sfx_events": sound_audit,
         "run_id": folder,
         "profile": profile, "fps": fps, "short_edge": short,
         "title": title,
@@ -373,6 +389,7 @@ def run_cineloom_pipeline(
         ],
     }
     (run_dir / "script.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
+    result["script_sha256"] = hashlib.sha256((run_dir / "script.json").read_bytes()).hexdigest()
     (run_dir / "manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     notify(100, f"全部渲染完成！耗时 {elapsed}s · {eff_workers} 路并行 · {bundle.align_method}")
     return result

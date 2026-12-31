@@ -109,14 +109,14 @@
       "transition": "zoom_match",
       "mobile_cut": true,
       "lines": [
-        "咱都被早期提示词教程忽悠瘸了。",
+        "第一招，给具体场景。把“你是营销专家”换成“给加班族写一条晚餐广告”。",
         "沃顿商学院拉来六个前沿模型，测博士级难题，结果很扎心。",
         "哪怕你封它当“世界顶级专家”，事实准确率照样没稳定提升。",
         "EMNLP 测了一百六十二种人设、两千四百多道题，结论如出一辙。",
         "甚至想自动挑出最合适的人设，效果也跟闭眼盲抽差不多。"
       ],
       "mobile_lines": [
-        "咱都被早期教程忽悠瘸了。",
+        "第一招，给具体场景。把“你是营销专家”换成“给加班族写一条晚餐广告”。",
         "沃顿商学院拉六个前沿模型测博士难题：封它当“顶级专家”，准确率并没稳定提升。",
         "EMNLP 测了一百六十二种人设、两千四百多题，结论也一样。"
       ],
@@ -131,6 +131,33 @@
           "headline": "01    /    两篇一手实测，直接拆穿封官玄学",
           "number": "ACT 01",
           "nodes": [
+            {
+              "id": "first_edit",
+              "kind": "card",
+              "present": true,
+              "payoff": true,
+              "wx": -2320,
+              "wy": -210,
+              "w": 612,
+              "h": 250,
+              "tag": "第 1 招",
+              "title": "给具体场景",
+              "color": "#087766",
+              "items": [
+                "原句    你是营销专家",
+                "改写    给加班族写一条晚餐广告"
+              ],
+              "steps": [
+                {
+                  "index": 0,
+                  "on_keyword": "营销专家"
+                },
+                {
+                  "index": 1,
+                  "on_keyword": "换成"
+                }
+              ]
+            },
             {
               "id": "card_wharton",
               "kind": "model_card",
@@ -252,17 +279,13 @@
           "camera_stops": [
             {
               "focus_node": [
-                "card_wharton",
-                "card_emnlp",
-                "standee_claude_s1",
-                "standee_gpt_s1"
+                "first_edit"
               ],
-              "tilt_x_deg": 28,
-              "yaw_deg": -4,
+              "tilt_x_deg": 12,
+              "yaw_deg": 1,
               "lens": 1.15,
               "portrait_focus": [
-                "card_wharton",
-                "standee_claude_s1"
+                "first_edit"
               ]
             },
             {
@@ -453,8 +476,8 @@
               "wy": -160,
               "w": 620,
               "h": 450,
-              "tag": "边界对照",
-              "title": "角色人设的真实影响范围",
+              "tag": "示意 · 非实测",
+              "title": "哪些地方更容易受人设影响？",
               "color": "#2563EB",
               "axes": [
                 "语气风格",
@@ -465,7 +488,7 @@
               ],
               "series": [
                 {
-                  "name": "人设影响度",
+                  "name": "作者示意，非论文评分",
                   "color": "#D94E3B",
                   "values": [
                     5,
@@ -477,7 +500,31 @@
                 }
               ],
               "enter_line": 0,
-              "max": 5
+              "max": 5,
+              "illustrative": true,
+              "steps": [
+                {
+                  "index": 0,
+                  "on_keyword": "语气"
+                },
+                {
+                  "index": 1,
+                  "on_keyword": "口吻"
+                },
+                {
+                  "index": 4,
+                  "on_keyword": "事实查证"
+                },
+                {
+                  "index": 3,
+                  "on_keyword": "硬核推理"
+                },
+                {
+                  "index": 4,
+                  "on_keyword": "外行",
+                  "duration": 0.62
+                }
+              ]
             },
             {
               "id": "standee_gemini_s3",

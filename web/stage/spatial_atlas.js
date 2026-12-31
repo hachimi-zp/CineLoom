@@ -321,7 +321,7 @@ window.CineSpatialAtlas = (() => {
       }
     }
     for (const n of atlas.nodes || []) {
-      for (const layer of n.graphics || []) {
+      for (const layer of [...(n.graphics || []), ...(n.steps || [])]) {
         if (t >= layer.start && t < layer.end)
           return ['0/100', (t-layer.start)/(layer.end-layer.start)];
       }
@@ -368,7 +368,7 @@ window.CineSpatialAtlas = (() => {
         if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
       }
       if (n.kind !== 'card' || (!n.present && t < n.enter+.48)) return null;
-      state.push([n.id,(n.graphics || []).filter(l => t >= l.end).length]);
+      state.push([n.id,[...(n.graphics || []), ...(n.steps || [])].filter(l => t >= l.end).length]);
     }
     return JSON.stringify(state);
   }
@@ -586,6 +586,125 @@ window.CineSpatialAtlas = (() => {
   }
 
   // Keep 2x textures for final output and 1x for the half-density draft.
+  // Rebuild from the authored state at each seek, including shutter subframes.
+  function stepState(node, t) {
+    const n = {...node};
+    if (node.items) n.items = node.items.slice();
+    if (node.series) n.series = node.series.map(s=>({...s,values:s.values.slice()}));
+    if (node.pair) n.pair = node.pair.slice();
+    for (const step of node.steps || []) {
+      if (step.start > t) break;
+      const v = Math.min(1, (t-step.start)/(step.end-step.start));
+      const u = v*v*(3-2*v);
+      n.active = {...step, u};
+      if (step.trial) {
+        n.previous = n.pair[1];
+        n.pair[1] = step.trial;
+      }
+      if (step.text != null) n.items[step.index] = step.text;
+      if (step.value != null) {
+        const values = n.series[step.series].values;
+        values[step.index] += (step.value-values[step.index])*u;
+      }
+    }
+    return n;
+  }
+
+  function drawComparison(c, n, W, H) {
+    const ink = '#162F40', teal = '#087766', red = '#C64329';
+    const {mode, u=1, note} = n.active || {};
+    const opt = n.comparison, choice = n.pair[0].rule === 'last_choice';
+    c.save(); c.scale(W/1000,H/610); c.textBaseline='middle';
+    function box(x,y,w,h,r,col) {
+      c.fillStyle=col; c.beginPath(); c.roundRect(x,y,w,h,r); c.fill();
+    }
+    function text(s,x,y,size,col=ink,width=900,align='left',weight=800) {
+      c.fillStyle=col; c.font=font(size,weight); c.textAlign=align;
+      c.fillText(s,x,y,width);
+    }
+    box(0,0,1000,610,0,'#FFFCF4');
+    box(0,0,1000,12,0,ink);
+    box(40,40,160,42,8,ink);
+    text(n.tag || '对照实验',120,62,23,'white',140,'center');
+    text(opt.source || '示例数据',220,63,22,'#48606B',723,'left',650);
+    const title = mode==='replace' ? opt.replace_title :
+      (mode==='recap' || (mode==='reveal' && u>.5)) ? opt.result_title : null;
+    text(title || (mode==='reveal' ? opt.replace_title : null) || n.title || '对照实验',40,137,54,ink,690);
+    if (choice) text('标准答案  '+n.pair[0].scale[0],952,138,32,ink,207,'right');
+    box(40,182,920,3,0,ink);
+    n.pair.forEach((r,i)=>{
+      const y=264+i*148, col=r.color || teal;
+      const replacing=i && mode==='replace', revealing=i && mode==='reveal';
+      const inspecting=i && mode==='inspect';
+      box(38,y-60,924,120,14,(replacing || (revealing && u<.5))?'#EFF1ED':col+'0D');
+      text('0'+(i+1),65,y,30,'#5B7077');
+      box(131,y-29,2,58,0,'#B6C1B9');
+      if (choice) {
+        const x=162, size=49;
+        c.font=font(size,800);
+        const width=s=>c.measureText(s).width;
+        const k=Math.min(1,536/width(r.reply));
+        const old=n.previous;
+        const clauses=r.reply.split('，');
+        const canSwap=replacing && clauses.length===2 && clauses.slice().reverse().join('，')===old.reply;
+        c.save(); c.translate(x,y); c.scale(k,1);
+        if (canSwap) {
+          const [a,b]=clauses, arc=Math.sin(Math.PI*u)*35;
+          text(a,width(b+'，')*(1-u),-arc,size);
+          text(b,width(a+'，')*u,arc,size);
+          c.globalAlpha=Math.abs(1-2*u);
+          text('，',width(u<.5?b:a),0,size);
+        } else if (replacing) {
+          c.globalAlpha=1-u; text(old.reply,0,0,size);
+          c.globalAlpha=u; text(r.reply,0,0,size);
+        } else text(r.reply,0,0,size,ink,Math.max(900,width(r.reply)));
+        c.restore();
+        if (inspecting || revealing || (i && mode==='recap')) {
+          const pos=x+k*width(Array.from(r.reply).slice(0,r.index).join(''))+k*width(r.letter)/2;
+          const p=Math.min(1,u/.58);
+          if (p<1) {
+            const scan=pos+(680-pos)*(1-p);
+            box(scan-27,y-38,54,76,6,'#F0B33485');
+            box(scan-27,y-38,4,76,2,'#D88B0C');
+            box(scan+26,y+33,681-scan,4,2,'#EFB947');
+          }
+          const lap=Math.max(0,(u-.49)/.51);
+          if (lap>0) {
+            c.beginPath(); c.ellipse(pos,y,33,39,-.32,-2,-2+6.65*lap);
+            c.strokeStyle=col; c.lineWidth=5; c.lineCap='round'; c.stroke();
+          }
+        }
+      } else {
+        const v=replacing ? n.previous.value+(r.value-n.previous.value)*u : r.value;
+        text(i ? opt.test_label || '实验组' : opt.control_label || '对照组',162,y,34,ink,194);
+        box(372,y-10,300,20,10,'#D8DFDF');
+        if (v>0) box(372,y-10,300*v/r.scale[0],20,10,col);
+      }
+      const p=revealing ? Math.max(0,(u-.46)/.54) : 1;
+      const score=replacing ? n.previous : r;
+      c.save(); c.translate(842,y);
+      c.globalAlpha=replacing ? Math.max(0,1-u*3) : p;
+      const scale=1+.20*Math.sin(Math.PI*p);
+      c.rotate(-.068); c.scale(scale,scale);
+      c.strokeStyle=score.color||teal; c.lineWidth=4;
+      c.beginPath(); c.roundRect(-91,-40,182,80,10); c.stroke();
+      // Discrete awards never show impossible intermediate grades.
+      text(score.label,0,1,53,score.color||teal,157,'center',900);
+      c.restore();
+    });
+    box(40,496,920,3,0,ink);
+    if (mode==='recap' && n.previous) {
+      const old=n.previous;
+      text((old.reply || opt.test_label || '原值')+'   '+old.label,44,548,28,old.color||red,363);
+      text('→   '+n.pair[1].label,425,548,34,teal,151);
+      text(note,952,548,30,ink,346,'right');
+    } else {
+      box(42,529,9,37,4,mode==='inspect'?red:teal);
+      text((mode==='reveal' && u<.5 ? opt.retry_prompt : note) || opt.prompt || '',72,550,32,ink,870);
+    }
+    c.restore();
+  }
+
   function renderCardTexture(n, palette, image, animProgress, eliminatedU, t, scale) {
     const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
@@ -595,8 +714,9 @@ window.CineSpatialAtlas = (() => {
       || (n.kind === 'bracket_node' && n.eliminated_abs != null);
     // Layer clocks are absolute so seeking and rendering scenes out of order agree.
     const layers = n.graphics || [];
-    const changing = layers.some(l => t >= l.start && t < l.end);
-    const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, scale, layers.filter(l => t >= l.end).length]);
+    const clocks = layers.concat(n.steps || []);
+    const changing = clocks.some(l => t >= l.start && t < l.end);
+    const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, scale, clocks.filter(l => t >= l.end).length]);
     if (cacheKey && cardCache.has(cacheKey)) {
       const hit = cardCache.get(cacheKey);
       cardCache.delete(cacheKey);
@@ -604,6 +724,7 @@ window.CineSpatialAtlas = (() => {
       return hit;
     }
 
+    if (n.steps) n = stepState(n,t);
     const canvas = document.createElement('canvas');
     canvas.width = cw;
     canvas.height = ch;
@@ -662,7 +783,8 @@ window.CineSpatialAtlas = (() => {
     c.roundRect(0, 0, W, H, r);
     c.clip();
 
-    if (n.kind === 'model_card') {
+    if (n.comparison) drawComparison(c,n,W,H);
+    else if (n.kind === 'model_card') {
       if (palette.studio && !n.bg) paperStock(c,W,H,accent);
       if (n.watermark) drawBrandWatermark(c, n.watermark, W, H, palette.ink);
       // Top-left monospace meta (e.g. "OPENAI · 2025.03.25")
@@ -1051,6 +1173,13 @@ window.CineSpatialAtlas = (() => {
         drawn.forEach(([px, py], i) => (i === 0 ? c.moveTo(px, py) : c.lineTo(px, py)));
         c.strokeStyle = col; c.lineWidth = si === 0 ? 4.2 : 3; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke();
 
+        if (n.active?.series === si && n.active.index <= whole) {
+          const i=n.active.index, [x,y]=pts[i];
+          c.beginPath(); c.arc(x,y,10+5*n.active.u,0,TAU);
+          c.fillStyle=col+'45'; c.fill();
+          c.font=font(22,850); c.fillStyle=palette.ink; c.textAlign='center';
+          c.fillText(String(+vals[i].toFixed(2)),x,y+(y<gy+30?32:-24),60);
+        }
         // Highlight endpoint dot
         const tip = drawn[drawn.length - 1];
         c.beginPath(); c.arc(tip[0], tip[1], 7, 0, TAU);
@@ -1114,11 +1243,20 @@ window.CineSpatialAtlas = (() => {
         const ang = -Math.PI / 2 + (TAU * i) / k;
         c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
         c.strokeStyle = palette.grid; c.lineWidth = 1.2; c.stroke();
+        const selected = n.active?.index === i;
+        if (selected) {
+          c.strokeStyle = series[n.active.series].color || accent;
+          c.lineWidth = 2+3*n.active.u; c.stroke();
+        }
         const lx = cx + Math.cos(ang) * (rad + 26), ly = cy + Math.sin(ang) * (rad + 20);
         c.font = font(palette.mobile ? 21 : 16, 800); c.fillStyle = palette.ink;
         c.textAlign = Math.cos(ang) > 0.25 ? 'left' : (Math.cos(ang) < -0.25 ? 'right' : 'center');
         c.textBaseline = 'middle';
-        c.fillText(String(axes[i]), lx, ly, 92);
+        if (selected) {
+          const s=series[n.active.series];
+          c.fillStyle=s.color || accent;
+          c.fillText(axes[i]+' '+Number(s.values[i].toFixed(2)),lx,ly,92);
+        } else c.fillText(String(axes[i]), lx, ly, 92);
       }
 
       const prog = C.applyEase(C.clamp(animProgress, 0, 1), '0/100');
@@ -1167,10 +1305,16 @@ window.CineSpatialAtlas = (() => {
 
       (n.items || []).forEach((item, idx) => {
         const iy = 148 + idx * 42;
+        const selected = n.active?.index === idx;
+        if (selected) {
+          c.fillStyle = accent+'22';
+          c.beginPath(); c.roundRect(21,iy-19,(W-42)*n.active.u,38,8); c.fill();
+        }
         c.fillStyle = accent;
         c.beginPath(); c.arc(34, iy, 5.5, 0, TAU); c.fill();
         c.font = font(palette.mobile ? 27 : 23, 600);
         c.fillStyle = palette.muted;
+        if (selected) c.fillStyle = palette.ink;
         c.fillText(item, 54, iy, W - 78);
       });
     }
@@ -2975,5 +3119,5 @@ window.CineSpatialAtlas = (() => {
     ctx.restore();
   }
 
-  return { render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector, wrapCaptionLines };
+  return { stepState, render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector, wrapCaptionLines };
 })();

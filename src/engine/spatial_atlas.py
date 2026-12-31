@@ -86,10 +86,13 @@ def compile_atlases(scenes, subtitles=()):
     style = None
 
     from .takes import compile_take
+    from .atlas_steps import compile_steps
     axis = {}
+    hook_boundary = None
     for sc in scenes:
         atlas = (sc.composition or {}).get("atlas_stage")
         if atlas is None:
+            hook_boundary = None
             axis.clear()
             active_world = None
             continue
@@ -109,6 +112,10 @@ def compile_atlases(scenes, subtitles=()):
 
         start, dur = sc.start_sec, max(0.05, sc.end_sec - sc.start_sec)
 
+        # Following a full-screen opener, a time-zero subject must be visible
+        # on the cut. Deliberate delayed entrances and explicit fades stay intact.
+        catch_cut = hook_boundary == start and not atlas.get("allow_empty")
+        hook_boundary = None
         compile_take(atlas, dur, axis)
         marks = {}
         for word in atlas.get("word_marks", []):
@@ -246,10 +253,13 @@ def compile_atlases(scenes, subtitles=()):
                 **raw,
                 "enter": node_enter,
             }
+            if catch_cut and abs(node_enter-start) < 1e-6:
+                node.setdefault("present", True)
             if kind == "prompt_showcase" and (raw.get("style") == "hook_slam" or raw.get("fast_hook")):
+                hook_boundary = sc.end_sec
                 length = min(4.0, max(2.5, dur))
                 node.update(full_bleed=True, fast_hook=True, enter=start,
-                            hook_end=start + min(4., dur), total_dur=length, beat1_end=min(1.8, length - .8))
+                            hook_end=start + dur, total_dur=length, beat1_end=min(1.8, length - .8))
             if "lifetime" in raw:
                 lifetime = raw["lifetime"]
                 if kind not in ("card", "model_card", "character_standee", "lab_prop") or (
@@ -324,6 +334,7 @@ def compile_atlases(scenes, subtitles=()):
                 v = node[field] = float(node[field])
                 if not isfinite(v) or (field in ("w", "h") and v <= 0):
                     raise ValueError(f"atlas_stage 节点 {nid} 的 {field} 无效")
+            compile_steps(node, results, to_abs_time, start + dur)
             ids.add(nid)
             nodes.append(node)
 

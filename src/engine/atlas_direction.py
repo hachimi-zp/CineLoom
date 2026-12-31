@@ -24,6 +24,16 @@ def add_results(results, atlas):
         key, rule = raw.get("id"), raw.get("rule")
         if not isinstance(key, str) or not key or key in results:
             raise ValueError("experiment id 缺失或重复")
+        if "variant_of" in raw:
+            parent = raw["variant_of"]
+            base = results.get(parent) if isinstance(parent, str) else None
+            if base is None:
+                raise ValueError("variant_of 需要先定义原始实验")
+            rule = base["rule"]
+            field = "reply" if rule == "last_choice" else "value"
+            if set(raw) != {"id", "variant_of", field}:
+                raise ValueError(f"单变量实验只允许更改 {field}")
+            raw = {**base["input"], "id": key, field: raw[field]}
         if rule == "last_choice":
             reply, answer = raw.get("reply"), raw.get("answer")
             if not isinstance(reply, str) or answer not in ("A", "B", "C", "D"):
@@ -37,7 +47,8 @@ def add_results(results, atlas):
             if points <= 0:
                 raise ValueError("points 应为正数")
             score = points if correct else 0
-            results[key] = dict(reply=reply, letter=match.group(), index=match.start(),
+            results[key] = dict(rule=rule, input=raw, scale=[answer, points],
+                                reply=reply, letter=match.group(), index=match.start(),
                                 score=score, label=f"{score:g} 分", ratio=score/points,
                                 color="#006D5C" if correct else "#C43824")
         elif rule == "measurement":
@@ -45,7 +56,8 @@ def add_results(results, atlas):
             maximum = number(raw.get("max"), "max")
             if not 0 <= value <= maximum or maximum <= 0:
                 raise ValueError("measurement 需要 0 ≤ value ≤ max 且 max > 0")
-            results[key] = dict(value=value, ratio=value/maximum)
+            results[key] = dict(rule=rule, input=raw, scale=[maximum],
+                                label=f"{value:g}", value=value, ratio=value/maximum)
         else:
             raise ValueError(f"未知实验规则 {rule}")
 

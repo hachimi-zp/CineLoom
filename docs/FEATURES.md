@@ -1,10 +1,43 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
-> **盘点基线**：仓库 `main`（V14.0.0），增长与音频功能更新 `2026-12-31`。
+> **盘点基线**：仓库 `main`（V15.0.0），增长与音频功能更新 `2026-12-31`。
 > **盘点原则**：完全以当前仓库源码为唯一真相源，忽略过往对话记忆与旧交接文档中的规划陈述。  
 > **状态口径**：`已实现`（已接通 CLI/Web/管线且可用）｜`实验中`（已有代码与测试/样片但偏专题或独立工具）｜`未接通入口`（代码存在但未挂入主 CLI 或 Web UI）｜`已废弃`（仅留向下兼容垫片，无活跃调用方）。
 
 ---
+
+## V15 实验式科普与审片
+
+[高考开头分镜](../presets/v15_gaokao_20s.json) · [复现命令](../episodes/gaokao/README.md) · [六部作品拆解和设计依据](BILIBILI_SIX_FILMS_REVIEW.md)
+
+| 功能 | 使用与边界 | 入口 |
+| --- | --- | --- |
+| P0 片头交接 | `hook_slam` 和 `fast_hook` 保留最长 4 秒的内部动画，末帧保持至实际幕尾。紧随的图谱幕在零秒显示主体。显式延时、`present: false` 或 `allow_empty: true` 可保留原入场 | `src/engine/spatial_atlas.py` |
+| P0 时间轴预检 | `--growth-check` 与 `growth.json` 的 `atlas_review` 列出无主体区间、缺少来源或示意标记的图表、首个 `payoff: true` 节点及其入场时刻。超过 12 秒提示。没有标注时不推断承诺是否兑现 | `src/engine/{atlas_review,growth}.py` |
+| P0 母片检查 | 图谱 master 导出后每秒抽取 10 帧灰度缩略图，按中部对比度和帧差报告至少 0.2 秒的近空画面、至少 6 秒的低运动段。读 `manifest.json` 的 `frame_checks`。用 `review_frames: false` 关闭。仅供复查，静帧和有意留白也可能触发 | `src/engine/{pipeline,atlas_review}.py` |
+| P1 卡内步骤 | `card.items`、`chart_card` 和 `radar_card` 接受 `steps`。按行、点、轴高亮，支持换字及数值插值，可乱序取帧。多句共用超过 6 秒无新事件的画面记入 `review_holds` | `src/engine/atlas_steps.py`、`web/stage/spatial_atlas.js` |
+| P1 运镜声与版本追踪 | `manifest.json` 增加 `engine_version`、导出 `script.json` 的 SHA-256、`micro_sfx_events`。每个候选声效标明保留、间隔过短、被更强事件替换或类型不符。沿用 2.2 秒去重及 0.36 增益上限 | `src/audio/micro_sfx.py`、`src/engine/pipeline.py` |
+| P2 单变量对照 | `variant_of` 继承同一量表。选择题只换 `reply`，测量只换 `value`。在同一张 `card` 内切换条件、重算、回顾前后结果 | `src/engine/{atlas_direction,atlas_steps}.py`、`web/stage/spatial_atlas.js` |
+
+### 编排步骤
+
+在图谱的 `experiments` 声明数据，节点的 `steps` 引用实验 ID。步骤按时间顺序写，同一节点不能重叠，默认持续 0.42 秒。时间可用相对幕起点的 `t` 秒数、`at` 比例、`on_word`、`on_line` 或 `on_keyword`。索引从 0 开始。以下折线图片段可放入已有图谱。示意图应同时提供可见标记，实测数据应附 `source` 和单位。
+
+```json
+{
+  "experiments": [
+    {"id":"before","rule":"measurement","value":2,"max":10},
+    {"id":"after","variant_of":"before","value":7}
+  ],
+  "nodes": [
+    {"id":"curve","kind":"chart_card","illustrative":true,"tag":"示意","title":"处理量",
+     "labels":["第一轮","第二轮"],"values":[2,2],"min":0,"max":10,
+     "steps":[{"t":1,"index":0,"bind":"before"},{"t":2,"index":1,"bind":"after","duration":0.8}]}
+  ]
+}
+```
+
+普通卡用 `index` 和 `text` 替换某一行，或用 `prefix` 加 `bind` 拼入结果。图表用 `index` 选点，`series` 选数据组，`value` 或 `bind` 给终值。只写索引可单独高亮。对照卡用 `comparison.control` 与 `comparison.test` 选两份数据，步骤模式依次为 `inspect`、`replace`（绑定新条件）、`reveal`、`recap`。每次替换后须有一次揭晓。引擎只执行内置判分或读取给定数值，无模型调用。
 
 ## 《2027 前夜》双版制作与复盘
 
@@ -68,7 +101,7 @@
 
 ## 二、按模块全量功能清单
 
-### 模块 1：空间图谱与 V11–V14 导演引擎（核心主力）
+### 模块 1：空间图谱与 V11–V15 导演引擎（核心主力）
 
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
@@ -181,7 +214,7 @@
 
 #### B. 入口核对
 
-- 包版本、导演台元数据与命令行显示对应 V14.0.0。通过 `python cineloom.py --version` 检查。
+- 包版本、导演台元数据与命令行显示对应 V15.0.0。通过 `python cineloom.py --version` 检查。
 - 四格漫画已接入主 CLI。SVG 体检可在网页查看结果，修复仍需显式运行 CLI。
 - [高考篇](../episodes/gaokao/README.md)提供 V13 分镜和音轨。[当前交接](HANDOFF.md)记录本轮验收。
 - **`tools/space/` 离线构建工具链**：仓库实际包含打包 Three.js 与生成教学 GLB 的 Node 工具（`vendor.mjs`、`chip.mjs`），多数概览文档未登记其存在。
