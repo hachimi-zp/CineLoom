@@ -1,17 +1,17 @@
-# CineLoom 当前交接 · V15 P3-A 与 P4 已本地交付（待 Codex 接手 P3-B）
+# CineLoom 当前交接 · V15 P3-A 与 P4 已推送至 main（换机后由 Codex 接手 P3-B）
 
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 
-> **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)。P3-A 与 P4 代码已推送至 `origin/main`，正在由 Gemini 顺手补齐 P3-B 原画立绘。
+> **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)。P3-A（`867c379`）与 P4（`44492b8`）代码、测试与 20 秒高考表演版预设已全部推送至 `origin/main`；P3-B 尚未生图，回家拉取 `main` 后可直接开始。
 
-## 当前状态与提交记录
+## 当前状态与已推送提交记录
 
-Gemini / Antigravity 已在同步 `d400da7` 后的 `main` 上分阶段完成 **V15 P3-A** 与 **V15 P4** 开发、全量回归测试与 20 秒高考篇横版样片验收，均以**本地提交**落地，**未执行 `git push`，未发布任何视频**。**P3-B 原画姿态补齐留给 Codex 接手**。
+Gemini / Antigravity 已在同步 `1ed665c` 后的 `main` 上分阶段完成 **V15 P3-A** 与 **V15 P4** 开发、全量回归测试（259/259 PASS、SVG 32/32 PASS）与 20 秒高考篇横版样片验收，并已全部推送至 `origin/main`（未发布任何视频）。**P3-B 原画姿态补齐留给 Codex 换机后接手**。
 
-| 阶段 | 本地提交 | 核心改动与文件 |
+| 阶段 | 已推送提交 | 核心改动与文件 |
 | --- | --- | --- |
-| P3-A | `f0d60af` | 新增 `src/engine/atlas_performance.py`，接入 `src/engine/{spatial_atlas,stage_builder,atlas_review}.py` 与 `web/stage/spatial_atlas.js`：实现 `character_standee` 底座锚点等比短动作（`enter`/`exit`/`lean`/`rebound`/`speak`/`breath`/`react`）与动作预设解耦复用、启用表演时关闭旧正弦浮动、保持原画与眼睛零改动、可选姿态名解析与缺失回退及 `missing_poses` 缺口上报、单/双人说话听者切换与 180° 防越轴自动机位、空间投影气泡与反应符号（自动避开面部/字幕/答案/分数并随离场退出）。新增独立双人（Claude+GPT）与动作回归测试 `tests/test_v15_p3a_performance.py`。 |
-| P4 | `5965ba8` | 更新 `src/engine/{spatial_atlas,atlas_direction}.py`、`src/audio/micro_sfx.py`、`web/stage/{atlas_direction,spatial_atlas}.js`：新增机位回访（`revisit_stop`/`revisit_node`）、前景视差与移镜短暂经过道具（`layer: "foreground"`、`parallax`、`pass_during_move`、`ruler`/`clip`）及贴地阴影、按速度曲线重心对齐且依位移/转向调强弱的运镜风声（`sfx_dynamics`、`sfx`/`sfx_gain`、`sfx_silence_windows`），保留 `transitions_only` 幕内与跨幕风声、2.2s 去重与 0.36 增益上限，新增默认关闭的显式纸张/盖章拟音（`paper_slide`/`stamp_hit`，仅 `explicit_foley: true` 生效）。新增预设 `presets/v15_gaokao_performance_20s.json` 与测试 `tests/test_v15_p4_spatial_sound.py`。 |
+| P3-A | `867c379` | 新增 `src/engine/atlas_performance.py`，接入 `src/engine/{spatial_atlas,stage_builder,atlas_review}.py` 与 `web/stage/spatial_atlas.js`：实现 `character_standee` 底座锚点等比短动作（`enter`/`exit`/`lean`/`rebound`/`speak`/`breath`/`react`）与动作预设解耦复用、启用表演时关闭旧正弦浮动、保持原画与眼睛零改动、可选姿态名解析与缺失回退及 `missing_poses` 缺口上报、单/双人说话听者切换与 180° 防越轴自动机位、空间投影气泡与反应符号（自动避开面部/字幕/答案/分数并随离场退出）。新增独立双人（Claude+GPT）与动作回归测试 `tests/test_v15_p3a_performance.py`。 |
+| P4 | `44492b8` | 更新 `src/engine/{spatial_atlas,atlas_direction}.py`、`src/audio/micro_sfx.py`、`web/stage/{atlas_direction,spatial_atlas}.js`：新增机位回访（`revisit_stop`/`revisit_node`）、前景视差与移镜短暂经过道具（`layer: "foreground"`、`parallax`、`pass_during_move`、`ruler`/`clip`）及贴地阴影、按速度曲线重心对齐且依位移/转向调强弱的运镜风声（`sfx_dynamics`、`sfx`/`sfx_gain`、`sfx_silence_windows`），保留 `transitions_only` 幕内与跨幕风声、2.2s 去重与 0.36 增益上限，新增默认关闭的显式纸张/盖章拟音（`paper_slide`/`stamp_hit`，仅 `explicit_foley: true` 生效）。新增预设 `presets/v15_gaokao_performance_20s.json` 与测试 `tests/test_v15_p4_spatial_sound.py`。 |
 
 ## 20 秒高考篇表演与空间版样片验收（仅留本地）
 
@@ -47,12 +47,19 @@ Codex 接手 P3-B 补图并审过静帧后，只需把新图路径填入节点 `
 ## 下一步建议
 
 <a id="p3b-handoff"></a>
-### P3-B 换机交接与美术基准
+### P3-B 换机交接与美术基准（供新电脑 Codex 直接续接）
 
 [日常立绘库与署名](../assets/character_packs/jp_daily/README.md) 基准为 34 张 1024 × 1536 RGBA 透明 PNG（`.gitignore` 忽略 `assets/character_packs/` 新文件，新图确认后须逐张 `git add -f -- 具体文件路径` 并用 `git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily` 复核）。
 
 - **美术与比例标准**：保持校服、脸型、眼睛画法、发饰和头身比例与主参考（`claude_school_think.png` / `gpt_school_smile.png`）一致；1024 × 1536 RGBA 透明 PNG，检查白底与深底边缘、手指道具与透明边距，眼睛保持原画不做程序化改眼或拉伸。
-- **当前进度**：P3-A 与 P4 已合并并推送至 `origin/main`，Gemini 正按用户指令接手执行 P3-B 补图、静帧验收与 20 秒样片接入。
+- **新电脑同步与基线复现**：
+```sh
+git pull --ff-only origin main
+python -m unittest discover -s tests
+python episodes/gaokao/opening.py
+python cineloom.py --script presets/v15_gaokao_performance_20s.json --growth-check
+```
+- **当前进度**：P3-A（`867c379`）与 P4（`44492b8`）已全部推送至 `origin/main`；P3-B 尚未生图，等待回家换电脑后由 Codex 按上方缺口表补齐校服姿态并填入 `poses` 复测。
 
 ## P0–P2 已交付基线
 
