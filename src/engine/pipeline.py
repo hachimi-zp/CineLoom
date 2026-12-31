@@ -19,7 +19,7 @@ from ..config import video_settings, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
 from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
 from ..renderer.video import detect_video_encoder, render_stage_to_mp4, resolve_worker_count
-from .cover_builder import build_horizontal_cover_html, build_vertical_cover_html
+from .cover_builder import build_horizontal_cover_html, build_vertical_cover_html, mobile_proof
 from .exporter import export_publish_pack, transcode_web_copy
 from .stage_builder import build_master_stage_html
 from .timeline import build_voice_and_timeline
@@ -73,6 +73,7 @@ def run_cineloom_pipeline(
     profile: str = "master",
     web_copy: bool = False,
     web_copy_mb: float = 45.0,
+    reference_audio_path: Path | None = None,
 ) -> Dict[str, Any]:
     short, fps = video_settings(profile, fps)
     project = dict(project)
@@ -97,9 +98,13 @@ def run_cineloom_pipeline(
     tmp_dir.mkdir(exist_ok=True)
 
     bgm_mode = (custom_bgm or "").strip()
+    from ..audio.atlas_bgm import MOOD_SLOTS, select_local_track, loop_track
+    atlas = any((s.get("composition") or {}).get("atlas_stage") for s in project.get("scenes", []))
+    if not bgm_mode and atlas and not project.get("bgm_id"):
+        bgm_mode = "auto"
     if not bgm_mode and project.get("bgm_id"):
         bgm_mode = str(project["bgm_id"])
-        if bgm_mode not in ("none", "soundscape", "beat_sync", "atlas_tech"):
+        if bgm_mode not in ("none", "soundscape", "beat_sync", "atlas_tech", "auto", *MOOD_SLOTS):
             track = BGM_DIR / bgm_mode
             if Path(bgm_mode).name != bgm_mode or track.is_symlink() or not track.is_file():
                 raise ValueError("请在本地配乐目录中选择有效的 bgm_id")
@@ -108,6 +113,11 @@ def run_cineloom_pipeline(
     audio_mode = str(project.get("audio_mode", "")).strip().lower()
 
     # 若剧本为 beat_sync 且用户提供了外置 BGM 但未显式写 bpm，先自动检测真实 BPM 再建时间轴
+    if bgm_mode in ("auto", *MOOD_SLOTS):
+        slot = project.get("bgm_mood", "upbeat_explain") if bgm_mode == "auto" else bgm_mode
+        chosen = select_local_track(BGM_DIR, slot)
+        bgm_mode = str(chosen) if chosen else "atlas_tech"
+        notify(4, f"曲库 {slot} · {chosen.name if chosen else '回退 atlas_tech'}")
     pre_bgm_path: Path | None = None
     if bgm_mode and bgm_mode.lower() not in ("none", "soundscape", "beat_sync", "atlas_tech"):
         pre_bgm_path = _resolve_custom_bgm_path(bgm_mode)
@@ -129,6 +139,7 @@ def run_cineloom_pipeline(
         doubao_speaker=doubao_speaker,
         doubao_resource_id=doubao_resource_id,
         custom_audio=custom_audio,
+        reference_audio_path=reference_audio_path,
         align_mode=align_mode,
     )
     if bundle.voice_audio and any(
@@ -159,8 +170,7 @@ def run_cineloom_pipeline(
         if pre_bgm_path.suffix.lower() in (".ncm", ".qmc0", ".qmc3", ".mgg", ".kgm"):
             raise ValueError(f"不支持加密音频格式 {pre_bgm_path.suffix}，请使用 .mp3/.wav/.flac/.m4a/.mp4，或用 none 导出纯人声")
         notify(26, f"加载自定义 BGM：{pre_bgm_path.name}（起点 {bgm_start_sec:.1f}s）…")
-        soundscape_wav = pre_bgm_path
-        eff_bgm_start = bgm_start_sec
+        soundscape_wav = loop_track(pre_bgm_path, tmp_dir / "music_bed.wav", bundle.total_dur, bgm_start_sec)
         if bundle.voice_audio is None:
             eff_bgm_volume = max(eff_bgm_volume, 0.85)
             eff_duck_bgm = False
@@ -191,6 +201,7 @@ def run_cineloom_pipeline(
         soundscape_wav = synth_cinematic_soundscape(bundle.timed_scenes, bundle.total_dur, tmp_dir / "soundscape.wav")
 
     cover_path_str = ""
+    mobile_path = ""
     cover_16x9_path_str = ""
     if render_cover:
         browser_exe = find_browser_executable()
@@ -201,6 +212,7 @@ def run_cineloom_pipeline(
         cover_wide = run_dir / f"{_slugify(title)}_cover_16x9.png"
         render_html_to_png(build_horizontal_cover_html(project), cover_wide, 1920, 1080, browser_exe)
         cover_16x9_path_str = str(cover_wide.resolve())
+        mobile_path = mobile_proof(cover_wide, cover_png)
 
     # 规划输出画幅列表（16:9 / 9:16 / both）
     aspect_norm = (aspect or "16:9").strip().lower()
@@ -330,8 +342,10 @@ def run_cineloom_pipeline(
         "web_copy_path": web_copy_info.get("path", ""),
         "web_copy_size_mb": web_copy_info.get("size_mb", 0.0),
         "voice_master_path": voice_master_str,
+        "cover_mobile_path": mobile_path,
         "cover_path": cover_path_str,
         "cover_16x9_path": cover_16x9_path_str,
+        "growth_path": pack_info.get("growth_path", ""),
         "srt_path": pack_info.get("srt_path", ""),
         "publish_copy_md_path": pack_info.get("publish_copy_md_path", ""),
         "publish_copy_json_path": pack_info.get("publish_copy_json_path", ""),
@@ -341,6 +355,7 @@ def run_cineloom_pipeline(
         "render_sec": elapsed,
         "duration_sec": round(bundle.total_dur, 2),
         "scene_count": len(bundle.timed_scenes),
+        "bgm_used": Path(bgm_mode).name or "soundscape",
         "provider_used": bundle.provider_used,
         "voice_note": bundle.voice_note,
         "align_method": bundle.align_method,

@@ -177,9 +177,72 @@ window.addEventListener('load', () => {{
 </script></html>"""
 
 
+def impact_lines(title):
+    lines = [line.strip() for line in str(title).splitlines() if line.strip()]
+    if len(lines) > 1:
+        return lines[0], "".join(lines[1:])
+    title = "".join(lines)
+    mid = (len(title)+1)//2
+    return title[:mid], title[mid:]
+
+
+def _impact_cover(project, wide):
+    from .growth import impact_color
+    cov = project.get("cover") or {}
+    first, second = impact_lines(cov.get("title") or project.get("title", "CineLoom"))
+    badge = cov.get("impact_badge") or cov.get("shock_stat") or cov.get("badge") or "CINELOOM"
+    members = cov.get("cast") or [node for sc in project.get("scenes", [])
+        for node in ((sc.get("composition") or {}).get("atlas_stage") or {}).get("nodes", [])
+        if node.get("kind") == "character_standee"]
+    images = []
+    for member in members[:2]:
+        src = member.get("src") if isinstance(member, dict) else member
+        path = resolve_asset_path(src) if src else None
+        if path and path.is_file():
+            images.append(f'<img src="{file_to_data_uri(path)}">')
+    width, height = (1920, 1080) if wide else (1080, 1440)
+    solo = len(images) == 1
+    center = 32 if wide and solo else 50
+    line_width = (1110 if wide else 1010) if images else width*.89
+    size = min(179 if wide else 156, int((line_width-70)/max(len(first),len(second),1)))
+    return f"""<!doctype html><meta charset="utf-8"><style>
+    *{{box-sizing:border-box}}body{{margin:0;width:{width}px;height:{height}px;overflow:hidden;
+    position:relative;color:#0f172a;font:950 {size}px/1.15 'PingFang SC','Microsoft YaHei',sans-serif;
+    background:linear-gradient(110deg,#ffe3cc 17%,transparent 17% 77%,#cde2ff 77%),
+    repeating-linear-gradient(#dce2ed 0 1px,transparent 1px 62px),
+    repeating-linear-gradient(90deg,#dce2ed 0 1px,transparent 1px 62px),#f9fafb}}
+    img{{position:absolute;width:{49 if wide else 81}%;top:{-3 if wide else 1}%;
+    filter:drop-shadow(0 12px 15px #18274030)}}
+    img:first-of-type{{left:{51 if solo and wide else 9 if solo else -10 if wide else -14}%}}
+    img+img{{right:{-10 if wide else -14}%}}
+    main{{position:absolute;top:{49 if wide or not images else 73}%;left:{center}%;transform:translate(-50%,-50%) rotate(-3deg);
+    text-align:center;white-space:nowrap;letter-spacing:-.04em}}
+    div{{margin:auto;width:fit-content;box-shadow:0 12px 0 #0f172a22;border-radius:16px;
+    background:white;padding:.065em .18em .1em;-webkit-text-stroke:.025em}}
+    div+div{{background:{impact_color(cov)};color:white}}
+    b{{display:inline-block;background:#0f172a;color:#ffc84c;font-size:{min(76,750//max(1,len(str(badge))))}px;
+    letter-spacing:.01em;border-radius:12px;padding:12px 30px;margin-bottom:19px}}
+    </style>{''.join(images)}<main><b>{html.escape(str(badge))}</b><div>{html.escape(first)}</div>
+    <div>{html.escape(second)}</div></main>"""
+
+
+def mobile_proof(wide, vertical):
+    """Export a side-by-side proof at feed width, without changing the masters."""
+    from PIL import Image
+    proof = Image.new("RGB", (496, 320), "#e5e7eb")
+    for path, x, h in ((wide, 0, 135), (vertical, 256, 320)):
+        with Image.open(path) as im:
+            proof.paste(im.resize((240, h), Image.Resampling.LANCZOS), (x, (320-h)//2))
+    dest = wide.parent / "cover_mobile_240.png"
+    proof.save(dest)
+    return str(dest.resolve())
+
+
 def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
     cov = project.get("cover") or {}
+    if cov.get("theme") == "impact_atlas":
+        return _impact_cover(project, False)
     theme_key = str(cov.get("theme", "sunset_stars"))
     if theme_key == "space_poster":
         from .space import poster_html
@@ -334,6 +397,8 @@ def build_vertical_cover_html(project: Dict[str, Any]) -> str:
 def build_horizontal_cover_html(project: Dict[str, Any]) -> str:
     """生成 1920x1080 (16:9) 横版电影/科普封面 HTML（适配 B 站 / 微信视频号 / YouTube）。"""
     cov = project.get("cover") or {}
+    if cov.get("theme") == "impact_atlas":
+        return _impact_cover(project, True)
     theme_key = str(cov.get("theme", "spatial_poster"))
     has_atlas = any(
         isinstance((sc.get("composition") or {}).get("atlas_stage"), dict)

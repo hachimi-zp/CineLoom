@@ -1,48 +1,63 @@
-# CineLoom 当前工作交接 · 2026-12-31 四平台流量诊断与技术改进交接（给 Codex）
+# CineLoom 当前交接 · 《2027 前夜》双版审片
 
-2026-12-31 · `main` · **V14.0.0** · [全量功能清单](FEATURES.md) · [四平台流量诊断与技术升级需求](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md) · [V11 主风格规范](../.agents/skills/v11-spatial-atlas-doc/SKILL.md)
+2026-12-31 · V14.0.0 · 主线同步至 `463f089`，已包含 Gemini 追加的 P0-4 音频需求。[功能清单](FEATURES.md) · [四平台诊断](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md) · [V11 制作规范](../.agents/skills/v11-spatial-atlas-doc/SKILL.md)
 
-> **🎯 默认主风格铁律（最高优先级 · 严禁违背）**
->
-> - **唯一正片主风格**：**V11 极简 3D 空间图谱科普纪录片风**（亮白 Apple/瑞士摄影棚网格桌面 + 真 3D 针孔透视漫游/拆解/抬卡读卡 + 极简描边字幕 + 60fps），详见 `.agents/skills/v11-spatial-atlas-doc/SKILL.md`。
-> - **AI 娘角色定位**：**纯净静态高清 2.5D 立牌**，严禁 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸或身体摇晃。
-> - **V14 漫画模式**：`atlas_stage.take` 仅保留代码与测试，**禁止用于正片，不启动 V14 P3/P4**。
+## 当前状态
 
----
+P0-1 至 P0-4、P1-4 和 P1-5 的工程与样片已完成。尚未向任何平台发布。真实点击、跳出和评论需要上线后测量。不要把这两种剪辑当成同平台单变量 A/B 实验。诊断报告中的因果解释与限流判断仍是待检验假设。
 
-## 本次更新（2026-12-31 · 流量复盘与交接）
+正片继续使用 V11 亮白摄影棚、真三维空间图谱、静态整张立绘和描边字幕。保留 V14 漫画模式兼容代码，未启动 P3/P4。旧版 [《2027 前夜》](../presets/v11_opensource_catchup.json) 保留，新版使用[同源双剪辑剧本](../presets/v11_opensource_catchup_growth.json)。同步前本机 V14 草稿保存在 Git stash `V14 local dynamic opener before growth sync`，未覆盖主线。
 
-- **已完成**：拉取并核验了 **抖音、B站、小红书、微信视频号** 四平台创作者后台完整实测数据，形成全量诊断报告与技术改进需求文档 **[docs/TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md)**。
-- **代码功能变更**：本次仅同步分析报告与交接文档，`src/`、`web/`、`presets/` 无代码变更，`docs/FEATURES.md` 无需修改。
-- **核心结论速览（四平台完全一致）**：
-  1. **V11 3D 正片中后段留存与分享力极强**：B站《AI混战1000天》熬过前 20 秒的观众在 `00:20–01:30` 流失接近 0%，中后段留存反超同类；微信视频号同片也拿到 23.03s 均播和 6 次转发。真正把流量杀死的是 **12.4 秒慢热开场**（B站 3s 跳出飙至 59.3%，爆款仅 18.6%；视频号前 20% 留存从爆款 51.1% 骤降至 10.37% / 3.56%）与 **白底细字弱对比封面**（B站封标 2 星，爆款 4.7 星且 99.6% 移动端观看）。
-  2. **16:9 横屏直接投抖音/小红书/视频号严重吃亏**：抖音 2s 跳出率从竖屏爆款的 **30.13%** 翻倍至 **51.62% / 53.18%**，视频号完播率从 **18.07% / 23.49%** 跌至 **5.56% / 2.67%**。
-  3. **缺评论与社交推荐钩子 + 12-29 单日连发限流**：爆款抖音 133 评 / B站 118 评 / 视频号 9♡+6评+8转，近期两长片四平台全部 0 评且视频号 0♡；小红书 `12-29` 一天连发 3 条直接触发限流（第 3 条仅 2 观）。
-  4. **BGM 与配音听觉钩子偏弱（代码已实锤）**：早期短片用 `beat_sync` 强节拍抓耳，近期两条长片预设均为 `bgm_id: "none"`，新合成的 `atlas_tech` 前 50% 无鼓点且混音前 0.6s 淡入+重压侧链；配音 `susu_female` 写死为“温柔克制历史朗诵腔”且开头有空气静音，前 3 秒缺抓耳张力。
+| 本机目录 | 画面 | 时长 | 场景 / 台词 / 机位 | 渲染耗时 |
+| --- | --- | --- | --- | --- |
+| `output/eve2027_full/` | 1920×1080 | 129.46 秒 | 8 / 38 / 20 | 95.30 秒 |
+| `output/eve2027_short/` | 1080×1920 | 65.01 秒 | 6 / 21 / 13 | 77.29 秒 |
 
----
+均为 60fps，180° 快门，4 次采样，3 路渲染。耗时含网络 TTS 和封面，本机同时跑回归，不用作性能基准。工作区 `../../outputs/growth/` 另有短文件名的交付副本。成片、干声和实验记录留在本机，不随仓库同步。其他机器需安装依赖、Chromium 和可用的字体，核对立绘后重新渲染。
 
-## 交给 Codex 的下一步具体动作（按优先级）
+## 本轮改动
 
-详见 **[docs/TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md)** 第三节，按以下顺序落地：
+- **首屏和移动端**。在 `src/engine/spatial_atlas.py`、`web/stage/spatial_atlas.js` 中加入 `hook_slam` 和 `fast_hook`。首帧显示对决，1.8 秒追问，样片约 2.75 秒切入桌面。竖屏按安全区计算绕行、读卡投影和字幕，可用 `camera_stops[].portrait_focus` 指定更小的节点组合。首幕保持独立 world。自动剪短音频可能截断语义，因此时长由口播决定，超过 5 秒有非阻塞提示。
+- **封面和剪辑**。`cover_builder.py`、`validator.py`、`snapshot.py`、`pipeline.py`、`web/index.html` 提供 `impact_atlas`、角标、双封面、240px 拼图及标题和对比度检查。导演台在封面模式切换模板和手机小图。CLI 和批量队列使用 `--cut full|short`。无标记时两版均保留全部场景，有 `mobile_cut: true` 时短片只取入选幕。显式 `cuts` 优先。短版可另写 `mobile_lines`、`mobile_headline`、`mobile_composition`、`mobile_sfx_events`、`mobile_duration_sec`。改台词后同步检查关键字、行号及跨幕引用。
+- **声音**。`src/config.py`、`src/audio/{tts,atlas_bgm,micro_sfx,soundscape}.py`、`src/engine/{timeline,pipeline}.py` 和 `src/renderer/video.py` 已接入前导静音裁剪、首帧快门声、分幕语气、曲库、平滑循环、0.12 秒音乐淡入和侧链避让。侧链阈值 0.055、比例 2.4、释放 180 毫秒。外置成品干声保留原时轴。场景 `tone` 优先于 `narration_acts: [{"act":1,"tone":"hook"}]`。可用 hook、reveal、debate。Seed-Audio 保持首幕参考或用 `--voice-ref` 指定有权使用的本地样本，搭配 `--speaker tech_creator_female` 或 `punchy_explainer`。本机没有 Seed 密钥，仅用模拟响应验证参考传递。样片实用 Edge 晓晓分幕调速、调音高、统一响度。
+- **本地选曲**。把已确认授权的音频放进 `assets/bgm/tension_tech/`、`upbeat_explain/` 或 `epic_versus/`，也可放在 `assets/bgm/` 下以槽位和下划线作为文件名前缀。设 `bgm_id: "auto"` 和 `bgm_mood`，按文件名稳定选取。明确指定 `none` 可关闭。本机曲库为空，Sound 配乐未能保存，样片采用升级后从首拍进入的 `atlas_tech`。未打包外部曲目。
+- **创作和复盘**。`generator.py`、`app.py`、仓库内 V11 Skill 同步首句冲突、每 20–30 秒递进问题和最后 5–8 秒双选收口。`exporter.py` 和 `growth.py` 输出四平台文案、置顶评论、创作检查与真实出片时间轴。评分为启发式写作检查，不能预测播放量。
 
-1. **P0-1 · 3 秒高留存“瞬爆开钩”开场器**（`web/stage/spatial_atlas.js`、`src/engine/spatial_atlas.py`、`src/engine/validator.py`）：
-   - 新增 `hook_slam` 开场（及 `fast_hook: true` 模式），`t = 0.00s` 首帧即满信息（大冲突标题 + 冲击数据 + 静态高清立牌），2.5–4.0s 内无缝切入 3D 空间地图正片；`9:16` 竖屏内置移动端安全区；`validator.py` 对 >5s 的慢开场发出 warning。
-2. **P0-2 · 手机小图 4.5★ 级高点击封面引擎**（`src/engine/cover_builder.py`、`src/engine/pipeline.py`、`web/index.html`、`app.py`）：
-   - 新增 `impact_atlas` 双画幅（`16:9` + `3:4`）封面模板：主标题字号 ≥ 1.5×、两行高对比色块强调词、放大近景静态 AI 娘立牌（支持对峙构图）、可选 `impact_badge` 冲击角标，并增加 `240px` 手机缩略图可读性校验/预览。
-3. **P0-3 · 一稿双画幅（B站 16:9 + 抖/红/视频号 9:16 竖屏适配）与互动文案包**（`web/stage/spatial_atlas.js`、`src/engine/pipeline.py`、`cineloom.py`、`src/engine/exporter.py`）：
-   - 优化 `spatial_atlas.js` 在 `H > W`（9:16）下的节点字号、立牌占比、字幕安全底边距（避开底部 18% / 右侧 14% 平台 UI）；支持可选 `mobile_cut` 一稿出双节奏版本；升级 `exporter.py` 自动生成差异化钩子标题 + `pinned_comment` 置顶互动提问 + 小红书防频控提示。
-4. **P0-4 · 听觉钩子、配音表现力与真实 BGM 混音升级**（`src/config.py`、`src/audio/tts.py`、`src/audio/atlas_bgm.py`、`src/renderer/video.py`、`src/engine/pipeline.py`）：
-   - 裁剪 TTS 前导静音至 `≤ 0.06s` 并为 `hook_slam` 自动配 `t=0.00s` 瞬态重击音效；新增高网感科技 UP 主配音风格预设 + 分幕语气动态（告别“温柔克制历史朗诵腔”）；支持 `assets/bgm/` 真实无版权曲库按情绪自动选曲，同步改造 `atlas_tech` 从第 1 秒起自带律动脉冲并优化侧链呼吸感（`afade in 0.12s`、人声间隙自然上浮）。
-5. **P1-4 · 升级 `generator.py` 与 V11 Skill 提示词**（`src/engine/generator.py`、`.agents/skills/v11-spatial-atlas-doc/SKILL.md`）：固化「0–4s 暴论开钩 + 每 20–30s 悬念桥 + 片尾站队提问」结构。
-6. **P1-5 · 用《2027 前夜》做首个实盘 A/B 验证**（`presets/v11_opensource_catchup.json`）：套用 P0-1/P0-2/P0-3/P0-4 升级开场、封面、声音与双画幅输出，跑通单测、SVG 审计与双画幅抽帧审片后交付。
+## 复现与验收
 
----
+在仓库根目录使用已激活的项目虚拟环境执行以下命令。Edge 需要网络，重合成时长可能略有变化。`--aspect both` 只改变画幅，要两种节奏需各渲染一次。
+
+```bash
+P=presets/v11_opensource_catchup_growth.json
+python cineloom.py --script "$P" --growth-check
+python cineloom.py --script "$P" --cut full --validate
+python cineloom.py --script "$P" --cut short --validate
+python cineloom.py --script "$P" --cut full --snapshot --aspect 16:9 --out-name gsn_full
+python cineloom.py --script "$P" --cut short --snapshot --aspect 9:16 --out-name gsn_short
+python cineloom.py --script "$P" --cut full --aspect 16:9 --out-name eve2027_full --fps 60 --tts edge --rate +6% --workers 3 --bgm-volume 0.29 --shutter-angle 180 --shutter-samples 4
+python cineloom.py --script "$P" --cut short --aspect 9:16 --out-name eve2027_short --fps 60 --tts edge --rate +6% --workers 3 --bgm-volume 0.29 --shutter-angle 180 --shutter-samples 4
+python -m unittest discover -s tests -v
+python cineloom.py --audit-svg
+```
+
+- 241 项单测通过，含 `tests/test_growth_release.py`。32 个 SVG 通过，14 个带骨骼。39 份预设均通过完整和精简选择后的校验，部分历史长开场有预期提示。新版两次校验均无警告。
+- 两画幅快照和 240px 双封面已目检。成片抽检首帧、1.8 秒第二拍、入桌、账单数字和收口。全片 FFmpeg 检测未发现可变帧间隔、持续 50 毫秒的黑场或持续 2.5 秒的冻结。两版检测峰值均约 −1.1 dB，干声起点约 35 毫秒，快门声从零开始。分幕 VAD 命中横版 33/33、竖版 16/16 个句间停顿。已抽听开场、参数、算账与片尾。
+- 片中 1 万张工单的单价为假设。9000 × 0.01 + 1000 × 0.10 = 190 元，相对 1000 元节省 810 元，未计硬件、运维、误分与人工成本。模型参数依据 [DeepSeek-V3 官方模型表](https://github.com/deepseek-ai/DeepSeek-V3#3-model-downloads)，蒸馏基座见 [DeepSeek-R1 官方说明](https://github.com/deepseek-ai/DeepSeek-R1#2-model-summary)。雷达图表达任务需求，不作能力排名。
+
+## 下一步
+
+先由作者确认样片。获准发布后记录平台、版本、观察窗口及实际指标。选题阶段可运行 `python -m src.engine.growth check "选题" "第一句" "第二句" "第三句"`。发布后从后台取得留存 CSV，首行为 `second,retention_pct`，时间递增、留存以 0–100 表示。将同一观察窗口的实际指标保存成 JSON 对象，百分数键用 `_pct` 后缀。
+
+```bash
+python -m src.engine.growth record output/eve2027_full/growth.json --platform bilibili --variant B --window 24h --metrics "$(cat metrics.json)" --retention retention.csv
+```
+
+记录默认写入 `output/experiments.jsonl`。报告按区间下降百分点列出前五处、对应台词和区间末镜头，同平台、窗口、片名和剪辑与最近另一版本比较。若时间采样稀疏，先复看整个区间。建议固定正片先测封面，再固定封面测开场。B 站封标 ≥4 星、3 秒跳出 ≤25%、抖音 2 秒跳出 ≤35% 为观察目标。小红书一天最多一条仅为本账号实验安排。
 
 ## 既有本地交付记录（保留在本机 `output/`，不随 Git 同步，尚未上传任何平台）
 
 1. **《2027 前夜：美国御三家强得离谱，开源凭什么还没出局？》**
    - Windows 审片目录：`D:\MindCardStudio\output\catchup_2027\审片`（1920×1080 60fps `138.91s`、`preview.mp4` 34.42 MB / `master.mp4` 83.89 MB / 双封面 / `voice_master.wav` / `master.srt` / `核查来源.md` / 四平台文案）。
-   - 事实口径与剧本已在 `77b2c16` 合入 `origin/main`（`presets/v11_opensource_catchup.json`）；**建议先叠加上述 P0-1/P0-2/P0-3 改造并出双画幅版本后再发平台，避免重演 2 星封标与 59% 3s 跳出**。
+   - 事实口径与剧本已在 `77b2c16` 合入 `origin/main`（`presets/v11_opensource_catchup.json`）。本轮交付使用独立新版预设。
 2. **《为什么你总觉得以前的互联网更好玩？》（互联网正在失去活人感）**
    - Windows 独立 GPU（ModernGL）交付目录：`D:\MindCardStudio\output\internet_alive\`（1920×1080 60fps `04:34.77`、`preview.mp4` 39.97 MB / `film.mp4` 244.90 MB / 双封面 / 63 条对齐字幕 / 四平台文案 / `核查来源.md`）；未上传平台。

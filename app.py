@@ -468,7 +468,7 @@ def api_director_prompt():
         return jsonify({"error": "请输入主题、人物或名言"}), 400
     style_note = str(body.get("style_note", "")).strip()
     mode = str(body.get("mode", "v11_atlas")).strip() or "v11_atlas"
-    opener_style = str(body.get("opener_style", "kinetic_trilogy")).strip() or "kinetic_trilogy"
+    opener_style = str(body.get("opener_style", "hook_slam")).strip() or "hook_slam"
     sys_p, usr_p = build_director_prompt(topic=topic, style_note=style_note, mode=mode, opener_style=opener_style)
     return jsonify({"prompt": f"{sys_p}\n\n---\n\n{usr_p}", "mode": mode})
 
@@ -488,7 +488,7 @@ def api_generate_script():
             model=str(body.get("model", "")).strip(),
             save_preset=True,
             mode=str(body.get("mode", "v11_atlas")).strip() or "v11_atlas",
-            opener_style=str(body.get("opener_style", "kinetic_trilogy")).strip() or "kinetic_trilogy",
+            opener_style=str(body.get("opener_style", "hook_slam")).strip() or "hook_slam",
         )
         return jsonify(
             {

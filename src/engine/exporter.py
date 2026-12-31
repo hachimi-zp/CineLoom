@@ -138,7 +138,33 @@ def _visual_publish_copy(project, scenes, duration):
     }
 
 
-def build_publish_copy(
+def build_publish_copy(project, timed_scenes, subtitles, total_dur):
+    data = _base_publish_copy(project, timed_scenes, subtitles, total_dur)
+    platforms = data["platforms"]
+    titles = project.get("platform_titles") or {}
+    title = data["title"]
+    key = data.get("cover_title") or title
+    defaults = {"douyin": key[:24], "channels": f"一起看懂｜{key}",
+                "bilibili": title, "xiaohongshu": platforms["xiaohongshu"]["title"]}
+    if subtitles and any((sc.composition or {}).get("atlas_stage") for sc in timed_scenes):
+        defaults.update(douyin=strip_markers(subtitles[0].raw_text)[:24],
+                        xiaohongshu=f"一图看懂｜{key}"[:20],
+                        bilibili=f"{title}｜{len(timed_scenes)} 幕图解")
+    pinned = str(project.get("pinned_comment") or "").strip()
+    if not re.search("还是|二选一|A.*B", pinned, re.I):
+        pinned = f"看完《{key}》，你更想看 A 真实案例，还是 B 原理拆解？为什么？"
+    data["pinned_comment"] = pinned
+    for platform, default in defaults.items():
+        item = platforms[platform]
+        item["title"] = titles.get(platform) or default
+        item["pinned_comment"] = pinned
+        if "caption" in item and titles.get(platform):
+            item["caption"] = item["title"] + "\n" + item["caption"].partition("\n")[2]
+    platforms["douyin_channels"].update(platforms["douyin"], name="抖音 / 微信视频号")
+    return data
+
+
+def _base_publish_copy(
     project: Dict[str, Any],
     timed_scenes: Sequence[TimedScene],
     subtitles: Sequence[TimedSubtitle],
@@ -291,22 +317,28 @@ def export_publish_pack(
     json_path.write_text(json.dumps(copy_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
     platforms = copy_data["platforms"]
-    p_dy = platforms.get("douyin_channels") or platforms["douyin"]
+    p_dy = platforms["douyin"]
     subtitle_note = f"- **外挂字幕**：`{srt_path.name}`\n" if subtitles else ""
     p_xhs = copy_data["platforms"]["xiaohongshu"]
     p_bili = copy_data["platforms"]["bilibili"]
     md_text = (
         f"# {copy_data['title']} — 多平台发布包\n\n"
+        "抖音 / 微信视频号分别使用下方第 1、4 节文案。小红书建议每天最多一条，避免同日连发。此建议仅用于本账号实验。\n\n"
+        f"**置顶评论**  {copy_data['pinned_comment']}\n\n"
         f"- **成片时长**：{copy_data['duration_sec']}s\n"
         f"{subtitle_note}\n"
-        f"## 1. {p_dy['name']}\n\n```\n{p_dy['caption']}\n```\n\n"
+        f"## 1. {p_dy['name']}\n\n**标题**  {p_dy['title']}\n\n```\n{p_dy['caption']}\n```\n\n"
         f"## 2. {p_xhs['name']}\n\n"
         f"**标题**：{p_xhs['title']}\n\n```\n{p_xhs['body']}\n```\n\n"
         f"## 3. {p_bili['name']}\n\n"
         f"**标题**：{p_bili['title']}\n\n```\n{p_bili['description']}\n```\n"
     )
     if "channels" in platforms:
-        md_text += f"\n## 4. 微信视频号\n\n```\n{platforms['channels']['caption']}\n```\n"
+        md_text += f"\n## 4. 微信视频号\n\n**标题**  {platforms['channels']['title']}\n\n```\n{platforms['channels']['caption']}\n```\n"
+    from .growth import manifest
+    growth_path = run_dir / "growth.json"
+    report = manifest(project, timed_scenes, subtitles, total_dur)
+    growth_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     md_path = run_dir / "publish_copy.md"
     md_path.write_text(md_text, encoding="utf-8")
 
@@ -315,4 +347,5 @@ def export_publish_pack(
         "publish_copy_md_path": str(md_path.resolve()),
         "publish_copy_json_path": str(json_path.resolve()),
         "publish_copy": copy_data,
+        "growth_path": str(growth_path.resolve()),
     }

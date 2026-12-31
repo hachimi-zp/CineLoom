@@ -177,7 +177,19 @@ python cineloom.py --comic stories/tea.json output/read/tea.json --page-dir outp
 
 在剪影资产库点击「全库 SVG 体检」，可查看骨骼数量、错误与警告。该操作仅读取文件。四格对白的配音与整页导出见[漫画指南](docs/comic.md)。
 
-### 3. 体验核心出片工作流
+### 3. 用《2027 前夜》出一稿两版
+
+横片保留技术原理，竖片用独立短口播与手机机位。两条命令都生成封面、字幕、四平台发布文案与复盘时间轴。使用 Edge 需要联网。
+
+```bash
+python cineloom.py --script presets/v11_opensource_catchup_growth.json --growth-check
+python cineloom.py --script presets/v11_opensource_catchup_growth.json --cut full --aspect 16:9 --fps 60 --tts edge --rate +6% --bgm-volume 0.29 --out-name eve2027_full
+python cineloom.py --script presets/v11_opensource_catchup_growth.json --cut short --aspect 9:16 --fps 60 --tts edge --rate +6% --bgm-volume 0.29 --out-name eve2027_short
+```
+
+在导演台选择高对比双封面并打开「手机小图」即可检查 240px 缩略图。分幕解说、曲库目录、验收结果和留存 CSV 格式见[交接文档](docs/HANDOFF.md)。
+
+### 4. 体验核心出片工作流
 
 ```bash
 # 体验 V12/V13 纸面随动批注（含自动审片）与 AI 实验室教学道具

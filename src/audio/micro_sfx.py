@@ -94,6 +94,9 @@ def collect_events(scenes, subtitles=(), project=None):
         atlas = comp.get("atlas_stage") or {}
         for n in atlas.get("nodes", []):
             if a <= n["enter"] < b:
+                if n.get("fast_hook") and n["kind"] == "prompt_showcase":
+                    add(n["enter"], "shutter_snap", .67)
+                    continue
                 sfx_kind = "sub_drop" if n["kind"] in ("voxel_stack", "gpu_prop") else (
                     "ui_tick" if n["kind"] == "bracket_node" else "card_pop"
                 )

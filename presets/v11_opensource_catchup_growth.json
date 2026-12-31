@@ -1,0 +1,1292 @@
+{
+  "title": "2027 前夜｜美国御三家这么强，开源凭什么没出局？",
+  "brand_en": "CINELOOM",
+  "brand_zh": "影织 · AI 科普",
+  "ep_meta": "模拟账单采用假设单价，只比较调用费。机器、运维和错分成本需另计。",
+  "geo_tag": "MODEL ROUTING · 2026.12",
+  "format": "long_form",
+  "bgm_id": "auto",
+  "bpm": 112,
+  "default_transition": "none",
+  "subtitle_style": "cinema",
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0.0,
+    "vignette": false
+  },
+  "pronunciation": {
+    "GPT": "G P T",
+    "Claude": "克劳德",
+    "Gemini": "杰米奈",
+    "DeepSeek V3": "Deep Seek V 三",
+    "AI": "A I"
+  },
+  "cover": {
+    "theme": "impact_atlas",
+    "title": "旗舰这么强\n开源还没出局？",
+    "impact_badge": "2027 前夜",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "title": "DEEPSEEK",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "一万张工单",
+      "act": 1,
+      "transition": "none",
+      "lines": [
+        "美国御三家这么强，开源出局了吗？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "intro_open_closed",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "nodes": [
+            {
+              "id": "opener_vs",
+              "kind": "prompt_showcase",
+              "style": "hook_slam",
+              "full_bleed": true,
+              "hero_title": "美国御三家这么强",
+              "hero_subtitle": "开源出局了吗？",
+              "question": "一万张工单，怎么分？",
+              "kicker": "2027 前夜",
+              "gallery": [
+                "character_packs/jp_daily/claude_school_think.png",
+                "character_packs/jp_daily/deepseek_school_blazer.png"
+              ],
+              "left_team": {
+                "name": "闭源旗舰"
+              },
+              "right_team": {
+                "name": "开放权重"
+              },
+              "total_dur": 3.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "cam_x": 0,
+              "cam_y": 0,
+              "zoom": 1.0,
+              "tilt_x_deg": 0
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 1.76,
+          "type": "whoosh_fast",
+          "gain": 0.38
+        }
+      ],
+      "mobile_cut": true,
+      "tone": "hook"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "旗舰模型擅长什么",
+      "act": 1,
+      "transition": "zoom_match",
+      "lines": [
+        "一万张工单，张张都用最贵的模型吗？",
+        "有人查快递，有人说，同一笔钱扣了两次。",
+        "请来 GPT、Claude 或者 Gemini，",
+        "让它跨文件追踪一次支付重试。",
+        "是用户点了两次，还是系统忘了去重？",
+        "这种活儿值得请专家。那查快递呢？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "headline": "01    /    重复扣款，先查哪一行代码？",
+          "number": "ACT 01",
+          "nodes": [
+            {
+              "id": "card_gpt",
+              "kind": "model_card",
+              "wx": -1100,
+              "wy": -300,
+              "w": 360,
+              "h": 220,
+              "tag": "CLOSED",
+              "title": "GPT",
+              "subtitle": "复杂编程 · 研究",
+              "brand": "openai",
+              "color": "#10A37F",
+              "items": [
+                "追踪调用链",
+                "验证修改结果"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_claude",
+              "kind": "model_card",
+              "wx": -1520,
+              "wy": -300,
+              "w": 360,
+              "h": 220,
+              "tag": "CLOSED",
+              "title": "Claude",
+              "subtitle": "代码 · 分析 · 设计",
+              "brand": "claude",
+              "color": "#D94E3B",
+              "items": [
+                "阅读密集图表",
+                "视觉与空间理解"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_gemini",
+              "kind": "model_card",
+              "wx": -680,
+              "wy": -300,
+              "w": 360,
+              "h": 220,
+              "tag": "CLOSED",
+              "title": "Gemini",
+              "subtitle": "软件工程 · 知识工作",
+              "brand": "gemini",
+              "color": "#3B82F6",
+              "items": [
+                "跨步骤协作",
+                "端到端任务"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_moat",
+              "kind": "card",
+              "wx": -1100,
+              "wy": 100,
+              "w": 590,
+              "h": 292,
+              "tag": "TICKET   #0972",
+              "title": "同一笔订单，为什么扣了两次？",
+              "color": "#0F172A",
+              "items": [
+                "订单系统   /   是否提交了两次？",
+                "支付系统   /   重试有没有去重？",
+                "退款系统   /   退款是否已到账？"
+              ],
+              "enter_line": 1,
+              "graphics": [
+                {
+                  "type": "check",
+                  "w": 34,
+                  "h": 26,
+                  "x": 535,
+                  "y": 190,
+                  "color": "#DC2626",
+                  "on_keyword": "跨文件",
+                  "offset_sec": 1.1
+                }
+              ]
+            },
+            {
+              "id": "standee_claude",
+              "kind": "character_standee",
+              "wx": -1860,
+              "wy": 180,
+              "w": 300,
+              "h": 470,
+              "title": "CLAUDE",
+              "color": "#D94E3B",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "enter_line": 0
+            },
+            {
+              "id": "standee_gpt",
+              "kind": "character_standee",
+              "wx": -340,
+              "wy": 180,
+              "w": 300,
+              "h": 470,
+              "title": "GPT",
+              "color": "#10A37F",
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "card_gpt",
+              "to": "card_moat",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.1
+            },
+            {
+              "from": "card_claude",
+              "to": "card_moat",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.1
+            },
+            {
+              "from": "card_gemini",
+              "to": "card_moat",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.1
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_moat",
+              "on_keyword": "跨文件",
+              "duration": 5.8,
+              "ramp": 0.48
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "card_gpt",
+                "card_claude",
+                "card_gemini",
+                "standee_claude",
+                "standee_gpt"
+              ],
+              "tilt_x_deg": 28,
+              "yaw_deg": -4,
+              "lens": 1.14,
+              "portrait_focus": [
+                "standee_claude",
+                "card_claude"
+              ]
+            },
+            {
+              "focus_node": [
+                "card_moat",
+                "standee_claude",
+                "standee_gpt",
+                "card_gemini"
+              ],
+              "arrive_on": 1,
+              "duration": 1.1,
+              "tilt_x_deg": 26,
+              "yaw_deg": 3,
+              "arc": -180,
+              "dolly": 0.9,
+              "ease": "43/53",
+              "zoom": 1.0,
+              "portrait_focus": [
+                "card_moat"
+              ]
+            },
+            {
+              "arrive_on": 2,
+              "focus_node": [
+                "standee_claude",
+                "card_claude",
+                "card_gemini",
+                "card_moat"
+              ],
+              "tilt_x_deg": 30,
+              "yaw_deg": -6,
+              "duration": 1.45,
+              "arc": 80,
+              "portrait_focus": [
+                "card_moat",
+                "card_gpt"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_fast",
+          "gain": 0.34
+        },
+        {
+          "on_keyword": "跨文件",
+          "type": "card_pop",
+          "gain": 0.36
+        }
+      ],
+      "mobile_cut": true,
+      "mobile_lines": [
+        "一万张工单，张张都请最贵的专家吗？",
+        "有人查快递，有人说同一笔钱扣了两次。",
+        "请 Claude 跨文件排查支付故障，值。",
+        "可查快递呢？"
+      ],
+      "mobile_headline": "01    /    重复扣款，先查哪一行代码？"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "每次计算用多少参数",
+      "act": 2,
+      "lines": [
+        "连模型自己，也不会每次都请齐所有专家。",
+        "比如 DeepSeek V3，把工作拆成许多份。",
+        "总共有六千七百一十亿个参数，",
+        "每生成一个词元，激活约三百七十亿。",
+        "但没轮到的专家，也得有地方待命。",
+        "所以，激活比例可不能直接当成显存比例。",
+        "回到工单，这笔账该怎么算？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "02    /    总参数和激活参数，差多少？",
+          "number": "ACT 02",
+          "nodes": [
+            {
+              "id": "vx_moe",
+              "kind": "voxel_stack",
+              "wx": 680,
+              "wy": -260,
+              "w": 260,
+              "h": 240,
+              "cols": 4,
+              "rows": 4,
+              "layers": 4,
+              "color": "#2563EB",
+              "label": "671B    /    激活 37B",
+              "enter_line": 0
+            },
+            {
+              "id": "card_ds",
+              "kind": "model_card",
+              "wx": 1160,
+              "wy": -260,
+              "w": 420,
+              "h": 240,
+              "tag": "OPEN WEIGHTS",
+              "title": "DeepSeek V3",
+              "subtitle": "6710 亿总参数   /   激活约 370 亿",
+              "brand": "open",
+              "color": "#1D4ED8",
+              "items": [
+                "总参数 6710 亿 · 激活 370 亿",
+                "激活比例  ≠  显存比例"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "standee_ds",
+              "kind": "character_standee",
+              "wx": 260,
+              "wy": -60,
+              "w": 300,
+              "h": 470,
+              "title": "DEEPSEEK",
+              "color": "#1D4ED8",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "vx_moe",
+              "to": "card_ds",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.2
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "vx_moe",
+              "on_keyword": "拆成",
+              "duration": 4.05,
+              "ramp": 0.52
+            },
+            {
+              "type": "read",
+              "target": "card_ds",
+              "on_line": 3,
+              "duration": 5.1,
+              "ramp": 0.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "vx_moe",
+                "standee_ds",
+                "card_ds"
+              ],
+              "tilt_x_deg": 32,
+              "yaw_deg": 5,
+              "arc": -144,
+              "dolly": 0.88,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep"
+            },
+            {
+              "focus_node": [
+                "vx_moe",
+                "card_ds",
+                "standee_ds"
+              ],
+              "arrive_on": "拆成",
+              "duration": 1.3,
+              "orbit_node": "vx_moe",
+              "tilt_x_deg": 40,
+              "yaw_deg": -12,
+              "lens": 1.2,
+              "ease": "43/53",
+              "move": "orbit",
+              "zoom": 0.735
+            },
+            {
+              "focus_node": [
+                "vx_moe",
+                "card_ds",
+                "standee_ds"
+              ],
+              "arrive_on": "总共",
+              "duration": 1.2,
+              "tilt_x_deg": 30,
+              "yaw_deg": 4,
+              "ease": "43/53",
+              "zoom": 0.735
+            },
+            {
+              "arrive_on": 5,
+              "focus_node": [
+                "standee_ds",
+                "vx_moe"
+              ],
+              "tilt_x_deg": 34,
+              "yaw_deg": 9,
+              "duration": 2.4,
+              "arc": 160
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        },
+        {
+          "on_keyword": "拆成",
+          "type": "shutter_snap",
+          "gain": 0.45
+        }
+      ],
+      "mobile_cut": false,
+      "tone": "reveal"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "一万张工单的假设账单",
+      "act": 2,
+      "lines": [
+        "做个假设，旗舰每单一毛，全用它要一千元。",
+        "九千张简单的，交给内网小模型。",
+        "假设每单一分，加起来九十元。",
+        "剩下一千张请旗舰，再花一百。",
+        "合起来一百九十元，省了八百一。",
+        "可这八百一，够付机器和运维费吗？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "03    /    一万张工单，能省多少钱？",
+          "number": "ACT 02",
+          "nodes": [
+            {
+              "id": "chart_cost",
+              "kind": "chart_card",
+              "wx": 1960,
+              "wy": -260,
+              "w": 702,
+              "h": 385,
+              "tag": "模拟账单",
+              "title": "调用费    ¥1,000 → ¥190",
+              "highlight_badge": "假设单价 · 非报价",
+              "unit": "",
+              "color": "#0E9F6E",
+              "labels": [
+                "全部旗舰",
+                "按需分流"
+              ],
+              "series": [
+                {
+                  "name": "调用费 / 元",
+                  "color": "#117D66",
+                  "values": [
+                    1000,
+                    190
+                  ]
+                }
+              ],
+              "enter_line": 0,
+              "max": 1100
+            },
+            {
+              "id": "card_price_impact",
+              "kind": "card",
+              "wx": 1960,
+              "wy": 171,
+              "w": 620,
+              "h": 304,
+              "tag": "模拟账单",
+              "title": "一万张工单的调用费",
+              "color": "#2563EB",
+              "items": [
+                "普通单   9,000 × ¥0.01   =    ¥90",
+                "复杂单   1,000 × ¥0.10   =  ¥100"
+              ],
+              "enter_line": 2,
+              "graphics": [
+                {
+                  "type": "text",
+                  "text": "合计",
+                  "x": 77,
+                  "y": 254,
+                  "size": 31,
+                  "color": "#117D66",
+                  "on_line": 4
+                },
+                {
+                  "type": "number",
+                  "value": 190,
+                  "suffix": " 元",
+                  "x": 199,
+                  "y": 254,
+                  "size": 46,
+                  "color": "#117D66",
+                  "on_line": 4,
+                  "duration": 0.64
+                },
+                {
+                  "type": "stamp",
+                  "text": "省 810 元",
+                  "w": 185,
+                  "h": 58,
+                  "x": 473,
+                  "y": 248,
+                  "size": 32,
+                  "color": "#DC2626",
+                  "angle": -5,
+                  "on_line": 4,
+                  "offset_sec": 1,
+                  "duration": 0.43
+                }
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "from": "chart_cost",
+              "to": "card_price_impact",
+              "style": "orthogonal",
+              "enter_line": 2,
+              "flow": 1.0
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "chart_cost",
+              "on_line": 0,
+              "offset_sec": 1.5,
+              "duration": 5.45,
+              "ramp": 0.48
+            },
+            {
+              "type": "read",
+              "target": "card_price_impact",
+              "on_line": 3,
+              "offset_sec": 0.45,
+              "duration": 6.9,
+              "ramp": 0.45
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "chart_cost"
+              ],
+              "tilt_x_deg": 26,
+              "yaw_deg": -3,
+              "arc": 138,
+              "lens": 1.18,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "dive"
+            },
+            {
+              "focus_node": [
+                "chart_cost",
+                "card_price_impact"
+              ],
+              "arrive_on": 3,
+              "duration": 1.1,
+              "tilt_x_deg": 30,
+              "yaw_deg": 4,
+              "dolly": 0.9,
+              "ease": "43/53"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 1,
+          "type": "card_pop",
+          "gain": 0.36
+        },
+        {
+          "on_keyword": "一百九十",
+          "type": "chime_hit",
+          "gain": 0.42
+        }
+      ],
+      "mobile_cut": true,
+      "mobile_lines": [
+        "假设旗舰每单一毛，一万单就是一千元。",
+        "九千张查快递，交给内网小模型。",
+        "假设每单一分，合计九十。",
+        "剩下一千单请旗舰，再花一百。",
+        "一共一百九十元。",
+        "省下的八百一，够付机器和运维吗？"
+      ],
+      "mobile_headline": "02    /    一万张工单，能省多少钱？",
+      "tone": "reveal"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "小模型留在内网",
+      "act": 3,
+      "lines": [
+        "还有一笔账，写在收件人的手机号里。",
+        "如果原始数据不能出公司，就得看自己的显卡了。",
+        "比如用大模型的推理样本，训练小模型。",
+        "基于千问的七十亿参数蒸馏版，就是一个例子。",
+        "可把它下载回来，就能直接上岗吗？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "04    /    工单里的手机号，该放在哪儿？",
+          "number": "ACT 03",
+          "nodes": [
+            {
+              "id": "gpu_local",
+              "kind": "gpu_prop",
+              "wx": 2980,
+              "wy": -220,
+              "w": 360,
+              "h": 200,
+              "color": "#0E9F6E",
+              "label": "内网推理    /    本地显卡",
+              "enter_line": 0
+            },
+            {
+              "id": "mem_fg",
+              "kind": "memory_module",
+              "wx": 3460,
+              "wy": 180,
+              "w": 300,
+              "h": 100,
+              "color": "#10A37F",
+              "present": true
+            },
+            {
+              "id": "card_qwen",
+              "kind": "model_card",
+              "wx": 2980,
+              "wy": 170,
+              "w": 420,
+              "h": 220,
+              "tag": "DISTILLATION",
+              "title": "R1 Distill · Qwen 7B",
+              "subtitle": "千问基座    /    70 亿参数",
+              "brand": "open",
+              "color": "#6366F1",
+              "items": [
+                "基座   /   Qwen2.5-Math-7B",
+                "部署前实测显存与吞吐"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "standee_qwen",
+              "kind": "character_standee",
+              "wx": 2520,
+              "wy": 80,
+              "w": 300,
+              "h": 470,
+              "title": "QWEN",
+              "color": "#6366F1",
+              "src": "character_packs/jp_daily/qwen_school.png",
+              "enter_line": 1
+            }
+          ],
+          "edges": [
+            {
+              "from": "gpu_local",
+              "to": "card_qwen",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.0
+            }
+          ],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "gpu_local",
+              "on_keyword": "显卡",
+              "duration": 3.2,
+              "ramp": 0.52
+            },
+            {
+              "type": "read",
+              "target": "card_qwen",
+              "on_line": 2,
+              "offset_sec": 1.5,
+              "duration": 4.55,
+              "ramp": 0.48
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "gpu_local",
+                "standee_qwen",
+                "card_qwen"
+              ],
+              "tilt_x_deg": 34,
+              "yaw_deg": -6,
+              "arc": -144,
+              "lens": 1.16,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep"
+            },
+            {
+              "focus_node": [
+                "gpu_local",
+                "standee_qwen",
+                "card_qwen"
+              ],
+              "arrive_on": "显卡",
+              "duration": 1.3,
+              "orbit_node": "gpu_local",
+              "tilt_x_deg": 44,
+              "yaw_deg": 16,
+              "lens": 1.22,
+              "ease": "43/53",
+              "move": "orbit",
+              "zoom": 0.88,
+              "portrait_focus": [
+                "gpu_local",
+                "card_qwen"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_keyword": "显卡",
+          "type": "shutter_snap",
+          "gain": 0.45
+        },
+        {
+          "on_line": 2,
+          "type": "ui_tick",
+          "gain": 0.34
+        }
+      ],
+      "mobile_cut": true,
+      "mobile_lines": [
+        "还有手机号，能随便发出去吗？",
+        "要留在内网，先看自己的显卡。",
+        "再挑个小模型，用真实业务测一遍。"
+      ],
+      "mobile_headline": "03    /    工单里的手机号，该放在哪儿？"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "从开放权重到实际部署",
+      "act": 3,
+      "lines": [
+        "先看许可，能不能用于你的业务。",
+        "再做量化，压缩权重，把服务跑起来。",
+        "最后，翻出客服最容易答错的老工单。",
+        "比如，我要退款，但我不退货。",
+        "它能把这句话，转到正确的队列吗？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "05    /    从一份权重到一套服务",
+          "number": "ACT 03",
+          "nodes": [
+            {
+              "id": "tower_open",
+              "kind": "layer_tower",
+              "wx": 2120,
+              "wy": 860,
+              "w": 270,
+              "h": 200,
+              "title": "开放权重的部署流程",
+              "layers": [
+                {
+                  "label": "下载权重",
+                  "sub": "核对许可证与用途",
+                  "color": "#334155"
+                },
+                {
+                  "label": "量化压缩",
+                  "sub": "降低存储开销",
+                  "color": "#2563EB"
+                },
+                {
+                  "label": "部署服务",
+                  "sub": "vLLM  /  SGLang",
+                  "color": "#0E9F6E"
+                },
+                {
+                  "label": "实测与微调",
+                  "sub": "退款  ≠  退货",
+                  "color": "#D97706"
+                }
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "policy",
+              "kind": "card",
+              "wx": 1510,
+              "wy": 920,
+              "w": 460,
+              "h": 238,
+              "tag": "LICENSE",
+              "title": "先看许可，再用权重",
+              "items": [
+                "商用和再分发有哪些条件？",
+                "模型不同，条款也会变。"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "case",
+              "kind": "card",
+              "wx": 2740,
+              "wy": 980,
+              "w": 475,
+              "h": 258,
+              "tag": "EVALUATION",
+              "title": "退款，还是退货？",
+              "items": [
+                "“没收到货，想把钱退了。”",
+                "“尺码不合，怎么寄回去？”"
+              ],
+              "enter_line": 2
+            }
+          ],
+          "edges": [],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "tower_open",
+              "on_keyword": "量化",
+              "duration": 4.3,
+              "ramp": 0.5
+            },
+            {
+              "type": "read",
+              "target": "case",
+              "on_line": 2,
+              "offset_sec": 0.78,
+              "duration": 5.75,
+              "ramp": 0.42
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "policy",
+                "tower_open",
+                "case"
+              ],
+              "tilt_x_deg": 34,
+              "yaw_deg": -6,
+              "arc": 138,
+              "zoom": 0.93,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep"
+            },
+            {
+              "focus_node": [
+                "policy",
+                "tower_open"
+              ],
+              "arrive_on": "量化",
+              "duration": 1.3,
+              "orbit_node": "tower_open",
+              "tilt_x_deg": 38,
+              "yaw_deg": 6,
+              "zoom": 0.87,
+              "ease": "43/53",
+              "move": "orbit"
+            },
+            {
+              "arrive_on": 2,
+              "focus_node": [
+                "tower_open",
+                "case"
+              ],
+              "tilt_x_deg": 37,
+              "yaw_deg": -9,
+              "ease": "46/69",
+              "duration": 1.23,
+              "arc": -95,
+              "zoom": 0.91
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        },
+        {
+          "on_keyword": "量化",
+          "type": "card_pop",
+          "gain": 0.4
+        }
+      ],
+      "mobile_cut": false
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "让任务决定路线",
+      "act": 4,
+      "lines": [
+        "这张雷达图画的是需求。",
+        "查快递要便宜，查重复扣款要能追根究底。",
+        "给所有工单只选一种模型，我会打个红叉。",
+        "可如果连分流都分错了呢？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "06    /    两种工单，两套需求",
+          "number": "ACT 04",
+          "nodes": [
+            {
+              "id": "radar_compare",
+              "kind": "radar_card",
+              "wx": 180,
+              "wy": 840,
+              "w": 630,
+              "h": 462,
+              "tag": "任务示意",
+              "title": "工单需求示意 · 并非模型跑分",
+              "color": "#0E9F6E",
+              "axes": [
+                "推理深度",
+                "工程复杂度",
+                "出错风险",
+                "批量成本",
+                "数据隐私"
+              ],
+              "series": [
+                {
+                  "name": "重复扣款",
+                  "color": "#D94E3B",
+                  "values": [
+                    5,
+                    5,
+                    5,
+                    2,
+                    5
+                  ]
+                },
+                {
+                  "name": "查询物流",
+                  "color": "#2563EB",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    5,
+                    5
+                  ]
+                }
+              ],
+              "enter_line": 0,
+              "max": 5
+            },
+            {
+              "id": "bracket_myth",
+              "kind": "bracket_node",
+              "wx": -520,
+              "wy": 860,
+              "w": 280,
+              "h": 240,
+              "tag": "旧思路",
+              "title": "非得二选一？",
+              "subtitle": "所有工单只用一种模型",
+              "color": "#64748B",
+              "eliminated_on": "红叉",
+              "enter_line": 0,
+              "symbol": "二选一",
+              "eliminated_offset": -0.83
+            },
+            {
+              "id": "standee_gemini",
+              "kind": "character_standee",
+              "wx": 988,
+              "wy": 920,
+              "w": 295,
+              "h": 465,
+              "title": "GEMINI",
+              "color": "#3B82F6",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "radar_compare",
+              "to": "bracket_myth",
+              "style": "dashed",
+              "enter_line": 2,
+              "flow": 0.9
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "radar_compare",
+              "on_keyword": "雷达",
+              "duration": 5.25,
+              "ramp": 0.48
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "radar_compare",
+                "standee_gemini"
+              ],
+              "tilt_x_deg": 28,
+              "yaw_deg": 4,
+              "arc": -144,
+              "lens": 1.16,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "dive"
+            },
+            {
+              "focus_node": [
+                "radar_compare",
+                "bracket_myth"
+              ],
+              "arrive_on": 2,
+              "duration": 1.0,
+              "tilt_x_deg": 32,
+              "yaw_deg": -5,
+              "ease": "43/53",
+              "portrait_focus": [
+                "bracket_myth"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_keyword": "雷达",
+          "type": "card_pop",
+          "gain": 0.36
+        },
+        {
+          "on_keyword": "红叉",
+          "type": "shutter_snap",
+          "gain": 0.55
+        }
+      ],
+      "mobile_cut": true,
+      "mobile_lines": [
+        "看这张雷达图，两种需求差得多远。",
+        "查物流要便宜，查扣款要追根究底。",
+        "所有工单都用一个模型？我打红叉。"
+      ],
+      "mobile_headline": "04    /    两种工单，两套需求",
+      "tone": "debate"
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "一万张工单怎么分",
+      "act": 4,
+      "lines": [
+        "让内网先查物流，拿不准就升级。",
+        "复杂故障先脱敏，再请旗舰。涉及划款，人来复核。",
+        "换你来选，全用旗舰，还是按难度分流？",
+        "哪一种错误，你最怕它犯？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "open_vs_closed_desk",
+          "headline": "07    /    一万张工单，三条去路",
+          "number": "FINALE",
+          "nodes": [
+            {
+              "id": "card_finale",
+              "kind": "card",
+              "wx": 680,
+              "wy": 320,
+              "w": 670,
+              "h": 292,
+              "tag": "MODEL ROUTING",
+              "title": "一万张工单，三条去路",
+              "color": "#0E9F6E",
+              "winner": true,
+              "items": [
+                "查物流   →   内网按流程处理",
+                "查故障   →   脱敏后交给旗舰模型",
+                "动资金   →   人工复核"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "decision",
+              "kind": "card",
+              "wx": 710,
+              "wy": 1510,
+              "w": 520,
+              "h": 286,
+              "tag": "A    /    B",
+              "title": "如果由你来选？",
+              "color": "#DC2626",
+              "items": [
+                "A    全部交给旗舰",
+                "B    简单留内网，难题再升级",
+                "你最怕分错哪一单？"
+              ],
+              "enter_line": 2
+            }
+          ],
+          "edges": [],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "card_finale"
+              ],
+              "tilt_x_deg": 36,
+              "yaw_deg": 2,
+              "lens": 1.12,
+              "ease": "46/68",
+              "zoom": 0.89,
+              "duration": 1.05,
+              "move": "sweep",
+              "arc": 138
+            },
+            {
+              "cam_x": 740,
+              "cam_y": 600,
+              "zoom": 0.36,
+              "tilt_x_deg": 45,
+              "yaw_deg": -5,
+              "arrive_on": 2,
+              "duration": 1.65,
+              "dolly": 0.92,
+              "ease": "42/75",
+              "move": "sweep"
+            },
+            {
+              "focus_node": [
+                "decision"
+              ],
+              "arrive_on": 3,
+              "duration": 1.55,
+              "arc": -140,
+              "tilt_x_deg": 23,
+              "yaw_deg": -4
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_finale",
+              "on_line": 0,
+              "offset_sec": 1.5,
+              "duration": 5.1,
+              "ramp": 0.5
+            },
+            {
+              "type": "read",
+              "target": "decision",
+              "on_line": 3,
+              "duration": 4.5,
+              "ramp": 0.5
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "chime_hit",
+          "gain": 0.44
+        },
+        {
+          "on_line": 1,
+          "type": "riser_short",
+          "gain": 0.3
+        }
+      ],
+      "mobile_cut": true,
+      "mobile_lines": [
+        "查物流留在内网，复杂故障脱敏后升级。",
+        "涉及划款，人来复核。",
+        "你选全部上旗舰，还是按难度分流？",
+        "最怕它分错哪一单？"
+      ],
+      "mobile_headline": "05    /    一万张工单，三条去路",
+      "tone": "debate"
+    }
+  ],
+  "pinned_comment": "如果是你的客服系统，你选 A 全部上旗舰，还是 B 简单工单留在内网、难题再升级？哪种错最让你担心？",
+  "platform_titles": {
+    "bilibili": "美国御三家这么强，开源凭什么没出局？算完一万张工单就懂了",
+    "douyin": "查个快递，真要请最贵的 AI？",
+    "xiaohongshu": "AI 选型避坑｜一万张工单怎么算成本",
+    "channels": "客服用哪种 AI？从一笔重复扣款说起"
+  },
+  "bgm_mood": "tension_tech"
+}

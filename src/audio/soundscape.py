@@ -549,6 +549,10 @@ def extract_audio_from_video(video_path: Path, out_wav: Path | None = None) -> P
 
 def list_available_bgms() -> List[Dict[str, str]]:
     items = [
+        {"id": "auto", "name": "曲库 · 按剧本情绪选曲（缺曲回退内置科技配乐）"},
+        {"id": "tension_tech", "name": "曲库 · 科技悬念"},
+        {"id": "upbeat_explain", "name": "曲库 · 轻快讲解"},
+        {"id": "epic_versus", "name": "曲库 · 史诗对决"},
         {"id": "atlas_tech", "name": "内置 · V11 四乐章极简科技纪录片 BGM（112 BPM · 自动贴合分幕）"},
         {"id": "soundscape", "name": "内置 · 分幕情绪电影音景（弦乐 + Foley/合成雨风雷声 + 机械翻页声）"},
         {"id": "none", "name": "纯人声模式（无 BGM，方便发布页挂载平台官方热歌）"},

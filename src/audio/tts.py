@@ -74,8 +74,9 @@ async def _edge_tts_continuous_async(
     out_mp3: Path,
     voice: str,
     rate: str,
+    pitch: str = "+0Hz",
 ) -> List[WordBound]:
-    comm = edge_tts.Communicate(text=full_text, voice=voice, rate=rate)
+    comm = edge_tts.Communicate(text=full_text, voice=voice, rate=rate, pitch=pitch)
     bounds: List[WordBound] = []
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
     with open(out_mp3, "wb") as f:
@@ -91,11 +92,11 @@ async def _edge_tts_continuous_async(
     return bounds
 
 
-def _synthesize_edge(full_text: str, out_mp3: Path, voice: str, rate: str, max_retries: int = 4) -> List[WordBound]:
+def _synthesize_edge(full_text: str, out_mp3: Path, voice: str, rate: str, max_retries: int = 4, pitch: str = "+0Hz") -> List[WordBound]:
     last_exc: Exception | None = None
     for attempt in range(1, max_retries + 1):
         try:
-            bounds = _run_coro_safe(_edge_tts_continuous_async(full_text, out_mp3, voice, rate))
+            bounds = _run_coro_safe(_edge_tts_continuous_async(full_text, out_mp3, voice, rate, pitch))
             if out_mp3.exists() and out_mp3.stat().st_size > 1000:
                 return bounds
         except Exception as exc:
@@ -440,6 +441,35 @@ def split_text_into_acts(
     return acts
 
 
+TONES = {
+    "hook": ("开门见山，利落反问，疑问词重读。", 3, 9),
+    "reveal": ("揭开答案，稍加快节奏，关键数字咬清。", 6, 2),
+    "debate": ("给出两种选择，稍放慢，最后一句追问听众。", -3, 5),
+}
+
+
+def _tone_style(style, tone):
+    if not tone:
+        return style
+    return TONES[tone][0] + SEED_AUDIO_STYLES.get(style, style)
+
+
+def _trim_lead(result, sr=24000):
+    """Keep a short consonant pre-roll and move native word boundaries with it."""
+    samples = _read_mono_f32(result.audio_path, sr)
+    active = np.flatnonzero(np.abs(samples) > .008)
+    if not active.size:
+        raise ValueError("配音没有可用的人声信号")
+    cut = int(active[0]) - round(.035*sr)
+    if cut > 0:
+        result.audio_path = _write_mono_wav(samples[cut:], result.audio_path.with_name("voice_trimmed.wav"), sr)
+        result.duration_sec = (len(samples)-cut)/sr
+        shift = cut/sr
+        result.word_bounds = [WordBound(max(0, w.start-shift), w.end-shift, w.text)
+                              for w in result.word_bounds if w.end > shift]
+    return result
+
+
 def synthesize_multi_act_voice(
     act_texts: Sequence[str],
     work_dir: Path,
@@ -448,6 +478,9 @@ def synthesize_multi_act_voice(
     pronunciation: Dict[str, str] | bool | None = None,
     reference_audio_path: Path | None = None,
     sr: int = 24000,
+    act_tones: Sequence[str] = (),
+    edge_voice: str = "",
+    edge_rate: str = "+0%",
 ) -> SynthesisResult:
     """
     多幕连贯音色克隆合成（Doubao-Seed-Audio-1.5）：
@@ -472,15 +505,20 @@ def synthesize_multi_act_voice(
 
     for idx, raw_act in enumerate(cleaned, start=1):
         spoken = apply_pronunciation_map(raw_act, pronunciation)
-        act_wav = acts_dir / f"act_{idx:02d}.wav"
-        _synthesize_seed_audio_1_5(
-            text=spoken,
-            out_audio=act_wav,
-            style=style or "susu_female",
-            reference_audio_url=ref_uri,
-        )
-        if not ref_uri:
-            ref_uri = _extract_reference_audio_data_uri(act_wav)
+        tone = act_tones[idx-1] if idx <= len(act_tones) else ""
+        if edge_voice:
+            act_wav = acts_dir / f"act_{idx:02d}.mp3"
+            _, speed, pitch = TONES.get(tone, ("", 0, 0))
+            rate = int(edge_rate.rstrip("%")) + speed
+            _synthesize_edge(spoken, act_wav, edge_voice, f"{rate:+d}%", pitch=f"{pitch:+d}Hz")
+        else:
+            act_wav = acts_dir / f"act_{idx:02d}.wav"
+            _synthesize_seed_audio_1_5(
+                text=spoken, out_audio=act_wav, style=_tone_style(style, tone),
+                reference_audio_url=ref_uri,
+            )
+            if not ref_uri:
+                ref_uri = _extract_reference_audio_data_uri(act_wav)
 
         samples = _trim_edges(_read_mono_f32(act_wav, sr=sr), sr=sr)
         if idx == 1:
@@ -503,7 +541,8 @@ def synthesize_multi_act_voice(
                 "start_sec": round(cursor, 4),
                 "end_sec": round(cursor + dur, 4),
                 "duration_sec": round(dur, 4),
-                "cloned_from_act1": idx > 1 or bool(reference_audio_path),
+                "tone": tone,
+                "cloned_from_act1": not edge_voice and idx > 1 and not reference_audio_path,
             }
         )
         segments.append(samples)
@@ -518,7 +557,7 @@ def synthesize_multi_act_voice(
         json.dumps(
             {
                 "sr": sr,
-                "style": style,
+                "style": edge_voice or style,
                 "pause_sec": pause_sec,
                 "audio_path": str(out_wav.resolve()),
                 "acts": manifest_acts,
@@ -531,9 +570,9 @@ def synthesize_multi_act_voice(
     return SynthesisResult(
         audio_path=out_wav,
         duration_sec=round(stitched.size / float(sr), 4),
-        provider_used="seed_audio",
+        provider_used="edge" if edge_voice else "seed_audio",
         word_bounds=[],
-        note=f"Doubao-Seed-Audio-1.5 多幕音色克隆（{len(cleaned)} 幕 · 首幕锁定 + RMS 统一）",
+        note=f"Edge-TTS ({edge_voice}) · 分幕语速与音调" if edge_voice else f"Doubao-Seed-Audio-1.5 多幕音色克隆（{len(cleaned)} 幕 · 首幕锁定 + RMS 统一）",
         act_spans=[(float(a["start_sec"]), float(a["end_sec"])) for a in manifest_acts],
     )
 
@@ -653,6 +692,7 @@ def synthesize_continuous_voice(
     act_texts: Sequence[str] | None = None,
     reference_audio_path: Path | None = None,
     auto_split_chars: int = 190,
+    act_tones: Sequence[str] = (),
 ) -> SynthesisResult:
     """
     统一配音路由：
@@ -686,6 +726,8 @@ def synthesize_continuous_voice(
             requested = "edge"
             note = "未检测到火山方舟/豆包密钥，自动使用免费 Edge-TTS"
 
+    if reference_audio_path and (not reference_audio_path.is_file() or requested != "seed_audio" or not _has_ark_key()):
+        raise ValueError("--voice-ref 需要本地参考音频与可用的 Seed-Audio 配置")
     if requested == "seed_audio" and not _has_ark_key():
         if allow_fallback:
             requested = "edge"
@@ -701,6 +743,9 @@ def synthesize_continuous_voice(
             raise RuntimeError("未在 .env 中配置豆包 TTS 密钥")
 
     spoken_full = apply_pronunciation_map(full_text, pronunciation)
+    if requested == "edge" and any(act_tones) and act_texts:
+        return synthesize_multi_act_voice(act_texts, work_dir, pronunciation=pronunciation,
+            pause_sec=.21, act_tones=act_tones, edge_voice=voice, edge_rate=rate)
 
     if requested == "seed_audio":
         acts = [t.strip() for t in (act_texts or []) if str(t or "").strip()]
@@ -712,7 +757,7 @@ def synthesize_continuous_voice(
                 work_dir=work_dir,
                 style=speaker or "susu_female",
                 pronunciation=pronunciation,
-                reference_audio_path=reference_audio_path,
+                reference_audio_path=reference_audio_path, act_tones=act_tones,
             )
 
         voice_wav = work_dir / "continuous_voice.wav"
@@ -724,7 +769,7 @@ def synthesize_continuous_voice(
         _synthesize_seed_audio_1_5(
             text=spoken_full,
             out_audio=voice_wav,
-            style=speaker or "susu_female",
+            style=_tone_style(speaker or "susu_female", act_tones[0] if act_tones else ""),
             reference_audio_url=ref_uri,
         )
         raw_d = get_audio_duration(voice_wav)
@@ -739,13 +784,13 @@ def synthesize_continuous_voice(
             )
             voice_wav = fitted
             raw_d = get_audio_duration(voice_wav)
-        return SynthesisResult(
+        return _trim_lead(SynthesisResult(
             audio_path=voice_wav,
             duration_sec=raw_d,
             provider_used="seed_audio",
             word_bounds=[],
             note=note or "Doubao-Seed-Audio-1.5 情感人声",
-        )
+        ))
 
     if requested == "doubao":
         voice_mp3 = work_dir / "continuous_voice.mp3"
@@ -760,21 +805,21 @@ def synthesize_continuous_voice(
             resource_id=resource_id,
             speech_rate=rate_num,
         )
-        return SynthesisResult(
+        return _trim_lead(SynthesisResult(
             audio_path=voice_mp3,
             duration_sec=get_audio_duration(voice_mp3),
             provider_used="doubao",
             word_bounds=bounds,
             note=note or "火山引擎豆包语音合成",
-        )
+        ))
 
     # 默认 / 降级：免费 Edge-TTS
     voice_mp3 = work_dir / "continuous_voice.mp3"
     bounds = _synthesize_edge(full_text=spoken_full, out_mp3=voice_mp3, voice=voice, rate=rate)
-    return SynthesisResult(
+    return _trim_lead(SynthesisResult(
         audio_path=voice_mp3,
         duration_sec=get_audio_duration(voice_mp3),
         provider_used="edge",
         word_bounds=bounds,
         note=note or f"Edge-TTS ({voice})",
-    )
+    ))

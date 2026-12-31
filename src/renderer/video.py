@@ -115,7 +115,7 @@ def _build_audio_filter_complex(
         if soundscape_wav and soundscape_wav.exists() and bgm_volume > 0.001:
             fc = (
                 f"[1:a]aformat=channel_layouts=stereo,atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
-                f"afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={max(0.35, min(1.5, bgm_volume * 2.4)):.3f},"
+                f"afade=t=in:st=0:d=0.12,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={max(0.35, min(1.5, bgm_volume * 2.4)):.3f},"
                 f"{master_chain}[aout]"
             )
             return fc, True
@@ -132,17 +132,17 @@ def _build_audio_filter_complex(
         if duck_bgm:
             fc = (
                 f"{voice_chain};"
-                "[v]asplit=2[vmain][vsc];"
+                f"[v]apad=whole_dur={total_dur:.4f},asplit=2[vmain][vsc];"
                 f"[2:a]atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
-                f"{bgm_eq}afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bgraw];"
-                "[bgraw][vsc]sidechaincompress=threshold=0.03:ratio=4:attack=35:release=320:makeup=1[bg];"
+                f"{bgm_eq}afade=t=in:st=0:d=0.12,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bgraw];"
+                "[bgraw][vsc]sidechaincompress=threshold=0.055:ratio=2.4:attack=25:release=180:makeup=1[bg];"
                 f"[vmain][bg]amix=inputs=2:duration=longest:dropout_transition=2,{master_chain}[aout]"
             )
         else:
             fc = (
                 f"{voice_chain};"
                 f"[2:a]atrim=start={max(0.0, bgm_start_sec):.2f}:duration={total_dur:.3f},asetpts=PTS-STARTPTS,"
-                f"{bgm_eq}afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bg];"
+                f"{bgm_eq}afade=t=in:st=0:d=0.12,afade=t=out:st={fade_out_st:.2f}:d=1.8,volume={bgm_volume:.3f}[bg];"
                 f"[v][bg]amix=inputs=2:duration=longest:dropout_transition=2,{master_chain}[aout]"
             )
         return fc, True

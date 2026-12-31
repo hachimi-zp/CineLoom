@@ -246,6 +246,10 @@ def compile_atlases(scenes, subtitles=()):
                 **raw,
                 "enter": node_enter,
             }
+            if kind == "prompt_showcase" and (raw.get("style") == "hook_slam" or raw.get("fast_hook")):
+                length = min(4.0, max(2.5, dur))
+                node.update(full_bleed=True, fast_hook=True, enter=start,
+                            hook_end=start + min(4., dur), total_dur=length, beat1_end=min(1.8, length - .8))
             if "lifetime" in raw:
                 lifetime = raw["lifetime"]
                 if kind not in ("card", "model_card", "character_standee", "lab_prop") or (
@@ -377,6 +381,11 @@ def compile_atlases(scenes, subtitles=()):
                 k: stop.get(k, atlas.get(k))
                 for k in ("focus_node", "cam_x", "cam_y", "zoom", "tilt_x_deg", "yaw_deg", "ease")
             }
+            if stop.get("portrait_focus"):
+                focus = stop["portrait_focus"]
+                if not isinstance(focus, list) or any(key not in ids for key in focus):
+                    raise ValueError("portrait_focus 需要本世界节点 ID 列表")
+                opts["portrait_focus"] = focus
             move = stop.get("move", "glide")
             if move not in CAMERA_MOVES:
                 raise ValueError(f"atlas_stage 未知运镜 {move}")

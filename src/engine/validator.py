@@ -249,6 +249,14 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
     if not isinstance(project, dict):
         return ValidationReport(ok=False, char_count=0, est_duration_sec=0.0, scene_count=0, errors=["剧本根节点必须是 JSON 对象"])
 
+    cover = project.get("cover")
+    if isinstance(cover, dict) and cover.get("theme") == "impact_atlas":
+        from .growth import impact_color
+        if len(re.sub(r"\s+", "", str(cover.get("title") or project.get("title", "")))) > 16:
+            warnings.append("impact_atlas 封面标题超过 16 字，建议缩为两行短句")
+        if 1.05 / (.05 + _luminance(impact_color(cover))) < 4.5:
+            warnings.append("impact_atlas 高亮底色与白字对比度不足 4.5，建议使用 #DC2626")
+
     scenes = project.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         return ValidationReport(ok=False, char_count=0, est_duration_sec=0.0, scene_count=0, errors=["缺少非空的 scenes 数组"])
@@ -267,6 +275,11 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if isinstance(sc, dict)
     )
 
+    from ..audio.tts import TONES
+    acts = project.get("narration_acts") or []
+    if not isinstance(acts, list) or any(not isinstance(row, dict) or
+            row.get("tone", "") not in ("", *TONES) for row in acts + scenes):
+        errors.append("配音 tone 需要 hook、reveal 或 debate，narration_acts 应为对象数组")
     flat_lines, _ = _collect_flat_lines(scenes)
     if not flat_lines and not (is_no_voice or has_explicit_durs):
         errors.append("所有分幕的 lines 均为空，无法配音与对轨（若制作无口播视觉短片，请设置 audio_mode='bgm_only'/'beat_sync' 或为每幕提供 duration_sec/beats）")
@@ -313,6 +326,16 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         from .timeline import build_preview_timeline
         try:
             _, compiled, _ = build_preview_timeline(project)
+            if compiled:
+                first = (compiled[0].composition or {}).get("atlas_stage") or {}
+                opener = next((n for n in first.get("nodes", [])
+                               if n.get("full_bleed") and n.get("kind") == "prompt_showcase"), None)
+                if opener and len(first["nodes"]) == 1:
+                    length = compiled[0].end_sec - compiled[0].start_sec
+                    if length > 5:
+                        warnings.append("首幕纯开场超过 5 秒，建议使用 hook_slam 或 fast_hook 并压缩口播至 4 秒内")
+                    elif opener.get("fast_hook") and not 2.5 <= length <= 4:
+                        warnings.append("快开场建议控制在 2.5–4 秒，请调整口播长度或定时字幕")
             for sc in compiled:
                 for member in (((sc.composition or {}).get("atlas_stage") or {}).get("take") or {}).get("cast", []):
                     check_image_asset(member.get("src"), "atlas_stage.take")
@@ -350,7 +373,7 @@ def validate_project(project: Dict[str, Any]) -> ValidationReport:
         if not cover.get("cast"):
             for i, item in enumerate(cover.get("assets") or []):
                 check_image_asset(item.get("src") if isinstance(item, dict) else item, f"cover.assets[{i}]")
-    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster", "dialogue_poster", "comic_poster", "spatial_poster"):
+    if cover.get("theme") in ("micro_poster", "hallucination_poster", "arena_poster", "agi_poster", "debate_poster", "midnight_poster", "prism_poster", "dialogue_poster", "comic_poster", "spatial_poster", "impact_atlas"):
         check_image_list(cover.get("cast", []), "cover.cast")
     if cover.get("theme") == "comic_poster":
         members = cover.get("cast")

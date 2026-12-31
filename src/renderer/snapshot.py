@@ -21,7 +21,7 @@ import aiohttp
 from PIL import Image
 
 from ..config import ASPECT_DIMENSIONS, OUTPUT_DIR
-from ..engine.cover_builder import build_vertical_cover_html
+from ..engine.cover_builder import build_vertical_cover_html, build_horizontal_cover_html, mobile_proof
 from ..engine.stage_builder import build_master_stage_html
 from ..engine.timeline import build_preview_timeline
 from .browser import find_browser_executable, render_html_to_png
@@ -225,11 +225,16 @@ def render_project_snapshots(
                                              "code": "occlusion", "message": f"{asp} 字幕可能遮住 {target}"})
         frames_out[asp] = meta_rows
 
-    cover_path = ""
+    mobile_path = wide_path = cover_path = ""
     if include_cover and selected is None:
         cov_png = target_dir / "cover_3x4.png"
         render_html_to_png(build_vertical_cover_html(project), cov_png, 1080, 1440)
         cover_path = str(cov_png.resolve())
+        if (project.get("cover") or {}).get("theme") == "impact_atlas":
+            wide = target_dir / "cover_16x9.png"
+            render_html_to_png(build_horizontal_cover_html(project), wide, 1920, 1080)
+            wide_path = str(wide.resolve())
+            mobile_path = mobile_proof(wide, cov_png)
 
     extra = {}
     if review:
@@ -244,6 +249,7 @@ def render_project_snapshots(
         "snapshot_dir": str(target_dir.resolve()),
         "est_duration_sec": round(total_dur, 2),
         "scene_count": len(scenes),
+        "cover_16x9_path": wide_path, "cover_mobile_path": mobile_path,
         "cover_path": cover_path,
         "frames": frames_out,
     }

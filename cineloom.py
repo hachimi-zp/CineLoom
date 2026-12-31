@@ -91,6 +91,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--comic", nargs=argparse.REMAINDER, help="独立命令，后接 故事.json 剧本.json [--voice-dir 目录] [--page-dir 目录]")
     parser.add_argument("--debug-motion", action="store_true", help="快拍叠加当前速度曲线和快门状态")
     parser.add_argument("--review", action="store_true", help="按落稳、读卡和拆解自动快拍，并导出审片报告 review.json")
+    parser.add_argument("--growth-check", action="store_true", help="检查选题和前三句口播，输出可读 JSON")
+    parser.add_argument("--cut", choices=["full","short"], default="full", help="完整或精简剪辑，搭配 --aspect 选择画幅")
     parser.add_argument("--snapshot", action="store_true", help="秒级拍出全片各幕关键帧与 3:4 封面（供看图自检构图，不压视频）")
     parser.add_argument("--json", action="store_true", help="以结构化 JSON 格式输出结果（便于 Agent 解析）")
 
@@ -120,7 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
     # AI 生成与提示词导出
     parser.add_argument("--generate", type=str, default="", help="AI 导演一键生成主题（需 .env 中配置 LLM_API_KEY）")
     parser.add_argument("--generate-mode", type=str, default="v11_atlas", choices=list(GENERATOR_MODES), help="生剧本风格：v11_atlas（默认 · 3D 空间图谱）| v5_silhouette（经典剪影）")
-    parser.add_argument("--opener-style", type=str, default="kinetic_trilogy", choices=list(V11_OPENER_STYLES), help="V11 亮白三拍开场变体：kinetic_trilogy | versus_clash | timeline_pulse | question_flip")
+    parser.add_argument("--opener-style", type=str, default="hook_slam", choices=list(V11_OPENER_STYLES), help="V11 开场：hook_slam | kinetic_trilogy | versus_clash | timeline_pulse | question_flip")
     parser.add_argument("--style-note", type=str, default="", help="配合 --generate / --dump-prompt 的额外风格说明")
     parser.add_argument("--generate-only", action="store_true", help="配合 --generate：仅生成剧本，暂不渲染视频")
     parser.add_argument("--dump-prompt", type=str, default="", help="零密钥导出某主题的完整导演 Prompt 并退出")
@@ -164,6 +166,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--speaker", type=str, default="susu_female", help="Seed-Audio 风格或豆包音色 ID")
     parser.add_argument("--resource-id", type=str, default="", help="豆包资源 ID（默认 seed-tts-2.0）")
+    parser.add_argument("--voice-ref", type=Path, help="Seed-Audio 自有参考音色文件")
     parser.add_argument("--voice", type=str, default="zh-CN-XiaoxiaoNeural", help="Edge-TTS 语音主播")
     parser.add_argument("--rate", type=str, default="+14%", help="Edge-TTS / 豆包语速（建议 +10%% ~ +18%%）")
     parser.add_argument("--audio", type=str, default="", help="外置配音 .mp3/.wav 路径（跳过 TTS，直接强制对轨）")
@@ -410,6 +413,7 @@ def _run(args, parser):
         out_p = Path(args.patch_out) if args.patch_out else src_p.with_name(f"{src_p.stem}_patched.wav")
         res = patch_voice_segment(
             base_audio=src_p,
+            reference_audio=args.voice_ref,
             start_sec=args.patch_start,
             end_sec=args.patch_end,
             new_text=args.patch_text,
@@ -467,6 +471,7 @@ def _run(args, parser):
         rep = run_batch_queue(
             profile=args.profile,
             script_paths=paths,
+            cut=args.cut, reference_audio_path=args.voice_ref,
             series_kit=series_kit,
             aspect=args.aspect,
             workers=args.workers,
@@ -516,6 +521,23 @@ def _run(args, parser):
 
     if series_kit:
         project = apply_series_kit(project, series_kit, episode_num=int(series_kit.get("start_episode", 1) or 1))
+
+    from src.engine.growth import select_cut
+    try:
+        project = select_cut(project, args.cut)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.cut == "short" and not args.out_name:
+        args.out_name = "_snapshots_short" if args.snapshot else Path(args.script or "generated").stem + "_short"
+
+    if args.growth_check:
+        from src.engine.growth import manifest
+        from src.engine.timeline import build_preview_timeline
+        duration, scenes, subs = build_preview_timeline(project)
+        info = manifest(project, scenes, subs, duration)
+        print(json.dumps({k: info[k] for k in ("cut", "duration", "check", "question_gaps_over_30s")},
+                         ensure_ascii=False, indent=2))
+        return
 
     # 模式 1：静态校验
     if args.validate:
@@ -572,6 +594,7 @@ def _run(args, parser):
         doubao_speaker=args.speaker,
         doubao_resource_id=args.resource_id,
         custom_audio=custom_audio,
+        reference_audio_path=args.voice_ref,
         align_mode=args.align,
         custom_bgm=args.bgm_file,
         bgm_start_sec=args.bgm_start,

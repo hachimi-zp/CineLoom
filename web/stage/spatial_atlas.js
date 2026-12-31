@@ -78,8 +78,11 @@ window.CineSpatialAtlas = (() => {
     cachePixels += cost;
   }
 
+  // One optical axis for the forward projection, orbit inversion and grid clipping.
+  const opticalX = (w,h) => w * (h>w ? .45 : .5);
+
   function shotPose(atlas, k, W, H) {
-    const ids = focusIds(k);
+    const ids = (H > W && k.portrait_focus) || focusIds(k);
     const list = atlas.nodes.filter((n) => ids.includes(n.id));
     const portrait = H > W;
     const tilt = (k.tilt_x_deg ?? 34) * RAD;
@@ -100,9 +103,9 @@ window.CineSpatialAtlas = (() => {
       const co = Math.abs(Math.cos(yaw)), si = Math.abs(Math.sin(yaw));
       const bw = Math.max(120, (r - l) * co + (d - u) * si);
       const bh = Math.max(120, ((d - u) * co + (r - l) * si) * Math.max(0.48, Math.cos(tilt)));
-      const fit = Math.min((W * (portrait ? 0.78 : 0.80)) / bw, (H * (portrait ? 0.50 : 0.68)) / bh);
+      const fit = Math.min((W * (portrait ? 0.81 : 0.80)) / bw, (H * (portrait ? 0.50 : 0.68)) / bh);
       z = fit * (k.zoom ?? 1);
-      if (portrait) z = Math.min(fit * 1.15, z);
+      if (portrait) z = Math.min(fit, Math.max(fit * .93, z));
     }
     if (portrait && !list.length) z *= atlas.portrait_zoom ?? 1;
     return { x, y, z, tilt, yaw, lens: k.lens ?? 1.48 };
@@ -152,7 +155,7 @@ window.CineSpatialAtlas = (() => {
         // lens changes. Invert the ground-plane pinhole projection at each phase.
         const a = makeProjector(source,W,H)(...k.pivot);
         const b = makeProjector(dest,W,H)(...k.pivot);
-        const sx = C.lerp(a[0],b[0],p) - W/2;
+        const sx = C.lerp(a[0],b[0],p) - opticalX(W,H);
         const sy = C.lerp(a[1],b[1],p) - H*(H>W ? .475 : .495);
         const sn = Math.sin(cur.tilt), cs = Math.cos(cur.tilt);
         const focal = Math.max(W,H)*cur.lens;
@@ -196,9 +199,10 @@ window.CineSpatialAtlas = (() => {
   function readingProjector(cam, n, u, W, H, centerZ) {
     const src = makeProjector(cam, W, H)(n.wx, n.wy, centerZ);
     const portrait = H > W, f = Math.max(W, H) * (cam.lens ?? 1.48);
-    const fit = Math.min(W * (portrait ? .82 : .61) / n.w, H * (portrait ? .44 : .61) / n.h);
+    const fit = Math.min(W * (portrait ? .77 : .61) / n.w, H * (portrait ? .44 : .61) / n.h);
     const s = C.lerp(src[3], fit, u);
-    const tx = C.lerp(src[0], W / 2, u);
+    const cx = opticalX(W,H);
+    const tx = C.lerp(src[0], portrait ? W*.47 : cx, u);
     const ty = C.lerp(src[1], H * .465, u) - Math.sin(u * Math.PI) * H * .046;
     const cy = H * (portrait ? .475 : .495);
     const co = Math.cos(cam.yaw * (1-u)), si = Math.sin(cam.yaw * (1-u));
@@ -207,7 +211,7 @@ window.CineSpatialAtlas = (() => {
       const dx = (x - n.wx) * s, dy = (y - n.wy) * s;
       const rx = dx * co - dy * si, ry = dy * co + dx * si;
       const q = f / Math.max(f * .22, f - ry * sn);
-      return [W/2 + (tx - W/2 + rx)*q, cy + (ty - cy + ry*cs)*q];
+      return [cx + (tx - cx + rx)*q, cy + (ty - cy + ry*cs)*q];
     };
   }
 
@@ -246,7 +250,7 @@ window.CineSpatialAtlas = (() => {
       if (a[2] > near || b[2] > near) {
         const [p,q] = a[2] > near ? [a,b] : [b,a];
         const u = (near-q[2])/(p[2]-q[2]);
-        const cx = logicalWidth(ctx)/2, cy = logicalHeight(ctx)*(logicalHeight(ctx)>logicalWidth(ctx) ? .475 : .495);
+        const cx = opticalX(logicalWidth(ctx),logicalHeight(ctx)), cy = logicalHeight(ctx)*(logicalHeight(ctx)>logicalWidth(ctx) ? .475 : .495);
         for (const [j,center] of [[0,cx],[1,cy]]) {
           p[j] = center + C.lerp((q[j]-center)*p[3]/q[3],p[j]-center,u);
         }
@@ -397,7 +401,7 @@ window.CineSpatialAtlas = (() => {
       const depth = ry * sn + dz * cs;
       const denom = Math.max(focal * 0.22, focal - depth);
       const q = focal / denom;
-      const sx = W * 0.5 + rx * q;
+      const sx = opticalX(W,H) + rx * q;
       const sy = cy + (ry * cs - dz * sn) * q;
       return [sx, sy, depth, cam.z * q];
     };
@@ -734,7 +738,7 @@ window.CineSpatialAtlas = (() => {
 
       // Subtitle / spec line
       if (n.subtitle) {
-        c.font = font(W >= 540 ? 22 : 18, 600);
+        c.font = font(palette.mobile ? 25 : (W >= 540 ? 22 : 18), 600);
         c.fillStyle = palette.muted;
         c.fillText(n.subtitle, 26, H * (n.bit_groups ? .86 : .78), textMaxW);
       }
@@ -965,12 +969,12 @@ window.CineSpatialAtlas = (() => {
       const padX = 32, headerH = 92;
       c.fillStyle = accent;
       c.beginPath(); c.roundRect(padX, 24, 108, 28, 14); c.fill();
-      c.font = font(14, 800, true);
+      c.font = font(palette.mobile ? 19 : 14, 800, true);
       c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(n.tag || 'TREND', padX + 54, 39, 96);
 
       if (n.highlight_badge) {
-        c.font = font(16, 850, true);
+        c.font = font(palette.mobile ? 21 : 16, 850, true);
         const bw = Math.min(200, c.measureText(n.highlight_badge).width + 28);
         c.fillStyle = accent + '1C';
         c.beginPath(); c.roundRect(W - padX - bw, 22, bw, 32, 16); c.fill();
@@ -979,7 +983,7 @@ window.CineSpatialAtlas = (() => {
         c.fillText(n.highlight_badge, W - padX - bw / 2, 39, bw - 16);
       }
 
-      c.font = font(30, 880);
+      c.font = font(palette.mobile ? 36 : 30, 880);
       c.fillStyle = palette.ink; c.textAlign = 'left';
       c.fillText(n.title || '趋势曲线', padX, 74, W - padX * 2);
 
@@ -1000,13 +1004,13 @@ window.CineSpatialAtlas = (() => {
         c.beginPath(); c.moveTo(gx, yy); c.lineTo(gx + gw, yy); c.stroke();
         const tickVal = maxV - spanV * (gi / 3);
         const tickTxt = Math.abs(tickVal) >= 100 ? String(Math.round(tickVal)) : tickVal.toFixed(tickVal % 1 ? 1 : 0);
-        c.font = font(13, 700, true); c.fillStyle = palette.muted; c.textAlign = 'right';
+        c.font = font(palette.mobile ? 18 : 13, 700, true); c.fillStyle = palette.muted; c.textAlign = 'right';
         c.fillText(tickTxt + (n.unit || ''), gx - 10, yy + 1);
       }
 
       // X-axis labels
       const steps = Math.max(2, labels.length);
-      c.font = font(14, 700, true); c.fillStyle = palette.muted; c.textAlign = 'center';
+      c.font = font(palette.mobile ? 19 : 14, 700, true); c.fillStyle = palette.muted; c.textAlign = 'center';
       labels.forEach((lbl, li) => {
         const lx = gx + gw * (li / (steps - 1));
         c.fillText(String(lbl), lx, gy + gh + 22, 80);
@@ -1059,7 +1063,7 @@ window.CineSpatialAtlas = (() => {
         let lx = W - padX;
         for (let si = series.length - 1; si >= 0; si--) {
           const s = series[si], col = s.color || accent;
-          c.font = font(14, 750);
+          c.font = font(palette.mobile ? 19 : 14, 750);
           const tw = c.measureText(s.name || '').width;
           lx -= tw;
           c.fillStyle = palette.ink; c.textAlign = 'left';
@@ -1074,11 +1078,11 @@ window.CineSpatialAtlas = (() => {
       const padX = 28;
       c.fillStyle = accent;
       c.beginPath(); c.roundRect(padX, 22, 108, 28, 14); c.fill();
-      c.font = font(14, 800, true);
+      c.font = font(palette.mobile ? 19 : 14, 800, true);
       c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(n.tag || 'RADAR', padX + 54, 37, 96);
 
-      c.font = font(28, 880);
+      c.font = font(palette.mobile ? 32 : 28, 880);
       c.fillStyle = palette.ink; c.textAlign = 'left';
       c.fillText(n.title || '能力维度对比', padX, 70, W - padX * 2);
 
@@ -1111,7 +1115,7 @@ window.CineSpatialAtlas = (() => {
         c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
         c.strokeStyle = palette.grid; c.lineWidth = 1.2; c.stroke();
         const lx = cx + Math.cos(ang) * (rad + 26), ly = cy + Math.sin(ang) * (rad + 20);
-        c.font = font(16, 800); c.fillStyle = palette.ink;
+        c.font = font(palette.mobile ? 21 : 16, 800); c.fillStyle = palette.ink;
         c.textAlign = Math.cos(ang) > 0.25 ? 'left' : (Math.cos(ang) < -0.25 ? 'right' : 'center');
         c.textBaseline = 'middle';
         c.fillText(String(axes[i]), lx, ly, 92);
@@ -1146,18 +1150,18 @@ window.CineSpatialAtlas = (() => {
         const col = s.color || accent;
         const lx = startX + si * legGap;
         c.fillStyle = col; c.beginPath(); c.roundRect(lx - 46, H - 30, 16, 10, 5); c.fill();
-        c.font = font(15, 800); c.fillStyle = palette.ink; c.textAlign = 'left';
+        c.font = font(palette.mobile ? 20 : 15, 800); c.fillStyle = palette.ink; c.textAlign = 'left';
         c.fillText(s.name || '', lx - 24, H - 24, 118);
       });
     } else if (!n.blank) {
       // Standard crisp editorial card
       c.fillStyle = accent;
       c.beginPath(); c.roundRect(24, 24, 118, 32, 16); c.fill();
-      c.font = font(16, 800, true);
+      c.font = font(palette.mobile ? 21 : 16, 800, true);
       c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(n.tag || 'NOTE', 83, 41, 102);
 
-      c.font = font(34, 850);
+      c.font = font(palette.mobile ? 38 : 34, 850);
       c.fillStyle = palette.ink; c.textAlign = 'left';
       c.fillText(n.title || '', 26, 94, W - 52);
 
@@ -1165,7 +1169,7 @@ window.CineSpatialAtlas = (() => {
         const iy = 148 + idx * 42;
         c.fillStyle = accent;
         c.beginPath(); c.arc(34, iy, 5.5, 0, TAU); c.fill();
-        c.font = font(23, 600);
+        c.font = font(palette.mobile ? 27 : 23, 600);
         c.fillStyle = palette.muted;
         c.fillText(item, 54, iy, W - 78);
       });
@@ -1776,12 +1780,81 @@ window.CineSpatialAtlas = (() => {
     ctx.restore();
   }
 
+  // Static cast. Only the printed type, camera and second-beat ticket move.
+  function drawHook(ctx, n, t, image, W, H) {
+    const mobile = H > W, x = mobile ? W*.45 : W*.5;
+    const ink = '#0F172A', red = '#DC2626';
+    const elapsed = Math.max(0,t-n.enter);
+    const pop = u => 1 - (1-C.clamp(u/.22,0,1))**3;
+    const beat = elapsed >= n.beat1_end;
+    const push = C.clamp((elapsed-n.total_dur+.26)/.26,0,1);
+    const portraits = (n.gallery || [n.src]).map(src=>src && image(src)).filter(Boolean);
+    const team = [n.left_team?.name, n.right_team?.name];
+    const title = n.hero_title || n.title || n.question || n.prompt || team.filter(Boolean).join(' VS ') || n.kicker;
+    const punch = n.hero_subtitle || n.subtitle || n.question || n.clues?.[0]?.title || n.milestones?.at(-1)?.title;
+    const next = n.question || n.clues?.at(-1)?.title || n.milestones?.at(-1)?.title || n.counter?.label || punch;
+    ctx.save();
+    ctx.fillStyle='#F7F8FA'; ctx.fillRect(0,0,W,H);
+    ctx.translate(x,H*.48); ctx.scale(1+.045*push**2,1+.045*push**2); ctx.translate(-x,-H*.48);
+    ctx.strokeStyle='#DDE2E9'; ctx.lineWidth=1;
+    ctx.beginPath();
+    for(let i=0;i<W;i+=62){ctx.moveTo(i,0);ctx.lineTo(i,H);}
+    for(let i=0;i<H;i+=62){ctx.moveTo(0,i);ctx.lineTo(W,i);}
+    ctx.stroke();
+    ctx.fillStyle='#FFE3CC';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(x*.73,0);ctx.lineTo(0,H);ctx.fill();
+    ctx.fillStyle='#CDE2FF';ctx.beginPath();ctx.moveTo(W,0);ctx.lineTo(W,H);ctx.lineTo(x*1.2,H);ctx.fill();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    function label(text,cx,cy,width,size,color,bg) {
+      if (!text) return;
+      if(bg){ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(cx-width/2,cy-size*.73,width,size*1.46,12);ctx.fill();}
+      ctx.font=font(size,950);ctx.fillStyle=color;
+      ctx.fillText(text,cx,cy+1,width-(bg ? size*.45 : 0));
+    }
+    const base = mobile ? H*.707 : H*.79;
+    const left = mobile ? .04 : 0, right = mobile ? .85 : 1;
+    ctx.save();ctx.beginPath();ctx.rect(W*left,0,W*(right-left),base);ctx.clip();
+    portraits.slice(0,2).forEach((img,i)=>{
+      const w = W*(mobile ? .605 : .465);
+      const cx = x+(i?1:-1)*W*(mobile ? .204 : .373);
+      ctx.drawImage(img,cx-w/2,mobile?H*.34:-H*.025,w,w*img.height/img.width);
+    });
+    ctx.restore();
+    const badge = n.kicker || n.hero_badge || n.counter?.value || n.milestones?.[0]?.year || 'VS';
+    label(badge,x,H*(mobile ? .108 : .165),W*(mobile ? .47 : .235),mobile?50:56,'#fff',ink);
+    const y=H*(mobile ? .208 : .365);
+    const wide=W*(mobile ? .795 : .467);
+    ctx.save();ctx.translate(x,y);const scale=.935+.065*pop(elapsed);ctx.scale(scale,scale);
+    label(title,0,0,wide,mobile?103:108,ink);
+    label(beat?next:punch,0,H*(mobile ? .092 : .185)+(beat?32*(1-pop(elapsed-n.beat1_end)):0),
+          wide,mobile?98:122,'#fff',red);
+    ctx.restore();
+    if(team.some(Boolean) || portraits.length>1) {
+      ctx.fillStyle=ink;
+      ctx.fillRect(W*left,base-3,W*(right-left),6);
+      const gap=W*(mobile ? .222 : .273);
+      label(team[0]||'A',x-gap,base,W*(mobile ? .33 : .26),mobile?56:65,'#fff',ink);
+      label(team[1]||'B',x+gap,base,W*(mobile ? .33 : .26),mobile?56:65,'#fff',ink);
+      label('VS',x,base,W*.17,mobile?62:90,red,'#F7F8FA');
+    }
+    ctx.fillStyle=red;ctx.fillRect(W*left,H*(mobile ? .81 : .99),W*(right-left)*Math.min(1,elapsed/n.total_dur),7);
+    ctx.restore();
+  }
+
   function drawWorld(ctx, comp, t, p, image, palette, W, H) {
     const atlas = comp.atlas_stage;
     const vertical = H > W;
 
     // 1. Clean studio radial vignette backdrop (or full-bleed prompt_showcase wall!)
-    const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter);
+    const fullBleedPrompt = (atlas.nodes || []).find((n) => n.kind === 'prompt_showcase' && n.full_bleed && t >= n.enter && (!n.fast_hook || t < n.hook_end));
+    if (fullBleedPrompt && fullBleedPrompt.fast_hook) {
+      drawHook(ctx,fullBleedPrompt,t,image,W,H);
+      return {fullBleedPrompt,boundsOut:[]};
+    }
+    // Fit legacy full-screen openers into the same platform-safe viewport.
+    if (vertical && fullBleedPrompt) {
+      ctx.save();ctx.fillStyle=palette.bgCenter;ctx.fillRect(0,0,W,H);
+      ctx.translate(W*.05,H*.015);ctx.scale(.8,.8);
+    }
     if (fullBleedPrompt && fullBleedPrompt.style === 'kinetic_trilogy') {
       // Bright Swiss/Apple studio 3-beat kinetic opener — synced to 3 spoken sentences, zero static dead air!
       const lt = Math.max(0, t - fullBleedPrompt.enter);
@@ -2438,6 +2511,7 @@ window.CineSpatialAtlas = (() => {
       ctx.fillRect(0, 0, W, H);
     }
 
+    if (vertical && fullBleedPrompt) ctx.restore();
     const cam = cameraAt(atlas, t, W, H);
     cam.studio = palette.studio;
     const proj = makeProjector(cam, W, H);
@@ -2456,7 +2530,7 @@ window.CineSpatialAtlas = (() => {
     ctx.save();
     if (vertical && atlas.clip_vertical !== false) {
       ctx.beginPath();
-      ctx.rect(W * 0.05, H * 0.145, W * 0.90, H * 0.65);
+      ctx.rect(W * 0.035, H * 0.125, W * 0.83, H * 0.59);
       ctx.clip();
     }
 
@@ -2691,7 +2765,7 @@ window.CineSpatialAtlas = (() => {
     const atlas = comp.atlas_stage;
     const W = logicalWidth(ctx), H = logicalHeight(ctx);
     const vertical = H > W;
-    const palette = { ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}), studio: atlas.finish === 'studio' };
+    const palette = { mobile: vertical, ...(THEMES[atlas.theme] || THEMES.atlas_light), ...(atlas.colors || {}), studio: atlas.finish === 'studio' };
     const direction = window.CineDirection;
     const panels=(atlas.panels||[]).filter(panel=>image(panel.src));
     const wash=panels.reduce((m,p)=>Math.max(m,Math.min(1,(t-p.start)/.17,(p.end-t)/.16)),0);
@@ -2712,10 +2786,11 @@ window.CineSpatialAtlas = (() => {
 
     // 6. Subtle Editorial Top Header with soft frosted paper backing so distant 3D nodes never clash
     if (atlas.headline) {
-      const padX = vertical ? W * 0.08 : 68;
-      const topY = vertical ? H * 0.165 : 60;
+      const padX = vertical ? W * 0.055 : 68;
+      const edge = vertical ? W*.85 : W-padX;
+      const topY = vertical ? H * 0.103 : 60;
       ctx.save();
-      ctx.font = font(vertical ? 32 : 30, 850);
+      ctx.font = font(vertical ? 39 : 30, 850);
       const tw = Math.min(W - padX * 2 - 170, Math.ceil(ctx.measureText(atlas.headline).width));
       ctx.fillStyle = palette.cardBg + 'E6';
       ctx.beginPath(); ctx.roundRect(padX - 12, topY - 26, tw + 48, 52, 12); ctx.fill();
@@ -2728,10 +2803,10 @@ window.CineSpatialAtlas = (() => {
         ctx.font = font(21, 800, true);
         const nw = Math.ceil(ctx.measureText(atlas.number).width) + 22;
         ctx.fillStyle = palette.cardBg + 'E6';
-        ctx.beginPath(); ctx.roundRect(W - padX - nw + 8, topY - 20, nw, 40, 10); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(edge - nw + 8, topY - 20, nw, 40, 10); ctx.fill();
         ctx.fillStyle = palette.accent;
         ctx.textAlign = 'right';
-        ctx.fillText(atlas.number, W - padX, topY + 1);
+        ctx.fillText(atlas.number, edge, topY + 1);
       }
       ctx.restore();
     }
@@ -2748,40 +2823,42 @@ window.CineSpatialAtlas = (() => {
       if (active) capText = active.plain || active.text || String(active.html || '').replace(/<[^>]+>/g, '') || capText;
     }
     if (capText) {
-      const capY = vertical ? H * 0.755 : H - 62;
-      const capSize = vertical ? 38 : 40;
+      const capY = vertical ? H * (fullBleedPrompt?.fast_hook ? .774 : .755) : H - 62;
+      const capX = W * (vertical ? .45 : .5);
+      const capWidth = W * (vertical ? .80 : .86);
+      const capSize = vertical ? 51 : 40;
       const styleMode = atlas.caption_style || 'outline';
       ctx.save();
       ctx.font = font(capSize, 850);
       if (window.__reviewBounds && !foreground && !fullBleedPrompt && wash<1) {
-        const half = Math.min(W*.43,ctx.measureText(capText).width*.5+16);
+        const half = Math.min(capWidth/2,ctx.measureText(capText).width*.5+16);
         window.__reviewInk = direction.collisions(letters,objects,W,H,
-          {l:W/2-half,r:W/2+half,t:capY-32,b:capY+32});
+          {l:capX-half,r:capX+half,t:capY-32,b:capY+32});
         for (const {n} of uprightNodes) {
-          if (overlapsCaption(n,proj,W/2-half,W/2+half,capY-32,capY+32))
+          if (overlapsCaption(n,proj,capX-half,capX+half,capY-32,capY+32))
             window.__reviewBounds.push(n.id);
         }
       }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       if (styleMode === 'pill') {
-        const bw = Math.min(W * 0.84, Math.ceil(ctx.measureText(capText).width) + 64);
-        ctx.beginPath(); ctx.roundRect((W - bw) / 2, capY - 34, bw, 68, 16);
+        const bw = Math.min(capWidth, Math.ceil(ctx.measureText(capText).width) + 64);
+        ctx.beginPath(); ctx.roundRect(capX - bw/2, capY - 34, bw, 68, 16);
         ctx.fillStyle = palette.ink; ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(capText, W / 2, capY + 1, bw - 40);
+        ctx.fillText(capText, capX, capY + 1, bw - 40);
       } else {
         // Pure cinematic white text with crisp charcoal outline & soft shadow (like BV16tx566EwW!)
         ctx.lineJoin = 'round';
-        ctx.lineWidth = vertical ? 9 : 10;
+        ctx.lineWidth = vertical ? 12 : 10;
         ctx.strokeStyle = 'rgba(20, 24, 30, 0.88)';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
         ctx.shadowBlur = 10;
         ctx.shadowOffsetY = 3;
-        ctx.strokeText(capText, W / 2, capY, W * 0.86);
+        ctx.strokeText(capText, capX, capY, capWidth);
         ctx.shadowColor = 'transparent';
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(capText, W / 2, capY, W * 0.86);
+        ctx.fillText(capText, capX, capY, capWidth);
       }
       ctx.restore();
     }

@@ -504,6 +504,7 @@ def build_voice_and_timeline(
     custom_audio: Path | None = None,
     align_mode: str = "auto",
     tail_pad_sec: float = 1.15,
+    reference_audio_path: Path | None = None,
 ) -> TimelineBundle:
     """合成或加载整段连贯配音，并通过三层强制对齐器精确生成分幕、字幕、关键词 cue 与金句区间；支持无口播纯 BGM/节拍卡点模式。"""
     scenes_cfg = project.get("scenes") or []
@@ -545,20 +546,25 @@ def build_voice_and_timeline(
     per_scene_lines: Dict[int, List[Tuple[int, str]]] = {}
     for s_idx, txt in flat_lines:
         per_scene_lines.setdefault(s_idx, []).append((s_idx, txt))
-    has_explicit_acts = any("act" in sc for sc in scenes_cfg)
+    from ..audio.tts import TONES
+    acts = project.get("narration_acts") or []
+    tone_map = {str(row.get("act", i+1)): row.get("tone", "") for i,row in enumerate(acts)}
     act_line_groups: List[List[Tuple[int, str]]] = []
-    if has_explicit_acts:
-        act_buckets: Dict[Any, List[Tuple[int, str]]] = {}
-        act_order: List[Any] = []
+    act_tones = []
+    if tone_map or any("act" in sc or "tone" in sc for sc in scenes_cfg):
+        previous = None
         for s_idx, sc in enumerate(scenes_cfg):
             if s_idx not in per_scene_lines:
                 continue
-            key = sc.get("act", 1)
-            if key not in act_buckets:
-                act_buckets[key] = []
-                act_order.append(key)
-            act_buckets[key].extend(per_scene_lines[s_idx])
-        act_line_groups = [act_buckets[k] for k in act_order if act_buckets[k]]
+            key = str(sc.get("act", s_idx+1 if tone_map else 1))
+            tone = sc.get("tone", tone_map.get(key, ""))
+            if tone and tone not in TONES:
+                raise ValueError(f"未知配音语气 {tone}")
+            if previous != (key, tone):
+                act_line_groups.append([])
+                act_tones.append(tone)
+                previous = (key, tone)
+            act_line_groups[-1].extend(per_scene_lines[s_idx])
     elif str(project.get("format", "")).lower() == "long_form":
         cur_group: List[Tuple[int, str]] = []
         cur_len = 0
@@ -589,7 +595,8 @@ def build_voice_and_timeline(
         custom_audio=custom_audio,
         max_target_dur=0.0 if is_long_form else 56.0,
         pronunciation=project.get("pronunciation"),
-        act_texts=act_texts or None,
+        act_texts=act_texts or None, act_tones=act_tones,
+        reference_audio_path=reference_audio_path,
     )
 
     raw_dur = synth.duration_sec

@@ -1,7 +1,7 @@
 """CineLoom V11 四乐章极简科技科普 BGM 合成器（112 BPM · 纯 NumPy 48kHz 立体声）。
 
 贴合《AI 混战 1000 天》式 Apple/瑞士极简纪录片听感：
-- Act 1（开钩）：清透玻璃钟琴琶音 + 轻暖大九和弦底垫；
+- Act 1（开钩）：紧致底鼓、脉冲拨弦与玻璃钟琴；
 - Act 2（铺陈）：叠加柔和脉冲拨弦与八分音符微低音；
 - Act 3（高潮）：切入紧致低通底鼓 + 轻擦节奏 + 高八度钟琴闪光；
 - Act 4（尾声）：退去鼓点回归辽阔暖和弦再现并平滑淡出。
@@ -123,8 +123,8 @@ def synth_atlas_documentary_bgm(
             left[m] += sig * (1.0 - pan) * 1.4
             right[m] += sig * pan * 1.4
 
-    # 3) Act 2 & Act 3：脉冲低音拨弦（柔和深沉，支撑节奏推进）
-    bass_weight = np.clip(w_act2 + w_act3, 0.0, 1.0)
+    # 3) Act 1–3：脉冲低音拨弦（柔和深沉，支撑节奏推进）
+    bass_weight = np.clip(.62*(1-w_act4) + w_act2 + w_act3, 0.0, 1.0)
     if np.any(bass_weight > 0.01):
         bass_env = np.exp(-step_t * 8.5) * np.minimum(1.0, step_t / 0.005)
         accent_pat = np.where((step_idx % 4) == 0, 1.0, 0.62).astype(np.float32)
@@ -142,11 +142,11 @@ def synth_atlas_documentary_bgm(
             right[m] += sig
 
     # 4) Act 3 高潮段：紧致低通四拍底鼓 + 轻柔脉冲沙锤（保持高级克制，不吵人声）
-    if np.any(w_act3 > 0.01):
+    pulse = (.72 - .32*_ramp(t, 3, .6) + .6*w_act3) * (1-w_act4)
+    if np.any(pulse > 0.01):
         beat_t = (t % beat_sec).astype(np.float32)
-        kick_freq = 48.0 + 78.0 * np.exp(-beat_t * 36.0)
         kick_phase = 2.0 * np.pi * (48.0 * beat_t + (78.0 / 36.0) * (1.0 - np.exp(-beat_t * 36.0)))
-        kick = np.sin(kick_phase, dtype=np.float32) * np.exp(-beat_t * 14.0) * w_act3 * 0.24
+        kick = np.sin(kick_phase, dtype=np.float32) * np.exp(-beat_t * 14.0) * pulse * 0.24
         left += kick
         right += kick
 
@@ -158,12 +158,12 @@ def synth_atlas_documentary_bgm(
         hp[1:] = noise[1:] - 0.88 * noise[:-1]
         off_beat = ((step_idx % 2) == 1).astype(np.float32)
         hat_env = np.exp(-step_t * 42.0) * off_beat
-        hat = hp * hat_env * w_act3 * 0.032
+        hat = hp * hat_env * pulse * 0.032
         left += hat * 0.85
         right += hat * 1.15
 
     # 首尾平滑淡入淡出 + 软限幅归一化至 -2.5 dB
-    fade_in = min(n // 4, int(round(sr * 0.45)))
+    fade_in = min(n // 4, int(round(sr * 0.008)))
     fade_out = min(n // 3, int(round(sr * 1.40)))
     if fade_in > 1:
         fi = np.linspace(0.0, 1.0, fade_in, dtype=np.float32)
@@ -188,3 +188,49 @@ def synth_atlas_documentary_bgm(
         wf.setframerate(sr)
         wf.writeframes(pcm16.tobytes())
     return out_wav
+
+
+MOOD_SLOTS = ("tension_tech", "upbeat_explain", "epic_versus")
+
+
+def select_local_track(root, slot):
+    """Only consider files explicitly curated in a mood folder or with its prefix."""
+    if slot not in MOOD_SLOTS:
+        raise ValueError("未知 BGM 情绪槽位")
+    folder = root / slot
+    candidates = list(root.glob(slot + "_*"))
+    if folder.is_dir() and not folder.is_symlink():
+        candidates.extend(folder.iterdir())
+    for path in sorted(candidates):
+        if (not path.is_symlink() and path.is_file() and
+                path.suffix.lower() in {".wav", ".mp3", ".flac", ".m4a", ".ogg"}):
+            return path
+    return None
+
+
+def loop_track(path, dest, duration, start=0.0, sr=48000):
+    """Crossfade only when looping is needed. The master mixer supplies the final fade."""
+    import subprocess
+    import imageio_ffmpeg
+    raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-ss", str(max(0,start)),
+        "-i", str(path), "-t", str(duration), "-ar", str(sr), "-ac", "2", "-f", "f32le", "pipe:1"],
+        check=True, capture_output=True).stdout
+    clip = np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
+    if len(clip) < 2:
+        raise ValueError("BGM 太短或起点超出曲长")
+    size = round(duration * sr)
+    out = np.empty((size, 2), dtype=np.float32)
+    end = min(len(clip), size)
+    out[:end] = clip[:end]
+    overlap = min(round(sr*.16), len(clip)//4)
+    ramp = np.linspace(0, 1, overlap, dtype=np.float32)[:, None]
+    while end < size:
+        out[end-overlap:end] *= 1-ramp
+        out[end-overlap:end] += clip[:overlap]*ramp
+        length = min(size-end, len(clip)-overlap)
+        out[end:end+length] = clip[overlap:overlap+length]
+        end += length
+    with wave.open(str(dest), "wb") as stream:
+        stream.setparams((2, 2, sr, 0, "NONE", ""))
+        stream.writeframes((np.clip(out, -1, 1)*32767).astype("<i2").tobytes())
+    return dest

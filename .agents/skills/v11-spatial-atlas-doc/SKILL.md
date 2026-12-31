@@ -2,7 +2,7 @@
 name: v11-spatial-atlas-doc
 description: >-
   Direct, voice, and render 1-3 minute CineLoom V11 Spatial Atlas tech & AI
-  documentaries (true 3D pinhole-perspective atlas, bright 3-beat kinetic
+  documentaries (true 3D pinhole-perspective atlas, bright first-frame
   opener, 15-character jp_daily standees, 3D voxel stacks, spinning GPU props,
   elimination brackets, multi-act Doubao-Seed-Audio-1.5 voice cloning, and
   4-movement synced BGM). Use whenever creating a new long-form CineLoom V11
@@ -13,7 +13,7 @@ metadata:
 
 # CineLoom V11 · Spatial Atlas Documentary Playbook
 
-Use this skill to reproduce and iterate on the flagship **《AI 混战 1000 天》** (`presets/v11_ai_1000days_epic.json`) documentary look: bright Apple/Swiss studio light-grid aesthetic, true 3D pinhole-perspective camera roaming, upright `jp_daily/` AI-girl standees, extruded 3D data props, 3-beat kinetic opener, seamless multi-act `Doubao-Seed-Audio-1.5` narration with `reference_audio` voice cloning, and 60fps `180°` shutter motion blur.
+Use this skill to reproduce and iterate on the flagship **《AI 混战 1000 天》** (`presets/v11_ai_1000days_epic.json`) documentary look: bright Apple/Swiss studio light-grid aesthetic, true 3D pinhole-perspective camera roaming, upright `jp_daily/` AI-girl standees, extruded 3D data props, short conflict opener, seamless multi-act `Doubao-Seed-Audio-1.5` narration with `reference_audio` voice cloning, and 60fps `180°` shutter motion blur.
 
 ## 1. Visual Benchmark (Inspect First)
 
@@ -23,9 +23,11 @@ Before designing a new episode, open both approved benchmarks:
 
 ## 2. Non-Negotiable Visual & Pacing Rules
 
-1. **Bright 3-Beat Openers (4 Variants · Never Static > 5s, Never Dark Box)**:
-   - Never open a bright-studio documentary with an out-of-place dark terminal box or a single model's character portrait, and never leave an opening frame static for 10+ seconds.
-   - Use `kind: "prompt_showcase"`, `full_bleed: true` with one of **4 built-in bright studio 3-beat styles**:
+1. **New episodes open on the conflict in 2.5–4 seconds.**
+   - Use a separate intro world. Use `prompt_showcase`, `full_bleed: true`, `style: "hook_slam"` or set `fast_hook: true` on a variant. Supply `hero_title`, `hero_subtitle`, `kicker`, two static portraits in `gallery`, then a concrete `question` at 1.8s. Use one short line with a stake. Skip greetings. Enter scene 2 with `zoom_match`.
+   - Answer a specific open question every 20–30 seconds and set up the next one. In the final 5–8 seconds ask the audience to choose between two real alternatives in both narration and subtitles. Supply matching `pinned_comment` and four `platform_titles`.
+   - Use scene `tone` values `hook`, `reveal`, `debate` and `--speaker tech_creator_female`. Use `bgm_id: "auto"` and `bgm_mood` set to tension_tech, upbeat_explain or epic_versus. Only put cleared local tracks in the matching folder under assets/bgm. Missing tracks fall back to atlas_tech.
+   - Legacy three-beat modes remain available for earlier edits.
      - `kinetic_trilogy`: Floating white prompt bar typing + ripple → 12 Swiss model cards fanning in radial parallax → odometer (`0001 → 1000 DAYS`) + title lockup.
      - `versus_clash`: Dual-faction studio cards (`left_team` vs `right_team`) + `VS` medallion → side metric badges → title lockup.
      - `timeline_pulse`: Horizontal studio milestone rail (`milestones: [{year, title, color}]`) pulsing forward → alternating cards → title lockup.
@@ -52,8 +54,8 @@ Before designing a new episode, open both approved benchmarks:
 4. **Approved Cast & Cover Defaults (`assets/character_packs/jp_daily/`)**:
    - **Claude**: Use `claude_school_think.png` (round glasses, brown knitted vest, holding a book) for both video standee and 3:4 cover — NOT `claude_casual_coat.png`.
    - **Kimi**: Use `kimi_casual.png` (navy rainbow-prism hoodie + pleated skirt) for standee, card thumb, and gallery — NOT `kimi_school.png`.
-   - **Cover (`cover.theme: "spatial_poster"`)**: Pair complementary academy/school outfits (e.g., `claude_school_think.png` × `deepseek_school_blazer.png`).
-5. **Default Aspect Ratio, Dual Covers & Web Upload Copy**: Render **16:9 horizontal ONLY (`--aspect 16:9`)** at `60fps` + `--shutter-angle 180 --shutter-samples 4` (pipeline automatically outputs BOTH `cover_3x4.png` + `cover_16x9.png` dual covers and 4-platform publish copy; add `--web-copy` to also produce a `<45 MiB` `faststart` web upload MP4).
+   - **Cover (`cover.theme: "impact_atlas"`)**: Set a short impact_badge and two title lines totaling at most 16 characters. Inspect cover_mobile_240.png. Pair complementary academy/school outfits (e.g., `claude_school_think.png` × `deepseek_school_blazer.png`).
+5. **Default Aspect Ratio, Dual Covers & Web Upload Copy**: Mark the short scenes with `mobile_cut: true` and supply `mobile_lines` preserving cue words and indices. Set per-stop `portrait_focus` to a smaller group when needed. Render **90–150 s with `--cut full --aspect 16:9` and 50–75 s with `--cut short --aspect 9:16`** at `60fps` + `--shutter-angle 180 --shutter-samples 4` (pipeline automatically outputs BOTH `cover_3x4.png` + `cover_16x9.png` dual covers and 4-platform publish copy; add `--web-copy` to also produce a `<45 MiB` `faststart` web upload MP4).
 
 ## 3. Built-In Multi-Act Voice Cloning, Pronunciation, Patching & 4-Movement BGM
 
@@ -70,7 +72,7 @@ For 1.5–3 minute documentaries (`"format": "long_form"`, `"bgm_id": "atlas_tec
 ## 4. Mandatory Verification Gate
 
 1. **Static validation**: `validate_project(proj)` must return `ok=True, 0 errors, 0 warnings`.
-2. **Pre-render visual check**: Capture fast CDP keyframes for the 3 opener beats (`2.8s, 4.1s, 6.8s, 10.6s`) plus changed character scenes and 3:4 cover (`_capture_shots_async` / `--snapshot`) and inspect with `read_file` BEFORE rendering the full 60fps MP4.
+2. **Pre-render visual check**: Capture fast CDP keyframes for frame zero, the 1.8s question and the cut to scene 2 plus changed character scenes and 3:4 cover (`_capture_shots_async` / `--snapshot`) and inspect with `read_file` BEFORE rendering the full 60fps MP4.
 3. **Post-render MP4 check**: Because 2.5-min 60fps MP4s exceed 100 MB, extract a 6-frame contact sheet from the rendered MP4 via `imageio_ffmpeg` + `PIL` into conversation scratch and visually verify via `read_file`.
 4. **Regression tests & clean Git**: Run `unittest tests/test_spatial_atlas.py tests/test_skill_and_validator.py` and `cineloom.py --audit-svg`. Never commit `.env`, `output/`, or scratch media.
 

@@ -116,6 +116,8 @@ def run_batch_queue(
     shutter_samples: int | None = None,
     micro_sfx: bool = True,
     profile: str = "master",
+    cut: str = "full",
+    reference_audio_path: Path | None = None,
 ) -> Dict[str, Any]:
     """顺序执行多期剧本队列（单期内仍享多路并行 + 增量缓存），返回批量汇总报告。"""
     t0 = time.monotonic()
@@ -147,13 +149,15 @@ def run_batch_queue(
 
         try:
             raw_proj = json.loads(sp.read_text(encoding="utf-8"))
-            proj = apply_series_kit(raw_proj, kit, episode_num=ep_num)
+            from .growth import select_cut
+            proj = select_cut(apply_series_kit(raw_proj, kit, episode_num=ep_num), cut)
             res = run_cineloom_pipeline(
                 project=proj,
                 voice=eff_voice,
                 rate=eff_rate,
                 tts_provider=eff_tts,
                 doubao_speaker=eff_speaker,
+                reference_audio_path=reference_audio_path,
                 align_mode=align_mode,
                 custom_bgm=eff_bgm,
                 bgm_volume=eff_vol,

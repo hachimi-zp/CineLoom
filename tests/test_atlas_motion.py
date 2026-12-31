@@ -192,7 +192,7 @@ class AtlasMotion(unittest.TestCase):
         report = validate_project(preset)
         self.assertTrue(report.ok, f"v11_prompt_journey 校验失败: {report.errors}")
         self.assertEqual(report.errors, [])
-        self.assertEqual(report.warnings, [])
+        self.assertEqual(report.warnings, ["首幕纯开场超过 5 秒，建议使用 hook_slam 或 fast_hook 并压缩口播至 4 秒内"])
         self.assertEqual(report.missing_assets, [])
         total, scenes, subs = build_preview_timeline(preset)
         self.assertEqual(len(scenes), 11)

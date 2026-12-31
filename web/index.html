@@ -346,7 +346,7 @@
       </div>
       <details class="studio-options">
         <summary>封面主题 (Cover Theme)</summary>
-        <label for="coverTheme">3:4 封面</label>
+        <label for="coverTheme">封面模板</label>
         <select id="coverTheme" onchange="updateCover('theme', this.value)">
           <option value="sunset_stars">落日星辰</option><option value="bamboo_rain">竹林听雨</option>
           <option value="moon_night">月夜</option><option value="golden_dawn">金色黎明</option>
@@ -356,6 +356,7 @@
           <option value="hallucination_poster">测谎仪实验海报</option>
           <option value="agi_poster">高空阶梯海报</option>
           <option value="midnight_poster">深夜对话海报</option>
+          <option value="impact_atlas">高对比双封面</option>
           <option value="spatial_poster">空间白板海报</option>
           <option value="space_poster">空间信息图海报</option>
           <option value="comic_poster">四格漫画海报</option>
@@ -368,7 +369,9 @@
         <label for="coverEyebrow">眉题</label>
         <input id="coverEyebrow" type="text" oninput="updateCover('eyebrow', this.value)">
         <label for="coverTitle">主标题</label>
-        <input id="coverTitle" type="text" oninput="updateCover('title', this.value)">
+        <textarea id="coverTitle" rows="2" oninput="updateCover('title', this.value)"></textarea>
+        <label for="impactBadge">高对比角标</label>
+        <input id="impactBadge" oninput="updateCover('impact_badge', this.value)">
         <label for="coverSub">副标题</label>
         <input id="coverSub" type="text" oninput="updateCover('sub', this.value)">
       </details>
@@ -392,6 +395,7 @@
           <button id="tab16x9" class="btn btn-sm btn-gold" onclick="setPreviewMode('16:9')">16:9 横屏</button>
           <button id="tab9x16" class="btn btn-sm" onclick="setPreviewMode('9:16')">9:16 竖屏</button>
           <button id="tabCover" class="btn btn-sm" onclick="setPreviewMode('cover')">3:4 封面</button>
+          <label><input id="phoneProof" type="checkbox" onchange="scaleIframe()">手机小图 240px</label>
           <button id="tabCoverWide" class="btn btn-sm" onclick="setPreviewMode('cover_16x9')">16:9 封面</button>
         </div>
         <div style="display:flex; gap:10px; align-items:center;">
@@ -738,6 +742,10 @@
         </div>
       </div>
 
+      <label for="seedStyle">Seed-Audio 解说风格</label>
+      <select id="seedStyle"><option value="susu_female">原版解说</option>
+        <option value="tech_creator_female">科技作者 · 清亮女声</option>
+        <option value="punchy_explainer">科技解说 · 直接有力</option></select>
       <label>外置干声（可选，上传后跳过 TTS 直接强制对轨）</label>
       <div style="display:flex; gap:6px;">
         <select id="customAudioSelect" style="flex:1;"></select>
@@ -849,7 +857,8 @@
       <div>
         <label>V11 亮白三拍开场变体</label>
         <select id="aiOpenerStyle">
-          <option value="kinetic_trilogy" selected>搜索框 → 12卡 → 数字里程表</option>
+          <option value="hook_slam" selected>首帧对决 · 2.5–4 秒</option>
+          <option value="kinetic_trilogy">搜索框 → 12卡 → 数字里程表</option>
           <option value="versus_clash">双阵营 VS 对决开场</option>
           <option value="timeline_pulse">水平时间轴脉冲开场</option>
           <option value="question_flip">悬念问题卡 3D 翻转开场</option>
@@ -1272,6 +1281,7 @@ function hydrateProjectUI() {
   const cover = PROJECT.cover || {};
   document.getElementById('coverTheme').value = cover.theme || 'sunset_stars';
   document.getElementById('coverEyebrow').value = cover.eyebrow ?? '';
+  document.getElementById('impactBadge').value = cover.impact_badge || cover.shock_stat || '';
   document.getElementById('coverTitle').value = cover.title ?? '';
   document.getElementById('coverSub').value = cover.sub ?? '';
   if (document.body.classList.contains('home')) enterEditor();
@@ -1290,7 +1300,7 @@ function hydrateProjectUI() {
   document.getElementById('audioMode').value = PROJECT.audio_mode || '';
   document.getElementById('projectBpm').value = PROJECT.bpm || '';
   const bgm = document.getElementById('bgmSelect');
-  const preferred = PROJECT.bgm_id || (PROJECT.audio_mode === 'beat_sync' ? 'none' : 'soundscape');
+  const preferred = PROJECT.bgm_id || (PROJECT.audio_mode === 'beat_sync' ? 'none' : PROJECT.scenes.some(s=>s.composition?.atlas_stage) ? 'auto' : 'soundscape');
   bgm.value = Array.from(bgm.options).some(o => o.value === preferred) ? preferred : 'none';
   document.getElementById('bgmStart').value = PROJECT.bgm_start || 0;
   showBeatCount();
@@ -2582,7 +2592,7 @@ async function syncAudioPreview() {
         project: PROJECT,
         fps:selectedFPS(), aspect: PREVIEW_MODE,
         bgm_id: document.getElementById('bgmSelect').value,
-        tts_provider: document.getElementById('ttsProvider').value,
+        tts_provider: document.getElementById('ttsProvider').value, speaker: document.getElementById('seedStyle').value,
         voice: document.getElementById('edgeVoice').value,
         rate: document.getElementById('voiceRate').value,
         custom_audio: document.getElementById('customAudioSelect').value,
@@ -2628,6 +2638,10 @@ function scaleIframe() {
   const isWide = PREVIEW_MODE === '16:9' || PREVIEW_MODE === 'cover_16x9';
   const baseW = isWide ? 1920 : 1080;
   const baseH = isWide ? 1080 : (PREVIEW_MODE === '9:16' ? 1920 : 1440);
+  const coverMode = PREVIEW_MODE === 'cover' || PREVIEW_MODE === 'cover_16x9';
+  const phone = coverMode && document.getElementById('phoneProof').checked;
+  shell.style.maxWidth = phone ? '240px' : '';
+  shell.style.marginInline = phone ? 'auto' : '';
   const scale = shell.clientWidth / baseW;
   frame.style.width = baseW + 'px';
   frame.style.height = baseH + 'px';
@@ -2910,7 +2924,7 @@ async function copyDirectorPrompt() {
   const topic = document.getElementById('aiTopic').value.trim();
   if (!topic) return alert('请先输入主题');
   const mode = document.getElementById('aiMode')?.value || 'v11_atlas';
-  const opener_style = document.getElementById('aiOpenerStyle')?.value || 'kinetic_trilogy';
+  const opener_style = document.getElementById('aiOpenerStyle')?.value || 'hook_slam';
   const res = await fetch('/api/director-prompt', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic, style_note: document.getElementById('aiStyle').value, mode, opener_style }),
@@ -2928,7 +2942,7 @@ async function runAiGenerate() {
   const topic = document.getElementById('aiTopic').value.trim();
   if (!topic) return alert('请先输入主题');
   const mode = document.getElementById('aiMode')?.value || 'v11_atlas';
-  const opener_style = document.getElementById('aiOpenerStyle')?.value || 'kinetic_trilogy';
+  const opener_style = document.getElementById('aiOpenerStyle')?.value || 'hook_slam';
   const btn = document.getElementById('aiGenBtn');
   btn.disabled = true;
   document.getElementById('aiStatus').textContent = `正在调用大模型创作剧本（${mode}，约 15~30 秒）…`;
@@ -2968,7 +2982,7 @@ async function startRender(coverOnly) {
     project: PROJECT,
     aspect: document.getElementById('aspectSelect').value,
     workers: parseInt(document.getElementById('workersSelect').value || '0', 10),
-    tts_provider: document.getElementById('ttsProvider').value,
+    tts_provider: document.getElementById('ttsProvider').value, speaker: document.getElementById('seedStyle').value,
     voice: document.getElementById('edgeVoice').value,
     rate: document.getElementById('voiceRate').value,
     custom_audio: document.getElementById('customAudioSelect').value,
@@ -3068,7 +3082,7 @@ async function startBatchRender() {
       presets: checked,
       shutter_angle:PROJECT?.shutter_angle, micro_sfx:motionEl('microSfx').checked,
       series_kit: kit,
-      tts_provider: document.getElementById('ttsProvider').value,
+      tts_provider: document.getElementById('ttsProvider').value, speaker: document.getElementById('seedStyle').value,
       voice: document.getElementById('edgeVoice').value,
       rate: document.getElementById('voiceRate').value,
       align_mode: document.getElementById('alignMode').value,

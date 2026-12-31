@@ -156,7 +156,8 @@ class TestV13Direction(unittest.TestCase):
                 rep = validate_project(proj)
                 self.assertTrue(rep.ok, f"{fname} failed validation: {rep.errors}")
                 self.assertEqual(rep.errors, [])
-                self.assertEqual(rep.warnings, [])
+                expected = ["首幕纯开场超过 5 秒，建议使用 hook_slam 或 fast_hook 并压缩口播至 4 秒内"] if fname == "v11_prompt_journey.json" else []
+                self.assertEqual(rep.warnings, expected)
                 self.assertEqual(rep.missing_assets, [])
                 total, scenes, subs = build_preview_timeline(proj)
                 self.assertEqual(len(scenes), 11)

@@ -23,7 +23,7 @@ class SpatialAtlasV11Test(unittest.TestCase):
     def test_flagship_atlas_validates_inlines_and_emits_micro_sfx(self):
         report = validate_project(self.project)
         self.assertTrue(report.ok, report.errors)
-        self.assertEqual(report.warnings, [])
+        self.assertEqual(report.warnings, ["首幕纯开场超过 5 秒，建议使用 hook_slam 或 fast_hook 并压缩口播至 4 秒内"])
         self.assertEqual(report.missing_assets, [])
         self.assertEqual(report.scene_count, 6)
 
