@@ -1,4 +1,0 @@
-interface:
-  display_name: "V11 Spatial Atlas Documentary"
-  short_description: "1-3 min bright 3D Spatial Atlas documentaries with 3-beat kinetic opener, jp_daily cast, and voice-cloned narration"
-  default_prompt: "Direct and render a CineLoom V11 Spatial Atlas documentary following the flagship AI 1000 Days playbook (bright 3-beat kinetic_trilogy opener, true-3D perspective atlas, approved jp_daily outfits, voice-cloned Doubao-Seed-Audio-1.5 narration, 16:9 60fps 180° blur)."

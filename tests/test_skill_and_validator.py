@@ -68,15 +68,20 @@ class TestValidatorAndSkill(unittest.TestCase):
         self.assertEqual(vdata["scene_count"], 6)
 
     def test_agent_skill_structure_and_frontmatter(self):
-        skill_dir = BASE_DIR / ".agents" / "skills" / "cineloom-director"
+        skills_root = BASE_DIR / ".agents" / "skills"
+        skill_dirs = sorted(p.name for p in skills_root.iterdir() if p.is_dir())
+        self.assertEqual(skill_dirs, ["cineloom-video"])
+        skill_dir = skills_root / "cineloom-video"
         skill_md = skill_dir / "SKILL.md"
         self.assertTrue(skill_md.exists())
         text = skill_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("---\n"))
-        self.assertIn("name: cineloom-director", text)
+        self.assertIn("name: cineloom-video", text)
         self.assertIn("description:", text)
-        self.assertTrue((skill_dir / "references" / "dsl_cheatsheet.md").exists())
-        self.assertTrue((skill_dir / "references" / "svg_guide.md").exists())
+        self.assertTrue((skill_dir / "agents" / "openai.yaml").exists())
+        self.assertTrue((skill_dir / "references" / "production_recipe.md").exists())
+        self.assertTrue((skill_dir / "references" / "visual_benchmark.jpg").exists())
+        self.assertTrue((skill_dir / "references" / "cover_benchmark.png").exists())
 
 
 if __name__ == "__main__":

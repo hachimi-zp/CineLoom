@@ -1,4 +1,0 @@
-interface:
-  display_name: "AI Motion Craft"
-  short_description: "Cinema-smooth AE curves, 180° blur, 70/20/10 spatial boards, and micro-SFX harness"
-  default_prompt: "Apply AI Motion Craft (AE X/Y curves, 180° shutter blur, 70/20/10 layout, micro-SFX, and visual reference self-check) to this animation."

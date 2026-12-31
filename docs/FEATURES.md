@@ -154,7 +154,7 @@
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
 | 本地 Web 导演台 | 实时预览 iframe（支持 `16:9` / `9:16` / `3:4 封面` / `16:9 封面` 四视图切换）、单幕局部补录与单幕快看、V11 空间图谱默认 AI 生剧本、动效曲线编辑、微音效试听、静态角色换图、审片点跳转、单幕重渲、批量队列与历史记录 | 已实现 | `app.py`, `web/index.html` |
-| 项目内 Agent Skills（3 套） | `cineloom-director`（通用导演流）、`ai-motion-craft`（AE 曲线/180° 模糊/避坑日志）、`v11-spatial-atlas-doc`（V11 长片规范与视觉基准） | 已实现 | `.agents/skills/*/SKILL.md` |
+| 项目内 Agent Skill（统一唯一版） | `cineloom-video`（整合联网事实核查、V11 3D 空间图谱、满屏双画幅、`impact_atlas` 封面、温润人声 + 纯转场音效与四平台质检规范；旧冗余 Skill 已清理） | 已实现 | `.agents/skills/cineloom-video/SKILL.md` |
 | Three.js 离线运行库与教学模型构建脚本 | 打包 `web/stage/space3d.min.js` 及生成 `assets/models/` 下教学 GLB 的独立 Node 脚本 | 实验中（离线维护工具，非主运行链路） | `tools/space/vendor.mjs`, `tools/space/chip.mjs`, `tools/space/package.json` |
 | 高考篇完整归档工程 | 含无损配音/原创配乐 `.flac`、字幕、台词、交互式 HTML 判分演示与复现文档 | 已实现 | `episodes/gaokao/` |
 

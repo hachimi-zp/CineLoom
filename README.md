@@ -246,7 +246,7 @@ CineLoom/
 ├── presets/                    # 36 份内置可运行样片剧本库
 ├── episodes/                   # 完整归档成片工程（含高考篇音画与判分演示）
 ├── tests/                      # 43 个测试文件、217 项自动化单元测试
-└── .agents/skills/             # 3 套 AI Agent 导演 Skill（支持 Agent Skills 客户端直接加载）
+└── .agents/skills/             # 统一视频制作 Skill（cineloom-video，支持 Codex/Agent 直接加载）
 ```
 
 </details>

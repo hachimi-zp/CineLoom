@@ -1,6 +1,6 @@
 # CineLoom 当前交接 · 《2027 前夜》双版审片
 
-2026-12-31 · V14.0.0 · 主线同步至 `463f089`，已包含 Gemini 追加的 P0-4 音频需求。[功能清单](FEATURES.md) · [四平台诊断](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md) · [V11 制作规范](../.agents/skills/v11-spatial-atlas-doc/SKILL.md)
+2026-12-31 · V14.0.0 · 主线同步至最新提交。[功能清单](FEATURES.md) · [四平台诊断](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md) · [统一视频制作 Skill](../.agents/skills/cineloom-video/SKILL.md)
 
 ## 当前状态
 
