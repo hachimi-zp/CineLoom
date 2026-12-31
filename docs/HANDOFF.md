@@ -8,10 +8,12 @@ P0-1 至 P0-4、P1-4 和 P1-5 的工程与样片已完成。尚未向任何平�
 
 正片继续使用 V11 亮白摄影棚、真三维空间图谱、静态整张立绘和描边字幕。保留 V14 漫画模式兼容代码，未启动 P3/P4。旧版 [《2027 前夜》](../presets/v11_opensource_catchup.json) 保留，新版使用[同源双剪辑剧本](../presets/v11_opensource_catchup_growth.json)。同步前本机 V14 草稿保存在 Git stash `V14 local dynamic opener before growth sync`，未覆盖主线。
 
-| 本机目录 | 画面 | 时长 | 场景 / 台词 / 机位 | 渲染耗时 |
+| 本机目录 | 画面 | 时长 | 场景 / 台词 / 机位 | 渲染备注 |
 | --- | --- | --- | --- | --- |
-| `output/eve2027_full/` | 1920×1080 | 129.46 秒 | 8 / 38 / 20 | 95.30 秒 |
-| `output/eve2027_short/` | 1080×1920 | 65.01 秒 | 6 / 21 / 13 | 77.29 秒 |
+| `output/eve2027_ark_full/` | 1920×1080 | 158.62 秒 | 8 / 38 / 20 | **火山方舟 Seed-Audio-1.5（`tech_creator_female`）+ 用户选定 BGM + `transitions_only` 纯转场音效**（`-13.6 LUFS` / `-1.8 dBFS`，命中 33/33 句间停顿，含 `39.19 MiB` 轻量版） |
+| `output/eve2027_ark_short/` | 1080×1920 | 80.36 秒 | 6 / 21 / 13 | **火山方舟 Seed-Audio-1.5（`tech_creator_female`）+ 用户选定 BGM + `transitions_only` 纯转场音效**（`-13.6 LUFS` / `-2.2 dBFS`，命中 16/16 句间停顿，含 `37.34 MiB` 轻量版） |
+| `output/eve2027_full/` | 1920×1080 | 129.46 秒 | 8 / 38 / 20 | 早期 Edge-TTS + `atlas_tech` 渲染参考 |
+| `output/eve2027_short/` | 1080×1920 | 65.01 秒 | 6 / 21 / 13 | 早期 Edge-TTS + `atlas_tech` 渲染参考 |
 
 均为 60fps，180° 快门，4 次采样，3 路渲染。耗时含网络 TTS 和封面，本机同时跑回归，不用作性能基准。工作区 `../../outputs/growth/` 另有短文件名的交付副本。成片、干声和实验记录留在本机，不随仓库同步。其他机器需安装依赖、Chromium 和可用的字体，核对立绘后重新渲染。
 

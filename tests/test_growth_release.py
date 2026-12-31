@@ -152,3 +152,23 @@ class GrowthReleaseTest(unittest.TestCase):
         chain,_=_build_audio_filter_complex(2.5,out,.2,0)
         for token in ("ratio=2.4","release=180","d=0.12"):
             self.assertIn(token,chain)
+
+    def test_transitions_only_micro_sfx_mode(self):
+        from src.audio.micro_sfx import collect_events
+        from src.engine.timeline import TimedScene
+        scenes=[
+            TimedScene(0,"s0","opening",0.0,4.0,composition={"atlas_stage":{
+                "nodes":[{"kind":"card","enter":0.5},{"kind":"voxel_stack","enter":1.2}],
+                "motion":[{"type":"read","start":1.0,"end":3.0,"ramp":0.3}],
+                "track":[{"start":2.0,"end":3.0,"ease":"ae_snap"}]
+            }},params={"sfx_events":[{"t":1.5,"type":"card_pop","gain":0.5},{"t":2.2,"type":"whoosh_fast","gain":0.4}]}),
+            TimedScene(1,"s1","body",4.0,9.0,composition={"atlas_stage":{
+                "nodes":[{"kind":"card","enter":4.5}],
+                "track":[{"start":6.5,"end":7.5,"ease":"ae_glide"}]
+            }},params={"sfx_events":[{"t":0.8,"type":"ui_tick","gain":0.5}]}),
+        ]
+        ev=collect_events(scenes,[],{"micro_sfx_mode":"transitions_only"})
+        self.assertTrue(ev)
+        self.assertTrue(all(kind in ("whoosh_fast","whoosh_soft") for _,kind,_ in ev))
+        for a,b in zip(ev,ev[1:]):
+            self.assertGreaterEqual(b[0]-a[0],2.2)

@@ -62,10 +62,28 @@ def align_sfx_peak(clip, seconds):
     return round(seconds * RATE) - int(peak)
 
 
+def _filter_transitions_only(events, min_gap_sec=2.2):
+    """Keep only smooth transition whooshes spaced at least min_gap_sec apart."""
+    allowed = {"whoosh_fast", "whoosh_soft"}
+    kept = []
+    for t, kind, gain in sorted(events, key=lambda x: (x[0], -x[2])):
+        if kind not in allowed:
+            continue
+        capped = min(float(gain), 0.36)
+        if kept and (t - kept[-1][0]) < min_gap_sec:
+            if capped > kept[-1][2]:
+                kept[-1] = (t, kind, capped)
+            continue
+        kept.append((t, kind, capped))
+    return kept
+
+
 def collect_events(scenes, subtitles=(), project=None):
     from ..engine.timeline import _resolve_trigger_time
     events = []
     project = project or {}
+    mode = str(project.get("micro_sfx_mode") or "full").strip().lower()
+    transitions_only = mode in ("transitions_only", "transitions", "transition")
 
     def add(t, kind, gain=.48):
         events.append((float(t), kind, float(gain)))
@@ -83,42 +101,46 @@ def collect_events(scenes, subtitles=(), project=None):
         kind = sc.transition or sc.params.get("transition") or project.get("default_transition")
         if sc.index and kind in ("whip_pan_left", "whip_pan_right", "slide_match_up", "zoom_match", "diagonal_slash"):
             add(a, "shutter_snap" if kind in ("zoom_match", "diagonal_slash") else "whoosh_fast")
+        elif transitions_only and sc.index > 0:
+            add(a, "whoosh_soft", .32)
         board = comp.get("spatial_board") or {}
-        for n in board.get("nodes", []):
-            if a <= n["enter"] < b:
-                add(n["enter"], "ui_tick" if n["kind"] == "timeline_node" else "card_pop")
+        if not transitions_only:
+            for n in board.get("nodes", []):
+                if a <= n["enter"] < b:
+                    add(n["enter"], "ui_tick" if n["kind"] == "timeline_node" else "card_pop")
         for k in board.get("track", []):
             if a <= k["start"] < b and k["end"] > k["start"]:
                 fast = k["ease"] in ("100/100", "ae_snap")
                 add((k["start"] + k["end"])/2, "whoosh_fast" if fast else "whoosh_soft", .34)
         atlas = comp.get("atlas_stage") or {}
-        for n in atlas.get("nodes", []):
-            if a <= n["enter"] < b:
-                if n.get("fast_hook") and n["kind"] == "prompt_showcase":
-                    add(n["enter"], "shutter_snap", .67)
-                    continue
-                sfx_kind = "sub_drop" if n["kind"] in ("voxel_stack", "gpu_prop") else (
-                    "ui_tick" if n["kind"] == "bracket_node" else "card_pop"
-                )
-                add(n["enter"], sfx_kind, .42 if sfx_kind == "sub_drop" else .52)
-            elim_t = n.get("eliminated_abs")
-            if elim_t is not None and a <= elim_t < b:
-                add(elim_t, "shutter_snap", .44)
-        for action in atlas.get("motion", []):
-            if a <= action["start"] < b:
-                if action["type"] in ("read", "explode"):
-                    add(action["start"] + action["ramp"] / 2, "whoosh_soft", .28)
-                    add(action["end"] - action["ramp"] / 2, "whoosh_soft", .23)
-                    add(action["start"] + action["ramp"], "ui_tick", .29)
-                elif action["type"] == "resize":
-                    add((action["start"] + action["end"]) / 2, "shutter_snap", .28)
+        if not transitions_only:
+            for n in atlas.get("nodes", []):
+                if a <= n["enter"] < b:
+                    if n.get("fast_hook") and n["kind"] == "prompt_showcase":
+                        add(n["enter"], "shutter_snap", .67)
+                        continue
+                    sfx_kind = "sub_drop" if n["kind"] in ("voxel_stack", "gpu_prop") else (
+                        "ui_tick" if n["kind"] == "bracket_node" else "card_pop"
+                    )
+                    add(n["enter"], sfx_kind, .42 if sfx_kind == "sub_drop" else .52)
+                elim_t = n.get("eliminated_abs")
+                if elim_t is not None and a <= elim_t < b:
+                    add(elim_t, "shutter_snap", .44)
+            for action in atlas.get("motion", []):
+                if a <= action["start"] < b:
+                    if action["type"] in ("read", "explode"):
+                        add(action["start"] + action["ramp"] / 2, "whoosh_soft", .28)
+                        add(action["end"] - action["ramp"] / 2, "whoosh_soft", .23)
+                        add(action["start"] + action["ramp"], "ui_tick", .29)
+                    elif action["type"] == "resize":
+                        add((action["start"] + action["end"]) / 2, "shutter_snap", .28)
         for k in atlas.get("track", []):
             if a <= k["start"] < b and k["end"] > k["start"]:
                 fast = k.get("ease") in ("100/100", "ae_snap")
                 add((k["start"] + k["end"])/2, "whoosh_fast" if fast else "whoosh_soft", .36)
         for source in (sc.params, comp):
             explicit(source.get("sfx_events", []), a, b, [s for s in subtitles if s.scene_index == sc.index])
-    return sorted(events)
+    return _filter_transitions_only(events) if transitions_only else sorted(events)
 
 
 def project_effects(project, bundle, directory, enabled=True):

@@ -6,6 +6,7 @@
   "geo_tag": "MODEL ROUTING · 2026.12",
   "format": "long_form",
   "bgm_id": "auto",
+  "micro_sfx_mode": "transitions_only",
   "bpm": 112,
   "default_transition": "none",
   "subtitle_style": "cinema",
@@ -20,9 +21,7 @@
   },
   "pronunciation": {
     "GPT": "G P T",
-    "Claude": "克劳德",
-    "Gemini": "杰米奈",
-    "DeepSeek V3": "Deep Seek V 三",
+    "DeepSeek V3": "DeepSeek V 三",
     "AI": "A I"
   },
   "cover": {
