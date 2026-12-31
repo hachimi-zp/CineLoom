@@ -3282,7 +3282,11 @@ window.CineSpatialAtlas = (() => {
     }
 
     ctx.restore();
-    for(const track of atlas.prop_tracks||[])direction.prop(ctx,proj,track,t,objects);
+    // Midground desktop props render first (sorted back-to-front by camera depth),
+    // followed by raised focus card, standee callouts, and near-camera passing foreground parallax props.
+    const midProps = (atlas.prop_tracks || []).filter(tr => tr.layer !== 'foreground');
+    const fgProps = (atlas.prop_tracks || []).filter(tr => tr.layer === 'foreground');
+    for (const track of midProps) direction.prop(ctx, proj, track, t, objects, W, H);
     if (atlas.flight && !atlas.flight.prop_id) window.CineJourney.fly(ctx,proj,atlas.flight,t-atlas.scene_start);
     if (foreground) {
       rackFocus(ctx,focus);
@@ -3291,6 +3295,7 @@ window.CineSpatialAtlas = (() => {
     for (const { n, ps } of callouts) {
       drawStandeeCallout(ctx, proj, n, ps, W, H, palette, cardAvoidBoxes, objects);
     }
+    for (const track of fgProps) direction.prop(ctx, proj, track, t, objects, W, H);
     // The traditional MG layer uses screen coordinates and stays below captions.
     if (comp.overlays || comp.compare || comp.crowd_sim || comp.stroke_paths) {
       window.CineInfographicEngine.renderInfographics(ctx, comp, t, p);

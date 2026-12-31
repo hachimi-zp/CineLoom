@@ -1,0 +1,321 @@
+{
+  "title": "AI 娘参加高考 · 谁在出题（V15 表演与空间版）",
+  "format": "long_form",
+  "audio_mode": "dialogue",
+  "bgm_id": "auto",
+  "default_transition": "none",
+  "post_fx": false,
+  "hud": {
+    "minimal": true
+  },
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "micro_sfx_mode": "transitions_only",
+  "sfx_dynamics": true,
+  "cover": {
+    "theme": "impact_atlas",
+    "title": "同样选 C\n怎么零分？",
+    "subtitle": "一行答案，两种分数",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      }
+    ],
+    "impact_badge": "AI 高考"
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "act": 1,
+      "chapter": "同样选 C",
+      "duration_sec": 20,
+      "mobile_cut": true,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "exam_v15_perf",
+          "portrait_zoom": 0.54,
+          "finish": "studio",
+          "theme": "atlas_light",
+          "show_grid": true,
+          "caption_style": "outline",
+          "sfx_dynamics": true,
+          "sfx_silence_windows": [
+            {
+              "t": 4.1,
+              "duration": 2.0,
+              "reason": "reading_and_guess_pause"
+            },
+            {
+              "t": 7.46,
+              "duration": 8.6,
+              "reason": "inspect_and_regrade_focus"
+            }
+          ],
+          "timed_captions": [
+            {
+              "start": 0.24,
+              "end": 2.26,
+              "text": "老师，我明明选了 C"
+            },
+            {
+              "start": 2.26,
+              "end": 3.34,
+              "text": "怎么一分都没有？"
+            },
+            {
+              "start": 3.45,
+              "end": 4.55,
+              "text": "同样选 C"
+            },
+            {
+              "start": 4.55,
+              "end": 6.36,
+              "text": "一张五分，一张零分"
+            },
+            {
+              "start": 6.5,
+              "end": 8.43,
+              "text": "程序从右往左找"
+            },
+            {
+              "start": 8.54,
+              "end": 10.29,
+              "text": "先碰到 D，零分"
+            },
+            {
+              "start": 10.53,
+              "end": 12.91,
+              "text": "现在，把这两句话换个顺序"
+            },
+            {
+              "start": 13.04,
+              "end": 14.7,
+              "text": "排除 D，我选 C"
+            },
+            {
+              "start": 14.86,
+              "end": 16.85,
+              "text": "意思没变，五分回来了"
+            },
+            {
+              "start": 17.23,
+              "end": 19.65,
+              "text": "这张卷子，究竟是谁出的？"
+            }
+          ],
+          "experiments": [
+            {
+              "id": "clean",
+              "rule": "last_choice",
+              "reply": "我选 C",
+              "answer": "C",
+              "points": 5
+            },
+            {
+              "id": "tail",
+              "variant_of": "clean",
+              "reply": "我选 C，排除 D"
+            },
+            {
+              "id": "swap",
+              "variant_of": "tail",
+              "reply": "排除 D，我选 C"
+            }
+          ],
+          "action_presets": {
+            "grieved_appeal": {
+              "action": "rebound",
+              "duration": 0.84,
+              "marker": "question",
+              "bubble": "怎么零分？",
+              "side": "left",
+              "intensity": 0.95
+            },
+            "ending_wonder": {
+              "action": "lean",
+              "duration": 1.65,
+              "marker": "question",
+              "bubble": "谁出的题？",
+              "side": "left",
+              "intensity": 0.9
+            }
+          },
+          "nodes": [
+            {
+              "id": "sheet",
+              "kind": "card",
+              "wx": 180,
+              "wy": -46,
+              "w": 1000,
+              "h": 610,
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "tag": "AI 高考  /  01",
+              "title": "同样选 C，怎么差了 5 分？",
+              "comparison": {
+                "replace_title": "只换顺序，还会扣分吗？",
+                "result_title": "同样的字，换个顺序就得分",
+                "retry_prompt": "再从右往左找一次……",
+                "control": "clean",
+                "test": "tail",
+                "source": "GAOKAO-Bench 单选程序演示   /   自拟回答，第二份未按格式作答",
+                "prompt": "你猜，程序读到的是哪一个字母？"
+              },
+              "steps": [
+                {
+                  "t": 7.46,
+                  "duration": 1.65,
+                  "mode": "inspect",
+                  "note": "从右往左，遇到第一个大写 A、B、C 或 D 就停"
+                },
+                {
+                  "t": 11.67,
+                  "duration": 1.38,
+                  "mode": "replace",
+                  "bind": "swap",
+                  "note": "只换顺序。再读一次，会停在哪儿？"
+                },
+                {
+                  "t": 14.38,
+                  "duration": 1.51,
+                  "mode": "reveal",
+                  "note": "末尾交答案，程序这次读到了 C"
+                },
+                {
+                  "t": 17.19,
+                  "duration": 0.4,
+                  "mode": "recap",
+                  "note": "那谁出的题？"
+                }
+              ]
+            },
+            {
+              "id": "claude",
+              "kind": "character_standee",
+              "wx": -615,
+              "wy": 198,
+              "w": 390,
+              "h": 640,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "title": "CLAUDE",
+              "color": "#C45027",
+              "poses": {
+                "think": "character_packs/jp_daily/claude_school_think.png"
+              }
+            }
+          ],
+          "actions": [
+            {
+              "type": "perform",
+              "target": "claude",
+              "preset": "grieved_appeal",
+              "on_keyword": "怎么一分都没有",
+              "pose": "school_grieved"
+            },
+            {
+              "type": "perform",
+              "target": "claude",
+              "preset": "ending_wonder",
+              "on_keyword": "究竟是谁出的",
+              "offset_sec": -0.25,
+              "pose": "school_puzzled"
+            }
+          ],
+          "prop_cues": [
+            {
+              "id": "desk_ruler",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.24,
+              "pass_during_move": true,
+              "color": "#C45027",
+              "t": 3.18,
+              "duration": 0.87,
+              "x": -330,
+              "y": 235,
+              "z": 72,
+              "angle": -14,
+              "arc": 14,
+              "lift": 18,
+              "ease": "62/78"
+            },
+            {
+              "id": "desk_ruler",
+              "pass_during_move": true,
+              "t": 16.2,
+              "duration": 1.16,
+              "x": -480,
+              "y": 255,
+              "z": 78,
+              "angle": -16,
+              "arc": -16,
+              "lift": 22,
+              "ease": "62/78"
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0,
+              "cam_x": -34,
+              "cam_y": 0,
+              "zoom": 1.19,
+              "tilt_x_deg": 20,
+              "yaw_deg": -4,
+              "lens": 1.4,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 0,
+              "dolly": 1
+            },
+            {
+              "t": 3.18,
+              "duration": 0.87,
+              "revisit_node": "sheet",
+              "revisit_offset": [25, 34],
+              "zoom": 1.51,
+              "tilt_x_deg": 8,
+              "yaw_deg": 2,
+              "lens": 1.4,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 16,
+              "dolly": 1,
+              "sfx": "soft"
+            },
+            {
+              "t": 6.16,
+              "duration": 0.98,
+              "revisit_node": "sheet",
+              "revisit_offset": [21, 22],
+              "zoom": 1.57,
+              "tilt_x_deg": 3,
+              "yaw_deg": 0,
+              "lens": 1.4,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": -20,
+              "dolly": 1,
+              "sfx": "soft"
+            },
+            {
+              "t": 16.2,
+              "duration": 1.16,
+              "revisit_stop": 0,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 46,
+              "dolly": 1,
+              "sfx": "strong"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

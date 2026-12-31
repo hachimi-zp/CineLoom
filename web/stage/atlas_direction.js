@@ -6,11 +6,19 @@ window.CineDirection = (() => {
     let a=track.initial;
     for(const k of track.keys) {
       if(t<k.start) break;
-      if(t>=k.end){a=k.dest;continue;}
-      const u=C.applyEase((t-k.start)/(k.end-k.start),k.ease);
+      if(t>=k.end){
+        a=k.pass_only ? [k.dest[0], k.dest[1], k.dest[2], k.dest[3], 0] : k.dest;
+        continue;
+      }
+      const rawU=(t-k.start)/(k.end-k.start);
+      const u=C.applyEase(rawU,k.ease);
       const b=k.dest, arc=Math.sin(Math.PI*u);
       const out=a.map((v,i)=>v+(b[i]-v)*u);
       out[1]+=arc*k.arc; out[2]+=arc*k.lift;
+      if (k.pass_only) {
+        // Near-camera passing prop appears smoothly ONLY during movement, vanishing cleanly on hold.
+        out[4]=Math.pow(Math.max(0, Math.sin(Math.PI*rawU)), 0.72);
+      }
       return out;
     }
     return a;
@@ -26,15 +34,58 @@ window.CineDirection = (() => {
   }
   const bounds=(id,pts)=>({id,l:Math.min(...pts.map(p=>p[0])),r:Math.max(...pts.map(p=>p[0])),
                               t:Math.min(...pts.map(p=>p[1])),b:Math.max(...pts.map(p=>p[1]))});
-  function prop(g,project,track,t,ink) {
+  function prop(g,project,track,t,ink,W,H) {
     const [x,y,z,angle,alpha]=pose(track,t);
-    if(alpha<=0) return;
-    const [u,v,,q]=project(x,y,z), s=q*(.76+.24*alpha);
-    const plane=track.kind==='plane', a=angle*rad;
+    if(alpha<=0.01) return;
+    const isFg=track.layer==='foreground';
+    const parallax=track.parallax ?? (isFg ? 1.22 : 1.0);
+    const [rawU,rawV,,q]=project(x,y,z);
+    const [gx,gy,,gq]=project(x,y,0);
+    const vw=W || g.canvas?.width || 1920, vh=H || g.canvas?.height || 1080;
+    const u=isFg ? (vw*0.5 + (rawU - vw*0.5)*parallax) : rawU;
+    const v=isFg ? (vh*0.5 + (rawV - vh*0.5)*parallax) : rawV;
+    const s=q*(isFg ? (0.88 + 0.16*alpha) : (.76+.24*alpha));
+    const plane=track.kind==='plane', ruler=track.kind==='ruler', clip=track.kind==='clip', a=angle*rad;
+
+    // Grounded contact shadow following the prop's exact floor projection (x, y, 0), softened by elevation z.
+    const elev=Math.max(0, z);
+    const shAlpha=alpha * Math.max(0.08, 0.24 - elev*0.00075);
+    const shScale=gq * (1 + elev*0.0012);
+    g.save();
+    g.translate(gx, gy);
+    g.rotate(a);
+    g.scale(shScale, shScale);
+    g.fillStyle=`rgba(20, 33, 43, ${shAlpha.toFixed(3)})`;
+    g.beginPath();
+    if (plane) g.ellipse(0, 0, 56, 22, 0, 0, Math.PI*2);
+    else if (ruler) g.roundRect(-160, -20, 320, 40, 6);
+    else if (clip) g.ellipse(0, 0, 26, 12, 0, 0, Math.PI*2);
+    else g.roundRect(10, -10, 265, 20, 8);
+    g.fill();
+    g.restore();
+
     g.save();g.globalAlpha*=alpha;g.translate(u,v);g.rotate(a);g.scale(s,s);
-    g.shadowColor='#14212B45';g.shadowBlur=8+Math.abs(z)*.08;g.shadowOffsetY=5+Math.abs(z)*.18;
+    g.shadowColor='#14212B35';g.shadowBlur=6+Math.abs(z)*.06;g.shadowOffsetY=4+Math.abs(z)*.12;
     if(plane) window.CineJourney.plane(g,0,0,.94,0);
-    else {
+    else if(ruler) {
+      // Crisp wooden/acrylic studio drafting ruler edge for brief foreground parallax sweep
+      box(g,-170,-22,340,44,6,'#F7F3E8','#2A343D');
+      g.shadowColor='transparent';
+      g.fillStyle=track.color || '#C45027';
+      g.fillRect(-168,-20,336,6);
+      g.strokeStyle='#2A343D99';g.lineWidth=2;
+      for(let tx=-150;tx<=150;tx+=15){
+        const tall=tx%45===0;
+        g.beginPath();g.moveTo(tx,-14);g.lineTo(tx,tall?4:-3);g.stroke();
+      }
+    } else if(clip) {
+      // Minimalist metallic paperclip prop
+      g.strokeStyle=track.color || '#475569';g.lineWidth=5;g.lineCap='round';
+      g.beginPath();g.roundRect(-34,-12,68,24,12);g.stroke();
+      g.shadowColor='transparent';
+      g.lineWidth=3.5;
+      g.beginPath();g.roundRect(-22,-6,46,12,6);g.stroke();
+    } else {
       path(g,[[0,0],[45,-13],[270,-13],[270,13],[45,13]],'#F2C487','#45291E');
       g.shadowColor='transparent';
       path(g,[[0,0],[17,-5],[17,5]],track.color);
@@ -44,9 +95,12 @@ window.CineDirection = (() => {
       box(g,259,-13,26,26,5,'#282F36');
     }
     if(ink){
-      const pts=plane?[[-62,-33],[62,-33],[62,33],[-62,33]]:[[0,0],[45,-13],[285,-13],[285,13],[45,13]];
+      const pts=plane?[[-62,-33],[62,-33],[62,33],[-62,33]]:
+        ruler?[[-170,-22],[170,-22],[170,22],[-170,22]]:
+        clip?[[-34,-12],[34,-12],[34,12],[-34,12]]:
+        [[0,0],[45,-13],[285,-13],[285,13],[45,13]];
       const polygon=pts.map(([i,j])=>[u+s*(i*Math.cos(a)-j*Math.sin(a)),v+s*(i*Math.sin(a)+j*Math.cos(a))]);
-      ink.push({...bounds(track.id,polygon),polygon});
+      ink.push({...bounds(track.id,polygon),polygon,layer:track.layer||'midground'});
     }
     g.restore();
   }

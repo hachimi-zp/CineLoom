@@ -90,8 +90,20 @@ def bind_layer(layer, results):
 
 def compile_props(atlas, live, at, start, end):
     """Own each object once per world. Carry its last pose, never future commands."""
-    tracks = {k: dict(id=k, kind=v["kind"], color=v["color"], initial=v["pose"], keys=[])
-              for k, v in live.items() if v["pose"][4] > 0}
+    tracks = {
+        k: dict(
+            id=k,
+            kind=v["kind"],
+            layer=v.get("layer", "midground"),
+            parallax=v.get("parallax", 1.0),
+            pass_during_move=v.get("pass_during_move", False),
+            color=v["color"],
+            initial=v["pose"],
+            keys=[],
+        )
+        for k, v in live.items()
+        if v["pose"][4] > 0
+    }
     flight = atlas.get("flight") or {}
     cues = list(rows(atlas, "prop_cues"))
     if "prop_id" in flight:
@@ -112,13 +124,35 @@ def compile_props(atlas, live, at, start, end):
         if length <= 0 or t+length > end+.00001:
             raise ValueError("道具动作时长无效")
         if "kind" in cue:
-            if pid in live or cue["kind"] not in ("plane", "pencil") or cue.get("retire"):
+            if pid in live or cue["kind"] not in ("plane", "pencil", "ruler", "clip") or cue.get("retire"):
                 raise ValueError("道具重复创建或种类无效")
+            layer = str(cue.get("layer", "midground") or "midground").strip()
+            if layer not in ("midground", "foreground"):
+                raise ValueError(f"道具层级 layer 无效: {layer!r}")
+            parallax = number(cue.get("parallax", 1.22 if layer == "foreground" else 1.0), "parallax")
+            if not 0.5 <= parallax <= 2.2:
+                raise ValueError(f"道具视差 parallax 应在 0.5~2.2: {parallax}")
+            pass_during_move = bool(cue.get("pass_during_move", False))
             initial = [number(cue.get(k, d), k) for k, d in
                        zip(("x", "y", "z", "angle"), (None, None, 65, -12))]
-            tracks[pid] = dict(id=pid, kind=cue["kind"], initial=initial+[0],
-                               color=cue.get("color", "#C53927"), keys=[])
-            live[pid] = dict(kind=cue["kind"], pose=initial+[1], color=tracks[pid]["color"])
+            tracks[pid] = dict(
+                id=pid,
+                kind=cue["kind"],
+                layer=layer,
+                parallax=float(parallax),
+                pass_during_move=pass_during_move,
+                initial=initial + [0],
+                color=cue.get("color", "#C53927"),
+                keys=[],
+            )
+            live[pid] = dict(
+                kind=cue["kind"],
+                layer=layer,
+                parallax=float(parallax),
+                pass_during_move=pass_during_move,
+                pose=initial + [1],
+                color=tracks[pid]["color"],
+            )
         if pid not in tracks or live[pid]["pose"][4] == 0:
             raise ValueError("道具未创建或已退场")
         keys = tracks[pid]["keys"]
@@ -127,8 +161,15 @@ def compile_props(atlas, live, at, start, end):
         dest = [number(cue.get(k, v), k) for k, v in
                 zip(("x", "y", "z", "angle"), live[pid]["pose"])]
         dest.append(0 if cue.get("retire") else 1)
-        keys.append(dict(start=t, end=t+length, dest=dest, ease=cue.get("ease", "60/76"),
-                         arc=number(cue.get("arc", 0), "arc"), lift=number(cue.get("lift", 0), "lift")))
+        keys.append(dict(
+            start=t,
+            end=t + length,
+            dest=dest,
+            ease=cue.get("ease", "60/76"),
+            arc=number(cue.get("arc", 0), "arc"),
+            lift=number(cue.get("lift", 0), "lift"),
+            pass_only=bool(cue.get("pass_during_move", tracks[pid].get("pass_during_move", False))),
+        ))
         live[pid]["pose"] = dest
     if tracks:
         if sum(p["kind"] == "plane" for p in tracks.values()) > 1 or (

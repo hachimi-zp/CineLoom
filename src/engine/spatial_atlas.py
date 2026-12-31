@@ -449,6 +449,28 @@ def compile_atlases(scenes, subtitles=()):
                 k: stop.get(k, atlas.get(k))
                 for k in ("focus_node", "cam_x", "cam_y", "zoom", "tilt_x_deg", "yaw_deg", "ease")
             }
+            if "revisit_stop" in stop:
+                ref_idx = stop["revisit_stop"]
+                if type(ref_idx) is not int or not 0 <= ref_idx < len(keys):
+                    raise ValueError(f"atlas_stage revisit_stop={ref_idx!r} 越界 (当前共 {len(keys)} 个机位)")
+                ref = keys[ref_idx]
+                for rk in ("focus_node", "portrait_focus", "cam_x", "cam_y", "zoom", "tilt_x_deg", "yaw_deg", "lens"):
+                    if rk not in stop and rk in ref:
+                        opts[rk] = ref[rk]
+                opts["revisit_stop"] = ref_idx
+            if "revisit_node" in stop:
+                rnid = stop["revisit_node"]
+                rtarget = next((n for n in nodes if n["id"] == rnid), None)
+                if not rtarget:
+                    raise ValueError(f"atlas_stage revisit_node 节点不存在: {rnid!r}")
+                roff = stop.get("revisit_offset") or [0.0, 0.0]
+                if not isinstance(roff, (list, tuple)) or len(roff) != 2:
+                    raise ValueError("atlas_stage revisit_offset 需要 [dx, dy]")
+                if "cam_x" not in stop:
+                    opts["cam_x"] = float(rtarget["wx"]) + float(roff[0])
+                if "cam_y" not in stop:
+                    opts["cam_y"] = float(rtarget["wy"]) + float(roff[1])
+                opts["revisit_node"] = rnid
             if stop.get("portrait_focus"):
                 focus = stop["portrait_focus"]
                 if not isinstance(focus, list) or any(key not in ids for key in focus):
@@ -528,12 +550,39 @@ def compile_atlases(scenes, subtitles=()):
                 raise ValueError("atlas_stage follow 须与 flight 同时起止")
             if keys and (length <= 0 or t_stop < keys[-1]["end"] - 1e-6):
                 raise ValueError("atlas_stage 镜头时段重叠或时长无效")
+            if "sfx" in stop:
+                sfx_mode = str(stop["sfx"]).strip().lower()
+                if sfx_mode not in ("auto", "none", "soft", "medium", "strong"):
+                    raise ValueError(f"atlas_stage 镜头 sfx 模式无效: {sfx_mode!r}")
+                opts["sfx"] = sfx_mode
+            if "sfx_gain" in stop:
+                sg = float(stop["sfx_gain"])
+                if not isfinite(sg) or not 0.0 <= sg <= 0.36:
+                    raise ValueError(f"atlas_stage 镜头 sfx_gain 应在 0~0.36: {sg}")
+                opts["sfx_gain"] = sg
             extra_stop = {
                 k: stop[k]
                 for k in ("dialogue_shot", "speaker", "axis_order")
                 if k in stop
             }
             keys.append({**opts, **extra_stop, "start": t_stop, "end": t_stop + length})
+
+        compiled_silence = []
+        for sw in atlas.get("sfx_silence_windows", []):
+            if not isinstance(sw, dict):
+                raise ValueError("atlas_stage sfx_silence_windows 项需要对象")
+            sw_start = to_abs_time(sw) if any(k in sw for k in ("t", "at", "on_line", "on_keyword", "on_word")) else start + float(sw.get("start", 0.0))
+            if "end" in sw:
+                sw_end = start + float(sw["end"])
+            else:
+                sw_end = sw_start + float(sw.get("duration", 0.0))
+            if not isfinite(sw_start) or not isfinite(sw_end) or sw_end <= sw_start or sw_start < start - 1e-6 or sw_end > start + dur + 1e-6:
+                raise ValueError("atlas_stage sfx_silence_windows 时段无效")
+            compiled_silence.append({
+                "start": sw_start,
+                "end": sw_end,
+                "reason": str(sw.get("reason") or "silence_window"),
+            })
 
         atlas.update({
             **style,
@@ -545,6 +594,8 @@ def compile_atlases(scenes, subtitles=()):
             "motion": motions,
             "scene_start": start,
         })
+        if compiled_silence:
+            atlas["sfx_silence_windows"] = compiled_silence
         if world_dialogue is not None:
             atlas["dialogue"] = world_dialogue
         if missing_poses:
