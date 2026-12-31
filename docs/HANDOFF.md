@@ -10,8 +10,8 @@ P0-1 至 P0-4、P1-4 和 P1-5 的工程与样片已完成。尚未向任何平�
 
 | 本机目录 | 画面 | 时长 | 场景 / 台词 / 机位 | 渲染备注 |
 | --- | --- | --- | --- | --- |
-| `output/eve2027_ark_full/` | 1920×1080 | 158.62 秒 | 8 / 38 / 20 | **火山方舟 Seed-Audio-1.5（`tech_creator_female`）+ 用户选定 BGM + `transitions_only` 纯转场音效**（`-13.6 LUFS` / `-1.8 dBFS`，命中 33/33 句间停顿，含 `39.19 MiB` 轻量版） |
-| `output/eve2027_ark_short/` | 1080×1920 | 80.36 秒 | 6 / 21 / 13 | **火山方舟 Seed-Audio-1.5（`tech_creator_female`）+ 用户选定 BGM + `transitions_only` 纯转场音效**（`-13.6 LUFS` / `-2.2 dBFS`，命中 16/16 句间停顿，含 `37.34 MiB` 轻量版） |
+| `output/eve2027_susu_full/` | 1920×1080 | 133.22 秒 | 8 / 38 / 20 | **定稿推荐：火山方舟 `susu_female`（A 音色参考克隆 + 柔化 3.2k/6.5kHz EQ）+ 用户选定 BGM + `transitions_only` 纯转场音效**（`-13.6 LUFS` / `-1.6 dBFS`，命中 33/33 句间停顿，含 `38.68 MiB` 轻量版） |
+| `output/eve2027_susu_short/` | 1080×1920 | 73.37 秒 | 6 / 21 / 13 | **定稿推荐：火山方舟 `susu_female`（A 音色参考克隆 + 柔化 3.2k/6.5kHz EQ）+ 用户选定 BGM + `transitions_only` 纯转场音效**（`-13.7 LUFS` / `-1.1 dBFS`，命中 16/16 句间停顿，含 `37.75 MiB` 轻量版） |
 | `output/eve2027_full/` | 1920×1080 | 129.46 秒 | 8 / 38 / 20 | 早期 Edge-TTS + `atlas_tech` 渲染参考 |
 | `output/eve2027_short/` | 1080×1920 | 65.01 秒 | 6 / 21 / 13 | 早期 Edge-TTS + `atlas_tech` 渲染参考 |
 

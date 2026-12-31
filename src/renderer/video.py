@@ -69,9 +69,9 @@ def _find_free_port() -> int:
 def _build_voice_filter_chain(quote_ranges: Sequence[Tuple[float, float]] = ()) -> str:
     """构建演播室级人声滤镜链；若存在金句区间，并联叠加克制的空间大厅混响分支。"""
     base = (
-        "[1:a]aformat=channel_layouts=stereo,highpass=f=85,equalizer=f=220:width_type=o:width=1.2:g=2.4,"
-        "equalizer=f=3200:width_type=o:width=1.1:g=1.6,"
-        "acompressor=threshold=-18dB:ratio=2.4:attack=12:release=140,"
+        "[1:a]aformat=channel_layouts=stereo,highpass=f=85,equalizer=f=220:width_type=o:width=1.2:g=2.0,"
+        "equalizer=f=3200:width_type=o:width=1.2:g=-0.8,equalizer=f=6500:width_type=o:width=1.5:g=-1.2,"
+        "acompressor=threshold=-18dB:ratio=2.2:attack=14:release=160,"
         "volume=1.15"
     )
     valid_ranges = [(s, e) for s, e in quote_ranges if e > s + 0.1]
