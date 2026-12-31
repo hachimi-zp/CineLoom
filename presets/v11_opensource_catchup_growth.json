@@ -20,8 +20,13 @@
     "vignette": false
   },
   "pronunciation": {
+    "GPT-6.3": "G P T 六点三",
     "GPT": "G P T",
-    "DeepSeek V3": "DeepSeek V 三",
+    "Claude 5.6": "Claude 五点六",
+    "Gemini 4": "Gemini 四",
+    "DeepSeek V4.1 Flash": "DeepSeek V 四点一 Flash",
+    "DeepSeek V4.1": "DeepSeek V 四点一",
+    "Qwen4": "千问四",
     "AI": "A I",
     "MoE": "M O E",
     "Token": "token"
@@ -107,7 +112,7 @@
       "transition": "zoom_match",
       "lines": [
         "二〇二六年底，美国御三家确实强得离谱。",
-        "GPT、Claude、Gemini，把推理和代码天花板彻底捅穿。",
+        "GPT-6.3、Claude 5.6、Gemini 4，把推理和代码天花板彻底捅穿。",
         "单挑最难课题，开源确实还追不上。",
         "但用闭源，你永远只是云端房客。",
         "涨价、封号、断供，决定权全在别人手里。",
@@ -127,16 +132,16 @@
               "id": "card_gpt",
               "kind": "model_card",
               "wx": -1100,
-              "wy": -300,
+              "wy": -240,
               "w": 360,
               "h": 220,
-              "tag": "CLOSED",
-              "title": "GPT",
-              "subtitle": "深度推理 · 复杂工程",
+              "tag": "CLOSED · 2026.12",
+              "title": "GPT-6.3 Astra",
+              "subtitle": "24小时自主编程 · 原生视听",
               "brand": "openai",
               "color": "#10A37F",
               "items": [
-                "百亿级算力底座",
+                "持久模式复杂工程",
                 "持续拉高智能上限"
               ],
               "enter_line": 0
@@ -145,17 +150,17 @@
               "id": "card_claude",
               "kind": "model_card",
               "wx": -1520,
-              "wy": -300,
+              "wy": -240,
               "w": 360,
               "h": 220,
-              "tag": "CLOSED",
-              "title": "Claude",
-              "subtitle": "代码工程 · 深度分析",
+              "tag": "CLOSED · 2026.12",
+              "title": "Claude Opus 5.6",
+              "subtitle": "自适应深度思考 · 系统架构",
               "brand": "claude",
               "color": "#D94E3B",
               "items": [
-                "长程代理协作",
-                "顶级编程口碑"
+                "长程代理协作重构",
+                "空间视觉与代码标杆"
               ],
               "enter_line": 0
             },
@@ -163,17 +168,17 @@
               "id": "card_gemini",
               "kind": "model_card",
               "wx": -680,
-              "wy": -300,
+              "wy": -240,
               "w": 360,
               "h": 220,
-              "tag": "CLOSED",
-              "title": "Gemini",
-              "subtitle": "原生多模态 · 超长记忆",
+              "tag": "CLOSED · 2026.12",
+              "title": "Gemini 4 Neon",
+              "subtitle": "百万上下文 · 极速多模态",
               "brand": "gemini",
               "color": "#3B82F6",
               "items": [
-                "视听文一体化",
-                "生态级算力优势"
+                "超长记忆高速解码",
+                "端到端多模态智能体"
               ],
               "enter_line": 0
             },
@@ -209,10 +214,10 @@
             {
               "id": "standee_claude",
               "kind": "character_standee",
-              "wx": -1860,
+              "wx": -1870,
               "wy": 180,
-              "w": 300,
-              "h": 470,
+              "w": 290,
+              "h": 455,
               "title": "CLAUDE",
               "color": "#D94E3B",
               "src": "character_packs/jp_daily/claude_school_think.png",
@@ -221,13 +226,25 @@
             {
               "id": "standee_gpt",
               "kind": "character_standee",
-              "wx": -340,
-              "wy": 180,
-              "w": 300,
-              "h": 470,
+              "wx": -1100,
+              "wy": -355,
+              "w": 255,
+              "h": 395,
               "title": "GPT",
               "color": "#10A37F",
               "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "enter_line": 0
+            },
+            {
+              "id": "standee_gemini_s1",
+              "kind": "character_standee",
+              "wx": -330,
+              "wy": 180,
+              "w": 290,
+              "h": 455,
+              "title": "GEMINI",
+              "color": "#3B82F6",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
               "enter_line": 0
             }
           ],
@@ -270,14 +287,16 @@
                 "card_claude",
                 "card_gemini",
                 "standee_claude",
-                "standee_gpt"
+                "standee_gpt",
+                "standee_gemini_s1"
               ],
               "tilt_x_deg": 28,
-              "yaw_deg": -4,
+              "yaw_deg": -3,
               "lens": 1.14,
               "portrait_focus": [
                 "standee_claude",
-                "card_claude"
+                "card_claude",
+                "card_gpt"
               ]
             },
             {
@@ -285,6 +304,7 @@
                 "card_moat",
                 "standee_claude",
                 "standee_gpt",
+                "standee_gemini_s1",
                 "card_gemini"
               ],
               "arrive_on": 1,
@@ -303,17 +323,19 @@
               "arrive_on": 2,
               "focus_node": [
                 "standee_claude",
+                "standee_gpt",
+                "standee_gemini_s1",
                 "card_claude",
                 "card_gemini",
                 "card_moat"
               ],
               "tilt_x_deg": 30,
-              "yaw_deg": -6,
+              "yaw_deg": -5,
               "duration": 1.45,
               "arc": 80,
               "portrait_focus": [
                 "card_moat",
-                "card_gpt"
+                "card_gemini"
               ]
             }
           ]
@@ -341,10 +363,10 @@
       "act": 2,
       "lines": [
         "先看开源怎么用巧劲，撕开巨头防线。",
-        "比如 DeepSeek V3，把大脑拆成几十位专家。",
-        "总参数六千七百一十亿，每吐一字只唤醒三百七十亿。",
-        "感冒不用叫全院院长会诊。",
-        "稀疏架构把算力门槛硬生生砸穿。",
+        "比如刚迭代的 DeepSeek V4.1 Flash，把大脑拆成非对称混合专家。",
+        "总参数五千五百二十亿，读题只唤醒八十亿，作答只唤醒一百六十亿。",
+        "连百万上下文的显存占用，也硬生生压到四分之一。",
+        "不拼蛮力，用极致架构把算力门槛砸穿。",
         "真正让巨头害怕的，是第一张底牌：价格。"
       ],
       "composition": {
@@ -364,7 +386,7 @@
               "rows": 4,
               "layers": 4,
               "color": "#2563EB",
-              "label": "671B    /    唤醒 37B",
+              "label": "552B   /   激活 8B·16B",
               "enter_line": 0
             },
             {
@@ -374,14 +396,14 @@
               "wy": -260,
               "w": 420,
               "h": 240,
-              "tag": "OPEN WEIGHTS",
-              "title": "DeepSeek V3",
-              "subtitle": "6710 亿总参数   /   每次仅唤醒 370 亿",
+              "tag": "OPEN WEIGHTS · 2026.12",
+              "title": "DeepSeek-V4.1-Flash",
+              "subtitle": "552B 总参  /  输入8B · 输出16B",
               "brand": "open",
               "color": "#1D4ED8",
               "items": [
-                "MoE 稀疏专家分工",
-                "不拼蛮力，把门槛硬生生砸穿"
+                "12月迭代 · 1M 上下文 + 并行工具",
+                "KV 显存压至 1/4 · 原生多模态"
               ],
               "enter_line": 1
             },
@@ -670,7 +692,7 @@
         "第二张底牌，是闭源永远给不了的主权。",
         "核心代码、病历、个人隐私，敢全传去别人云端吗？",
         "下到自己显卡里，拔掉网线照样跑。",
-        "像千问七十亿参数蒸馏版，普通电脑就能跑通。",
+        "像千问四轻量开源版，每次激活不到四十亿参数，桌面就能跑通。",
         "这是你拥有的大脑，不是租来的服务。"
       ],
       "composition": {
@@ -707,9 +729,9 @@
               "wy": 170,
               "w": 420,
               "h": 220,
-              "tag": "LOCAL SOVEREIGNTY",
-              "title": "本地蒸馏 · Qwen 7B",
-              "subtitle": "普通显卡    /    拔网线照样跑",
+              "tag": "LOCAL SOVEREIGNTY · 2026",
+              "title": "Qwen4-35B-A3B",
+              "subtitle": "每次仅激活 3.8B  /  拔网线照样跑",
               "brand": "open",
               "color": "#6366F1",
               "items": [
