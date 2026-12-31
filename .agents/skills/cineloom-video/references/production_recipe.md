@@ -1,6 +1,6 @@
 # CineLoom Video Production Recipe
 
-## 1. 默认首选：纯 BGM + 运镜风声视觉叙事模板（16:9 横版 · 无 AI TTS）
+## 1. 默认首选：原生 `9:16` 竖屏 · 纯 BGM 短平快模板（25–50s · 无 AI TTS）
 
 ```json
 {
@@ -41,8 +41,10 @@
 }
 ```
 
-> **纯 BGM 编排要点**：
-> - 画面叙事靠 3D 卡片大字 + V15 `steps`（逐行高亮/换字/雷达轴点亮）+ `comparison`（单变量对照）+ P3-A `perform` 角色短动作与 4–6 字短气泡，不堆底部长字幕；
+> **原生 `9:16` 纯 BGM 编排要点**：
+> - 严控全片 **`25–45s`（硬上限 ≤ 55s）**，每期只打透 1 个反转或 1 组对比；
+> - 桌面节点按**纵向纵深排列（上下推镜）**，单拍用 `portrait_focus` 聚焦 1 张主卡铺满 82%–90% 屏宽，避免左右并排挤爆 1080px 宽度；
+> - 画面叙事靠 3D 卡片大字（每行 ≤12 字）+ V15 `steps`（逐行高亮/换字/雷达轴点亮）+ `comparison`（单变量对照）+ P3-A `perform` 角色短动作与 4–6 字短气泡，不堆底部长字幕；
 > - 读题或让观众思考的区间在 `atlas_stage.sfx_silence_windows` 留白；
 > - 如需真人录制或离线原声干声（如 `episodes/gaokao/voice.flac`），改用 `"audio_mode": "dialogue"` 并传 `--audio`；仅当用户明确要求 TTS 时才传 `--tts seed_audio`。
 
@@ -99,7 +101,7 @@
 }
 ```
 
-## 4. 一键校验、快拍、草稿与 16:9 横版渲染命令
+## 4. 一键校验、快拍、草稿与 `9:16` 竖屏渲染命令
 
 保留 `transitions_only` 与 `sfx_dynamics: true`，它会同时为幕内运镜和跨幕转场配重心对齐的风声。**纯 BGM / 无人声版绝不要加 `--no-micro-sfx`**。换配乐重混时保留与当前画面同一时间线的 `micro_sfx.wav`，只混入一次。
 
@@ -110,23 +112,24 @@ BGM=assets/bgm/tension_tech/user_selected_bgm.mp3
 # 0. 可选：先测本地 BGM 的 BPM 与鼓点
 .venv/bin/python cineloom.py --detect-beats "$BGM" --json
 
-# 1. 静态校验与时间轴预检
+# 1. 静态校验与时间轴预检（确认全片 25-50s、0 errors）
 .venv/bin/python cineloom.py --script "$P" --growth-check
 .venv/bin/python cineloom.py --script "$P" --validate
 
-# 2. 16:9 快拍 + 240px 手机小图封面目检
-.venv/bin/python cineloom.py --script "$P" --snapshot --aspect 16:9 --out-name _snap_16x9
+# 2. 9:16 竖屏快拍 + 240px 手机小图封面目检
+.venv/bin/python cineloom.py --script "$P" --snapshot --aspect 9:16 --out-name _snap_9x16
 
 # 3. 540p 节奏草稿快速审片（静音先看前 3 秒！）
-.venv/bin/python cineloom.py --script "$P" --profile draft --aspect 16:9 \
+.venv/bin/python cineloom.py --script "$P" --profile draft --aspect 9:16 \
   --bgm-file "$BGM" --bgm-volume 0.50 --workers 3 --out-name ep_draft
 
-# 4. 正式 16:9 1080p60 母片（默认纯 BGM + 重心对齐运镜风声 + <45MB 网页版）
-.venv/bin/python cineloom.py --script "$P" --aspect 16:9 --out-name ep_16x9 \
+# 4. 正式 9:16 1080p60 母片（默认纯 BGM + 重心对齐运镜风声 + <45MB 网页版）
+.venv/bin/python cineloom.py --script "$P" --aspect 9:16 --out-name ep_9x16 \
   --fps 60 --bgm-file "$BGM" --bgm-volume 0.50 --workers 3 \
   --shutter-angle 180 --shutter-samples 4 --web-copy
 
-# 5. 可选：仅当用户提供实录/离线干声，或明确要求 TTS 时再加人声参数
+# 5. 可选：仅当用户明确要求横屏、实录干声或 TTS 时再叠加对应参数
+#    - B站横屏另出：改为 --aspect 16:9
 #    - 离线干声：加 --audio output/voice.wav --bgm-volume 0.36
 #    - 温润 TTS：加 --tts seed_audio --speaker susu_female --voice-ref output/voice_auditions/A_susu_ref_clean.wav --bgm-volume 0.22
 

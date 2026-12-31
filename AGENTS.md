@@ -4,7 +4,7 @@ This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working
 
 > **🎯 默认视频风格铁律（最高优先级 · 所有 AI 必须遵守）**
 >
-> 1. **唯一主风格基准**：所有正片与后续视觉开发默认以 **V11/V15 极简 3D 空间图谱科普纪录片风格**为准，统一执行唯一视频制作 Skill **[.agents/skills/cineloom-video/SKILL.md](.agents/skills/cineloom-video/SKILL.md)**：先联网核查最新事实、3 秒静音可读冲突开钩、亮白 Apple/瑞士摄影棚网格桌面（`composition.atlas_stage` + `theme: "atlas_light"` + `finish: "studio"`）、真 3D 针孔透视漫游/卡内步骤点亮/整图底座轻表演、`impact_atlas` 高点击双封面、**主攻 `16:9` 横版 60fps**、**默认纯 BGM + 重心对齐 `transitions_only` 运镜与转场风声（避免假 TTS 腔；仅用户明确要求或提供实录/离线干声时才加人声）**。
+> 1. **唯一主风格基准**：所有正片与后续视觉开发默认以 **V11/V15 极简 3D 空间图谱科普风格**为准，统一执行唯一视频制作 Skill **[.agents/skills/cineloom-video/SKILL.md](.agents/skills/cineloom-video/SKILL.md)**：先联网核查最新事实、3 秒静音可读冲突开钩、亮白 Apple/瑞士摄影棚网格桌面（`composition.atlas_stage` + `theme: "atlas_light"` + `finish: "studio"`）、真 3D 针孔透视漫游/卡内步骤点亮/整图底座轻表演、`impact_atlas` 高点击 3:4 封面、**默认原生 `9:16` 满屏竖版 60fps 且严控短平快时长（`25–45s`，硬上限 ≤ 55s；纵向排版不拿横版硬裁）**、**默认纯 BGM + 重心对齐 `transitions_only` 运镜与转场风声（避免假 TTS 腔；仅用户明确要求或提供实录/离线干声时才加人声）**。
 > 2. **角色立绘绝对静止原画**：AI 娘定位为空间桌面上的 **纯净静态高清 2.5D 立牌**（优先用 `claude_school_think.png`、`kimi_casual.png` 等已定稿立绘）。**严禁对角色立绘做 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸、高频摆手/点头或持续呼吸晃动**。
 > 3. **禁止跑偏到 2D 漫画大头对话风**：未经用户明确要求，**不得**将正片做成 2D 平面漫画分格/大头贴脸/粗黑气泡框风格；V14 `atlas_stage.take` 仅作为历史保留的可选副模式，**暂停继续向 2D 漫画表演方向扩展（不启动 V14 P3/P4）**，新引擎升级优先服务于 **3D 空间图谱科普纪录片** 的质感、3D 道具表现力与自动化编排。
 >
