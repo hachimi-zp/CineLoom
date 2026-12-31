@@ -2,8 +2,8 @@
   "title": "2027 前夜｜美国御三家这么强，开源凭什么没出局？",
   "brand_en": "CINELOOM",
   "brand_zh": "影织 · AI 科普",
-  "ep_meta": "模拟账单采用假设单价，只比较调用费。机器、运维和错分成本需另计。",
-  "geo_tag": "MODEL ROUTING · 2026.12",
+  "ep_meta": "2027 前夜 · 闭源捅破天花板，开源把神坛拉回桌面",
+  "geo_tag": "AI FRONTIER · 2026.12",
   "format": "long_form",
   "bgm_id": "auto",
   "micro_sfx_mode": "transitions_only",
@@ -22,7 +22,9 @@
   "pronunciation": {
     "GPT": "G P T",
     "DeepSeek V3": "DeepSeek V 三",
-    "AI": "A I"
+    "AI": "A I",
+    "MoE": "M O E",
+    "Token": "token"
   },
   "cover": {
     "theme": "impact_atlas",
@@ -42,7 +44,7 @@
   "scenes": [
     {
       "scene_id": "hybrid",
-      "chapter": "一万张工单",
+      "chapter": "2027 前夜",
       "act": 1,
       "transition": "none",
       "lines": [
@@ -63,7 +65,7 @@
               "full_bleed": true,
               "hero_title": "美国御三家这么强",
               "hero_subtitle": "开源出局了吗？",
-              "question": "一万张工单，怎么分？",
+              "question": "三张底牌，改写终局",
               "kicker": "2027 前夜",
               "gallery": [
                 "character_packs/jp_daily/claude_school_think.png",
@@ -73,7 +75,7 @@
                 "name": "闭源旗舰"
               },
               "right_team": {
-                "name": "开放权重"
+                "name": "开源阵营"
               },
               "total_dur": 3.5
             }
@@ -92,7 +94,7 @@
         {
           "t": 1.76,
           "type": "whoosh_fast",
-          "gain": 0.38
+          "gain": 0.34
         }
       ],
       "mobile_cut": true,
@@ -100,16 +102,16 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "旗舰模型擅长什么",
+      "chapter": "云端神坛的代价",
       "act": 1,
       "transition": "zoom_match",
       "lines": [
-        "一万张工单，张张都用最贵的模型吗？",
-        "有人查快递，有人说，同一笔钱扣了两次。",
-        "请来 GPT、Claude 或者 Gemini，",
-        "让它跨文件追踪一次支付重试。",
-        "是用户点了两次，还是系统忘了去重？",
-        "这种活儿值得请专家。那查快递呢？"
+        "二〇二六年底，美国御三家确实强得离谱。",
+        "GPT、Claude、Gemini，把推理和代码天花板彻底捅穿。",
+        "单挑最难课题，开源确实还追不上。",
+        "但用闭源，你永远只是云端房客。",
+        "涨价、封号、断供，决定权全在别人手里。",
+        "开源凭什么没出局？靠三张底牌。"
       ],
       "composition": {
         "atlas_stage": {
@@ -118,7 +120,7 @@
           "finish": "studio",
           "show_grid": true,
           "caption_style": "outline",
-          "headline": "01    /    重复扣款，先查哪一行代码？",
+          "headline": "01    /    闭源强得离谱，但你只是房客",
           "number": "ACT 01",
           "nodes": [
             {
@@ -130,12 +132,12 @@
               "h": 220,
               "tag": "CLOSED",
               "title": "GPT",
-              "subtitle": "复杂编程 · 研究",
+              "subtitle": "深度推理 · 复杂工程",
               "brand": "openai",
               "color": "#10A37F",
               "items": [
-                "追踪调用链",
-                "验证修改结果"
+                "百亿级算力底座",
+                "持续拉高智能上限"
               ],
               "enter_line": 0
             },
@@ -148,12 +150,12 @@
               "h": 220,
               "tag": "CLOSED",
               "title": "Claude",
-              "subtitle": "代码 · 分析 · 设计",
+              "subtitle": "代码工程 · 深度分析",
               "brand": "claude",
               "color": "#D94E3B",
               "items": [
-                "阅读密集图表",
-                "视觉与空间理解"
+                "长程代理协作",
+                "顶级编程口碑"
               ],
               "enter_line": 0
             },
@@ -166,12 +168,12 @@
               "h": 220,
               "tag": "CLOSED",
               "title": "Gemini",
-              "subtitle": "软件工程 · 知识工作",
+              "subtitle": "原生多模态 · 超长记忆",
               "brand": "gemini",
               "color": "#3B82F6",
               "items": [
-                "跨步骤协作",
-                "端到端任务"
+                "视听文一体化",
+                "生态级算力优势"
               ],
               "enter_line": 0
             },
@@ -182,13 +184,13 @@
               "wy": 100,
               "w": 590,
               "h": 292,
-              "tag": "TICKET   #0972",
-              "title": "同一笔订单，为什么扣了两次？",
+              "tag": "REALITY CHECK",
+              "title": "顶级大脑，本质上是“云端租借”",
               "color": "#0F172A",
               "items": [
-                "订单系统   /   是否提交了两次？",
-                "支付系统   /   重试有没有去重？",
-                "退款系统   /   退款是否已到账？"
+                "按字计费   /   用量越大账单越痛",
+                "平台锁死   /   随时可能封号限流",
+                "数据出海   /   敏感资料全进别人云端"
               ],
               "enter_line": 1,
               "graphics": [
@@ -199,8 +201,8 @@
                   "x": 535,
                   "y": 190,
                   "color": "#DC2626",
-                  "on_keyword": "跨文件",
-                  "offset_sec": 1.1
+                  "on_keyword": "房客",
+                  "offset_sec": 0.4
                 }
               ]
             },
@@ -256,8 +258,8 @@
             {
               "type": "read",
               "target": "card_moat",
-              "on_keyword": "跨文件",
-              "duration": 5.8,
+              "on_keyword": "房客",
+              "duration": 5.2,
               "ramp": 0.48
             }
           ],
@@ -322,39 +324,33 @@
           "on_line": 0,
           "type": "whoosh_fast",
           "gain": 0.34
-        },
-        {
-          "on_keyword": "跨文件",
-          "type": "card_pop",
-          "gain": 0.36
         }
       ],
       "mobile_cut": true,
       "mobile_lines": [
-        "一万张工单，张张都请最贵的专家吗？",
-        "有人查快递，有人说同一笔钱扣了两次。",
-        "请 Claude 跨文件排查支付故障，值。",
-        "可查快递呢？"
+        "美国御三家强得离谱，把推理和代码天花板彻底捅穿。",
+        "但用闭源，你永远只是云端房客。",
+        "涨价、封号、断供，随时可能发生。",
+        "开源凭什么没出局？靠三张底牌。"
       ],
-      "mobile_headline": "01    /    重复扣款，先查哪一行代码？"
+      "mobile_headline": "01    /    闭源强得离谱，但你只是房客"
     },
     {
       "scene_id": "hybrid",
-      "chapter": "每次计算用多少参数",
+      "chapter": "用架构掀翻算力高墙",
       "act": 2,
       "lines": [
-        "连模型自己，也不会每次都请齐所有专家。",
-        "比如 DeepSeek V3，把工作拆成许多份。",
-        "总共有六千七百一十亿个参数，",
-        "每生成一个词元，激活约三百七十亿。",
-        "但没轮到的专家，也得有地方待命。",
-        "所以，激活比例可不能直接当成显存比例。",
-        "回到工单，这笔账该怎么算？"
+        "先看开源怎么用巧劲，撕开巨头防线。",
+        "比如 DeepSeek V3，把大脑拆成几十位专家。",
+        "总参数六千七百一十亿，每吐一字只唤醒三百七十亿。",
+        "感冒不用叫全院院长会诊。",
+        "稀疏架构把算力门槛硬生生砸穿。",
+        "真正让巨头害怕的，是第一张底牌：价格。"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "02    /    总参数和激活参数，差多少？",
+          "headline": "02    /    不拼蛮力，用架构掀翻算力高墙",
           "number": "ACT 02",
           "nodes": [
             {
@@ -368,7 +364,7 @@
               "rows": 4,
               "layers": 4,
               "color": "#2563EB",
-              "label": "671B    /    激活 37B",
+              "label": "671B    /    唤醒 37B",
               "enter_line": 0
             },
             {
@@ -380,12 +376,12 @@
               "h": 240,
               "tag": "OPEN WEIGHTS",
               "title": "DeepSeek V3",
-              "subtitle": "6710 亿总参数   /   激活约 370 亿",
+              "subtitle": "6710 亿总参数   /   每次仅唤醒 370 亿",
               "brand": "open",
               "color": "#1D4ED8",
               "items": [
-                "总参数 6710 亿 · 激活 370 亿",
-                "激活比例  ≠  显存比例"
+                "MoE 稀疏专家分工",
+                "不拼蛮力，把门槛硬生生砸穿"
               ],
               "enter_line": 1
             },
@@ -422,7 +418,7 @@
             {
               "type": "read",
               "target": "card_ds",
-              "on_line": 3,
+              "on_line": 2,
               "duration": 5.1,
               "ramp": 0.5
             }
@@ -464,7 +460,7 @@
                 "card_ds",
                 "standee_ds"
               ],
-              "arrive_on": "总共",
+              "arrive_on": "总参数",
               "duration": 1.2,
               "tilt_x_deg": 30,
               "yaw_deg": 4,
@@ -472,7 +468,7 @@
               "zoom": 0.735
             },
             {
-              "arrive_on": 5,
+              "arrive_on": 4,
               "focus_node": [
                 "standee_ds",
                 "vx_moe"
@@ -490,11 +486,6 @@
           "on_line": 0,
           "type": "whoosh_soft",
           "gain": 0.3
-        },
-        {
-          "on_keyword": "拆成",
-          "type": "shutter_snap",
-          "gain": 0.45
         }
       ],
       "mobile_cut": false,
@@ -502,20 +493,19 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "一万张工单的假设账单",
+      "chapter": "底牌一：价格暴跌285倍",
       "act": 2,
       "lines": [
-        "做个假设，旗舰每单一毛，全用它要一千元。",
-        "九千张简单的，交给内网小模型。",
-        "假设每单一分，加起来九十元。",
-        "剩下一千张请旗舰，再花一百。",
-        "合起来一百九十元，省了八百一。",
-        "可这八百一，够付机器和运维费吗？"
+        "第一张底牌：掀桌子式降价。",
+        "斯坦福 AI 指数实测，同档能力两年从二十美元跌到七美分。",
+        "整整暴跌了两百八十五倍。",
+        "哪怕你只用闭源，也得感谢开源在身后拿着刀追。",
+        "没有开源逼宫，闭源早成天价垄断。"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "03    /    一万张工单，能省多少钱？",
+          "headline": "03    /    底牌一：把价格打穿地板",
           "number": "ACT 02",
           "nodes": [
             {
@@ -525,27 +515,27 @@
               "wy": -260,
               "w": 702,
               "h": 385,
-              "tag": "模拟账单",
-              "title": "调用费    ¥1,000 → ¥190",
-              "highlight_badge": "假设单价 · 非报价",
+              "tag": "STANFORD AI INDEX",
+              "title": "同档推理成本    $20 → $0.07",
+              "highlight_badge": "实测暴跌 285 倍",
               "unit": "",
               "color": "#0E9F6E",
               "labels": [
-                "全部旗舰",
-                "按需分流"
+                "闭源高价期",
+                "开源逼宫后"
               ],
               "series": [
                 {
-                  "name": "调用费 / 元",
+                  "name": "美元 / 百万 Token",
                   "color": "#117D66",
                   "values": [
-                    1000,
-                    190
+                    20.0,
+                    0.07
                   ]
                 }
               ],
               "enter_line": 0,
-              "max": 1100
+              "max": 22
             },
             {
               "id": "card_price_impact",
@@ -554,38 +544,38 @@
               "wy": 171,
               "w": 620,
               "h": 304,
-              "tag": "模拟账单",
-              "title": "一万张工单的调用费",
+              "tag": "底牌 01 · 价格锚",
+              "title": "没有开源逼宫，闭源早成天价垄断",
               "color": "#2563EB",
               "items": [
-                "普通单   9,000 × ¥0.01   =    ¥90",
-                "复杂单   1,000 × ¥0.10   =  ¥100"
+                "两年前   /   每百万 Token  $20.00",
+                "追平后   /   同档位直降    $0.07"
               ],
               "enter_line": 2,
               "graphics": [
                 {
                   "type": "text",
-                  "text": "合计",
+                  "text": "暴跌",
                   "x": 77,
                   "y": 254,
                   "size": 31,
                   "color": "#117D66",
-                  "on_line": 4
+                  "on_keyword": "两百八十五"
                 },
                 {
                   "type": "number",
-                  "value": 190,
-                  "suffix": " 元",
+                  "value": 285,
+                  "suffix": " 倍",
                   "x": 199,
                   "y": 254,
                   "size": 46,
                   "color": "#117D66",
-                  "on_line": 4,
+                  "on_keyword": "两百八十五",
                   "duration": 0.64
                 },
                 {
                   "type": "stamp",
-                  "text": "省 810 元",
+                  "text": "打穿地板",
                   "w": 185,
                   "h": 58,
                   "x": 473,
@@ -593,8 +583,8 @@
                   "size": 32,
                   "color": "#DC2626",
                   "angle": -5,
-                  "on_line": 4,
-                  "offset_sec": 1,
+                  "on_keyword": "两百八十五",
+                  "offset_sec": 0.6,
                   "duration": 0.43
                 }
               ]
@@ -614,16 +604,16 @@
               "type": "read",
               "target": "chart_cost",
               "on_line": 0,
-              "offset_sec": 1.5,
-              "duration": 5.45,
+              "offset_sec": 1.2,
+              "duration": 5.0,
               "ramp": 0.48
             },
             {
               "type": "read",
               "target": "card_price_impact",
-              "on_line": 3,
-              "offset_sec": 0.45,
-              "duration": 6.9,
+              "on_line": 2,
+              "offset_sec": 0.4,
+              "duration": 6.2,
               "ramp": 0.45
             }
           ],
@@ -645,7 +635,7 @@
                 "chart_cost",
                 "card_price_impact"
               ],
-              "arrive_on": 3,
+              "arrive_on": 2,
               "duration": 1.1,
               "tilt_x_deg": 30,
               "yaw_deg": 4,
@@ -657,43 +647,36 @@
       },
       "sfx_events": [
         {
-          "on_line": 1,
-          "type": "card_pop",
-          "gain": 0.36
-        },
-        {
-          "on_keyword": "一百九十",
-          "type": "chime_hit",
-          "gain": 0.42
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
         }
       ],
       "mobile_cut": true,
       "mobile_lines": [
-        "假设旗舰每单一毛，一万单就是一千元。",
-        "九千张查快递，交给内网小模型。",
-        "假设每单一分，合计九十。",
-        "剩下一千单请旗舰，再花一百。",
-        "一共一百九十元。",
-        "省下的八百一，够付机器和运维吗？"
+        "第一张底牌：把价格打穿地板。",
+        "斯坦福实测，同档能力两年从二十美元跌到七美分。",
+        "整整暴跌了两百八十五倍。",
+        "没有开源逼宫，闭源早成天价垄断。"
       ],
-      "mobile_headline": "02    /    一万张工单，能省多少钱？",
+      "mobile_headline": "02    /    底牌一：价格暴跌 285 倍",
       "tone": "reveal"
     },
     {
       "scene_id": "hybrid",
-      "chapter": "小模型留在内网",
+      "chapter": "底牌二：拔掉网线也属于你",
       "act": 3,
       "lines": [
-        "还有一笔账，写在收件人的手机号里。",
-        "如果原始数据不能出公司，就得看自己的显卡了。",
-        "比如用大模型的推理样本，训练小模型。",
-        "基于千问的七十亿参数蒸馏版，就是一个例子。",
-        "可把它下载回来，就能直接上岗吗？"
+        "第二张底牌，是闭源永远给不了的主权。",
+        "核心代码、病历、个人隐私，敢全传去别人云端吗？",
+        "下到自己显卡里，拔掉网线照样跑。",
+        "像千问七十亿参数蒸馏版，普通电脑就能跑通。",
+        "这是你拥有的大脑，不是租来的服务。"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "04    /    工单里的手机号，该放在哪儿？",
+          "headline": "04    /    底牌二：拔掉网线也能跑的主权",
           "number": "ACT 03",
           "nodes": [
             {
@@ -704,7 +687,7 @@
               "w": 360,
               "h": 200,
               "color": "#0E9F6E",
-              "label": "内网推理    /    本地显卡",
+              "label": "断网可用    /    本地显卡主权",
               "enter_line": 0
             },
             {
@@ -724,14 +707,14 @@
               "wy": 170,
               "w": 420,
               "h": 220,
-              "tag": "DISTILLATION",
-              "title": "R1 Distill · Qwen 7B",
-              "subtitle": "千问基座    /    70 亿参数",
+              "tag": "LOCAL SOVEREIGNTY",
+              "title": "本地蒸馏 · Qwen 7B",
+              "subtitle": "普通显卡    /    拔网线照样跑",
               "brand": "open",
               "color": "#6366F1",
               "items": [
-                "基座   /   Qwen2.5-Math-7B",
-                "部署前实测显存与吞吐"
+                "数据零出境   /   绝对隐私主权",
+                "永不封号   /   权重握在自己手里"
               ],
               "enter_line": 1
             },
@@ -769,8 +752,8 @@
               "type": "read",
               "target": "card_qwen",
               "on_line": 2,
-              "offset_sec": 1.5,
-              "duration": 4.55,
+              "offset_sec": 1.2,
+              "duration": 4.5,
               "ramp": 0.48
             }
           ],
@@ -814,39 +797,35 @@
       },
       "sfx_events": [
         {
-          "on_keyword": "显卡",
-          "type": "shutter_snap",
-          "gain": 0.45
-        },
-        {
-          "on_line": 2,
-          "type": "ui_tick",
-          "gain": 0.34
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
         }
       ],
       "mobile_cut": true,
       "mobile_lines": [
-        "还有手机号，能随便发出去吗？",
-        "要留在内网，先看自己的显卡。",
-        "再挑个小模型，用真实业务测一遍。"
+        "第二张底牌：闭源永远给不了的主权。",
+        "核心代码和隐私，敢全传去别人云端吗？",
+        "下到自己显卡里，拔掉网线照样跑。",
+        "这是你拥有的大脑，不是租来的服务。"
       ],
-      "mobile_headline": "03    /    工单里的手机号，该放在哪儿？"
+      "mobile_headline": "03    /    底牌二：拔掉网线也属于你"
     },
     {
       "scene_id": "hybrid",
-      "chapter": "从开放权重到实际部署",
+      "chapter": "底牌三：超算飞入寻常桌面",
       "act": 3,
       "lines": [
-        "先看许可，能不能用于你的业务。",
-        "再做量化，压缩权重，把服务跑起来。",
-        "最后，翻出客服最容易答错的老工单。",
-        "比如，我要退款，但我不退货。",
-        "它能把这句话，转到正确的队列吗？"
+        "第三张底牌：把超算塞进普通桌面。",
+        "巨头用千亿集群探路，社区用蒸馏和量化把精华压缩。",
+        "超级大脑正一层层下放到工作站、笔记本甚至手机。",
+        "开发者随时魔改微调，不用看任何大厂脸色。",
+        "AI 正在从巨头奢侈品，变成像水电一样的基建。"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "05    /    从一份权重到一套服务",
+          "headline": "05    /    底牌三：把超算装进普通桌面",
           "number": "ACT 03",
           "nodes": [
             {
@@ -856,26 +835,26 @@
               "wy": 860,
               "w": 270,
               "h": 200,
-              "title": "开放权重的部署流程",
+              "title": "把神坛拉回桌面 · 四步下放",
               "layers": [
                 {
-                  "label": "下载权重",
-                  "sub": "核对许可证与用途",
+                  "label": "开放权重",
+                  "sub": "全球开发者共享起点",
                   "color": "#334155"
                 },
                 {
-                  "label": "量化压缩",
-                  "sub": "降低存储开销",
+                  "label": "蒸馏压缩",
+                  "sub": "把旗舰思维装进小体量",
                   "color": "#2563EB"
                 },
                 {
-                  "label": "部署服务",
-                  "sub": "vLLM  /  SGLang",
+                  "label": "量化瘦身",
+                  "sub": "消费级显卡直接跑通",
                   "color": "#0E9F6E"
                 },
                 {
-                  "label": "实测与微调",
-                  "sub": "退款  ≠  退货",
+                  "label": "端侧自由",
+                  "sub": "笔记本 · 手机 · 私有工作流",
                   "color": "#D97706"
                 }
               ],
@@ -888,11 +867,11 @@
               "wy": 920,
               "w": 460,
               "h": 238,
-              "tag": "LICENSE",
-              "title": "先看许可，再用权重",
+              "tag": "OPEN ECOSYSTEM",
+              "title": "全球开发者的接力速度",
               "items": [
-                "商用和再分发有哪些条件？",
-                "模型不同，条款也会变。"
+                "巨头探路，社区接力把门槛打碎",
+                "任何小团队都能站在巨人肩上微调"
               ],
               "enter_line": 0
             },
@@ -903,11 +882,11 @@
               "wy": 980,
               "w": 475,
               "h": 258,
-              "tag": "EVALUATION",
-              "title": "退款，还是退货？",
+              "tag": "INFRASTRUCTURE",
+              "title": "从奢侈品变成水电煤",
               "items": [
-                "“没收到货，想把钱退了。”",
-                "“尺码不合，怎么寄回去？”"
+                "不再等大厂审批开放接口权限",
+                "每个人都能拥有专属离线 AI"
               ],
               "enter_line": 2
             }
@@ -924,9 +903,9 @@
             {
               "type": "read",
               "target": "case",
-              "on_line": 2,
-              "offset_sec": 0.78,
-              "duration": 5.75,
+              "on_line": 3,
+              "offset_sec": 0.5,
+              "duration": 5.2,
               "ramp": 0.42
             }
           ],
@@ -980,29 +959,24 @@
           "on_line": 0,
           "type": "whoosh_soft",
           "gain": 0.3
-        },
-        {
-          "on_keyword": "量化",
-          "type": "card_pop",
-          "gain": 0.4
         }
       ],
       "mobile_cut": false
     },
     {
       "scene_id": "hybrid",
-      "chapter": "让任务决定路线",
+      "chapter": "闭源与开源的真正分工",
       "act": 4,
       "lines": [
-        "这张雷达图画的是需求。",
-        "查快递要便宜，查重复扣款要能追根究底。",
-        "给所有工单只选一种模型，我会打个红叉。",
-        "可如果连分流都分错了呢？"
+        "看这张雷达图，你就懂这场仗为何不会结束。",
+        "闭源赢在智能上限，开源赢在成本、隐私与主权。",
+        "以为未来只能二选一？这个旧观念，该打红叉了。",
+        "真正的终局，只有一句话。"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "06    /    两种工单，两套需求",
+          "headline": "06    /    根本不是你死我活，而是两种物种",
           "number": "ACT 04",
           "nodes": [
             {
@@ -1012,35 +986,35 @@
               "wy": 840,
               "w": 630,
               "h": 462,
-              "tag": "任务示意",
-              "title": "工单需求示意 · 并非模型跑分",
+              "tag": "格局对照",
+              "title": "闭源旗舰 vs 开源生态 · 能力象限",
               "color": "#0E9F6E",
               "axes": [
-                "推理深度",
-                "工程复杂度",
-                "出错风险",
-                "批量成本",
-                "数据隐私"
+                "前沿上限",
+                "复杂推理",
+                "调用成本",
+                "隐私主权",
+                "断网自由"
               ],
               "series": [
                 {
-                  "name": "重复扣款",
+                  "name": "美国闭源旗舰",
                   "color": "#D94E3B",
                   "values": [
                     5,
                     5,
-                    5,
                     2,
-                    5
+                    1,
+                    1
                   ]
                 },
                 {
-                  "name": "查询物流",
+                  "name": "开源本地阵营",
                   "color": "#2563EB",
                   "values": [
-                    1,
-                    1,
-                    2,
+                    4,
+                    4,
+                    5,
                     5,
                     5
                   ]
@@ -1056,14 +1030,14 @@
               "wy": 860,
               "w": 280,
               "h": 240,
-              "tag": "旧思路",
-              "title": "非得二选一？",
-              "subtitle": "所有工单只用一种模型",
+              "tag": "伪命题",
+              "title": "谁会彻底出局？",
+              "subtitle": "非黑即白的零和博弈",
               "color": "#64748B",
               "eliminated_on": "红叉",
               "enter_line": 0,
               "symbol": "二选一",
-              "eliminated_offset": -0.83
+              "eliminated_offset": -0.5
             },
             {
               "id": "standee_gemini",
@@ -1083,7 +1057,7 @@
               "from": "radar_compare",
               "to": "bracket_myth",
               "style": "dashed",
-              "enter_line": 2,
+              "enter_line": 1,
               "flow": 0.9
             }
           ],
@@ -1092,7 +1066,7 @@
               "type": "read",
               "target": "radar_compare",
               "on_keyword": "雷达",
-              "duration": 5.25,
+              "duration": 5.0,
               "ramp": 0.48
             }
           ],
@@ -1115,7 +1089,7 @@
                 "radar_compare",
                 "bracket_myth"
               ],
-              "arrive_on": 2,
+              "arrive_on": 1,
               "duration": 1.0,
               "tilt_x_deg": 32,
               "yaw_deg": -5,
@@ -1129,39 +1103,34 @@
       },
       "sfx_events": [
         {
-          "on_keyword": "雷达",
-          "type": "card_pop",
-          "gain": 0.36
-        },
-        {
-          "on_keyword": "红叉",
-          "type": "shutter_snap",
-          "gain": 0.55
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
         }
       ],
       "mobile_cut": true,
       "mobile_lines": [
-        "看这张雷达图，两种需求差得多远。",
-        "查物流要便宜，查扣款要追根究底。",
-        "所有工单都用一个模型？我打红叉。"
+        "看这张雷达图，闭源赢上限，开源赢成本与主权。",
+        "还以为只能二选一？该打红叉了。",
+        "终局其实只有一句话。"
       ],
-      "mobile_headline": "04    /    两种工单，两套需求",
+      "mobile_headline": "04    /    不是你死我活，而是两种物种",
       "tone": "debate"
     },
     {
       "scene_id": "hybrid",
-      "chapter": "一万张工单怎么分",
+      "chapter": "终局站队：你选哪一边？",
       "act": 4,
       "lines": [
-        "让内网先查物流，拿不准就升级。",
-        "复杂故障先脱敏，再请旗舰。涉及划款，人来复核。",
-        "换你来选，全用旗舰，还是按难度分流？",
-        "哪一种错误，你最怕它犯？"
+        "闭源负责捅破天花板，开源负责把神坛拉回桌面。",
+        "没闭源，世界停滞；没开源，普通人只能被收割。",
+        "二〇二七年，如果只能留一边：",
+        "你选更强但受制于人的闭源，还是完全属于你的开源？"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "07    /    一万张工单，三条去路",
+          "headline": "07    /    闭源捅破天花板，开源把神坛拉回桌面",
           "number": "FINALE",
           "nodes": [
             {
@@ -1171,14 +1140,14 @@
               "wy": 320,
               "w": 670,
               "h": 292,
-              "tag": "MODEL ROUTING",
-              "title": "一万张工单，三条去路",
+              "tag": "2027 终局共识",
+              "title": "闭源捅破天花板，开源把神坛拉回桌面",
               "color": "#0E9F6E",
               "winner": true,
               "items": [
-                "查物流   →   内网按流程处理",
-                "查故障   →   脱敏后交给旗舰模型",
-                "动资金   →   人工复核"
+                "闭源旗舰   →   探索人类智能最高边界",
+                "开源生态   →   把价格打穿、把主权还给个人",
+                "两者共生   →   才造就今天的 AI 黄金时代"
               ],
               "enter_line": 0
             },
@@ -1189,13 +1158,13 @@
               "wy": 1510,
               "w": 520,
               "h": 286,
-              "tag": "A    /    B",
-              "title": "如果由你来选？",
+              "tag": "评论区站队",
+              "title": "2027 只能留一边，你选谁？",
               "color": "#DC2626",
               "items": [
-                "A    全部交给旗舰",
-                "B    简单留内网，难题再升级",
-                "你最怕分错哪一单？"
+                "A    更强，但随时受制于人的闭源旗舰",
+                "B    稍弱，但拔掉网线也属于你的开源",
+                "评论区打出 A 或 B，说说你的理由！"
               ],
               "enter_line": 2
             }
@@ -1243,8 +1212,8 @@
               "type": "read",
               "target": "card_finale",
               "on_line": 0,
-              "offset_sec": 1.5,
-              "duration": 5.1,
+              "offset_sec": 1.2,
+              "duration": 5.0,
               "ramp": 0.5
             },
             {
@@ -1260,32 +1229,27 @@
       "sfx_events": [
         {
           "on_line": 0,
-          "type": "chime_hit",
-          "gain": 0.44
-        },
-        {
-          "on_line": 1,
-          "type": "riser_short",
+          "type": "whoosh_soft",
           "gain": 0.3
         }
       ],
       "mobile_cut": true,
       "mobile_lines": [
-        "查物流留在内网，复杂故障脱敏后升级。",
-        "涉及划款，人来复核。",
-        "你选全部上旗舰，还是按难度分流？",
-        "最怕它分错哪一单？"
+        "闭源捅破天花板，开源把神坛拉回桌面。",
+        "没闭源世界停滞，没开源人被收割。",
+        "二〇二七只能留一边：",
+        "你选更强但受制于人的闭源，还是完全属于你的开源？"
       ],
-      "mobile_headline": "05    /    一万张工单，三条去路",
+      "mobile_headline": "05    /    天花板与桌面，终局站队",
       "tone": "debate"
     }
   ],
-  "pinned_comment": "如果是你的客服系统，你选 A 全部上旗舰，还是 B 简单工单留在内网、难题再升级？哪种错最让你担心？",
+  "pinned_comment": "2027 年如果只能留一边：你选 A 更强但随时受制于人的闭源旗舰，还是 B 稍弱但拔掉网线也完全属于你的开源？评论区打出 A 或 B，说说你现在主力用谁！",
   "platform_titles": {
-    "bilibili": "美国御三家这么强，开源凭什么没出局？算完一万张工单就懂了",
-    "douyin": "查个快递，真要请最贵的 AI？",
-    "xiaohongshu": "AI 选型避坑｜一万张工单怎么算成本",
-    "channels": "客服用哪种 AI？从一笔重复扣款说起"
+    "bilibili": "美国御三家强得离谱，开源凭什么还没出局？看懂这三张底牌就明白了",
+    "douyin": "2027前夜：美国御三家强得离谱，开源凭什么还没出局？",
+    "xiaohongshu": "美国御三家这么强，为什么开源永远不会死？3张底牌看懂",
+    "channels": "2027前夜：闭源捅破天花板，开源凭什么还没出局？"
   },
   "bgm_mood": "tension_tech"
 }
