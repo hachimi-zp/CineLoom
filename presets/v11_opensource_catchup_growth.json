@@ -21,11 +21,13 @@
   },
   "pronunciation": {
     "GPT-6.3": "G P T 六点三",
+    "GPT-3.5": "G P T 三点五",
     "GPT": "G P T",
     "Claude 5.6": "Claude 五点六",
     "Gemini 4": "Gemini 四",
     "DeepSeek V4.1 Flash": "DeepSeek V 四点一 Flash",
     "DeepSeek V4.1": "DeepSeek V 四点一",
+    "Epoch AI": "Epoch A I",
     "Qwen4": "千问四",
     "AI": "A I",
     "MoE": "M O E",
@@ -515,19 +517,18 @@
     },
     {
       "scene_id": "hybrid",
-      "chapter": "底牌一：价格暴跌285倍",
+      "chapter": "底牌一：成本降超280倍",
       "act": 2,
       "lines": [
-        "第一张底牌：掀桌子式降价。",
-        "斯坦福 AI 指数实测，同档能力两年从二十美元跌到七美分。",
-        "整整暴跌了两百八十五倍。",
-        "哪怕你只用闭源，也得感谢开源在身后拿着刀追。",
-        "没有开源逼宫，闭源早成天价垄断。"
+        "第一张底牌：把地板价按在地上。",
+        "斯坦福统计，GPT-3.5 同档成本一年半从二十美元跌到七美分，降超两百八十倍。",
+        "Epoch AI 二〇二六追踪显示，同等能力至今每季仍降约百分之四十七。",
+        "硬件、算法与竞争合力降价，但开源按住地板，闭源不敢不跟。"
       ],
       "composition": {
         "atlas_stage": {
           "world": "open_vs_closed_desk",
-          "headline": "03    /    底牌一：把价格打穿地板",
+          "headline": "03    /    底牌一：开源按住地板价",
           "number": "ACT 02",
           "nodes": [
             {
@@ -537,18 +538,18 @@
               "wy": -260,
               "w": 702,
               "h": 385,
-              "tag": "STANFORD AI INDEX",
-              "title": "同档推理成本    $20 → $0.07",
-              "highlight_badge": "实测暴跌 285 倍",
+              "tag": "STANFORD AI INDEX · EPOCH AI",
+              "title": "GPT-3.5 同档成本   $20 → $0.07",
+              "highlight_badge": "18个月降超280倍 · 2026仍约降47%/季",
               "unit": "",
               "color": "#0E9F6E",
               "labels": [
-                "闭源高价期",
-                "开源逼宫后"
+                "2022.11",
+                "2024.10"
               ],
               "series": [
                 {
-                  "name": "美元 / 百万 Token",
+                  "name": "美元 / 百万 Token（MMLU 64.8%）",
                   "color": "#117D66",
                   "values": [
                     20.0,
@@ -567,45 +568,45 @@
               "w": 620,
               "h": 304,
               "tag": "底牌 01 · 价格锚",
-              "title": "没有开源逼宫，闭源早成天价垄断",
+              "title": "开源按住地板价，闭源不敢不跟",
               "color": "#2563EB",
               "items": [
-                "两年前   /   每百万 Token  $20.00",
-                "追平后   /   同档位直降    $0.07"
+                "2022.11 → 2024.10   /   $20 → $0.07（约285倍）",
+                "Epoch AI 2026.9   /   同档成本仍约降 47%/季"
               ],
-              "enter_line": 2,
+              "enter_line": 1,
               "graphics": [
                 {
                   "type": "text",
-                  "text": "暴跌",
+                  "text": "降超",
                   "x": 77,
                   "y": 254,
                   "size": 31,
                   "color": "#117D66",
-                  "on_keyword": "两百八十五"
+                  "on_keyword": "两百八十"
                 },
                 {
                   "type": "number",
-                  "value": 285,
+                  "value": 280,
                   "suffix": " 倍",
                   "x": 199,
                   "y": 254,
                   "size": 46,
                   "color": "#117D66",
-                  "on_keyword": "两百八十五",
+                  "on_keyword": "两百八十",
                   "duration": 0.64
                 },
                 {
                   "type": "stamp",
-                  "text": "打穿地板",
-                  "w": 185,
+                  "text": "按住地板价",
+                  "w": 195,
                   "h": 58,
-                  "x": 473,
+                  "x": 468,
                   "y": 248,
-                  "size": 32,
+                  "size": 30,
                   "color": "#DC2626",
                   "angle": -5,
-                  "on_keyword": "两百八十五",
+                  "on_keyword": "两百八十",
                   "offset_sec": 0.6,
                   "duration": 0.43
                 }
@@ -617,7 +618,7 @@
               "from": "chart_cost",
               "to": "card_price_impact",
               "style": "orthogonal",
-              "enter_line": 2,
+              "enter_line": 1,
               "flow": 1.0
             }
           ],
@@ -626,16 +627,16 @@
               "type": "read",
               "target": "chart_cost",
               "on_line": 0,
-              "offset_sec": 1.2,
-              "duration": 5.0,
+              "offset_sec": 1.0,
+              "duration": 4.8,
               "ramp": 0.48
             },
             {
               "type": "read",
               "target": "card_price_impact",
               "on_line": 2,
-              "offset_sec": 0.4,
-              "duration": 6.2,
+              "offset_sec": 0.3,
+              "duration": 5.5,
               "ramp": 0.45
             }
           ],
@@ -676,12 +677,12 @@
       ],
       "mobile_cut": true,
       "mobile_lines": [
-        "第一张底牌：把价格打穿地板。",
-        "斯坦福实测，同档能力两年从二十美元跌到七美分。",
-        "整整暴跌了两百八十五倍。",
-        "没有开源逼宫，闭源早成天价垄断。"
+        "第一张底牌：把地板价按在地上。",
+        "斯坦福统计，同档成本一年半从二十美元跌到七美分，降超两百八十倍。",
+        "Epoch AI 显示至今每季仍降约百分之四十七。",
+        "开源按住地板价，闭源不敢不跟。"
       ],
-      "mobile_headline": "02    /    底牌一：价格暴跌 285 倍",
+      "mobile_headline": "02    /    底牌一：开源按住地板价",
       "tone": "reveal"
     },
     {
@@ -910,7 +911,7 @@
                 "不再等大厂审批开放接口权限",
                 "每个人都能拥有专属离线 AI"
               ],
-              "enter_line": 2
+              "enter_line": 1
             }
           ],
           "edges": [],
@@ -919,15 +920,15 @@
               "type": "explode",
               "target": "tower_open",
               "on_keyword": "量化",
-              "duration": 4.3,
-              "ramp": 0.5
+              "duration": 3.2,
+              "ramp": 0.45
             },
             {
               "type": "read",
               "target": "case",
-              "on_line": 3,
-              "offset_sec": 0.5,
-              "duration": 5.2,
+              "on_line": 1,
+              "offset_sec": 0.25,
+              "duration": 3.2,
               "ramp": 0.42
             }
           ],
@@ -944,34 +945,28 @@
               "zoom": 0.93,
               "ease": "46/68",
               "duration": 1.05,
-              "move": "sweep"
-            },
-            {
-              "focus_node": [
-                "policy",
+              "move": "sweep",
+              "portrait_focus": [
                 "tower_open"
-              ],
-              "arrive_on": "量化",
-              "duration": 1.3,
-              "orbit_node": "tower_open",
-              "tilt_x_deg": 38,
-              "yaw_deg": 6,
-              "zoom": 0.87,
-              "ease": "43/53",
-              "move": "orbit"
+              ]
             },
             {
-              "arrive_on": 2,
               "focus_node": [
                 "tower_open",
                 "case"
               ],
-              "tilt_x_deg": 37,
-              "yaw_deg": -9,
-              "ease": "46/69",
-              "duration": 1.23,
-              "arc": -95,
-              "zoom": 0.91
+              "arrive_on": "量化",
+              "duration": 1.25,
+              "orbit_node": "tower_open",
+              "tilt_x_deg": 38,
+              "yaw_deg": 6,
+              "zoom": 0.89,
+              "ease": "43/53",
+              "move": "orbit",
+              "portrait_focus": [
+                "tower_open",
+                "case"
+              ]
             }
           ]
         }
@@ -983,7 +978,12 @@
           "gain": 0.3
         }
       ],
-      "mobile_cut": false
+      "mobile_cut": true,
+      "mobile_lines": [
+        "第三张底牌：权重在手，随时微调量化、塞进桌面。",
+        "不用等大厂排期，AI 正在变成水电基建。"
+      ],
+      "mobile_headline": "04    /    底牌三：改得动、塞进桌面"
     },
     {
       "scene_id": "hybrid",
@@ -1053,7 +1053,7 @@
               "w": 280,
               "h": 240,
               "tag": "伪命题",
-              "title": "谁会彻底出局？",
+              "title": "非此即彼？",
               "subtitle": "非黑即白的零和博弈",
               "color": "#64748B",
               "eliminated_on": "红叉",
@@ -1136,18 +1136,18 @@
         "还以为只能二选一？该打红叉了。",
         "终局其实只有一句话。"
       ],
-      "mobile_headline": "04    /    不是你死我活，而是两种物种",
+      "mobile_headline": "05    /    不是你死我活，而是两种物种",
       "tone": "debate"
     },
     {
       "scene_id": "hybrid",
-      "chapter": "终局之问：你选哪一边？",
+      "chapter": "终局之问：你的主力底牌",
       "act": 4,
       "lines": [
         "闭源负责捅破天花板，开源负责把神坛拉回桌面。",
-        "没闭源，世界停滞；没开源，普通人只能被收割。",
-        "二〇二七年，如果只能留一边：",
-        "你选更强但受制于人的闭源，还是完全属于你的开源？"
+        "没闭源，上限难突破；没开源，普通人难有议价权。",
+        "二〇二七年，两者共生才是常态：",
+        "你更愿意把哪一边，当成自己的主力底牌？"
       ],
       "composition": {
         "atlas_stage": {
@@ -1168,7 +1168,7 @@
               "winner": true,
               "items": [
                 "闭源旗舰   →   探索人类智能最高边界",
-                "开源生态   →   把价格打穿、把主权还给个人",
+                "开源生态   →   按住地板价、把主权还给个人",
                 "两者共生   →   才造就今天的 AI 黄金时代"
               ],
               "enter_line": 0
@@ -1181,12 +1181,12 @@
               "w": 520,
               "h": 286,
               "tag": "2027 · A / B",
-              "title": "2027 只能留一边，你选谁？",
+              "title": "2027，哪一边是你的主力底牌？",
               "color": "#DC2626",
               "items": [
-                "A    更强，但随时受制于人的闭源旗舰",
-                "B    稍弱，但拔掉网线也属于你的开源",
-                "你会把未来交到哪一边？"
+                "A    追求前沿上限，用闭源旗舰打攻坚",
+                "B    看重主权可控，把开源留在自己桌面",
+                "你的工作流更偏向哪一边？"
               ],
               "enter_line": 2
             }
@@ -1258,15 +1258,15 @@
       "mobile_cut": true,
       "mobile_lines": [
         "闭源捅破天花板，开源把神坛拉回桌面。",
-        "没闭源世界停滞，没开源人被收割。",
-        "二〇二七只能留一边：",
-        "你选更强但受制于人的闭源，还是完全属于你的开源？"
+        "两者共生，才是二〇二七年的真实常态。",
+        "如果把一边当成主力底牌：",
+        "你更偏向追求上限的闭源，还是可控在手的开源？"
       ],
-      "mobile_headline": "05    /    天花板与桌面，终局之问",
+      "mobile_headline": "06    /    天花板与桌面，终局之问",
       "tone": "debate"
     }
   ],
-  "pinned_comment": "2027 年如果只能留一边：你会选更强但受制于人的闭源，还是稍弱但拔掉网线也完全属于自己的开源？",
+  "pinned_comment": "2027 年两者共生已是常态：你的日常工作流，更愿意把闭源旗舰还是开源本地当成主力底牌？",
   "platform_titles": {
     "bilibili": "美国御三家强得离谱，开源凭什么还没出局？看懂这三张底牌就明白了",
     "douyin": "2027前夜：美国御三家强得离谱，开源凭什么还没出局？",

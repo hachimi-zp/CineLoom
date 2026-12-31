@@ -19,6 +19,7 @@ P0-1 至 P0-4、P1-4 和 P1-5 的工程与样片已完成。尚未向任何平�
 
 ## 本轮改动
 
+- **2026-12-31 15:08 P0 审稿门禁固化（已入库）**：已按四平台发布后复盘修复 `presets/v11_opensource_catchup_growth.json` 中的 3 项 P0 逻辑与事实漏洞（① 竖屏版同步补齐第 5 幕「底牌三：改得动、塞进桌面」使横竖双版均 100% 兑现三张底牌；② 尾幕去掉与「两者共生」冲突的「只能留一边 / 谁会彻底出局」，改为「哪一边是你的主力底牌？」；③ 价格卡改为 Stanford《2025 AI Index》客观时间轴 `2022.11 → 2024.10` + Epoch AI 2026.9《The plunging price of thought》一手追踪 `~47%/季` 与克制非排他归因），并将上述 3 条写入统一 Skill `.agents/skills/cineloom-video/SKILL.md` 与 `~/.codex/skills/cineloom-video/SKILL.md` 供下期严格执行。
 - **首屏和移动端**。在 `src/engine/spatial_atlas.py`、`web/stage/spatial_atlas.js` 中加入 `hook_slam` 和 `fast_hook`。首帧显示对决，1.8 秒追问，样片约 2.75 秒切入桌面。竖屏按安全区计算绕行、读卡投影和字幕，可用 `camera_stops[].portrait_focus` 指定更小的节点组合。首幕保持独立 world。自动剪短音频可能截断语义，因此时长由口播决定，超过 5 秒有非阻塞提示。
 - **封面和剪辑**。`cover_builder.py`、`validator.py`、`snapshot.py`、`pipeline.py`、`web/index.html` 提供 `impact_atlas`、角标、双封面、240px 拼图及标题和对比度检查。导演台在封面模式切换模板和手机小图。CLI 和批量队列使用 `--cut full|short`。无标记时两版均保留全部场景，有 `mobile_cut: true` 时短片只取入选幕。显式 `cuts` 优先。短版可另写 `mobile_lines`、`mobile_headline`、`mobile_composition`、`mobile_sfx_events`、`mobile_duration_sec`。改台词后同步检查关键字、行号及跨幕引用。
 - **声音**。`src/config.py`、`src/audio/{tts,atlas_bgm,micro_sfx,soundscape}.py`、`src/engine/{timeline,pipeline}.py` 和 `src/renderer/video.py` 已接入前导静音裁剪、首帧快门声、分幕语气、曲库、平滑循环、0.12 秒音乐淡入和侧链避让。侧链阈值 0.055、比例 2.4、释放 180 毫秒。外置成品干声保留原时轴。场景 `tone` 优先于 `narration_acts: [{"act":1,"tone":"hook"}]`。可用 hook、reveal、debate。Seed-Audio 保持首幕参考或用 `--voice-ref` 指定有权使用的本地样本，搭配 `--speaker tech_creator_female` 或 `punchy_explainer`。本机没有 Seed 密钥，仅用模拟响应验证参考传递。样片实用 Edge 晓晓分幕调速、调音高、统一响度。

@@ -32,7 +32,7 @@ class GrowthReleaseTest(unittest.TestCase):
         self.root = Path(tmp.name)
 
     def test_edits_and_safety(self):
-        for cut, count, low, high in [("short",6,50,75), ("full",8,90,150)]:
+        for cut, count, low, high in [("short",7,50,82), ("full",8,90,150)]:
             project = select_cut(self.project, cut)
             report = validate_project(project)
             self.assertEqual(report.errors + report.warnings, [])
