@@ -1,6 +1,6 @@
 # CineLoom｜B 站 AI 科普对标报告
 
-[PDF 报告](benchmarks/CineLoom-Bilibili.pdf) · [网页版](benchmarks/CineLoom-Bilibili.html) · [26 条作品数据表](benchmarks/CineLoom-Bilibili-Samples.csv)
+[后续六支代表作深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [PDF 报告](benchmarks/CineLoom-Bilibili.pdf) · [网页版](benchmarks/CineLoom-Bilibili.html) · [26 条作品数据表](benchmarks/CineLoom-Bilibili-Samples.csv)
 
 2026-12-31 · Codex 独立选样 · 16:9 横版
 
