@@ -1,25 +1,29 @@
-# CineLoom 当前交接 · 《2027 前夜》双版审片
+# CineLoom 当前交接 · 新标杆选题《别再喊AI当专家》双版审片
 
 2026-12-31 · V14.0.0 · 主线同步至最新提交。[功能清单](FEATURES.md) · [四平台诊断](TRAFFIC_DIAGNOSIS_AND_GROWTH_TECH_PLAN.md) · [统一视频制作 Skill](../.agents/skills/cineloom-video/SKILL.md)
 
 ## 当前状态
 
-P0-1 至 P0-4、P1-4 和 P1-5 的工程与样片已完成。尚未向任何平台发布。真实点击、跳出和评论需要上线后测量。不要把这两种剪辑当成同平台单变量 A/B 实验。诊断报告中的因果解释与限流判断仍是待检验假设。
+已按同赛道头部爆款标杆（抖音 6.6 万赞《别再让AI当专家》+ B站 554 万播日常痛点+底层原理路线）完成全新一期强网感双剪辑成片《别再喊AI当专家！披件白大褂不涨智商，3招让它秒变靠谱》，剧本已入库 [presets/v11_stop_persona_myth.json](../presets/v11_stop_persona_myth.json)，**双版样片等待用户审片确认，尚未向任何平台发布**。
 
-正片继续使用 V11 亮白摄影棚、真三维空间图谱、静态整张立绘和描边字幕。保留 V14 漫画模式兼容代码，未启动 P3/P4。旧版 [《2027 前夜》](../presets/v11_opensource_catchup.json) 保留，新版使用[同源双剪辑剧本](../presets/v11_opensource_catchup_growth.json)。同步前本机 V14 草稿保存在 Git stash `V14 local dynamic opener before growth sync`，未覆盖主线。
+正片继续严格遵循 V11 亮白摄影棚、真三维空间图谱、100% 静态整张立绘和描边字幕，采用已确认的最佳音频组合（火山方舟 `Seed-Audio-1.5` 温润 A 号女声 `A_susu_ref_clean.wav` + 用户自选节奏 BGM `assets/bgm/tension_tech/user_selected_bgm.mp3` + `micro_sfx_mode: "transitions_only"` 纯转场音效），完整通过 P0 审稿门禁（横竖双版均 100% 兑现全部 3 招、结尾无自相矛盾且无刻意“站队”、两篇一手论文沃顿 2025.12 + EMNLP 2024 联网核查一致）。
 
-| 本机目录 | 画面 | 时长 | 场景 / 台词 / 机位 | 渲染备注 |
+| 本机目录 | 画面 | 时长 | 场景 / 台词 | 渲染与音频验收 |
 | --- | --- | --- | --- | --- |
-| `output/eve2027_final_full/` | 1920×1080 | 159.69 秒 | 8 / 37 / 20 | **终极定稿（2026.12 联网核查版）：GPT-6.3 Astra / Claude Opus 5.6 / Gemini 4 Neon 三立牌同台 + DeepSeek-V4.1-Flash (552B / 8B·16B) + Qwen4-35B-A3B + 285 倍暴跌 + 天花板与桌面金句 · A 温润女声 + 用户 BGM 一镜卡点 + 纯转场音效**（命中 31/31 停顿，含 `38.83 MiB` 轻量版） |
-| `output/eve2027_final_short/` | 1080×1920 | 82.31 秒 | 6 / 20 / 13 | **终极定稿（2026.12 联网核查满屏竖版）：去掉 9:16 硬裁切框并扩充上下左右构图 · 同源三底牌金句 · A 温润女声 + 用户 BGM + 纯转场音效**（命中 15/15 停顿，含 `37.22 MiB` 轻量版） |
-| `output/eve2027_full/` | 1920×1080 | 129.46 秒 | 8 / 38 / 20 | 早期 Edge-TTS + `atlas_tech` 渲染参考 |
-| `output/eve2027_short/` | 1080×1920 | 65.01 秒 | 6 / 21 / 13 | 早期 Edge-TTS + `atlas_tech` 渲染参考 |
+| `output/persona_myth_short/` | 1080×1920 | 96.21 秒 | 7 幕 / 17 句 | **9:16 满屏竖版审片版**（母版 `70M` + 轻量版 `38M` + 3:4 封面 + 240px 小图检验）；响度 `-13.8 LUFS` / 峰值 `-1.9 dBFS`，分幕 VAD 命中 10/10，整段人声/英文发音/BGM 平衡已人工逐段听检通过 |
+| `output/persona_myth_full/` | 1920×1080 | 143.04 秒 | 8 幕 / 28 句 | **16:9 横屏深度审片版**（母版 `106M` + 轻量版 `39M` + 16:9 封面 + B站章节空降）；响度 `-13.7 LUFS` / 峰值 `-2.2 dBFS`，单遍走完 159.7s BGM 无接缝循环，分幕 VAD 命中 21/21，开场/中段/收尾已人工听检通过 |
+| `output/eve2027_final_full/` | 1920×1080 | 159.69 秒 | 8 幕 / 37 句 | 上期《2027 前夜》本地归档（剧本已在 `da8017a` 完成 3 项 P0 修正） |
+| `output/eve2027_final_short/` | 1080×1920 | 82.31 秒 | 6 幕 / 20 句 | 上期《2027 前夜》满屏竖版归档 |
 
-均为 60fps，180° 快门，4 次采样，3 路渲染。耗时含网络 TTS 和封面，本机同时跑回归，不用作性能基准。工作区 `../../outputs/growth/` 另有短文件名的交付副本。成片、干声和实验记录留在本机，不随仓库同步。其他机器需安装依赖、Chromium 和可用的字体，核对立绘后重新渲染。
+均为 60fps，180° 快门，4 次采样，3 路渲染。成片、干声与本地 `*.mp3` 曲库留在本机，不随仓库同步。`docs/FEATURES.md` 本轮无功能结构变更。
 
 ## 本轮改动
 
-- **2026-12-31 15:08 P0 审稿门禁固化（已入库）**：已按四平台发布后复盘修复 `presets/v11_opensource_catchup_growth.json` 中的 3 项 P0 逻辑与事实漏洞（① 竖屏版同步补齐第 5 幕「底牌三：改得动、塞进桌面」使横竖双版均 100% 兑现三张底牌；② 尾幕去掉与「两者共生」冲突的「只能留一边 / 谁会彻底出局」，改为「哪一边是你的主力底牌？」；③ 价格卡改为 Stanford《2025 AI Index》客观时间轴 `2022.11 → 2024.10` + Epoch AI 2026.9《The plunging price of thought》一手追踪 `~47%/季` 与克制非排他归因），并将上述 3 条写入统一 Skill `.agents/skills/cineloom-video/SKILL.md` 与 `~/.codex/skills/cineloom-video/SKILL.md` 供下期严格执行。
+- **2026-12-31 16:00 全新标杆样片 `presets/v11_stop_persona_myth.json` 制作与双版出片**：
+  - **一手文献联网核查**：核对沃顿商学院 Generative AI Labs 2025 年 12 月《Prompting Science Report 4: Playing Pretend: Expert Personas Don't Improve Factual Accuracy》（6 个前沿模型，GPQA Diamond 198 道博士题 & MMLU-Pro）与 EMNLP 2024 Zheng et al.《When "A Helpful Assistant" Is Not Really Helpful》（162 种人设、4 个模型家族、2,410 道事实题），确保片中数字与结论 100% 忠实一手来源。
+  - **强网感口语重构 + 满屏竖版适配**：开场约 3.3 秒切入主桌，口播重构为“忽悠瘸了 / 披件白大褂不涨智商 / 别封官，甩现场 / 别画饼，划红线 / 别盲猜，甩样板 / 老实交代，你对话框里是不是还躺着二十年资深专家？”，收口自然带回对话框而不刻意催促站队。
+  - **质检全绿**：`--cut full` / `--cut short` 校验均为 `0 errors, 0 warnings`；8 张多帧快照 + 240px 双封面目检通过；242/242 单元测试通过；32/32 SVG 体检通过；双版音频 `ebur128` 与全片耳听通过。
+- **2026-12-31 15:08 P0 审稿门禁固化（`da8017a`）**：已修复 `presets/v11_opensource_catchup_growth.json` 中的 3 项 P0 逻辑与事实漏洞，并将 P0 审稿门禁写入统一 Skill `.agents/skills/cineloom-video/SKILL.md` 与 `~/.codex/skills/cineloom-video/SKILL.md`。
 - **首屏和移动端**。在 `src/engine/spatial_atlas.py`、`web/stage/spatial_atlas.js` 中加入 `hook_slam` 和 `fast_hook`。首帧显示对决，1.8 秒追问，样片约 2.75 秒切入桌面。竖屏按安全区计算绕行、读卡投影和字幕，可用 `camera_stops[].portrait_focus` 指定更小的节点组合。首幕保持独立 world。自动剪短音频可能截断语义，因此时长由口播决定，超过 5 秒有非阻塞提示。
 - **封面和剪辑**。`cover_builder.py`、`validator.py`、`snapshot.py`、`pipeline.py`、`web/index.html` 提供 `impact_atlas`、角标、双封面、240px 拼图及标题和对比度检查。导演台在封面模式切换模板和手机小图。CLI 和批量队列使用 `--cut full|short`。无标记时两版均保留全部场景，有 `mobile_cut: true` 时短片只取入选幕。显式 `cuts` 优先。短版可另写 `mobile_lines`、`mobile_headline`、`mobile_composition`、`mobile_sfx_events`、`mobile_duration_sec`。改台词后同步检查关键字、行号及跨幕引用。
 - **声音**。`src/config.py`、`src/audio/{tts,atlas_bgm,micro_sfx,soundscape}.py`、`src/engine/{timeline,pipeline}.py` 和 `src/renderer/video.py` 已接入前导静音裁剪、首帧快门声、分幕语气、曲库、平滑循环、0.12 秒音乐淡入和侧链避让。侧链阈值 0.055、比例 2.4、释放 180 毫秒。外置成品干声保留原时轴。场景 `tone` 优先于 `narration_acts: [{"act":1,"tone":"hook"}]`。可用 hook、reveal、debate。Seed-Audio 保持首幕参考或用 `--voice-ref` 指定有权使用的本地样本，搭配 `--speaker tech_creator_female` 或 `punchy_explainer`。本机没有 Seed 密钥，仅用模拟响应验证参考传递。样片实用 Edge 晓晓分幕调速、调音高、统一响度。

@@ -1,0 +1,1011 @@
+{
+  "title": "别再喊AI当专家！披件白大褂不涨智商，3招让它秒变靠谱",
+  "brand_en": "CINELOOM",
+  "brand_zh": "影织 · AI 科普",
+  "ep_meta": "角色扮演只换嘴脸，现场、红线和样板才决定干活靠不靠谱",
+  "geo_tag": "PROMPT SCIENCE · 2026.12",
+  "format": "long_form",
+  "bgm_id": "auto",
+  "bgm_mood": "tension_tech",
+  "micro_sfx_mode": "transitions_only",
+  "bpm": 112,
+  "default_transition": "none",
+  "subtitle_style": "cinema",
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "hud": {
+    "minimal": true
+  },
+  "post_fx": {
+    "grain": 0.0,
+    "vignette": false
+  },
+  "pronunciation": {
+    "AI": "A I",
+    "EMNLP": "E M N L P",
+    "GPQA": "G P Q A",
+    "MMLU": "M M L U",
+    "Buff": "buff",
+    "GPT": "G P T"
+  },
+  "cover": {
+    "theme": "impact_atlas",
+    "title": "别再喊AI当专家\n白大褂不涨智商",
+    "impact_badge": "别再这么问AI",
+    "cast": [
+      {
+        "title": "CLAUDE",
+        "src": "character_packs/jp_daily/claude_school_think.png"
+      },
+      {
+        "title": "DEEPSEEK",
+        "src": "character_packs/jp_daily/deepseek_school_blazer.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "chapter": "别再这么问AI",
+      "act": 1,
+      "transition": "none",
+      "mobile_cut": true,
+      "tone": "hook",
+      "lines": [
+        "问 AI 前喊“你是资深专家”，你也干过吧？"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "intro_persona_myth",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "nodes": [
+            {
+              "id": "opener_persona",
+              "kind": "prompt_showcase",
+              "style": "hook_slam",
+              "full_bleed": true,
+              "hero_title": "别再喊AI当专家",
+              "hero_subtitle": "披白大褂不涨智商",
+              "question": "3招让AI瞬间靠谱",
+              "kicker": "别再这么问AI",
+              "gallery": [
+                "character_packs/jp_daily/claude_school_think.png",
+                "character_packs/jp_daily/deepseek_school_blazer.png"
+              ],
+              "left_team": {
+                "name": "封官喊专家"
+              },
+              "right_team": {
+                "name": "拍桌给三样"
+              },
+              "total_dur": 3.5
+            }
+          ],
+          "camera_stops": [
+            {
+              "cam_x": 0,
+              "cam_y": 0,
+              "zoom": 1.0,
+              "tilt_x_deg": 0
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "t": 1.76,
+          "type": "whoosh_fast",
+          "gain": 0.34
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "两篇论文直接打脸",
+      "act": 1,
+      "transition": "zoom_match",
+      "mobile_cut": true,
+      "lines": [
+        "咱都被早期提示词教程忽悠瘸了。",
+        "沃顿商学院拉来六个前沿模型，测博士级难题，结果很扎心。",
+        "哪怕你封它当“世界顶级专家”，事实准确率照样没稳定提升。",
+        "EMNLP 测了一百六十二种人设、两千四百多道题，结论如出一辙。",
+        "甚至想自动挑出最合适的人设，效果也跟闭眼盲抽差不多。"
+      ],
+      "mobile_lines": [
+        "咱都被早期教程忽悠瘸了。",
+        "沃顿商学院拉六个前沿模型测博士难题：封它当“顶级专家”，准确率并没稳定提升。",
+        "EMNLP 测了一百六十二种人设、两千四百多题，结论也一样。"
+      ],
+      "mobile_headline": "01    /    两篇实测，直接拆穿玄学",
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "headline": "01    /    两篇一手实测，直接拆穿封官玄学",
+          "number": "ACT 01",
+          "nodes": [
+            {
+              "id": "card_wharton",
+              "kind": "model_card",
+              "wx": -1320,
+              "wy": -220,
+              "w": 450,
+              "h": 240,
+              "tag": "WHARTON · 2025.12",
+              "title": "沃顿商学院实测",
+              "subtitle": "6 个前沿模型 · 博士级难题",
+              "brand": "openai",
+              "color": "#D94E3B",
+              "items": [
+                "GPQA Diamond 198 题 + MMLU-Pro",
+                "“顶级专家”头衔 ≠ 更高准确率"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_emnlp",
+              "kind": "model_card",
+              "wx": -800,
+              "wy": -220,
+              "w": 450,
+              "h": 240,
+              "tag": "EMNLP · 2024",
+              "title": "162 种人设大考",
+              "subtitle": "4 大家族 · 2,410 道事实题",
+              "brand": "claude",
+              "color": "#2563EB",
+              "items": [
+                "加人设整体无准确率增益",
+                "自动选人设 ≈ 随机盲抽"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "card_verdict",
+              "kind": "card",
+              "wx": -1060,
+              "wy": 150,
+              "w": 620,
+              "h": 295,
+              "tag": "PROMPTING SCIENCE",
+              "title": "你以为在加 Buff，其实在掷骰子",
+              "color": "#0F172A",
+              "items": [
+                "空泛专家头衔   /   无法带来稳定提分",
+                "贴错领域或扮外行   /   反而会拉低表现"
+              ],
+              "enter_line": 1,
+              "graphics": [
+                {
+                  "type": "stamp",
+                  "text": "没涨智商",
+                  "w": 175,
+                  "h": 54,
+                  "x": 495,
+                  "y": 244,
+                  "size": 30,
+                  "color": "#DC2626",
+                  "angle": -6,
+                  "on_keyword": "准确率",
+                  "offset_sec": 0.4,
+                  "duration": 0.4
+                }
+              ]
+            },
+            {
+              "id": "standee_claude_s1",
+              "kind": "character_standee",
+              "wx": -1760,
+              "wy": 150,
+              "w": 285,
+              "h": 450,
+              "title": "CLAUDE",
+              "color": "#D94E3B",
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "enter_line": 0
+            },
+            {
+              "id": "standee_gpt_s1",
+              "kind": "character_standee",
+              "wx": -360,
+              "wy": 150,
+              "w": 285,
+              "h": 450,
+              "title": "GPT",
+              "color": "#10A37F",
+              "src": "character_packs/jp_daily/gpt_casual_knit.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "card_wharton",
+              "to": "card_verdict",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.0
+            },
+            {
+              "from": "card_emnlp",
+              "to": "card_verdict",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.0
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_verdict",
+              "on_keyword": "准确率",
+              "duration": 4.6,
+              "ramp": 0.45
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "card_wharton",
+                "card_emnlp",
+                "standee_claude_s1",
+                "standee_gpt_s1"
+              ],
+              "tilt_x_deg": 28,
+              "yaw_deg": -4,
+              "lens": 1.15,
+              "portrait_focus": [
+                "card_wharton",
+                "standee_claude_s1"
+              ]
+            },
+            {
+              "focus_node": [
+                "card_wharton",
+                "card_emnlp",
+                "card_verdict",
+                "standee_claude_s1",
+                "standee_gpt_s1"
+              ],
+              "arrive_on": 1,
+              "duration": 1.15,
+              "tilt_x_deg": 26,
+              "yaw_deg": 3,
+              "arc": -150,
+              "dolly": 0.9,
+              "ease": "43/53",
+              "portrait_focus": [
+                "card_verdict"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_fast",
+          "gain": 0.34
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "披白大褂不涨智商",
+      "act": 2,
+      "mobile_cut": true,
+      "tone": "reveal",
+      "lines": [
+        "为啥没用？因为模型肚子里早把知识吃进去了。",
+        "喊一句“你是专家”，变不出半点新本事，充其量给它披了件白大褂。",
+        "说话瞬间端起架子，满嘴“综上所述、赋能抓手”，净说正确废话。",
+        "它不是变聪明了，只是开始认真演一个爱打官腔的人。"
+      ],
+      "mobile_lines": [
+        "为啥？模型早就把知识学进去了。",
+        "喊一句“你是专家”，变不出新本事，充其量给它披了件白大褂。",
+        "说话瞬间端起架子，满嘴“综上所述”，净说正确废话。"
+      ],
+      "mobile_headline": "02    /    披件白大褂，不涨智商",
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "headline": "02    /    披件白大褂，变不出半点新知识",
+          "number": "ACT 02",
+          "nodes": [
+            {
+              "id": "bracket_coat",
+              "kind": "bracket_node",
+              "wx": 420,
+              "wy": -220,
+              "w": 300,
+              "h": 240,
+              "tag": "无效玄学",
+              "title": "封官加 Buff",
+              "subtitle": "“你是20年资深专家”",
+              "color": "#64748B",
+              "symbol": "白大褂",
+              "enter_line": 0,
+              "eliminated_on": "白大褂",
+              "eliminated_offset": 0.2
+            },
+            {
+              "id": "card_coat",
+              "kind": "card",
+              "wx": 960,
+              "wy": -140,
+              "w": 560,
+              "h": 270,
+              "tag": "底层真相",
+              "title": "白大褂只改语气，不改智商",
+              "color": "#D94E3B",
+              "items": [
+                "知识储备   /   早锁死在预训练权重里",
+                "加个头衔   /   只换来腔调和“综上所述”",
+                "注意力分心   /   忙着演戏，反而少想业务"
+              ],
+              "enter_line": 1
+            },
+            {
+              "id": "standee_ds_s2",
+              "kind": "character_standee",
+              "wx": 40,
+              "wy": 40,
+              "w": 290,
+              "h": 455,
+              "title": "DEEPSEEK",
+              "color": "#1D4ED8",
+              "src": "character_packs/jp_daily/deepseek_school_blazer.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [
+            {
+              "from": "bracket_coat",
+              "to": "card_coat",
+              "style": "dashed",
+              "enter_line": 1,
+              "flow": 1.0
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_coat",
+              "on_line": 2,
+              "duration": 4.2,
+              "ramp": 0.45
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "standee_ds_s2",
+                "bracket_coat",
+                "card_coat"
+              ],
+              "tilt_x_deg": 32,
+              "yaw_deg": 5,
+              "arc": -140,
+              "dolly": 0.9,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep",
+              "portrait_focus": [
+                "bracket_coat",
+                "standee_ds_s2"
+              ]
+            },
+            {
+              "focus_node": [
+                "bracket_coat",
+                "card_coat"
+              ],
+              "arrive_on": "白大褂",
+              "duration": 1.1,
+              "tilt_x_deg": 28,
+              "yaw_deg": -4,
+              "ease": "43/53",
+              "portrait_focus": [
+                "card_coat"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "人设到底管什么",
+      "act": 2,
+      "mobile_cut": false,
+      "tone": "reveal",
+      "lines": [
+        "看这张雷达图，就能把人设的作用分得明明白白。",
+        "想调语气、文风和说话口吻，人设确实管用。",
+        "但遇到事实查证和硬核推理，人设几乎帮不上忙。",
+        "沃顿实验还发现，你要是让它扮外行或小孩，准确率反而稳定往下掉。",
+        "所以，真想让 AI 干活变靠谱，得把空头衔换成这三样。"
+      ],
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "headline": "03    /    人设管“怎么说”，不管“对不对”",
+          "number": "ACT 02",
+          "nodes": [
+            {
+              "id": "radar_persona",
+              "kind": "radar_card",
+              "wx": 1760,
+              "wy": -160,
+              "w": 620,
+              "h": 450,
+              "tag": "边界对照",
+              "title": "角色人设的真实影响范围",
+              "color": "#2563EB",
+              "axes": [
+                "语气风格",
+                "角色口吻",
+                "排版倾向",
+                "逻辑推理",
+                "事实准确"
+              ],
+              "series": [
+                {
+                  "name": "人设影响度",
+                  "color": "#D94E3B",
+                  "values": [
+                    5,
+                    5,
+                    4,
+                    1,
+                    1
+                  ]
+                }
+              ],
+              "enter_line": 0,
+              "max": 5
+            },
+            {
+              "id": "standee_gemini_s3",
+              "kind": "character_standee",
+              "wx": 2280,
+              "wy": 40,
+              "w": 285,
+              "h": 450,
+              "title": "GEMINI",
+              "color": "#3B82F6",
+              "src": "character_packs/jp_daily/gemini_casual_wave.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [],
+          "actions": [
+            {
+              "type": "read",
+              "target": "radar_persona",
+              "on_keyword": "雷达",
+              "duration": 5.0,
+              "ramp": 0.48
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "radar_persona",
+                "standee_gemini_s3"
+              ],
+              "tilt_x_deg": 28,
+              "yaw_deg": 4,
+              "arc": 135,
+              "lens": 1.16,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "dive"
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "第一招：别封官，甩现场",
+      "act": 3,
+      "mobile_cut": true,
+      "tone": "reveal",
+      "lines": [
+        "第一招：别给头衔，给“烂摊子”。",
+        "别空喊“你是营销大神，帮我写文案”，它根本不知道你在卖啥。",
+        "直接把产品卖点、受众痛点和你的真实困境拍它脸上，答案立马落地。"
+      ],
+      "mobile_lines": [
+        "真想变靠谱，把空头衔换成这三样。",
+        "第一招：别给头衔，给“烂摊子”。",
+        "别喊“你是营销大神”，直接把卖啥、给谁看、痛点在哪拍它脸上。"
+      ],
+      "mobile_headline": "03    /    第一招：别封官，甩现场",
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "headline": "04    /    第一招：别给头衔，把现场拍它脸上",
+          "number": "TIP 01",
+          "nodes": [
+            {
+              "id": "card_tip1_bad",
+              "kind": "card",
+              "wx": 1960,
+              "wy": 520,
+              "w": 460,
+              "h": 220,
+              "tag": "无效封官",
+              "title": "“你是20年营销大师”",
+              "color": "#64748B",
+              "items": [
+                "没背景  /  只能挤出万能空话",
+                "谁都能套  /  谁都用不了"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_tip1_good",
+              "kind": "card",
+              "wx": 2540,
+              "wy": 520,
+              "w": 560,
+              "h": 265,
+              "tag": "第一招 · 甩现场",
+              "title": "直接把真实“烂摊子”甩给它",
+              "color": "#0E9F6E",
+              "winner": true,
+              "items": [
+                "卖什么   /   客单价 99 元的护腰靠垫",
+                "给谁看   /   每天坐十小时的程序员",
+                "核心卡点   /   嫌贵、怕买回来吃灰"
+              ],
+              "enter_line": 1
+            }
+          ],
+          "edges": [
+            {
+              "from": "card_tip1_bad",
+              "to": "card_tip1_good",
+              "style": "orthogonal",
+              "enter_line": 1,
+              "flow": 1.0
+            }
+          ],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_tip1_good",
+              "on_line": 2,
+              "duration": 4.2,
+              "ramp": 0.45
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "card_tip1_bad",
+                "card_tip1_good"
+              ],
+              "tilt_x_deg": 30,
+              "yaw_deg": -5,
+              "arc": -135,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep",
+              "portrait_focus": [
+                "card_tip1_bad"
+              ]
+            },
+            {
+              "focus_node": [
+                "card_tip1_good"
+              ],
+              "arrive_on": 2,
+              "duration": 1.05,
+              "tilt_x_deg": 26,
+              "yaw_deg": 3,
+              "ease": "43/53",
+              "portrait_focus": [
+                "card_tip1_good"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "第二招：别画饼，划红线",
+      "act": 3,
+      "mobile_cut": true,
+      "lines": [
+        "第二招：别画大饼，给“红线”。",
+        "别笼统说“写专业一点”，模型最擅长用官话敷衍你。",
+        "直接下死命令：禁止废话、别超两百字、查不到就老实说不会。"
+      ],
+      "mobile_lines": [
+        "第二招：别画大饼，给“红线”。",
+        "别说“写专业点”，直接下死命令：禁止官话、别超两百字、查不到就直说不会。"
+      ],
+      "mobile_headline": "04    /    第二招：别画饼，划红线",
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "headline": "05    /    第二招：别画大饼，直接下死红线",
+          "number": "TIP 02",
+          "nodes": [
+            {
+              "id": "card_tip2",
+              "kind": "card",
+              "wx": 1460,
+              "wy": 1060,
+              "w": 600,
+              "h": 286,
+              "tag": "第二招 · 划红线",
+              "title": "把模糊形容词，换成硬禁令",
+              "color": "#DC2626",
+              "items": [
+                "禁套话   /   严禁出现“综上所述、赋能”",
+                "控长度   /   每条结论不超过两百字",
+                "防瞎编   /   没把握的数据直接标“待核实”"
+              ],
+              "enter_line": 0,
+              "graphics": [
+                {
+                  "type": "check",
+                  "w": 34,
+                  "h": 26,
+                  "x": 542,
+                  "y": 195,
+                  "color": "#0E9F6E",
+                  "on_keyword": "两百字",
+                  "offset_sec": 0.0
+                }
+              ]
+            },
+            {
+              "id": "standee_qwen_s5",
+              "kind": "character_standee",
+              "wx": 960,
+              "wy": 1120,
+              "w": 285,
+              "h": 450,
+              "title": "QWEN",
+              "color": "#6366F1",
+              "src": "character_packs/jp_daily/qwen_school.png",
+              "enter_line": 0
+            }
+          ],
+          "edges": [],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_tip2",
+              "on_line": 1,
+              "duration": 4.2,
+              "ramp": 0.45
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "standee_qwen_s5",
+                "card_tip2"
+              ],
+              "tilt_x_deg": 32,
+              "yaw_deg": -4,
+              "arc": 135,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep",
+              "portrait_focus": [
+                "card_tip2"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "第三招：别盲猜，甩样板",
+      "act": 4,
+      "mobile_cut": true,
+      "lines": [
+        "第三招：别让它盲猜，直接甩“样板”。",
+        "贴一段你觉得写得最牛的参考，标清结构照着抄。",
+        "一段好样板，比你磕头写一百字人设头衔管用十倍。"
+      ],
+      "mobile_lines": [
+        "第三招：别让它盲猜，直接甩“样板”。",
+        "贴一段你觉得最牛的参考照着抄，比写一百字人设管用十倍。"
+      ],
+      "mobile_headline": "05    /    第三招：别盲猜，甩样板",
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "headline": "06    /    第三招：1 段好样板 > 100 字空头衔",
+          "number": "TIP 03",
+          "nodes": [
+            {
+              "id": "tower_prompt",
+              "kind": "layer_tower",
+              "wx": 160,
+              "wy": 1060,
+              "w": 270,
+              "h": 200,
+              "title": "真正好用的 3 步提问结构",
+              "layers": [
+                {
+                  "label": "① 甩现场",
+                  "sub": "产品 · 受众 · 真实痛点",
+                  "color": "#334155"
+                },
+                {
+                  "label": "② 划红线",
+                  "sub": "禁官话 · 字数 · 不会直说",
+                  "color": "#DC2626"
+                },
+                {
+                  "label": "③ 甩样板",
+                  "sub": "直接给 1 段理想参考范例",
+                  "color": "#2563EB"
+                },
+                {
+                  "label": "高质量输出",
+                  "sub": "一步到位，告别车轱辘话",
+                  "color": "#0E9F6E"
+                }
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_tip3",
+              "kind": "card",
+              "wx": -440,
+              "wy": 1080,
+              "w": 480,
+              "h": 240,
+              "tag": "第三招 · 甩样板",
+              "title": "少说形容词，直接给标准答案",
+              "color": "#2563EB",
+              "items": [
+                "正例   /   “按这段的节奏和字数来写”",
+                "反例   /   “千万别写成下面这种官腔”"
+              ],
+              "enter_line": 1
+            }
+          ],
+          "edges": [],
+          "actions": [
+            {
+              "type": "explode",
+              "target": "tower_prompt",
+              "on_keyword": "样板",
+              "duration": 3.4,
+              "ramp": 0.45
+            },
+            {
+              "type": "read",
+              "target": "card_tip3",
+              "on_line": 1,
+              "offset_sec": 0.3,
+              "duration": 3.6,
+              "ramp": 0.42
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "tower_prompt",
+                "card_tip3"
+              ],
+              "tilt_x_deg": 36,
+              "yaw_deg": 6,
+              "arc": -130,
+              "ease": "46/68",
+              "duration": 1.05,
+              "move": "sweep",
+              "portrait_focus": [
+                "tower_prompt"
+              ]
+            },
+            {
+              "focus_node": [
+                "tower_prompt",
+                "card_tip3"
+              ],
+              "arrive_on": "样板",
+              "duration": 1.2,
+              "orbit_node": "tower_prompt",
+              "tilt_x_deg": 38,
+              "yaw_deg": -6,
+              "ease": "43/53",
+              "move": "orbit",
+              "portrait_focus": [
+                "tower_prompt",
+                "card_tip3"
+              ]
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "scene_id": "hybrid",
+      "chapter": "别再给AI封官加爵",
+      "act": 4,
+      "mobile_cut": true,
+      "tone": "debate",
+      "lines": [
+        "说到底，角色扮演只管“换副嘴脸说话”，决定干活靠不靠谱的，是现场、红线和样板。",
+        "想让它阴阳怪气写段子，你可以让它演。",
+        "但要它替你干正经活儿，别再给它封官加爵了。",
+        "老实交代，你的对话框里，是不是还躺着那句“二十年资深专家”？"
+      ],
+      "mobile_lines": [
+        "角色扮演只管换嘴脸，干活靠谱靠的是现场、红线和样板。",
+        "想换文风写段子可以让它演；干正经活，别再封官加爵了。",
+        "老实交代，你对话框里是不是还躺着“二十年资深专家”？"
+      ],
+      "mobile_headline": "06    /    别再给 AI 封官加爵",
+      "composition": {
+        "atlas_stage": {
+          "world": "persona_science_desk",
+          "headline": "07    /    换文风可以演，干实事拍三样",
+          "number": "FINALE",
+          "nodes": [
+            {
+              "id": "card_finale_persona",
+              "kind": "card",
+              "wx": 460,
+              "wy": 480,
+              "w": 660,
+              "h": 290,
+              "tag": "一句话总结",
+              "title": "人设只换嘴脸，三样才涨质量",
+              "color": "#0E9F6E",
+              "winner": true,
+              "items": [
+                "换文风 / 写段子   →   可以给它披人设",
+                "干实事 / 求准确   →   甩现场 + 划红线 + 给样板",
+                "别再给 AI 封官加爵，把需求拍桌上最管用"
+              ],
+              "enter_line": 0
+            },
+            {
+              "id": "card_confess",
+              "kind": "card",
+              "wx": -860,
+              "wy": 620,
+              "w": 520,
+              "h": 250,
+              "tag": "老实交代",
+              "title": "你最常写哪句开场咒语？",
+              "color": "#D94E3B",
+              "items": [
+                "“你是拥有 20 年经验的资深专家”",
+                "“请你站在世界顶级大师的视角…”",
+                "还是已经换成直接甩需求了？"
+              ],
+              "enter_line": 2
+            }
+          ],
+          "edges": [],
+          "actions": [
+            {
+              "type": "read",
+              "target": "card_finale_persona",
+              "on_line": 0,
+              "offset_sec": 0.6,
+              "duration": 3.4,
+              "ramp": 0.42
+            },
+            {
+              "type": "read",
+              "target": "card_confess",
+              "on_line": 2,
+              "duration": 3.2,
+              "ramp": 0.42
+            }
+          ],
+          "camera_stops": [
+            {
+              "focus_node": [
+                "card_finale_persona"
+              ],
+              "tilt_x_deg": 34,
+              "yaw_deg": 2,
+              "lens": 1.12,
+              "ease": "46/68",
+              "zoom": 0.9,
+              "duration": 1.05,
+              "move": "sweep",
+              "arc": 130
+            },
+            {
+              "cam_x": 460,
+              "cam_y": 460,
+              "zoom": 0.36,
+              "tilt_x_deg": 45,
+              "yaw_deg": -4,
+              "arrive_on": 1,
+              "duration": 1.5,
+              "dolly": 0.92,
+              "ease": "42/75",
+              "move": "sweep"
+            },
+            {
+              "focus_node": [
+                "card_confess"
+              ],
+              "arrive_on": 2,
+              "duration": 1.4,
+              "arc": -120,
+              "tilt_x_deg": 24,
+              "yaw_deg": -3
+            }
+          ]
+        }
+      },
+      "sfx_events": [
+        {
+          "on_line": 0,
+          "type": "whoosh_soft",
+          "gain": 0.3
+        }
+      ]
+    }
+  ],
+  "pinned_comment": "老实交代，你的对话框里现在是不是还躺着「你是一位拥有20年经验的资深专家」？你试过最管用的一句提示词是什么？",
+  "platform_titles": {
+    "bilibili": "别再对AI说“你是20年资深专家”了！沃顿实测拆穿提示词玄学，3招直接脱胎换骨",
+    "douyin": "还在对AI说“你是资深专家”？别封官了，披件白大褂根本不涨智商！",
+    "xiaohongshu": "别再喊AI当专家了！3招让它秒变靠谱",
+    "channels": "别再喊AI当专家 披白大褂不涨智商"
+  }
+}
