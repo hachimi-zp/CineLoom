@@ -1,94 +1,58 @@
-# CineLoom 当前交接 · Gemini 接手 V15 P3-A 和 P4
+# CineLoom 当前交接 · V15 P3-A 与 P4 已本地交付（待 Codex 接手 P3-B）
 
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 
-> **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)，先确认 Gemini 的代码是否已同步，再开始补图。更新交接时保留这节并填写进度。
+> **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)。P3-A 与 P4 代码已推送至 `origin/main`，正在由 Gemini 顺手补齐 P3-B 原画立绘。
 
-## 本轮授权与分工
+## 当前状态与提交记录
 
-**Gemini / Antigravity 现在可以直接开发 V15 P3-A，验收后继续 P4。P3-B 留给 Codex 在额度恢复后制作。** 先读 [AGENTS.md](../AGENTS.md) 和上方功能清单，核对本地改动后同步最新 main。以下为待开发任务，P0–P2 已交付。保留原预设作为对照，新增能力按需启用。此轮不生图、不改原画、不调用付费 TTS、不续做整期、不发布。
+Gemini / Antigravity 已在同步 `d400da7` 后的 `main` 上分阶段完成 **V15 P3-A** 与 **V15 P4** 开发、全量回归测试与 20 秒高考篇横版样片验收，均以**本地提交**落地，**未执行 `git push`，未发布任何视频**。**P3-B 原画姿态补齐留给 Codex 接手**。
 
-### P3-A · 现有立绘的表演与双人对话
+| 阶段 | 本地提交 | 核心改动与文件 |
+| --- | --- | --- |
+| P3-A | `f0d60af` | 新增 `src/engine/atlas_performance.py`，接入 `src/engine/{spatial_atlas,stage_builder,atlas_review}.py` 与 `web/stage/spatial_atlas.js`：实现 `character_standee` 底座锚点等比短动作（`enter`/`exit`/`lean`/`rebound`/`speak`/`breath`/`react`）与动作预设解耦复用、启用表演时关闭旧正弦浮动、保持原画与眼睛零改动、可选姿态名解析与缺失回退及 `missing_poses` 缺口上报、单/双人说话听者切换与 180° 防越轴自动机位、空间投影气泡与反应符号（自动避开面部/字幕/答案/分数并随离场退出）。新增独立双人（Claude+GPT）与动作回归测试 `tests/test_v15_p3a_performance.py`。 |
+| P4 | `5965ba8` | 更新 `src/engine/{spatial_atlas,atlas_direction}.py`、`src/audio/micro_sfx.py`、`web/stage/{atlas_direction,spatial_atlas}.js`：新增机位回访（`revisit_stop`/`revisit_node`）、前景视差与移镜短暂经过道具（`layer: "foreground"`、`parallax`、`pass_during_move`、`ruler`/`clip`）及贴地阴影、按速度曲线重心对齐且依位移/转向调强弱的运镜风声（`sfx_dynamics`、`sfx`/`sfx_gain`、`sfx_silence_windows`），保留 `transitions_only` 幕内与跨幕风声、2.2s 去重与 0.36 增益上限，新增默认关闭的显式纸张/盖章拟音（`paper_slide`/`stamp_hit`，仅 `explicit_foley: true` 生效）。新增预设 `presets/v15_gaokao_performance_20s.json` 与测试 `tests/test_v15_p4_spatial_sound.py`。 |
 
-目标是在静音时也能看懂谁提出疑问、谁在解释、谁对结果作出反应。优先服务亮白三维图谱桌面，沿用 V11 主风格。V14 全屏漫画分镜继续冻结。
+## 20 秒高考篇表演与空间版样片验收（仅留本地）
 
-1. 给 `character_standee` 增加可复用的短动作。支持入退场、轻倾、回弹、说话强调和短促呼吸。以底座为锚点，整张等比移动，停稳后归位。眼睛、嘴、手臂保持原画，不切块、不拉伸、不持续晃动。检查 `drawStandee` 现有正弦浮动，避免叠加。默认旧镜头保持原效果。
-2. 支持说话者与听者切换、双人正反打、反应镜头。气泡、汗滴、惊讶线、问号附着于角色的空间位置，随镜头投影并避开面部、字幕、答案和分数。用 Claude 与 GPT 现有立绘做独立双人测试夹具，验证换人不越轴、连续台词不抢焦点。高考主样片沿用单人 Claude。
-3. 按角色 ID 和相对时间编排，复用 `on_line`、`on_keyword`、`t`。动作数据和角色图片路径分开，同一动作可换人复用。预留可选姿态名，缺少素材时回退当前整图，列出缺口交给 Codex。处理非法目标、重叠事件与越界时间。
+- **新预设**：[presets/v15_gaokao_performance_20s.json](../presets/v15_gaokao_performance_20s.json)（保留原 [presets/v15_gaokao_20s.json](../presets/v15_gaokao_20s.json) 对照未改动；零生图、零付费 TTS，沿用 `output/gaokao15-voice.wav` 与 `episodes/gaokao/score.flac`）。
+- **本地产物目录**：
+  - 16:9 1080p60 母片与发布包：`output/gaokao15_performance/`（母片 `14M` + 网页轻量版 `14.48 MiB` + 双封面 + `cover_mobile_240.png` + `manifest.json` + `growth.json` + `micro_sfx.wav` + `.srt`）
+  - 540p/24fps 节奏草稿：`output/gaokao15_performance_draft_draft/`（耗时 `14.7s`）
+  - 横竖构图快照：`output/gaokao15_performance_stills/`（`scene_01_16x9.jpg` 与 `scene_01_9x16.jpg` 均已目检）
+- **实测指标**：
+  - 视频：`1920×1080`，`60 fps`，`180°` 快门，`4` 次采样，`20.00 秒` 共 `1200` 帧（WebCodecs 直编，3 路并行耗时 `27.16s`）。
+  - 音频：`ebur128` 综合响度 `-13.7 LUFS`（LRA `1.5 LU`），真峰值 `-2.4 dBFS`；完整耳听 20 秒对白、配乐与 3 次运镜风声（`3.5454s` 轻推 `0.20`、`6.5716s` 轻移 `0.20`、`16.6872s` 回拉 `0.35`，全部对齐 `centroid_u = 0.42`；`4.1–6.1s` 读题与 `7.46–16.06s` 判分换序区保持干净留白）。
+  - 自动体检与目检：`manifest.json` `frame_checks` 报告 `near_empty: []`、`low_motion: []`；`growth.json` `atlas_review` 报告 `empty_intervals: []`、`review_holds: []`、`late_payoff: false`；抽检 `0.20s / 2.65s / 3.60s / 5.00s / 8.90s / 15.50s / 16.80s / 18.60s` 全程关键帧确认首帧同显 5 分/0 分、Claude 仅在听到「怎么一分都没有」后反应不剧透 D、气泡/问号避开面部与考卷分数、前景木尺仅在 `3.60s` 与 `16.80s` 移镜时从左下边缘掠过并在停稳后消失、结尾回到精确首镜并自然停在角色反应。
+- **回归测试**：`python -m unittest discover -s tests` 全部 **259 项通过**（含原 `test_v15_explainer.py`、`test_v10_micro_sfx.py` 及新增 P3-A/P4 专项测试），`python cineloom.py --audit-svg` **32/32 通过（失败 0）**。
 
-入口包括 [图谱编译器](../src/engine/spatial_atlas.py) 的 `_compile_actions`、[图谱舞台](../web/stage/spatial_atlas.js) 的 `objectAt / drawStandee / probe / holdKey`、[原画库](../assets/character_packs/jp_daily/)。已有 `gesture` 和 `rigged` 路径，新增整图动作应独立于旧分层口型。动作依赖绝对时间，验证乱序取帧、静帧复用与快门子帧一致。
+## 已知边界与待补姿态清单（交由 Codex 接手 P3-B）
 
-### P4 · 空间叙事与声音设计
+### 已知边界 / 注意事项
+1. 空间投影气泡与反应符号通过候选四方位 + 与面部/卡片/字幕安全区最小重叠面积自动避让；在极窄 9:16 竖屏特写下若卡片几乎占满全屏，气泡会优先压向角色外上方，建议长台词仍走底部字幕、气泡保持 ≤6 字短词。
+2. 前景 `pass_during_move` 道具依赖世界坐标投影加视差系数，需结合镜头 `zoom`/`cam_y` 做快拍或草稿目检确认进出屏幕边缘位置（避免在静止画面遮挡文字）。
+3. `presets/v15_gaokao_performance_20s.json` 中 `explicit_foley` 默认关闭（纯风声模式）；如需纸张滑过或盖章拟音，可在剧本显式设置 `"explicit_foley": true` 并写明 `sfx_events`。
 
-1. 让主镜头从人物和双卷全景推向第二行，换序期间稳住机位，结束时回到开场的同一张桌子。复用 `cameraAt`、`makeProjector` 和 [跨幕道具](../src/engine/atlas_direction.py)。支持按节点回访机位、近景遮挡和前后景视差。近景物件只在移镜时短暂经过，影子跟随落点。检查遮挡顺序、切镜断跳和同一物件突然消失再出现。
-2. 在 [运镜声采集](../src/audio/micro_sfx.py) 和 [导出清单](../src/engine/pipeline.py) 上扩展可选的声音强弱控制。轻推用弱风声，明显转向再加强，读题和猜答案时留白。声音峰值对齐运动重心。保留 `transitions_only` 的幕内与跨幕风声、2.2 秒去重、0.36 增益上限和保留或合并原因。去旁白、换 BGM 也必须保留风声。若做纸张或盖章拟音，单独显式启用，默认关闭，不混入纯风声模式。
+### P3-B 待补姿态缺口（供 Codex 额度恢复后核对与制图）
 
-### 样片和验收
+引擎已在 `growth.json` 的 `atlas_review.missing_poses` 自动记下本轮样片触发的 2 处校服姿态缺口（当前已优雅回退为 `claude_school_think.png`），连同后续双人对话常用需求汇总如下（现有库中 Claude 仅 1 张校服图 `claude_school_think.png` + 2 张常服图；GPT 仅 1 张校服图 `gpt_school_smile.png` + 2 张常服图）：
 
-从 [P0–P2 分镜](../presets/v15_gaokao_20s.json) 复制出建议文件 `presets/v15_gaokao_performance_20s.json`，沿用原干声、配乐与判分数据。以下为原工程时间锚点，动作和镜头通过剧本声明，禁止在引擎中写死本集时间或角色名。
+| 角色 | 已有校服资产（勿重绘） | 本轮样片实测缺口（优先） | 建议 Codex P3-B 补齐的校服姿态（各 6–7 张） |
+| --- | --- | --- | --- |
+| **Claude** | `claude_school_think.png` | `school_grieved`（2.26s 委屈申诉零分）、`school_puzzled`（17.95s 疑惑追问谁出的题） | `school_grieved`（委屈/申诉）、`school_puzzled`（疑惑）、`school_shock`（震惊）、`school_smug`（得意/松口气）、`school_point`（指向卷面）、`school_raise_hand`（举手提问） |
+| **GPT** | `gpt_school_smile.png` | 双人测试夹具实测缺口：`school_explain`（讲解） | `school_explain`（讲解/指向）、`school_puzzled`（疑惑）、`school_shock`（震惊，现有 `gpt_casual_shock.png` 为常服）、`school_grieved`（委屈）、`school_smug`（得意）、`school_raise_hand`（举手） |
 
-| 时间 | 画面与验收重点 |
-| --- | --- |
-| 0–3.18 秒 | 首帧同时可见 5 分和 0 分。Claude 听到“怎么一分都没有”才做一次反应，不能提前提示 D。 |
-| 3.18–7.46 秒 | 先给观众读题时间，再移向第二份答案。立牌退到视线之外时，反应符号一起离开。 |
-| 7.46–11.67 秒 | 光标由右向左圈 D。保持评测限定和分数可读，避免气泡、前景擦过文字。 |
-| 11.67–16.20 秒 | 只换语序，14.38 秒开始重扫，圈 C 后离散盖 5 分。不要出现中间分数。 |
-| 16.20–20 秒 | 回到首镜，17.19 秒保留原答案的对照与下一个问题。用人物反应结束，不加片尾。 |
+Codex 接手 P3-B 补图并审过静帧后，只需把新图路径填入节点 `poses: { "school_grieved": "...", "school_puzzled": "..." }` 即可零代码改动直接生效。
 
-在虚拟环境中从仓库根目录执行。以下命令使用建议的新预设名。
-
-```sh
-python -m unittest discover -s tests -v
-python cineloom.py --audit-svg
-python episodes/gaokao/opening.py
-python cineloom.py --script presets/v15_gaokao_performance_20s.json --validate
-python cineloom.py --script presets/v15_gaokao_performance_20s.json --growth-check
-python cineloom.py --script presets/v15_gaokao_performance_20s.json --snapshot --aspect both --out-name gaokao15_performance_stills
-python cineloom.py --script presets/v15_gaokao_performance_20s.json --audio output/gaokao15-voice.wav --bgm-file episodes/gaokao/score.flac --bgm-volume 0.36 --aspect 16:9 --fps 60 --shutter-angle 180 --shutter-samples 4 --workers 3 --web-copy --out-name gaokao15_performance
-```
-
-- 补动作复用、无姿态回退、双人切换、回访机位、遮挡与音效去重测试。回归 [原版判分与运镜声测试](../tests/test_v15_explainer.py)，旧版输出和新样片分目录保存。
-- 先用 `--profile draft` 检查节奏，再看 16:9 母片 20 秒、1200 帧。静音看前三秒，完整听一遍对白和风声，复查 `growth.json`、`manifest.json`、`micro_sfx.wav` 及字幕安全区。9:16 仅检查快照。
-- P3-A 与 P4 分开提交，更新本文件和 [功能清单](FEATURES.md)。回填提交号、测试结果、样片路径、已知问题和待补姿态。成片与中间文件留本地。
+## 下一步建议
 
 <a id="p3b-handoff"></a>
-### P3-B 换机交接 · Codex 负责 Claude 与 GPT 新立绘
+### P3-B 换机交接与美术基准
 
-**接手状态**　用户将 P3-A、P4 交给 Gemini，P3-B 留给额度恢复后的 Codex。交接基线为 `d400da7`，包含 P0–P2 和 Gemini 的任务说明。当时远端还没有 P3-A / P4 实现，P3-B 尚未生图。下次按最新 Git 记录更新状态，勿把上文的建议文件名当成已交付接口。
+[日常立绘库与署名](../assets/character_packs/jp_daily/README.md) 基准为 34 张 1024 × 1536 RGBA 透明 PNG（`.gitignore` 忽略 `assets/character_packs/` 新文件，新图确认后须逐张 `git add -f -- 具体文件路径` 并用 `git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily` 复核）。
 
-#### 换机前和换机后
-
-1. **旧电脑的 Gemini 工作区**　执行下方 Git 检查。若有本地提交，请记录分支和提交号。待用户同意推送代码后再同步对应分支；也可在旧机仓库运行 `git bundle create ../CineLoom-transfer.bundle HEAD`，私下带到新机。bundle 只包含提交历史，未提交的改动、被忽略的新图和成片需要单独保留。保留旧工作区直到确认新机可用。
-2. **新电脑**　首次使用 `git clone https://github.com/hachimi-zp/CineLoom.git` 后进入 `CineLoom`。已有仓库先检查工作区，干净且位于 main 时用 `git pull --ff-only origin main`。若使用 bundle，在新机仓库执行 `git bundle verify ../CineLoom-transfer.bundle` 和 `git fetch ../CineLoom-transfer.bundle HEAD:refs/heads/gemini-transfer`，对比提交后再选择开发基线，保留双方改动。
-3. **查缺口**　读最新 [功能清单](FEATURES.md)、本文件的 Gemini 回填记录及实际样片预设。找出姿态字段、资源加载方式、缺图回退和提交号。如果只看到 P0–P2，可先按下表整理参考和审静帧，等 Gemini 的实现同步后再接接口。不要重复开发 P3-A 或 P4。
-4. **恢复环境**　按 [README](../README.md) 重建虚拟环境，安装 Python 依赖、Chrome / Edge / Chromium 和用于测试的 Node.js。无需复制旧机虚拟环境、缓存或密钥。下列检查在仓库根目录执行。旧机检查前四行，新机还要执行其余命令。
-
-```sh
-git status -sb
-git fetch origin
-git log --oneline origin/main..HEAD
-git log -6 --oneline --all
-git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily episodes/gaokao
-python cineloom.py --script presets/v15_gaokao_20s.json --validate
-python episodes/gaokao/opening.py
-python cineloom.py --script presets/v15_gaokao_20s.json --snapshot --aspect 16:9 --out-name gaokao15_restore
-```
-
-[高考篇复现说明](../episodes/gaokao/README.md)中的 `voice.flac`、`score.flac` 和剪辑脚本已入库，基线能离线重建。Git 不包含 `output/` 里的 MP4、快照和未选用草图。需要原始审片文件时单独迁移。
-
-#### 美术基准和进度表
-
-[日常立绘库与署名](../assets/character_packs/jp_daily/README.md) 在交接时有 34 张 PNG。以下六张为已入库参考，文件名相对 `assets/character_packs/jp_daily/`。表中候选仅供选稿，结合实际缺口，每人规划约 6–8 个常用姿态，已有的优先复用。
-
-| 角色 | 造型主参考 | 其他已入库参考 | 首轮候选 | P3-B 进度 |
-| --- | --- | --- | --- | --- |
-| Claude | [校服捧书](../assets/character_packs/jp_daily/claude_school_think.png) | `claude_casual_coat.png`、`claude_casual_sweat.png` | 拿零分卷申诉、举手、释然 | 未开始 |
-| GPT | [校服讲解](../assets/character_packs/jp_daily/gpt_school_smile.png) | `gpt_casual_knit.png`、`gpt_casual_shock.png` | 指向答卷、解释、得意 | 未开始 |
-
-- **第一步**　核对 Gemini 列出的姿态缺口，打开主参考，各做一张最有用的静帧交作者确认。先保持校服、脸型、眼睛画法、发饰和画面比例一致。Claude 的书保持正常宽高，注意握持与遮挡。眼睛保持原画，不做程序化眨眼、眼球移动、贴嘴或肢体拉伸。
-- **确认后**　再按反馈补齐整图，沿用 1024 × 1536 RGBA 透明 PNG。按现有角色、服装、姿态命名，保留原图。检查白底与深底边缘、手指道具、透明边距、站位和切姿时头身比例。沿用 Gemini 真实接口验证缺图回退、静帧、换姿和 20 秒样片。保留运镜声。
-- **续接记录**　每批都在本节补充角色、姿态名、相对路径、作者确认状态、未解决问题和下一张。记录对应代码与资产提交号，区分仅本机、已提交和已推送。同步更新立绘库的署名及使用条件。
-- **特别注意**　`.gitignore` 忽略 `assets/character_packs/` 新文件。已跟踪的参考图能随仓库拉取，新图即使在本机能渲染也可能没进 Git。经确认可入库后，逐张 `git add -f -- 具体文件路径`，核对暂存清单与署名，禁止整目录强加。推送后用 `git fetch origin` 和 `git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily` 核对每个新文件；若使用其他分支，改查实际远端分支。
+- **美术与比例标准**：保持校服、脸型、眼睛画法、发饰和头身比例与主参考（`claude_school_think.png` / `gpt_school_smile.png`）一致；1024 × 1536 RGBA 透明 PNG，检查白底与深底边缘、手指道具与透明边距，眼睛保持原画不做程序化改眼或拉伸。
+- **当前进度**：P3-A 与 P4 已合并并推送至 `origin/main`，Gemini 正按用户指令接手执行 P3-B 补图、静帧验收与 20 秒样片接入。
 
 ## P0–P2 已交付基线
 

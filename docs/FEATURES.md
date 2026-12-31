@@ -8,16 +8,18 @@
 
 ## V15 实验式科普与审片
 
-[高考开头分镜](../presets/v15_gaokao_20s.json) · [复现命令](../episodes/gaokao/README.md) · [六部作品拆解和设计依据](BILIBILI_SIX_FILMS_REVIEW.md)
+[高考开头分镜](../presets/v15_gaokao_20s.json) · [高考表演与空间版分镜](../presets/v15_gaokao_performance_20s.json) · [复现命令](../episodes/gaokao/README.md) · [六部作品拆解和设计依据](BILIBILI_SIX_FILMS_REVIEW.md)
 
 | 功能 | 使用与边界 | 入口 |
 | --- | --- | --- |
 | P0 片头交接 | `hook_slam` 和 `fast_hook` 保留最长 4 秒的内部动画，末帧保持至实际幕尾。紧随的图谱幕在零秒显示主体。显式延时、`present: false` 或 `allow_empty: true` 可保留原入场 | `src/engine/spatial_atlas.py` |
-| P0 时间轴预检 | `--growth-check` 与 `growth.json` 的 `atlas_review` 列出无主体区间、缺少来源或示意标记的图表、首个 `payoff: true` 节点及其入场时刻。超过 12 秒提示。没有标注时不推断承诺是否兑现 | `src/engine/{atlas_review,growth}.py` |
+| P0 时间轴预检 | `--growth-check` 与 `growth.json` 的 `atlas_review` 列出无主体区间、缺少来源或示意标记的图表、首个 `payoff: true` 节点及其入场时刻、以及缺失姿态清单 `missing_poses`。超过 12 秒提示。没有标注时不推断承诺是否兑现 | `src/engine/{atlas_review,growth}.py` |
 | P0 母片检查 | 图谱 master 导出后每秒抽取 10 帧灰度缩略图，按中部对比度和帧差报告至少 0.2 秒的近空画面、至少 6 秒的低运动段。读 `manifest.json` 的 `frame_checks`。用 `review_frames: false` 关闭。仅供复查，静帧和有意留白也可能触发 | `src/engine/{pipeline,atlas_review}.py` |
 | P1 卡内步骤 | `card.items`、`chart_card` 和 `radar_card` 接受 `steps`。按行、点、轴高亮，支持换字及数值插值，可乱序取帧。多句共用超过 6 秒无新事件的画面记入 `review_holds` | `src/engine/atlas_steps.py`、`web/stage/spatial_atlas.js` |
-| P1 运镜声与版本追踪 | `manifest.json` 增加 `engine_version`、导出 `script.json` 的 SHA-256、`micro_sfx_events`。每个候选声效标明保留、间隔过短、被更强事件替换或类型不符。沿用 2.2 秒去重及 0.36 增益上限 | `src/audio/micro_sfx.py`、`src/engine/pipeline.py` |
+| P1 运镜声与版本追踪 | `manifest.json` 增加 `engine_version`、导出 `script.json` 的 SHA-256、`micro_sfx_events`。每个候选声效标明保留、间隔过短、被更强事件替换、静音窗口抑制或类型不符。沿用 2.2 秒去重及 0.36 增益上限 | `src/audio/micro_sfx.py`、`src/engine/pipeline.py` |
 | P2 单变量对照 | `variant_of` 继承同一量表。选择题只换 `reply`，测量只换 `value`。在同一张 `card` 内切换条件、重算、回顾前后结果 | `src/engine/{atlas_direction,atlas_steps}.py`、`web/stage/spatial_atlas.js` |
+| P3-A 整图立绘表演与双人对话 | `actions[].type="perform"` 支持可复用整图短动作（`enter`/`exit`/`lean`/`rebound`/`speak`/`breath`/`react`）及 `action_presets`，以底座为锚点等比移动、停稳归位且关闭持续正弦浮动；独立于旧 `gesture`/`rigged`，眼睛/原画零修改；支持可选 `pose` 映射与缺失自动回退并写入 `missing_poses`；`dialogue` 支持单/双人说话听者切换、180° 防越轴正反打/反应镜头及空间投影气泡/反应符号（`question`/`sweat`/`shock`/`spark`），自动避开面部、字幕、卡片与分数并在立牌离场时一并离开 | `src/engine/{atlas_performance,spatial_atlas,stage_builder,atlas_review}.py`、`web/stage/spatial_atlas.js` |
+| P4 空间叙事镜头与运镜声音 | 机位支持 `revisit_stop` / `revisit_node` 精准回访同一桌面或节点；`prop_cues` 扩展 `layer: "foreground"`、`parallax`、`pass_during_move` 与 `ruler`/`clip` 桌面道具，近景仅在移镜时短暂经过且接触阴影跟随地面落点；`sfx_dynamics: true` 按速度曲线重心对齐运镜风声并依位移/转向调节强弱，支持每机位 `sfx`/`sfx_gain` 与 `sfx_silence_windows` 读题留白；新增可选显式拟音 `paper_slide`/`stamp_hit`（`explicit_foley: true` 才启用，默认关闭不混入纯风声模式） | `src/engine/{spatial_atlas,atlas_direction}.py`、`src/audio/micro_sfx.py`、`web/stage/{atlas_direction,spatial_atlas}.js` |
 
 ### 编排步骤
 
