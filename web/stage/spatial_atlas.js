@@ -78,8 +78,8 @@ window.CineSpatialAtlas = (() => {
     cachePixels += cost;
   }
 
-  // One optical axis for the forward projection, orbit inversion and grid clipping.
-  const opticalX = (w,h) => w * (h>w ? .45 : .5);
+  // One optical axis for the forward projection, orbit inversion and grid framing.
+  const opticalX = (w,h) => w * .5;
 
   function shotPose(atlas, k, W, H) {
     const ids = (H > W && k.portrait_focus) || focusIds(k);
@@ -103,9 +103,9 @@ window.CineSpatialAtlas = (() => {
       const co = Math.abs(Math.cos(yaw)), si = Math.abs(Math.sin(yaw));
       const bw = Math.max(120, (r - l) * co + (d - u) * si);
       const bh = Math.max(120, ((d - u) * co + (r - l) * si) * Math.max(0.48, Math.cos(tilt)));
-      const fit = Math.min((W * (portrait ? 0.81 : 0.80)) / bw, (H * (portrait ? 0.50 : 0.68)) / bh);
+      const fit = Math.min((W * (portrait ? 0.92 : 0.80)) / bw, (H * (portrait ? 0.66 : 0.68)) / bh);
       z = fit * (k.zoom ?? 1);
-      if (portrait) z = Math.min(fit, Math.max(fit * .93, z));
+      if (portrait) z = Math.min(fit * 1.06, Math.max(fit * .95, z));
     }
     if (portrait && !list.length) z *= atlas.portrait_zoom ?? 1;
     return { x, y, z, tilt, yaw, lens: k.lens ?? 1.48 };
@@ -199,11 +199,11 @@ window.CineSpatialAtlas = (() => {
   function readingProjector(cam, n, u, W, H, centerZ) {
     const src = makeProjector(cam, W, H)(n.wx, n.wy, centerZ);
     const portrait = H > W, f = Math.max(W, H) * (cam.lens ?? 1.48);
-    const fit = Math.min(W * (portrait ? .77 : .61) / n.w, H * (portrait ? .44 : .61) / n.h);
+    const fit = Math.min(W * (portrait ? .835 : .61) / n.w, H * (portrait ? .56 : .61) / n.h);
     const s = C.lerp(src[3], fit, u);
     const cx = opticalX(W,H);
-    const tx = C.lerp(src[0], portrait ? W*.47 : cx, u);
-    const ty = C.lerp(src[1], H * .465, u) - Math.sin(u * Math.PI) * H * .046;
+    const tx = C.lerp(src[0], cx, u);
+    const ty = C.lerp(src[1], H * (portrait ? .47 : .465), u) - Math.sin(u * Math.PI) * H * .046;
     const cy = H * (portrait ? .475 : .495);
     const co = Math.cos(cam.yaw * (1-u)), si = Math.sin(cam.yaw * (1-u));
     const cs = Math.cos(cam.tilt * (1-u)), sn = Math.sin(cam.tilt * (1-u));
@@ -1782,7 +1782,7 @@ window.CineSpatialAtlas = (() => {
 
   // Static cast. Only the printed type, camera and second-beat ticket move.
   function drawHook(ctx, n, t, image, W, H) {
-    const mobile = H > W, x = mobile ? W*.45 : W*.5;
+    const mobile = H > W, x = W * .5;
     const ink = '#0F172A', red = '#DC2626';
     const elapsed = Math.max(0,t-n.enter);
     const pop = u => 1 - (1-C.clamp(u/.22,0,1))**3;
@@ -1810,33 +1810,33 @@ window.CineSpatialAtlas = (() => {
       ctx.font=font(size,950);ctx.fillStyle=color;
       ctx.fillText(text,cx,cy+1,width-(bg ? size*.45 : 0));
     }
-    const base = mobile ? H*.707 : H*.79;
-    const left = mobile ? .04 : 0, right = mobile ? .85 : 1;
+    const base = mobile ? H*.755 : H*.79;
+    const left = 0, right = 1;
     ctx.save();ctx.beginPath();ctx.rect(W*left,0,W*(right-left),base);ctx.clip();
     portraits.slice(0,2).forEach((img,i)=>{
-      const w = W*(mobile ? .605 : .465);
-      const cx = x+(i?1:-1)*W*(mobile ? .204 : .373);
-      ctx.drawImage(img,cx-w/2,mobile?H*.34:-H*.025,w,w*img.height/img.width);
+      const w = W*(mobile ? .66 : .465);
+      const cx = x+(i?1:-1)*W*(mobile ? .245 : .373);
+      ctx.drawImage(img,cx-w/2,mobile?H*.33:-H*.025,w,w*img.height/img.width);
     });
     ctx.restore();
     const badge = n.kicker || n.hero_badge || n.counter?.value || n.milestones?.[0]?.year || 'VS';
-    label(badge,x,H*(mobile ? .108 : .165),W*(mobile ? .47 : .235),mobile?50:56,'#fff',ink);
-    const y=H*(mobile ? .208 : .365);
-    const wide=W*(mobile ? .795 : .467);
+    label(badge,x,H*(mobile ? .095 : .165),W*(mobile ? .50 : .235),mobile?52:56,'#fff',ink);
+    const y=H*(mobile ? .198 : .365);
+    const wide=W*(mobile ? .90 : .467);
     ctx.save();ctx.translate(x,y);const scale=.935+.065*pop(elapsed);ctx.scale(scale,scale);
-    label(title,0,0,wide,mobile?103:108,ink);
-    label(beat?next:punch,0,H*(mobile ? .092 : .185)+(beat?32*(1-pop(elapsed-n.beat1_end)):0),
-          wide,mobile?98:122,'#fff',red);
+    label(title,0,0,wide,mobile?108:108,ink);
+    label(beat?next:punch,0,H*(mobile ? .095 : .185)+(beat?32*(1-pop(elapsed-n.beat1_end)):0),
+          wide,mobile?102:122,'#fff',red);
     ctx.restore();
     if(team.some(Boolean) || portraits.length>1) {
       ctx.fillStyle=ink;
       ctx.fillRect(W*left,base-3,W*(right-left),6);
-      const gap=W*(mobile ? .222 : .273);
-      label(team[0]||'A',x-gap,base,W*(mobile ? .33 : .26),mobile?56:65,'#fff',ink);
-      label(team[1]||'B',x+gap,base,W*(mobile ? .33 : .26),mobile?56:65,'#fff',ink);
-      label('VS',x,base,W*.17,mobile?62:90,red,'#F7F8FA');
+      const gap=W*(mobile ? .275 : .273);
+      label(team[0]||'A',x-gap,base,W*(mobile ? .36 : .26),mobile?56:65,'#fff',ink);
+      label(team[1]||'B',x+gap,base,W*(mobile ? .36 : .26),mobile?56:65,'#fff',ink);
+      label('VS',x,base,W*.18,mobile?64:90,red,'#F7F8FA');
     }
-    ctx.fillStyle=red;ctx.fillRect(W*left,H*(mobile ? .81 : .99),W*(right-left)*Math.min(1,elapsed/n.total_dur),7);
+    ctx.fillStyle=red;ctx.fillRect(W*left,H*(mobile ? .855 : .99),W*(right-left)*Math.min(1,elapsed/n.total_dur),7);
     ctx.restore();
   }
 
@@ -2526,9 +2526,9 @@ window.CineSpatialAtlas = (() => {
       }
     }
 
-    // Clip vertical 9:16 canvas region cleanly inside mobile safe zone
+    // Keep full-bleed 9:16 3D spatial desk edge-to-edge (opt-in clip_vertical only if explicitly requested)
     ctx.save();
-    if (vertical && atlas.clip_vertical !== false) {
+    if (vertical && atlas.clip_vertical === true) {
       ctx.beginPath();
       ctx.rect(W * 0.035, H * 0.125, W * 0.83, H * 0.59);
       ctx.clip();
@@ -2786,19 +2786,19 @@ window.CineSpatialAtlas = (() => {
 
     // 6. Subtle Editorial Top Header with soft frosted paper backing so distant 3D nodes never clash
     if (atlas.headline) {
-      const padX = vertical ? W * 0.055 : 68;
-      const edge = vertical ? W*.85 : W-padX;
-      const topY = vertical ? H * 0.103 : 60;
+      const padX = vertical ? W * 0.042 : 68;
+      const edge = vertical ? W * 0.958 : W - padX;
+      const topY = vertical ? H * 0.068 : 60;
       ctx.save();
       ctx.font = font(vertical ? 39 : 30, 850);
-      const tw = Math.min(W - padX * 2 - 170, Math.ceil(ctx.measureText(atlas.headline).width));
+      const tw = Math.min(edge - padX - 150, Math.ceil(ctx.measureText(atlas.headline).width));
       ctx.fillStyle = palette.cardBg + 'E6';
       ctx.beginPath(); ctx.roundRect(padX - 12, topY - 26, tw + 48, 52, 12); ctx.fill();
       ctx.fillStyle = palette.accent;
       ctx.beginPath(); ctx.roundRect(padX, topY - 15, 7, 30, 3); ctx.fill();
       ctx.fillStyle = palette.ink;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(atlas.headline, padX + 20, topY + 1, W - padX * 2 - 165);
+      ctx.fillText(atlas.headline, padX + 20, topY + 1, edge - padX - 145);
       if (atlas.number && !window.__CINELOOM_CONFIG?.debug_motion) {
         ctx.font = font(21, 800, true);
         const nw = Math.ceil(ctx.measureText(atlas.number).width) + 22;
@@ -2823,10 +2823,10 @@ window.CineSpatialAtlas = (() => {
       if (active) capText = active.plain || active.text || String(active.html || '').replace(/<[^>]+>/g, '') || capText;
     }
     if (capText) {
-      const capY = vertical ? H * (fullBleedPrompt?.fast_hook ? .774 : .755) : H - 62;
-      const capX = W * (vertical ? .45 : .5);
-      const capWidth = W * (vertical ? .80 : .86);
-      const capSize = vertical ? 51 : 40;
+      const capY = vertical ? H * (fullBleedPrompt?.fast_hook ? .815 : .815) : H - 62;
+      const capX = W * .5;
+      const capWidth = W * (vertical ? .90 : .86);
+      const capSize = vertical ? 50 : 40;
       const styleMode = atlas.caption_style || 'outline';
       ctx.save();
       ctx.font = font(capSize, 850);
