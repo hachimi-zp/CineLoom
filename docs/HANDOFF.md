@@ -2,6 +2,8 @@
 
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 
+> **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)，先确认 Gemini 的代码是否已同步，再开始补图。更新交接时保留这节并填写进度。
+
 ## 本轮授权与分工
 
 **Gemini / Antigravity 现在可以直接开发 V15 P3-A，验收后继续 P4。P3-B 留给 Codex 在额度恢复后制作。** 先读 [AGENTS.md](../AGENTS.md) 和上方功能清单，核对本地改动后同步最新 main。以下为待开发任务，P0–P2 已交付。保留原预设作为对照，新增能力按需启用。此轮不生图、不改原画、不调用付费 TTS、不续做整期、不发布。
@@ -49,9 +51,44 @@ python cineloom.py --script presets/v15_gaokao_performance_20s.json --audio outp
 - 先用 `--profile draft` 检查节奏，再看 16:9 母片 20 秒、1200 帧。静音看前三秒，完整听一遍对白和风声，复查 `growth.json`、`manifest.json`、`micro_sfx.wav` 及字幕安全区。9:16 仅检查快照。
 - P3-A 与 P4 分开提交，更新本文件和 [功能清单](FEATURES.md)。回填提交号、测试结果、样片路径、已知问题和待补姿态。成片与中间文件留本地。
 
-### P3-B · 仅由 Codex 后续接手
+<a id="p3b-handoff"></a>
+### P3-B 换机交接 · Codex 负责 Claude 与 GPT 新立绘
 
-等额度恢复后，Codex 根据 Gemini 实测缺口为 Claude、GPT 各规划约 6–8 个常用姿态，优先核对已有资产，候选包括疑惑、委屈、得意、指向和举手。先审静帧，再接入动作。Gemini 无需等待新图即可完成上述两阶段。
+**接手状态**　用户将 P3-A、P4 交给 Gemini，P3-B 留给额度恢复后的 Codex。交接基线为 `d400da7`，包含 P0–P2 和 Gemini 的任务说明。当时远端还没有 P3-A / P4 实现，P3-B 尚未生图。下次按最新 Git 记录更新状态，勿把上文的建议文件名当成已交付接口。
+
+#### 换机前和换机后
+
+1. **旧电脑的 Gemini 工作区**　执行下方 Git 检查。若有本地提交，请记录分支和提交号。待用户同意推送代码后再同步对应分支；也可在旧机仓库运行 `git bundle create ../CineLoom-transfer.bundle HEAD`，私下带到新机。bundle 只包含提交历史，未提交的改动、被忽略的新图和成片需要单独保留。保留旧工作区直到确认新机可用。
+2. **新电脑**　首次使用 `git clone https://github.com/hachimi-zp/CineLoom.git` 后进入 `CineLoom`。已有仓库先检查工作区，干净且位于 main 时用 `git pull --ff-only origin main`。若使用 bundle，在新机仓库执行 `git bundle verify ../CineLoom-transfer.bundle` 和 `git fetch ../CineLoom-transfer.bundle HEAD:refs/heads/gemini-transfer`，对比提交后再选择开发基线，保留双方改动。
+3. **查缺口**　读最新 [功能清单](FEATURES.md)、本文件的 Gemini 回填记录及实际样片预设。找出姿态字段、资源加载方式、缺图回退和提交号。如果只看到 P0–P2，可先按下表整理参考和审静帧，等 Gemini 的实现同步后再接接口。不要重复开发 P3-A 或 P4。
+4. **恢复环境**　按 [README](../README.md) 重建虚拟环境，安装 Python 依赖、Chrome / Edge / Chromium 和用于测试的 Node.js。无需复制旧机虚拟环境、缓存或密钥。下列检查在仓库根目录执行。旧机检查前四行，新机还要执行其余命令。
+
+```sh
+git status -sb
+git fetch origin
+git log --oneline origin/main..HEAD
+git log -6 --oneline --all
+git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily episodes/gaokao
+python cineloom.py --script presets/v15_gaokao_20s.json --validate
+python episodes/gaokao/opening.py
+python cineloom.py --script presets/v15_gaokao_20s.json --snapshot --aspect 16:9 --out-name gaokao15_restore
+```
+
+[高考篇复现说明](../episodes/gaokao/README.md)中的 `voice.flac`、`score.flac` 和剪辑脚本已入库，基线能离线重建。Git 不包含 `output/` 里的 MP4、快照和未选用草图。需要原始审片文件时单独迁移。
+
+#### 美术基准和进度表
+
+[日常立绘库与署名](../assets/character_packs/jp_daily/README.md) 在交接时有 34 张 PNG。以下六张为已入库参考，文件名相对 `assets/character_packs/jp_daily/`。表中候选仅供选稿，结合实际缺口，每人规划约 6–8 个常用姿态，已有的优先复用。
+
+| 角色 | 造型主参考 | 其他已入库参考 | 首轮候选 | P3-B 进度 |
+| --- | --- | --- | --- | --- |
+| Claude | [校服捧书](../assets/character_packs/jp_daily/claude_school_think.png) | `claude_casual_coat.png`、`claude_casual_sweat.png` | 拿零分卷申诉、举手、释然 | 未开始 |
+| GPT | [校服讲解](../assets/character_packs/jp_daily/gpt_school_smile.png) | `gpt_casual_knit.png`、`gpt_casual_shock.png` | 指向答卷、解释、得意 | 未开始 |
+
+- **第一步**　核对 Gemini 列出的姿态缺口，打开主参考，各做一张最有用的静帧交作者确认。先保持校服、脸型、眼睛画法、发饰和画面比例一致。Claude 的书保持正常宽高，注意握持与遮挡。眼睛保持原画，不做程序化眨眼、眼球移动、贴嘴或肢体拉伸。
+- **确认后**　再按反馈补齐整图，沿用 1024 × 1536 RGBA 透明 PNG。按现有角色、服装、姿态命名，保留原图。检查白底与深底边缘、手指道具、透明边距、站位和切姿时头身比例。沿用 Gemini 真实接口验证缺图回退、静帧、换姿和 20 秒样片。保留运镜声。
+- **续接记录**　每批都在本节补充角色、姿态名、相对路径、作者确认状态、未解决问题和下一张。记录对应代码与资产提交号，区分仅本机、已提交和已推送。同步更新立绘库的署名及使用条件。
+- **特别注意**　`.gitignore` 忽略 `assets/character_packs/` 新文件。已跟踪的参考图能随仓库拉取，新图即使在本机能渲染也可能没进 Git。经确认可入库后，逐张 `git add -f -- 具体文件路径`，核对暂存清单与署名，禁止整目录强加。推送后用 `git fetch origin` 和 `git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily` 核对每个新文件；若使用其他分支，改查实际远端分支。
 
 ## P0–P2 已交付基线
 
