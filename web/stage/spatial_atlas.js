@@ -2823,46 +2823,157 @@ window.CineSpatialAtlas = (() => {
       if (active) capText = active.plain || active.text || String(active.html || '').replace(/<[^>]+>/g, '') || capText;
     }
     if (capText) {
-      const capY = vertical ? H * (fullBleedPrompt?.fast_hook ? .815 : .815) : H - 62;
-      const capX = W * .5;
-      const capWidth = W * (vertical ? .90 : .86);
-      const capSize = vertical ? 50 : 40;
-      const styleMode = atlas.caption_style || 'outline';
-      ctx.save();
-      ctx.font = font(capSize, 850);
-      if (window.__reviewBounds && !foreground && !fullBleedPrompt && wash<1) {
-        const half = Math.min(capWidth/2,ctx.measureText(capText).width*.5+16);
-        window.__reviewInk = direction.collisions(letters,objects,W,H,
-          {l:capX-half,r:capX+half,t:capY-32,b:capY+32});
-        for (const {n} of uprightNodes) {
-          if (overlapsCaption(n,proj,capX-half,capX+half,capY-32,capY+32))
-            window.__reviewBounds.push(n.id);
-        }
-      }
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      if (styleMode === 'pill') {
-        const bw = Math.min(capWidth, Math.ceil(ctx.measureText(capText).width) + 64);
-        ctx.beginPath(); ctx.roundRect(capX - bw/2, capY - 34, bw, 68, 16);
-        ctx.fillStyle = palette.ink; ctx.fill();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(capText, capX, capY + 1, bw - 40);
-      } else {
-        // Pure cinematic white text with crisp charcoal outline & soft shadow (like BV16tx566EwW!)
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = vertical ? 12 : 10;
-        ctx.strokeStyle = 'rgba(20, 24, 30, 0.88)';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 3;
-        ctx.strokeText(capText, capX, capY, capWidth);
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(capText, capX, capY, capWidth);
-      }
-      ctx.restore();
+      renderCaptionBlock(
+        ctx, capText, W, H, vertical, fullBleedPrompt, atlas, palette,
+        proj, uprightNodes, letters, objects, foreground, wash
+      );
     }
   }
 
-  return { render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector };
+  function wrapCaptionLines(ctx, rawText, maxWidth) {
+    const text = String(rawText || '').replace(/\s+/g, ' ').trim();
+    if (!text) return [];
+    if (ctx.measureText(text).width <= maxWidth) return [text];
+
+    // Atomic tokens: keep English words & numbers intact, apply CJK kinsoku punctuation grouping.
+    const rawTokens = text.match(/[A-Za-z0-9]+(?:[.,_-][A-Za-z0-9]+)*|\s+|./gu) || [text];
+    const noStart = /^[，。、：；？！…》」』）】”’.,:;!?)\]]$/;
+    const noEnd = /^[《「『（【“‘(\[]$/;
+    const tokens = [];
+    for (let i = 0; i < rawTokens.length; i++) {
+      const tok = rawTokens[i];
+      if (noStart.test(tok) && tokens.length) {
+        tokens[tokens.length - 1] += tok;
+      } else if (noEnd.test(tok) && i + 1 < rawTokens.length) {
+        rawTokens[i + 1] = tok + rawTokens[i + 1];
+      } else {
+        tokens.push(tok);
+      }
+    }
+    if (tokens.length <= 1) return [text];
+
+    const breakBonus = (s) => {
+      const t = s.trimEnd();
+      if (!t) return 0;
+      const ch = t[t.length - 1];
+      if (/[：；。？！:;?!]/.test(ch)) return 0.45;
+      if (/[，、,—]/.test(ch)) return 0.28;
+      if (/\s$/.test(s)) return 0.14;
+      return 0;
+    };
+
+    // Fast path: balanced 2-line split with punctuation preference.
+    let best2 = null;
+    for (let k = 1; k < tokens.length; k++) {
+      const left = tokens.slice(0, k).join('').trim();
+      const right = tokens.slice(k).join('').trim();
+      if (!left || !right) continue;
+      const wL = ctx.measureText(left).width;
+      const wR = ctx.measureText(right).width;
+      if (wL <= maxWidth && wR <= maxWidth) {
+        const balance = Math.abs(wL - wR) / maxWidth;
+        const shortPenalty = Math.min(wL, wR) < maxWidth * 0.22 ? 0.35 : 0;
+        const score = balance + shortPenalty - breakBonus(tokens[k - 1]);
+        if (!best2 || score < best2.score) best2 = { score, lines: [left, right] };
+      }
+    }
+    if (best2) return best2.lines;
+
+    // Multi-line balanced DP (3+ lines) for extra-long subtitles.
+    const n = tokens.length;
+    const dp = new Array(n + 1).fill(Infinity);
+    const nextIdx = new Array(n + 1).fill(n);
+    dp[n] = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      let acc = '';
+      for (let j = i + 1; j <= n; j++) {
+        acc += tokens[j - 1];
+        const line = acc.trim();
+        if (!line) continue;
+        const w = ctx.measureText(line).width;
+        if (w > maxWidth && j > i + 1) break;
+        const isLast = j === n;
+        const ratio = Math.max(0, 1 - w / maxWidth);
+        const ragged = isLast ? ratio * ratio * 0.35 : ratio * ratio;
+        const bonus = isLast ? 0 : breakBonus(tokens[j - 1]) * 0.35;
+        const cost = 1.0 + ragged - bonus + dp[j];
+        if (cost < dp[i]) {
+          dp[i] = cost;
+          nextIdx[i] = j;
+        }
+      }
+    }
+    const lines = [];
+    for (let i = 0; i < n; ) {
+      const j = Math.max(i + 1, nextIdx[i]);
+      const line = tokens.slice(i, j).join('').trim();
+      if (line) lines.push(line);
+      i = j;
+    }
+    return lines.length ? lines : [text];
+  }
+
+  function renderCaptionBlock(ctx, capText, W, H, vertical, fullBleedPrompt, atlas, palette, proj, uprightNodes, letters, objects, foreground, wash) {
+    const capX = W * .5;
+    const capWidth = W * (vertical ? .88 : .86);
+    const capSize = vertical ? 46 : 40;
+    const lineHeight = Math.round(capSize * 1.34);
+    const styleMode = atlas.caption_style || 'outline';
+    ctx.save();
+    ctx.font = font(capSize, 850);
+    const lines = wrapCaptionLines(ctx, capText, capWidth);
+    const maxLineW = Math.max(...lines.map((ln) => ctx.measureText(ln).width), 0);
+    const totalH = lines.length * lineHeight;
+    const baseCapY = vertical ? H * (fullBleedPrompt?.fast_hook ? .815 : .815) : H - 62;
+    // Keep landscape multi-line subtitles cleanly above the bottom edge.
+    const capCenterY = vertical ? baseCapY : Math.min(baseCapY, H - 30 - totalH * 0.5);
+    const firstLineY = capCenterY - (lines.length - 1) * lineHeight * 0.5;
+
+    if (window.__reviewBounds && !foreground && !fullBleedPrompt && wash < 1) {
+      const halfW = Math.min(capWidth / 2, maxLineW * .5 + 16);
+      const halfH = Math.max(32, totalH * .5 + 8);
+      window.__reviewInk = direction.collisions(letters, objects, W, H,
+        { l: capX - halfW, r: capX + halfW, t: capCenterY - halfH, b: capCenterY + halfH });
+      for (const { n } of uprightNodes) {
+        if (overlapsCaption(n, proj, capX - halfW, capX + halfW, capCenterY - halfH, capCenterY + halfH))
+          window.__reviewBounds.push(n.id);
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (styleMode === 'pill') {
+      const bw = Math.min(capWidth + 44, Math.ceil(maxLineW) + 64);
+      const bh = Math.max(68, totalH + 22);
+      ctx.beginPath(); ctx.roundRect(capX - bw / 2, capCenterY - bh / 2, bw, bh, 16);
+      ctx.fillStyle = palette.ink; ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      for (let i = 0; i < lines.length; i++) {
+        const ly = firstLineY + i * lineHeight + 1;
+        if (ctx.measureText(lines[i]).width > bw - 36) ctx.fillText(lines[i], capX, ly, bw - 36);
+        else ctx.fillText(lines[i], capX, ly);
+      }
+    } else {
+      // Pure cinematic white text with crisp charcoal outline & soft shadow — multi-line wrap, zero horizontal squishing!
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = vertical ? 11 : 10;
+      ctx.strokeStyle = 'rgba(20, 24, 30, 0.88)';
+      for (let i = 0; i < lines.length; i++) {
+        const ly = firstLineY + i * lineHeight;
+        const tooWide = ctx.measureText(lines[i]).width > W * 0.94;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        if (tooWide) ctx.strokeText(lines[i], capX, ly, W * 0.94);
+        else ctx.strokeText(lines[i], capX, ly);
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = '#FFFFFF';
+        if (tooWide) ctx.fillText(lines[i], capX, ly, W * 0.94);
+        else ctx.fillText(lines[i], capX, ly);
+      }
+    }
+    ctx.restore();
+  }
+
+  return { render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector, wrapCaptionLines };
 })();

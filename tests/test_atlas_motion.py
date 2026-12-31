@@ -208,3 +208,35 @@ class AtlasMotion(unittest.TestCase):
                 )
                 with self.assertRaisesRegex(ValueError, "atlas_stage"):
                     build_preview_timeline(project)
+
+    def test_caption_multiline_wrap_without_compression(self):
+        subprocess.run(["node", "-e", """
+          global.window = global;
+          require('./web/stage/core.js');
+          require('./web/stage/spatial_atlas.js');
+          const assert = require('node:assert/strict');
+          const {wrapCaptionLines} = CineSpatialAtlas;
+          const measure = (s) => {
+            let w = 0;
+            for (const ch of s) w += /[A-Za-z0-9 .,_-]/.test(ch) ? 26 : 46;
+            return {width: w};
+          };
+          const ctx = {measureText: measure};
+          // Short line stays single-line
+          assert.deepEqual(wrapCaptionLines(ctx, '披件白大褂不涨智商。', 950), ['披件白大褂不涨智商。']);
+          // Long line breaks cleanly after punctuation without orphan punctuation or horizontal squishing
+          const longZh = '沃顿商学院拉六个前沿模型测博士难题：封它当“顶级专家”，准确率并没稳定提升。';
+          const wrapped = wrapCaptionLines(ctx, longZh, 950);
+          assert.equal(wrapped.length, 2);
+          assert.equal(wrapped[0], '沃顿商学院拉六个前沿模型测博士难题：');
+          assert.equal(wrapped[1], '封它当“顶级专家”，准确率并没稳定提升。');
+          for (const ln of wrapped) {
+            assert(measure(ln).width <= 950);
+            assert(!/^[，。、：；？！）】”’]/.test(ln));
+          }
+          // English tokens stay intact
+          const mixed = 'EMNLP 2024 测了 162 种人设和 2410 道事实题，结论如出一辙。';
+          const wrappedMixed = wrapCaptionLines(ctx, mixed, 950);
+          assert(wrappedMixed.join('').includes('EMNLP'));
+          assert(wrappedMixed.every((ln) => !ln.endsWith('EM') && !ln.startsWith('NLP')));
+        """], check=True, cwd=BASE_DIR)

@@ -19,6 +19,9 @@
 
 ## 本轮改动
 
+- **2026-12-31 16:05 字幕引擎自动换行升级 + 确认专注 16:9 横版路线**：
+  - 在 `web/stage/spatial_atlas.js` 新增 `wrapCaptionLines` 与 `renderCaptionBlock`：超出安全宽度的字幕按中英文词元与标点避头尾规则（kinsoku）自动均衡换行为 2+ 行，不再通过 Canvas `maxWidth` 横向压扁字体；配套新增单测 `test_caption_multiline_wrap_without_compression`。
+  - 用户审片确认 V11 三维空间图谱风格更契合 **16:9 横版**（竖版会裁切宽画幅并排卡片与空间纵深），后续制作与发布统一主攻 **16:9 横版成片**（本轮 `output/persona_myth_full/` 横版最长字幕 39 字，在 `1651px` 安全宽度内天然单行无压缩）。
 - **2026-12-31 16:00 全新标杆样片 `presets/v11_stop_persona_myth.json` 制作与双版出片**：
   - **一手文献联网核查**：核对沃顿商学院 Generative AI Labs 2025 年 12 月《Prompting Science Report 4: Playing Pretend: Expert Personas Don't Improve Factual Accuracy》（6 个前沿模型，GPQA Diamond 198 道博士题 & MMLU-Pro）与 EMNLP 2024 Zheng et al.《When "A Helpful Assistant" Is Not Really Helpful》（162 种人设、4 个模型家族、2,410 道事实题），确保片中数字与结论 100% 忠实一手来源。
   - **强网感口语重构 + 满屏竖版适配**：开场约 3.3 秒切入主桌，口播重构为“忽悠瘸了 / 披件白大褂不涨智商 / 别封官，甩现场 / 别画饼，划红线 / 别盲猜，甩样板 / 老实交代，你对话框里是不是还躺着二十年资深专家？”，收口自然带回对话框而不刻意催促站队。
