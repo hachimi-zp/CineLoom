@@ -9,7 +9,8 @@ import numpy as np
 
 
 def review_timeline(scenes, lines):
-    empty, still, payoff, sources = [], [], [], []
+    empty, still, payoff, sources, missing_poses = [], [], [], [], []
+    seen_gaps = set()
     for sc in scenes:
         atlas = (sc.composition or {}).get("atlas_stage")
         if not atlas or atlas.get("take"):
@@ -37,6 +38,13 @@ def review_timeline(scenes, lines):
             moves.append((x["enter"], x["enter"]+x.get("flow", 0)))
         for x in atlas.get("motion", []) + atlas.get("track", []):
             moves.append((x["start"], x["end"]))
+        for turn in (atlas.get("dialogue") or {}).get("turns", []):
+            moves.append((turn["start"], turn["end"]))
+        for gap in atlas.get("missing_poses", []):
+            key = (gap.get("target"), gap.get("pose"), gap.get("at"))
+            if key not in seen_gaps:
+                seen_gaps.add(key)
+                missing_poses.append(gap)
 
         def gaps(intervals, limit):
             last = a
@@ -52,8 +60,11 @@ def review_timeline(scenes, lines):
             count = sum(line["start"] < hi and line["end"] > lo for line in lines)
             if count >= 2:
                 still.append(dict(start=lo, end=hi, lines=count))
-    return dict(empty_intervals=empty, review_holds=still, payoff=sorted(payoff, key=lambda x: x["at"]),
-                check_chart_sources=sources)
+    out = dict(empty_intervals=empty, review_holds=still, payoff=sorted(payoff, key=lambda x: x["at"]),
+               check_chart_sources=sources)
+    if missing_poses:
+        out["missing_poses"] = missing_poses
+    return out
 
 
 def _scan_batches(batches, fps):

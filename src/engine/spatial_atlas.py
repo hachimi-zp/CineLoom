@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from math import isfinite
 from .atlas_direction import add_results, bind_layer, compile_props, compile_panels
+from .atlas_performance import (
+    ACTION_PRESETS,
+    compile_dialogue,
+    compile_dialogue_camera_stops,
+    compile_perform_action,
+)
 
 ATLAS_THEMES = {"atlas_light", "paper_studio", "slate_lab", "engineering", "night_desk", "blueprint"}
 CAMERA_MOVES = {"glide", "sweep", "rebound", "orbit", "dive", "follow"}
@@ -34,11 +40,23 @@ ACTION_TARGETS = {
     "explode": {"voxel_stack", "gpu_prop", "layer_tower"},
     "resize": {"voxel_stack"},
     "gesture": {"character_standee"},
+    "perform": {"character_standee"},
 }
 
 
-def _compile_actions(items, nodes, motions, to_abs_time, scene_end):
+def _asset_exists(src: str) -> bool:
+    if not src:
+        return False
+    if src.startswith("data:"):
+        return True
+    from .stage_builder import resolve_asset_path
+    return resolve_asset_path(src) is not None
+
+
+def _compile_actions(items, nodes, motions, to_abs_time, scene_end, *, preset_lib=None, missing_poses=None):
     by_id = {n["id"]: n for n in nodes}
+    lib = preset_lib if preset_lib is not None else ACTION_PRESETS
+    gaps = missing_poses if missing_poses is not None else []
     for raw in items:
         if not isinstance(raw, dict):
             raise ValueError("atlas_stage 动作需要对象")
@@ -46,6 +64,13 @@ def _compile_actions(items, nodes, motions, to_abs_time, scene_end):
         node = by_id.get(target)
         if not node or node["kind"] not in ACTION_TARGETS.get(kind, set()):
             raise ValueError(f"atlas_stage 动作或目标无效 {kind} / {target}")
+        if kind == "perform":
+            motions.append(
+                compile_perform_action(
+                    raw, node, motions, to_abs_time, scene_end, lib, gaps, _asset_exists
+                )
+            )
+            continue
         start = to_abs_time(raw)
         length = float(raw.get("duration", 1.5))
         if not isfinite(length) or length <= 0 or start < node["enter"] - 1e-6:
@@ -105,6 +130,8 @@ def compile_atlases(scenes, subtitles=()):
             style = {k: atlas[k] for k in ("theme", "colors", "caption_style", "portrait_zoom", "finish") if k in atlas}
             active_world = world
             live, results = {}, {}
+            missing_poses = []
+            world_dialogue = None
         else:
             # Seamless shared-world camera handoff unless explicit momentum cut requested
             if sc.transition in ("crossfade", "light_leak", "dip_black", "horizontal_wipe"):
@@ -338,7 +365,34 @@ def compile_atlases(scenes, subtitles=()):
             ids.add(nid)
             nodes.append(node)
 
-        _compile_actions(atlas.get("actions", []), nodes, motions, to_abs_time, start + dur)
+        preset_lib = {**ACTION_PRESETS}
+        if isinstance(atlas.get("action_presets"), dict):
+            for pname, pdef in atlas["action_presets"].items():
+                if not isinstance(pdef, dict):
+                    raise ValueError(f"atlas_stage action_presets[{pname!r}] 需要对象")
+                preset_lib[str(pname)] = pdef
+        _compile_actions(
+            atlas.get("actions", []),
+            nodes,
+            motions,
+            to_abs_time,
+            start + dur,
+            preset_lib=preset_lib,
+            missing_poses=missing_poses,
+        )
+        compiled_dialogue = compile_dialogue(
+            atlas,
+            nodes,
+            motions,
+            to_abs_time,
+            start,
+            start + dur,
+            preset_lib,
+            missing_poses,
+            _asset_exists,
+        )
+        if compiled_dialogue is not None:
+            world_dialogue = compiled_dialogue
 
         for sp in atlas.get("timeline_spines", []):
             if not isinstance(sp, dict):
@@ -386,7 +440,10 @@ def compile_atlases(scenes, subtitles=()):
         for cap in atlas.get("timed_captions", []):
             if not 0 <= float(cap["start"]) < float(cap["end"]) <= dur + .001:
                 raise ValueError("atlas_stage 字幕时间越界或时长无效")
-        stops = atlas.get("camera_stops") or [atlas]
+        stops = atlas.get("camera_stops")
+        if not stops and compiled_dialogue and compiled_dialogue.get("auto_camera"):
+            stops = compile_dialogue_camera_stops(compiled_dialogue, nodes)
+        stops = stops or [atlas]
         for stop in stops:
             opts = {
                 k: stop.get(k, atlas.get(k))
@@ -465,13 +522,18 @@ def compile_atlases(scenes, subtitles=()):
                 length = arrival - t_stop
                 opts["cue"] = cue
             else:
-                t_stop = to_abs_time(stop, 0.0)
+                t_stop = float(stop["t"]) if stop.get("_abs_start") else to_abs_time(stop, 0.0)
                 length = min(length, start + dur - t_stop)
             if move == "follow" and (abs(t_stop-start) > .001 or abs(length-float(flight["duration"])) > .001):
                 raise ValueError("atlas_stage follow 须与 flight 同时起止")
             if keys and (length <= 0 or t_stop < keys[-1]["end"] - 1e-6):
                 raise ValueError("atlas_stage 镜头时段重叠或时长无效")
-            keys.append({**opts, "start": t_stop, "end": t_stop + length})
+            extra_stop = {
+                k: stop[k]
+                for k in ("dialogue_shot", "speaker", "axis_order")
+                if k in stop
+            }
+            keys.append({**opts, **extra_stop, "start": t_stop, "end": t_stop + length})
 
         atlas.update({
             **style,
@@ -483,3 +545,7 @@ def compile_atlases(scenes, subtitles=()):
             "motion": motions,
             "scene_start": start,
         })
+        if world_dialogue is not None:
+            atlas["dialogue"] = world_dialogue
+        if missing_poses:
+            atlas["missing_poses"] = list(missing_poses)

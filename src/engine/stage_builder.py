@@ -158,9 +158,22 @@ def iter_scene_assets(sc: TimedScene):
         for key in ("src", "thumb"):
             if node.get(key):
                 yield "asset", {"src": node[key], "rig": False}
+        poses = node.get("poses")
+        if isinstance(poses, dict):
+            for p_src in poses.values():
+                if isinstance(p_src, str) and p_src.strip():
+                    yield "asset", {"src": p_src.strip(), "rig": False}
         for g_src in node.get("gallery") or []:
             if isinstance(g_src, str) and g_src.strip():
                 yield "asset", {"src": g_src.strip(), "rig": False}
+    for act in (comp.get("atlas_stage") or {}).get("motion", []):
+        if isinstance(act, dict) and act.get("resolved_src"):
+            yield "asset", {"src": act["resolved_src"], "rig": False}
+    for turn in ((comp.get("atlas_stage") or {}).get("dialogue") or {}).get("turns", []):
+        if isinstance(turn, dict):
+            for key in ("resolved_src", "listener_src"):
+                if turn.get(key):
+                    yield "asset", {"src": turn[key], "rig": False}
     cyber = comp.get("cyber_stage")
     if isinstance(cyber, dict):
         for field in ("think_src", "point_src", "src"):

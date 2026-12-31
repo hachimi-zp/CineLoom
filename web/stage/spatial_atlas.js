@@ -179,6 +179,174 @@ window.CineSpatialAtlas = (() => {
     return C.applyEase(Math.min(1, (t - m.start) / m.ramp, (m.end - t) / m.ramp), m.ease || '66/78');
   }
 
+  function _evalStandeeBeat(action, p, intensity, dir, ease) {
+    const k = C.clamp(p, 0, 1);
+    const amp = intensity ?? 1;
+    let dx = 0, dy = 0, rot = 0, scale = 1, alphaMul = 1;
+    if (action === 'enter') {
+      const u = C.applyEase(k, ease || '0/100');
+      alphaMul = u;
+      scale = 0.90 + 0.10 * u;
+      dy = (1 - u) * 38;
+    } else if (action === 'exit') {
+      const u = C.applyEase(k, ease || '100/0');
+      alphaMul = 1 - u;
+      scale = 1 - 0.08 * u;
+      dy = u * 32;
+    } else if (action === 'lean') {
+      const bell = Math.sin(Math.PI * C.applyEase(k, ease || '56/76'));
+      rot = dir * 0.052 * amp * bell;
+      dx = dir * 10 * amp * bell;
+      scale = 1 + 0.015 * amp * bell;
+    } else if (action === 'rebound') {
+      const env = Math.sin(Math.PI * k);
+      const lift = Math.pow(Math.max(0, env), 1.25);
+      const snap = Math.max(0, Math.sin(Math.PI * Math.min(1, k * 2.0))) * (1 - k);
+      dy = -(18 * lift + 9 * snap) * amp;
+      scale = 1 + 0.042 * lift * amp;
+      rot = -dir * 0.046 * env * Math.cos(Math.PI * k * 0.65) * amp;
+    } else if (action === 'speak') {
+      const env = Math.sin(Math.PI * k);
+      dy = -11 * env * amp;
+      scale = 1 + 0.024 * env * amp;
+      rot = dir * 0.022 * env * amp;
+    } else if (action === 'breath') {
+      const env = Math.sin(Math.PI * k) ** 2;
+      scale = 1 + 0.018 * env * amp;
+      dy = -5 * env * amp;
+    } else if (action === 'react') {
+      const env = Math.sin(Math.PI * k);
+      dy = -14 * env * amp;
+      scale = 1 + 0.032 * env * amp;
+      rot = dir * 0.036 * env * amp;
+    }
+    return { dx, dy, rot, scale, alphaMul };
+  }
+
+  // Deterministic whole-standee performance state at absolute time t.
+  // Anchored strictly at pedestal base; uniform scale only; settles identically to rest after each beat.
+  function standeeState(atlas, n, t) {
+    const enabled = Boolean(n.perform_enabled || atlas.dialogue || (atlas.motion || []).some(m => m.type === 'perform' && m.target === n.id));
+    const st = {
+      enabled,
+      dx: 0,
+      dy: 0,
+      rot: 0,
+      scale: 1,
+      alpha: 1,
+      src: n.src,
+      marker: 'none',
+      markerP: 0,
+      bubble: null,
+      bubbleP: 0,
+      side: 'auto',
+      role: 'idle',
+      dim: 0,
+      active: false,
+    };
+    if (!enabled) return st;
+
+    const defaultDir = n.wx < 0 ? 1 : -1;
+    const popEnvelope = (age, dur) => {
+      const inP = C.applyEase(C.clamp(age / Math.min(0.20, dur * 0.35), 0, 1), '0/100');
+      const outP = C.applyEase(C.clamp((dur - age) / Math.min(0.18, dur * 0.30), 0, 1), '0/100');
+      return Math.min(inP, outP);
+    };
+
+    // 1. Standalone `perform` actions (sorted chronologically)
+    for (const m of atlas.motion || []) {
+      if (m.type !== 'perform' || m.target !== n.id) continue;
+      if (t < m.start) {
+        if (m.action === 'enter' && st.alpha === 1 && m.start > n.enter + 1e-6) {
+          // Only hide before a scheduled `enter` if no prior `enter` already revealed it
+          const hadEnter = (atlas.motion || []).some(x => x.type === 'perform' && x.target === n.id && x.action === 'enter' && x.start < m.start);
+          if (!hadEnter) st.alpha = 0;
+        }
+        continue;
+      }
+      if (t >= m.end) {
+        if (m.action === 'exit') st.alpha = 0;
+        else if (m.action === 'enter') st.alpha = 1;
+        continue;
+      }
+      const dur = Math.max(0.01, m.end - m.start);
+      const age = t - m.start;
+      const p = age / dur;
+      const dir = m.side === 'left' ? -1 : m.side === 'right' ? 1 : defaultDir;
+      const beat = _evalStandeeBeat(m.action, p, m.intensity, dir, m.ease);
+      st.dx += beat.dx;
+      st.dy += beat.dy;
+      st.rot += beat.rot;
+      st.scale *= beat.scale;
+      if (m.action === 'enter' || m.action === 'exit') st.alpha = beat.alphaMul;
+      if (m.resolved_src) st.src = m.resolved_src;
+      if (m.side && m.side !== 'auto') st.side = m.side;
+      if (m.marker && m.marker !== 'none') {
+        st.marker = m.marker;
+        st.markerP = popEnvelope(age, dur);
+      }
+      if (m.bubble) {
+        st.bubble = m.bubble;
+        st.bubbleP = popEnvelope(age, dur);
+      }
+      if (m.action === 'speak') st.role = 'speaker';
+      st.active = true;
+    }
+
+    // 2. Dialogue turns (speaker/listener switching without competing focus)
+    const dlg = atlas.dialogue;
+    if (dlg && Array.isArray(dlg.turns)) {
+      const turn = dlg.turns.find(tr => t >= tr.start && t < tr.end);
+      if (turn) {
+        const dur = Math.max(0.01, turn.end - turn.start);
+        const age = t - turn.start;
+        if (turn.speaker === n.id) {
+          st.role = 'speaker';
+          st.dim = 0;
+          if (turn.resolved_src) st.src = turn.resolved_src;
+          if (turn.side && turn.side !== 'auto') st.side = turn.side;
+          const beatDur = Math.min(0.75, dur * 0.60);
+          if (age < beatDur) {
+            const dir = turn.side === 'left' ? -1 : turn.side === 'right' ? 1 : defaultDir;
+            const beat = _evalStandeeBeat(turn.action || 'speak', age / beatDur, turn.intensity, dir, null);
+            st.dx += beat.dx;
+            st.dy += beat.dy;
+            st.rot += beat.rot;
+            st.scale *= beat.scale;
+            st.active = true;
+          }
+          const env = popEnvelope(age, dur);
+          if (turn.marker && turn.marker !== 'none') {
+            st.marker = turn.marker;
+            st.markerP = env;
+            if (age < 0.22 || dur - age < 0.20) st.active = true;
+          }
+          if (turn.bubble) {
+            st.bubble = turn.bubble;
+            st.bubbleP = env;
+            if (age < 0.22 || dur - age < 0.20) st.active = true;
+          }
+        } else if (turn.listener === n.id) {
+          st.role = 'listener';
+          st.dim = C.clamp(dlg.listener_dim ?? 0.14, 0, 0.35);
+          if (turn.listener_src) st.src = turn.listener_src;
+          if (turn.listener_action) {
+            const beatDur = Math.min(0.75, dur * 0.50);
+            if (age < beatDur) {
+              const beat = _evalStandeeBeat(turn.listener_action, age / beatDur, 0.65, defaultDir, null);
+              st.dx += beat.dx;
+              st.dy += beat.dy;
+              st.rot += beat.rot;
+              st.scale *= beat.scale;
+              st.active = true;
+            }
+          }
+        }
+      }
+    }
+    return st;
+  }
+
   function objectAt(atlas, n, t) {
     let scale = 1, label = n.label, spread = 0, gesture = null;
     for (const m of atlas.motion || []) {
@@ -191,7 +359,8 @@ window.CineSpatialAtlas = (() => {
       if (m.type === 'explode') spread = actionAt(m, t);
       if (m.type === 'gesture' && t < m.end) gesture = m;
     }
-    return {scale, label, spread, gesture};
+    const perform = n.kind === 'character_standee' ? standeeState(atlas, n, t) : null;
+    return {scale, label, spread, gesture, perform};
   }
 
   // Rotate both camera-space basis vectors towards the image plane. At u=0
@@ -336,6 +505,14 @@ window.CineSpatialAtlas = (() => {
       const phase = m.ramp ? Math.min(t-m.start,m.end-t)/m.ramp : (t-m.start)/(m.end-m.start);
       if (phase < 1) return [m.ease || (m.ramp ? '66/78' : '65/80'), phase];
     }
+    for (const tr of atlas.dialogue?.turns || []) {
+      if (t < tr.start || t >= tr.end) continue;
+      const dur = Math.max(0.01, tr.end - tr.start), age = t - tr.start;
+      const beatDur = Math.min(0.75, dur * 0.60);
+      if (age < beatDur) return ['56/76', age / beatDur];
+      if ((tr.bubble || (tr.marker && tr.marker !== 'none')) && dur - age < 0.20)
+        return ['0/100', (dur - age) / 0.20];
+    }
     for (const edge of atlas.edges || []) {
       if (edge.flow && t >= edge.enter && t < edge.enter + edge.flow)
         return ['54/68', (t-edge.enter)/edge.flow];
@@ -366,6 +543,12 @@ window.CineSpatialAtlas = (() => {
       if (['character_standee','voxel_stack','memory_module','gpu_prop','lab_prop','journey_prop','layer_tower'].includes(n.kind)) {
         const base = proj(n.wx,n.wy);
         if (Math.abs(base[0]-W/2) > W/2 + (n.w+n.h)*base[3]) continue;
+        if (n.kind === 'character_standee' && n.perform_enabled) {
+          const ps = standeeState(atlas, n, t);
+          if (ps.active || (!n.present && t < n.enter + .52)) return null;
+          state.push([n.id, ps.alpha > 0 ? 1 : 0, ps.src, ps.role, ps.marker, ps.bubble || '']);
+          continue;
+        }
       }
       if (n.kind !== 'card' || (!n.present && t < n.enter+.48)) return null;
       state.push([n.id,[...(n.graphics || []), ...(n.steps || [])].filter(l => t >= l.end).length]);
@@ -1744,37 +1927,60 @@ window.CineSpatialAtlas = (() => {
   }
 
   // Upright 2.5D AI-Girl Acrylic Standee grounded on the 3D tilted plane!
-  function drawStandee(ctx, proj, n, enterU, t, image, palette, gesture, atlas) {
-    const img = image(n.src);
+  function drawStandee(ctx, proj, n, enterU, t, image, palette, gesture, atlas, perf) {
+    const ps = perf || standeeState(atlas, n, t);
+    const alpha = enterU * (ps.enabled ? ps.alpha : 1);
+    if (alpha <= 0.01) return;
+    const img = image(ps.src || n.src) || image(n.src);
     if (!img) return;
     const base = proj(n.wx, n.wy, 0);
     const sc = base[3] * (0.86 + 0.14 * enterU);
     const accent = n.color || palette.accent;
     ctx.save();
-    if (palette.studio) foot(ctx,proj,n.wx,n.wy,n.w*.83,38,n.h*.38,enterU);
+    if (palette.studio) foot(ctx,proj,n.wx,n.wy,n.w*.83,38,n.h*.38,alpha);
     ctx.translate(base[0], base[1] + (1 - enterU) * 45 * base[3]);
     ctx.scale(sc, sc);
-    ctx.globalAlpha *= enterU;
+    ctx.globalAlpha *= alpha;
 
     const w = n.w, h = n.h;
     // Soft floor shadow
     ctx.fillStyle = palette.studio ? '#14212B18' : 'rgba(22, 26, 32, 0.16)';
-    ctx.beginPath(); ctx.ellipse(0, 8, w * 0.48, 17, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ps.dx * 0.35, 8, w * 0.48 * ps.scale, 17, 0, 0, TAU); ctx.fill();
+
+    // Subtle speaker pedestal highlight ring (no jarring color wash)
+    if (ps.enabled && ps.role === 'speaker') {
+      ctx.save();
+      ctx.strokeStyle = accent + '88';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-w * 0.45, -58, w * 0.90, 58, 18); ctx.stroke();
+      ctx.restore();
+    }
+
     // Acrylic pedestal base
     ctx.beginPath(); ctx.roundRect(-w * 0.42, -46, w * 0.84, 52, 16);
     ctx.fillStyle = '#CFD2CE'; ctx.fill(); ctx.strokeStyle = palette.ink; ctx.lineWidth = 2; ctx.stroke();
     ctx.beginPath(); ctx.roundRect(-w * 0.42, -54, w * 0.84, 48, 15);
     ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = palette.ink; ctx.lineWidth = 2.2; ctx.stroke();
 
-    // Portrait standing vertically with breathing float
-    const drawH = h - 42 + Math.sin(t * 2.4 + n.wx * 0.01) * 3;
+    // Portrait standing vertically:
+    // - V15 performance mode (`ps.enabled`): strictly rock-solid at rest (zero sine wobble!),
+    //   pedestal-anchored uniform transform only; original eyes/mouth/arms 100% untouched!
+    // - Legacy presets (`!ps.enabled`): preserve original gentle sine float.
+    const drawH = ps.enabled ? (h - 42) : (h - 42 + Math.sin(t * 2.4 + n.wx * 0.01) * 3);
     const drawW = drawH * (img.width / Math.max(1, img.height));
     ctx.save();
     ctx.shadowColor = 'rgba(20, 22, 26, 0.18)';
     ctx.shadowBlur = 14;
     ctx.shadowOffsetX = 6;
     ctx.shadowOffsetY = 6;
-    if (n.rigged && window.CinePortrait) {
+    if (ps.enabled) {
+      if (ps.dim > 0.005) ctx.globalAlpha *= (1 - ps.dim);
+      // Anchor at pedestal top (0, -42): translate, rotate, uniform scale — zero rubber stretch!
+      ctx.translate(ps.dx, -42 + ps.dy);
+      ctx.rotate(ps.rot);
+      ctx.scale(ps.scale, ps.scale);
+      ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
+    } else if (n.rigged && window.CinePortrait) {
       const length = gesture ? gesture.end-gesture.start : 1;
       const phase = gesture ? (t-gesture.start)/length : 0;
       const actor = {cast:[n],speaker:gesture ? 0 : -1,emotion:gesture?.emotion || 'talk',
@@ -1799,6 +2005,183 @@ window.CineSpatialAtlas = (() => {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(n.title || '', 8, -28, w * 0.62);
     ctx.restore();
+  }
+
+  function _boxOverlapArea(a, b) {
+    const ox = Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l));
+    const oy = Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    return ox * oy;
+  }
+
+  // Spatially projected speech bubble & reaction symbols attached to standee position.
+  // Leaves cleanly when standee exits or moves off-screen; avoids face, captions, cards & scores.
+  function drawStandeeCallout(ctx, proj, n, ps, W, H, palette, avoidBoxes, reviewObjects) {
+    if (!ps || !ps.enabled || ps.alpha <= 0.04) return;
+    const hasMarker = ps.marker && ps.marker !== 'none' && ps.markerP > 0.02;
+    const hasBubble = Boolean(ps.bubble && ps.bubbleP > 0.02);
+    if (!hasMarker && !hasBubble) return;
+
+    const base = proj(n.wx, n.wy, 0);
+    const sc = base[3];
+    const standeeW = n.w * sc;
+    const standeeH = n.h * sc;
+    // When standee exits viewport, reaction symbols & bubbles leave with it.
+    if (base[0] < -standeeW * 0.30 || base[0] > W + standeeW * 0.30 || base[1] < 20 || base[1] > H + standeeH * 0.45) {
+      return;
+    }
+
+    const vertical = H > W;
+    const minTop = vertical ? H * 0.11 : 86;
+    const maxBottom = vertical ? H * 0.74 : H - 134;
+    const headTop = base[1] - standeeH + ps.dy * sc;
+    const headX = base[0] + ps.dx * sc;
+    const accent = n.color || palette.accent;
+
+    // Face protection box (upper 42% of standee height, central 54% width)
+    const faceBox = {
+      l: headX - standeeW * 0.27,
+      r: headX + standeeW * 0.27,
+      t: headTop + standeeH * 0.03,
+      b: headTop + standeeH * 0.44,
+    };
+    const obstacles = [faceBox, ...(avoidBoxes || [])];
+    const prefSide = ps.side === 'left' ? -1 : ps.side === 'right' ? 1 : (n.wx < 0 ? -1 : 1);
+
+    const placeBox = (bw, bh, anchorY) => {
+      const candidates = [
+        { side: prefSide, x: headX + prefSide * (standeeW * 0.38 + bw * 0.50), y: anchorY },
+        { side: 0, x: headX, y: headTop - bh * 0.56 - 10 },
+        { side: -prefSide, x: headX - prefSide * (standeeW * 0.38 + bw * 0.50), y: anchorY },
+        { side: prefSide, x: headX + prefSide * (standeeW * 0.32 + bw * 0.50), y: headTop - bh * 0.42 },
+      ];
+      let best = null;
+      for (let ci = 0; ci < candidates.length; ci++) {
+        const cand = candidates[ci];
+        const cx = C.clamp(cand.x, 20 + bw / 2, W - 20 - bw / 2);
+        const cy = C.clamp(cand.y, minTop + bh / 2, maxBottom - bh / 2);
+        const rect = { l: cx - bw / 2, r: cx + bw / 2, t: cy - bh / 2, b: cy + bh / 2 };
+        let penalty = ci * 8;
+        for (const ob of obstacles) penalty += _boxOverlapArea(rect, ob);
+        if (!best || penalty < best.penalty) best = { cx, cy, rect, side: cand.side, penalty };
+      }
+      return best;
+    };
+
+    // 1. Reaction marker (question / sweat / shock / spark)
+    if (hasMarker) {
+      const mSize = C.clamp(Math.round(52 * Math.min(1.18, Math.max(0.75, sc * 1.15))), 42, 64);
+      const placed = placeBox(mSize, mSize, headTop + standeeH * 0.14);
+      const pop = 0.72 + 0.28 * ps.markerP;
+      ctx.save();
+      ctx.globalAlpha *= ps.alpha * ps.markerP;
+      ctx.translate(placed.cx, placed.cy);
+      ctx.scale(pop, pop);
+      if (ps.marker === 'question') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = 'rgba(20, 24, 30, 0.16)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.beginPath(); ctx.arc(0, 0, mSize * 0.46, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = accent;
+        ctx.font = font(Math.round(mSize * 0.62), 900);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('?', 0, 2);
+      } else if (ps.marker === 'sweat') {
+        ctx.fillStyle = '#E0F2FE';
+        ctx.strokeStyle = '#0284C7';
+        ctx.lineWidth = 3;
+        const r = mSize * 0.34;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.35);
+        ctx.bezierCurveTo(r * 1.05, -r * 0.1, r * 1.05, r * 1.1, 0, r * 1.1);
+        ctx.bezierCurveTo(-r * 1.05, r * 1.1, -r * 1.05, -r * 0.1, 0, -r * 1.35);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.ellipse(-r * 0.28, r * 0.18, r * 0.16, r * 0.32, -0.3, 0, TAU); ctx.fill();
+      } else if (ps.marker === 'shock') {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        const angles = [-2.25, -1.57, -0.88];
+        for (const a of angles) {
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * mSize * 0.18, Math.sin(a) * mSize * 0.18 + 6);
+          ctx.lineTo(Math.cos(a) * mSize * 0.52, Math.sin(a) * mSize * 0.52 + 6);
+          ctx.stroke();
+        }
+      } else if (ps.marker === 'spark') {
+        ctx.fillStyle = '#FEF3C7';
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 2.8;
+        const outer = mSize * 0.44, inner = mSize * 0.16;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = (i * Math.PI) / 4;
+          const px = Math.cos(a) * r, py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      obstacles.push(placed.rect);
+      if (reviewObjects) reviewObjects.push({ id: `${n.id}_marker`, ...placed.rect, order: Infinity });
+    }
+
+    // 2. Editorial Speech Bubble
+    if (hasBubble) {
+      const fSize = vertical ? 28 : 24;
+      ctx.save();
+      ctx.font = font(fSize, 800);
+      const padX = 22, padY = 14;
+      const textW = Math.min(vertical ? 340 : 320, Math.ceil(ctx.measureText(ps.bubble).width));
+      const bw = textW + padX * 2;
+      const bh = fSize + padY * 2;
+      const placed = placeBox(bw, bh, headTop + standeeH * 0.20);
+      const pop = 0.84 + 0.16 * ps.bubbleP;
+      ctx.globalAlpha *= ps.alpha * ps.bubbleP;
+      ctx.translate(placed.cx, placed.cy);
+      ctx.scale(pop, pop);
+      ctx.shadowColor = 'rgba(20, 24, 30, 0.14)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 14);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+
+      // Subtle pointer tail facing standee
+      const tailDir = placed.cx < headX ? 1 : -1;
+      const tx = tailDir * (bw / 2 - 20);
+      const ty = bh / 2 - 1;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(tx - 8, ty);
+      ctx.lineTo(tx + tailDir * 10, ty + 11);
+      ctx.lineTo(tx + 8, ty);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(tx - 8, ty + 1);
+      ctx.lineTo(tx + tailDir * 10, ty + 11);
+      ctx.lineTo(tx + 8, ty + 1);
+      ctx.stroke();
+
+      ctx.fillStyle = palette.ink;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ps.bubble, 0, 1, textW);
+      ctx.restore();
+      if (reviewObjects) reviewObjects.push({ id: `${n.id}_bubble`, ...placed.rect, order: Infinity });
+    }
   }
 
   // The editor's node size includes interaction padding. Check the actual base
@@ -2855,6 +3238,14 @@ window.CineSpatialAtlas = (() => {
       boundsOut.push({ id: n.id, points: corners.map((c) => [c[0], c[1]]) });
     }
 
+    const callouts = [];
+    const cardAvoidBoxes = boundsOut.map((b) => ({
+      l: Math.min(...b.points.map((p) => p[0])),
+      r: Math.max(...b.points.map((p) => p[0])),
+      t: Math.min(...b.points.map((p) => p[1])),
+      b: Math.max(...b.points.map((p) => p[1])),
+    }));
+
     for (const { n } of uprightNodes) {
       const enterU = n.present ? 1 : C.applyEase((t - n.enter) / 0.52, '0/100');
       const base = proj(n.wx,n.wy);
@@ -2884,7 +3275,10 @@ window.CineSpatialAtlas = (() => {
       if (n.kind === 'voxel_stack') drawVoxelStack(ctx, proj, {...n,label:state.label}, enterU, palette, state);
       else if (n.kind === 'gpu_prop') drawGpuProp(ctx, proj, n, enterU, t, palette, state.spread);
       else if (n.kind === 'layer_tower') drawLayerTower(ctx, proj, n, enterU, palette, state.spread);
-      else if (n.kind === 'character_standee') drawStandee(ctx, proj, n, enterU, t, image, palette, state.gesture, atlas);
+      else if (n.kind === 'character_standee') {
+        drawStandee(ctx, proj, n, enterU, t, image, palette, state.gesture, atlas, state.perform);
+        if (state.perform?.enabled) callouts.push({ n, ps: state.perform });
+      }
     }
 
     ctx.restore();
@@ -2893,6 +3287,9 @@ window.CineSpatialAtlas = (() => {
     if (foreground) {
       rackFocus(ctx,focus);
       foreground();
+    }
+    for (const { n, ps } of callouts) {
+      drawStandeeCallout(ctx, proj, n, ps, W, H, palette, cardAvoidBoxes, objects);
     }
     // The traditional MG layer uses screen coordinates and stays below captions.
     if (comp.overlays || comp.compare || comp.crowd_sim || comp.stroke_paths) {
@@ -3119,5 +3516,5 @@ window.CineSpatialAtlas = (() => {
     ctx.restore();
   }
 
-  return { stepState, render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector, wrapCaptionLines };
+  return { stepState, standeeState, render, cameraAt, probe, holdKey, moving, actionAt, objectAt, makeProjector, readingProjector, wrapCaptionLines };
 })();
