@@ -3,6 +3,7 @@
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 
 > **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)。P3-A（`867c379`）与 P4（`44492b8`）代码、测试与 20 秒高考表演版预设已全部推送至 `origin/main`；P3-B 尚未生图，回家拉取 `main` 后可直接开始。
+> **新片纯 BGM 竖屏企划**：[《不管时钟怎么说》9:16 纯 BGM 卡点企划](CONCEPT_RELOJ_9x16_BGM.md)（已完成 BGM 节拍/Drop 测绘、A/B/C 三套选题与 31 秒逐拍分镜，供换机后确认并直接落地）。
 
 ## 当前状态与已推送提交记录
 
