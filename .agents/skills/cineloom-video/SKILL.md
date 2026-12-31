@@ -6,7 +6,7 @@ description: >-
   full-bleed mobile cut). Covers live web fact-checking, high-impact narrative
   writing, true-3D studio atlas choreography with static jp_daily standees,
   impact_atlas high-CTR covers, warm non-shrill Seed-Audio-1.5 narration, clean
-  BGM + transition-only SFX mixing, and 4-platform release hygiene. Use whenever
+  BGM + camera-move and transition SFX mixing, and 4-platform release hygiene. Use whenever
   creating, editing, or rendering any CineLoom video episode.
 metadata:
   short-description: CineLoom V11 3D Spatial Atlas video production & QA playbook
@@ -51,7 +51,7 @@ metadata:
    - 渲染前必须目检生成的 `cover_mobile_240.png`，确保 240px 手机缩略图 0.5 秒一眼读清。
    - 视觉基准参考：[references/visual_benchmark.jpg](references/visual_benchmark.jpg) · [references/cover_benchmark.png](references/cover_benchmark.png)。
 
-## 3. 声音铁律（温润人声 + 干净 BGM + 纯转场音效）
+## 3. 声音铁律（温润人声 + 干净 BGM + 运镜与转场音效）
 
 1. **人声必须温润自然、绝不尖锐爆鸣**：
    - 优先使用火山方舟 **`Seed-Audio-1.5`**（`--tts seed_audio --speaker susu_female`，优先配合 `--voice-ref` 锁定已验证的温润女声或磁性男声参考，自动多幕克隆 + RMS 统一 + `per_act_vad` 分幕锁定对轨）。
@@ -60,8 +60,10 @@ metadata:
 2. **BGM 干净留白，绝不干声裸奔、绝不抢人声**：
    - 优先使用用户提供或 `assets/bgm/<mood>/` 中授权清晰的真实纯音乐（`--bgm-file ... --bgm-volume 0.22`，开启 `duck_bgm` 侧链自然避让，混音目标 `-13.5 ~ -14 LUFS`）。
    - 若无本地真实曲目，才退回内置 `atlas_tech`；**禁止正片设 `bgm_id: "none"`，禁止混音时丢失旁白人声轨**。
-3. **微音效做大减法——默认只留纯转场**：
-   - 正片剧本默认设置 **`"micro_sfx_mode": "transitions_only"`**，自动过滤杂乱的 `card_pop`/`ui_tick`/`sub_drop`/`shutter_snap`，只保留间距 `≥ 2.2s` 的轻柔平滑转场 `whoosh`。
+3. **保留运镜风声和转场音效**：
+   - 同一幕内的推拉、横移、绕行也要保留原有的掠过声。快速甩镜用短促的 `whoosh_fast`，平滑移动用轻柔的 `whoosh_soft`。声音跟着镜头走，静止读卡时留白。
+   - 默认开启 `micro_sfx`，使用 `"micro_sfx_mode": "transitions_only"`。该模式会读取 `atlas_stage.track` 和 `spatial_board.track`，在运镜时间段中点对齐风声峰值。运镜与转场共用 2.2 秒最小间隔，避免重复叠音。继续过滤 `card_pop`、`ui_tick`、`sub_drop` 和 `shutter_snap`。
+   - 无旁白版、纯伴奏版和替换 BGM 时同样保留运镜与转场声。复用画面时单独混入原微音效轨，避免带回旧旁白或旧配乐。
 
 ## 4. 标准生产与强制质检流
 
@@ -80,6 +82,7 @@ metadata:
    分别用 `--cut short --aspect 9:16` 与 `--cut full --aspect 16:9` 渲染并带 `--web-copy`，确认日志中 `per_act_vad` 句间停顿全部命中。
 4. **渲染后听觉 + 回归体检（必做）**：
    - 导出成片开头 / 中段 / 结尾音频亲耳核查：人声温润不尖锐、全程音色一致、BGM 不抢戏、无杂乱点击音、响度约 `-14 LUFS`。
+   - 抽听成片中的幕内运镜和跨幕转场，确认风声跟画面同步、转场处无双响，且不盖过旁白或音乐。无人声版也要检查。
    - 若改动了引擎代码或内置预设，必须跑完 `.venv/bin/python -m unittest discover -s tests` 与 `.venv/bin/python cineloom.py --audit-svg` 全绿，并同步更新 `docs/HANDOFF.md` 与 `docs/FEATURES.md`。
 5. **四平台发布规范**：
    - **B站**：传 `16:9` 完整版 + `16:9` 封面 + 章节导航，删掉平台自动误加的无关标签。

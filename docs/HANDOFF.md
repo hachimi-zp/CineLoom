@@ -4,9 +4,13 @@
 
 ## 当前状态
 
+[横版 AI 科普对标研究](BILIBILI_CREATOR_BENCHMARK_CODEX.md) 收录 12 个账号、26 条作品及高考篇重剪提案。
+
+后续出片保留幕内运镜和跨幕转场的风声，包括无人声版与换配乐版。使用 `micro_sfx_mode: "transitions_only"`，成片抽听时分别检查两类声音。
+
 已按同赛道头部爆款标杆（抖音 6.6 万赞《别再让AI当专家》+ B站 554 万播日常痛点+底层原理路线）完成全新一期强网感双剪辑成片《别再喊AI当专家！披件白大褂不涨智商，3招让它秒变靠谱》，剧本已入库 [presets/v11_stop_persona_myth.json](../presets/v11_stop_persona_myth.json)，**双版样片等待用户审片确认，尚未向任何平台发布**。
 
-正片继续严格遵循 V11 亮白摄影棚、真三维空间图谱、100% 静态整张立绘和描边字幕，采用已确认的最佳音频组合（火山方舟 `Seed-Audio-1.5` 温润 A 号女声 `A_susu_ref_clean.wav` + 用户自选节奏 BGM `assets/bgm/tension_tech/user_selected_bgm.mp3` + `micro_sfx_mode: "transitions_only"` 纯转场音效），完整通过 P0 审稿门禁（横竖双版均 100% 兑现全部 3 招、结尾无自相矛盾且无刻意“站队”、两篇一手论文沃顿 2025.12 + EMNLP 2024 联网核查一致）。
+正片继续严格遵循 V11 亮白摄影棚、真三维空间图谱、100% 静态整张立绘和描边字幕，采用已确认的最佳音频组合（火山方舟 `Seed-Audio-1.5` 温润 A 号女声 `A_susu_ref_clean.wav` + 用户自选节奏 BGM `assets/bgm/tension_tech/user_selected_bgm.mp3` + `micro_sfx_mode: "transitions_only"` 运镜与转场音效），完整通过 P0 审稿门禁（横竖双版均 100% 兑现全部 3 招、结尾无自相矛盾且无刻意“站队”、两篇一手论文沃顿 2025.12 + EMNLP 2024 联网核查一致）。
 
 | 本机目录 | 画面 | 时长 | 场景 / 台词 | 渲染与音频验收 |
 | --- | --- | --- | --- | --- |

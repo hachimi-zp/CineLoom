@@ -128,7 +128,7 @@
 | 节拍检测与高燃卡拍电音 BGM | NumPy 频谱通量 BPM/鼓点检测、推荐剪辑窗与 124 BPM 程序化电子卡拍 BGM 合成 | 已实现 | `src/audio/beat_sync.py:detect_audio_beats,synth_pv_electronic_bgm,resolve_beat_scene_durations` |
 | V11 四乐章极简科技纪录片 BGM | 112 BPM 纯 NumPy 48kHz 立体声合成，自动贴合分幕切点演进（首拍脉冲与钟琴→拨弦低音→高潮→暖和弦尾声），通过 `bgm_id: "atlas_tech"` 或 `--bgm-file atlas_tech` 启用 | 已实现 | `src/audio/atlas_bgm.py:synth_atlas_documentary_bgm` |
 | 情绪驱动原声与 Foley 音景合成 | 按分幕情绪合成弦乐/钢琴/雷雨环境音及内置 5 种 Foley WAV 包 | 已实现 | `src/audio/soundscape.py:synth_cinematic_soundscape,generate_builtin_foley_pack` |
-| 48kHz 毫秒级微音效与 3D 空间动效声 | 8 种程序化微音效 + 本地 SFX 峰值对齐自动轨道 + `micro_sfx_mode: "transitions_only"` 纯转场滤噪模式 + `space` 舞台运动音效 | 已实现 | `src/audio/micro_sfx.py:synthesize,collect_events,_filter_transitions_only,render_track`, `src/audio/motion_fx.py:motion_track` |
+| 48kHz 毫秒级微音效与 3D 空间动效声 | 8 种程序化微音效 + 本地 SFX 峰值对齐自动轨道 + `micro_sfx_mode: "transitions_only"` 保留幕内运镜及转场风声，过滤点击和快门声 + `space` 舞台运动音效 | 已实现 | `src/audio/micro_sfx.py:synthesize,collect_events,_filter_transitions_only,render_track`, `src/audio/motion_fx.py:motion_track` |
 | FFmpeg 演播室混音 | 支持 BGM 人声侧链闪避（`--no-duck` 可关）、金句高潮厅堂混响、`-14 LUFS` 响度标准化（`--no-loudnorm` 可关） | 已实现 | `src/renderer/video.py` |
 
 ### 模块 6：渲染内核、增量缓存、审片与发布导出
@@ -154,7 +154,7 @@
 | 功能 | 说明 | 状态 | 源码路径与关键符号 |
 | :--- | :--- | :--- | :--- |
 | 本地 Web 导演台 | 实时预览 iframe（支持 `16:9` / `9:16` / `3:4 封面` / `16:9 封面` 四视图切换）、单幕局部补录与单幕快看、V11 空间图谱默认 AI 生剧本、动效曲线编辑、微音效试听、静态角色换图、审片点跳转、单幕重渲、批量队列与历史记录 | 已实现 | `app.py`, `web/index.html` |
-| 项目内 Agent Skill（统一唯一版） | `cineloom-video`（整合联网事实核查、V11 3D 空间图谱、满屏双画幅、`impact_atlas` 封面、温润人声 + 纯转场音效与四平台质检规范；旧冗余 Skill 已清理） | 已实现 | `.agents/skills/cineloom-video/SKILL.md` |
+| 项目内 Agent Skill（统一唯一版） | `cineloom-video`（整合联网事实核查、V11 3D 空间图谱、满屏双画幅、`impact_atlas` 封面、温润人声 + 运镜与转场音效与四平台质检规范；旧冗余 Skill 已清理） | 已实现 | `.agents/skills/cineloom-video/SKILL.md` |
 | Three.js 离线运行库与教学模型构建脚本 | 打包 `web/stage/space3d.min.js` 及生成 `assets/models/` 下教学 GLB 的独立 Node 脚本 | 实验中（离线维护工具，非主运行链路） | `tools/space/vendor.mjs`, `tools/space/chip.mjs`, `tools/space/package.json` |
 | 高考篇完整归档工程 | 含无损配音/原创配乐 `.flac`、字幕、台词、交互式 HTML 判分演示与复现文档 | 已实现 | `episodes/gaokao/` |
 

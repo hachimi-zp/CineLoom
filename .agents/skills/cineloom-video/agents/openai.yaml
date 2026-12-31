@@ -1,4 +1,4 @@
 interface:
   display_name: "CineLoom Video Production"
-  short_description: "End-to-end CineLoom V11 3D Spatial Atlas video workflow (fact-checked script, 16:9 + 9:16 full-bleed cuts, impact_atlas covers, warm Seed-Audio narration, clean BGM + transition-only SFX)"
-  default_prompt: "Produce a CineLoom V11 3D Spatial Atlas video following cineloom-video: web-verify current facts first, write a sharp conflict-driven dual-cut script (no B2B filler or try-hard comment bait), use static jp_daily standees with impact_atlas covers, voice with warm Seed-Audio-1.5 + user/local BGM + transitions_only SFX, snapshot-check both 16:9 and 9:16, and verify tests/audio before delivery."
+  short_description: "End-to-end CineLoom V11 3D Spatial Atlas video workflow (fact-checked script, 16:9 + 9:16 full-bleed cuts, impact_atlas covers, warm Seed-Audio narration, clean BGM + camera-move and transition SFX)"
+  default_prompt: "Produce a CineLoom V11 3D Spatial Atlas video following cineloom-video: web-verify current facts first, write a sharp conflict-driven dual-cut script (no B2B filler or try-hard comment bait), use static jp_daily standees with impact_atlas covers, voice with warm Seed-Audio-1.5 + user/local BGM + camera-move and transition whooshes (transitions_only), snapshot-check both 16:9 and 9:16, and verify tests/audio before delivery."

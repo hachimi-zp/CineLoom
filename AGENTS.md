@@ -4,7 +4,7 @@ This guide orients coding agents (Codex, Claude Code, Antigravity, etc.) working
 
 > **🎯 默认视频风格铁律（最高优先级 · 所有 AI 必须遵守）**
 >
-> 1. **唯一主风格基准**：所有正片与后续视觉开发默认以 **V11 极简 3D 空间图谱科普纪录片风格**（代表作：《2027 前夜》`presets/v11_opensource_catchup_growth.json`、《AI 混战 1000 天》`presets/v11_ai_1000days_epic.json`）为准，统一执行唯一视频制作 Skill **[.agents/skills/cineloom-video/SKILL.md](.agents/skills/cineloom-video/SKILL.md)**：先联网核查最新事实、3 秒冲突开钩、亮白 Apple/瑞士摄影棚网格桌面（`composition.atlas_stage` + `theme: "atlas_light"` + `finish: "studio"`）、真 3D 针孔透视漫游/抬卡读卡、极简描边字幕（`caption_style: "outline"`）、`impact_atlas` 高点击双封面、16:9 + 9:16 满屏双画幅 60fps、温润 `Seed-Audio-1.5` 音色克隆 + 干净 BGM + `transitions_only` 纯转场音效。
+> 1. **唯一主风格基准**：所有正片与后续视觉开发默认以 **V11 极简 3D 空间图谱科普纪录片风格**（代表作：《2027 前夜》`presets/v11_opensource_catchup_growth.json`、《AI 混战 1000 天》`presets/v11_ai_1000days_epic.json`）为准，统一执行唯一视频制作 Skill **[.agents/skills/cineloom-video/SKILL.md](.agents/skills/cineloom-video/SKILL.md)**：先联网核查最新事实、3 秒冲突开钩、亮白 Apple/瑞士摄影棚网格桌面（`composition.atlas_stage` + `theme: "atlas_light"` + `finish: "studio"`）、真 3D 针孔透视漫游/抬卡读卡、极简描边字幕（`caption_style: "outline"`）、`impact_atlas` 高点击双封面、16:9 + 9:16 满屏双画幅 60fps、温润 `Seed-Audio-1.5` 音色克隆 + 干净 BGM + `transitions_only` 运镜与转场音效（含同一幕内的镜头移动，无人声版也保留）。
 > 2. **角色立绘绝对静止原画**：AI 娘定位为空间桌面上的 **纯净静态高清 2.5D 立牌**（优先用 `claude_school_think.png`、`kimi_casual.png` 等已定稿立绘）。**严禁对角色立绘做 2D 切块皮影旋转、贴皮矢量假嘴、纵向橡皮拉伸、高频摆手/点头或持续呼吸晃动**。
 > 3. **禁止跑偏到 2D 漫画大头对话风**：未经用户明确要求，**不得**将正片做成 2D 平面漫画分格/大头贴脸/粗黑气泡框风格；V14 `atlas_stage.take` 仅作为历史保留的可选副模式，**暂停继续向 2D 漫画表演方向扩展（不启动 V14 P3/P4）**，新引擎升级优先服务于 **3D 空间图谱科普纪录片** 的质感、3D 道具表现力与自动化编排。
 >

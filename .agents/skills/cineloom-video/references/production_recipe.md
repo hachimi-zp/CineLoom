@@ -12,6 +12,7 @@
   "format": "long_form",
   "bgm_id": "auto",
   "bgm_mood": "tension_tech",
+  "micro_sfx": true,
   "micro_sfx_mode": "transitions_only",
   "bpm": 112,
   "default_transition": "none",
@@ -106,6 +107,8 @@
 
 ## 4. 一键校验、快拍与双画幅渲染命令
 
+保留 `transitions_only`，它会同时为幕内运镜和跨幕转场配风声。无人声版也不要加 `--no-micro-sfx`。换配乐时如需重新混音，保留与当前画面同一时间线的 `micro_sfx.wav`，只混入一次。
+
 ```bash
 P=presets/v11_opensource_catchup_growth.json
 BGM=assets/bgm/tension_tech/user_selected_bgm.mp3
@@ -120,7 +123,7 @@ REF=output/voice_auditions/A_susu_ref_clean.wav
 .venv/bin/python cineloom.py --script "$P" --cut short --snapshot --aspect 9:16 --out-name _snap_short
 .venv/bin/python cineloom.py --script "$P" --cut full  --snapshot --aspect 16:9 --out-name _snap_full
 
-# 3. 正式渲染（温润 Seed-Audio-1.5 + 真实 BGM + 纯转场音效 + <45MB 网页版）
+# 3. 正式渲染（温润 Seed-Audio-1.5 + 真实 BGM + 运镜与转场音效 + <45MB 网页版）
 .venv/bin/python cineloom.py --script "$P" --cut short --aspect 9:16 --out-name ep_short \
   --fps 60 --tts seed_audio --speaker susu_female --voice-ref "$REF" \
   --bgm-file "$BGM" --bgm-volume 0.22 --workers 3 --shutter-angle 180 --shutter-samples 4 --web-copy
