@@ -1,13 +1,17 @@
-# CineLoom 当前交接 · V15 P3-A 与 P4 已推送至 main（换机后由 Codex 接手 P3-B）
+# CineLoom 当前交接 · V15 校园立绘与黎曼猜想竖屏版
 
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 
-> **换电脑继续 P3-B**　直接读下方 [P3-B 换机交接](#p3b-handoff)。P3-A（`867c379`）与 P4（`44492b8`）代码、测试与 20 秒高考表演版预设已全部推送至 `origin/main`；P3-B 尚未生图，回家拉取 `main` 后可直接开始。
+本次更新基于 `1897e88`。P3-B 首批 3 张和第二批 9 张校服动作均已补齐，第三批补了 5 位角色共 10 张。`assets/character_packs/jp_daily/` 新增 40 张并修订 Gemini 3 张。拉取后可在浏览器中打开[本地图册](../assets/character_packs/jp_daily/index.html)查看新图及原图对照。仅制作机保留的完整压缩包为 `output/line_v15/CineLoom_Campus_43.zip`。
+
+第二、三批增量包分别为 `output/line_v15/CineLoom_Campus_Addon_9.zip` 和 `output/line_v15/CineLoom_Campus_Addon_10.zip`。完整映射见 [poses.json](../assets/character_packs/jp_daily/poses.json)。已用 V15 预览编译器核对 15 位角色的全部 43 个动作路径。新 PNG 已逐项加入版本控制。原曲、成片和压缩包保留在制作机。
+
+本期 `presets/reloj_31.json` 使用 Claude 和 GPT。交付 `output/line_v15/reloj_1080p.mp4` 与 `reloj_1080p_web.mp4`，封面 `cover.png`。原始管线记录见 `output/reloj_release/manifest.json`。用户提供的 MI RESPIRAR 本地文件不随项目分发。参见 [复现与出处](../episodes/reloj/README.md)。
 > **新片纯 BGM 竖屏企划**：[《不管时钟怎么说》9:16 纯 BGM 卡点企划](CONCEPT_RELOJ_9x16_BGM.md)（已完成 BGM 节拍/Drop 测绘、A/B/C 三套选题与 31 秒逐拍分镜，供换机后确认并直接落地）。
 
 ## 当前状态与已推送提交记录
 
-Gemini / Antigravity 已在同步 `1ed665c` 后的 `main` 上分阶段完成 **V15 P3-A** 与 **V15 P4** 开发、全量回归测试（259/259 PASS、SVG 32/32 PASS）与 20 秒高考篇横版样片验收，并已全部推送至 `origin/main`（未发布任何视频）。**P3-B 原画姿态补齐留给 Codex 换机后接手**。
+Gemini / Antigravity 已在同步 `1ed665c` 后的 `main` 上分阶段完成 **V15 P3-A** 与 **V15 P4** 开发、全量回归测试（259/259 PASS、SVG 32/32 PASS）与 20 秒高考篇横版样片验收，并已全部推送至 `origin/main`（未发布任何视频）。本机已补齐三批校服动作，未发布。
 
 | 阶段 | 已推送提交 | 核心改动与文件 |
 | --- | --- | --- |
@@ -27,32 +31,34 @@ Gemini / Antigravity 已在同步 `1ed665c` 后的 `main` 上分阶段完成 **V
   - 自动体检与目检：`manifest.json` `frame_checks` 报告 `near_empty: []`、`low_motion: []`；`growth.json` `atlas_review` 报告 `empty_intervals: []`、`review_holds: []`、`late_payoff: false`；抽检 `0.20s / 2.65s / 3.60s / 5.00s / 8.90s / 15.50s / 16.80s / 18.60s` 全程关键帧确认首帧同显 5 分/0 分、Claude 仅在听到「怎么一分都没有」后反应不剧透 D、气泡/问号避开面部与考卷分数、前景木尺仅在 `3.60s` 与 `16.80s` 移镜时从左下边缘掠过并在停稳后消失、结尾回到精确首镜并自然停在角色反应。
 - **回归测试**：`python -m unittest discover -s tests` 全部 **259 项通过**（含原 `test_v15_explainer.py`、`test_v10_micro_sfx.py` 及新增 P3-A/P4 专项测试），`python cineloom.py --audit-svg` **32/32 通过（失败 0）**。
 
-## 已知边界与待补姿态清单（交由 Codex 接手 P3-B）
+## 已知边界与姿态清单
 
 ### 已知边界 / 注意事项
 1. 空间投影气泡与反应符号通过候选四方位 + 与面部/卡片/字幕安全区最小重叠面积自动避让；在极窄 9:16 竖屏特写下若卡片几乎占满全屏，气泡会优先压向角色外上方，建议长台词仍走底部字幕、气泡保持 ≤6 字短词。
 2. 前景 `pass_during_move` 道具依赖世界坐标投影加视差系数，需结合镜头 `zoom`/`cam_y` 做快拍或草稿目检确认进出屏幕边缘位置（避免在静止画面遮挡文字）。
 3. `presets/v15_gaokao_performance_20s.json` 中 `explicit_foley` 默认关闭（纯风声模式）；如需纸张滑过或盖章拟音，可在剧本显式设置 `"explicit_foley": true` 并写明 `sfx_events`。
 
-### P3-B 待补姿态缺口（供 Codex 额度恢复后核对与制图）
+### P3-B 校服姿态进度
 
-引擎已在 `growth.json` 的 `atlas_review.missing_poses` 自动记下本轮样片触发的 2 处校服姿态缺口（当前已优雅回退为 `claude_school_think.png`），连同后续双人对话常用需求汇总如下（现有库中 Claude 仅 1 张校服图 `claude_school_think.png` + 2 张常服图；GPT 仅 1 张校服图 `gpt_school_smile.png` + 2 张常服图）：
+高考篇已经接入 Claude 的两张姿态。浏览器现预加载表演与双人对话中的姿态图片，更新脚本后可直接定位到动作发生的帧审图。
 
-| 角色 | 已有校服资产（勿重绘） | 本轮样片实测缺口（优先） | 建议 Codex P3-B 补齐的校服姿态（各 6–7 张） |
-| --- | --- | --- | --- |
-| **Claude** | `claude_school_think.png` | `school_grieved`（2.26s 委屈申诉零分）、`school_puzzled`（17.95s 疑惑追问谁出的题） | `school_grieved`（委屈/申诉）、`school_puzzled`（疑惑）、`school_shock`（震惊）、`school_smug`（得意/松口气）、`school_point`（指向卷面）、`school_raise_hand`（举手提问） |
-| **GPT** | `gpt_school_smile.png` | 双人测试夹具实测缺口：`school_explain`（讲解） | `school_explain`（讲解/指向）、`school_puzzled`（疑惑）、`school_shock`（震惊，现有 `gpt_casual_shock.png` 为常服）、`school_grieved`（委屈）、`school_smug`（得意）、`school_raise_hand`（举手） |
+| 角色 | 保留的旧图 | 这套立绘的六个动作 |
+| --- | --- | --- |
+| Claude | `claude_school_think.png` | `school_grieved`、`school_puzzled`、`school_smug`、`school_shock`、`school_raise_hand`、`school_point` |
+| GPT | `gpt_school_smile.png` | `school_grieved`、`school_puzzled`、`school_smug`、`school_shock`、`school_raise_hand`、`school_explain` |
 
-Codex 接手 P3-B 补图并审过静帧后，只需把新图路径填入节点 `poses: { "school_grieved": "...", "school_puzzled": "..." }` 即可零代码改动直接生效。
+在 `assets/character_packs/jp_daily/poses.json` 中按角色键取出动作映射，写入立牌的 `poses`。
+
+已更新 `presets/v15_gaokao_performance_20s.json` 的两条 poses 映射。测试同时覆盖有图解析和缺图回退。另修复了横版字幕审查的 direction 作用域报错。
 
 ## 下一步建议
 
 <a id="p3b-handoff"></a>
-### P3-B 换机交接与美术基准（供新电脑 Codex 直接续接）
+### P3-B 复现与美术基准
 
 [日常立绘库与署名](../assets/character_packs/jp_daily/README.md) 基准为 34 张 1024 × 1536 RGBA 透明 PNG（`.gitignore` 忽略 `assets/character_packs/` 新文件，新图确认后须逐张 `git add -f -- 具体文件路径` 并用 `git ls-tree -r --name-only origin/main -- assets/character_packs/jp_daily` 复核）。
 
-- **美术与比例标准**：保持校服、脸型、眼睛画法、发饰和头身比例与主参考（`claude_school_think.png` / `gpt_school_smile.png`）一致；1024 × 1536 RGBA 透明 PNG，检查白底与深底边缘、手指道具与透明边距，眼睛保持原画不做程序化改眼或拉伸。
+- **美术基准**　新校服图以 GPT 讲解、Claude 疑惑为画风参照。Gemini 按画面左玫红、右金黄区分瞳色。GLM 采用正脸揉眼版。每张 1024 × 1536 RGBA，整图使用。
 - **新电脑同步与基线复现**：
 ```sh
 git pull --ff-only origin main
@@ -60,7 +66,7 @@ python -m unittest discover -s tests
 python episodes/gaokao/opening.py
 python cineloom.py --script presets/v15_gaokao_performance_20s.json --growth-check
 ```
-- **当前进度**：P3-A（`867c379`）与 P4（`44492b8`）已全部推送至 `origin/main`；P3-B 尚未生图，等待回家换电脑后由 Codex 按上方缺口表补齐校服姿态并填入 `poses` 复测。
+- **当前进度**　259 项回归与 32 项 SVG 审计通过。下次同步前核对 [新增清单](../assets/character_packs/jp_daily/README.md)，确认每个 PNG 都在目标分支中。
 
 ## P0–P2 已交付基线
 

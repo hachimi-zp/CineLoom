@@ -892,7 +892,7 @@ window.CineSpatialAtlas = (() => {
     const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
-    const isDynamic = n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
+    const isDynamic = n.folio || n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
       || ((n.kind === 'chart_card' || n.kind === 'radar_card') && animProgress < 0.999)
       || (n.kind === 'bracket_node' && n.eliminated_abs != null);
     // Layer clocks are absolute so seeking and rendering scenes out of order agree.
@@ -966,7 +966,8 @@ window.CineSpatialAtlas = (() => {
     c.roundRect(0, 0, W, H, r);
     c.clip();
 
-    if (n.comparison) drawComparison(c,n,W,H);
+    if (n.folio) window.CineReloj(c,n,W,H,t);
+    else if (n.comparison) drawComparison(c,n,W,H);
     else if (n.kind === 'model_card') {
       if (palette.studio && !n.bg) paperStock(c,W,H,accent);
       if (n.watermark) drawBrandWatermark(c, n.watermark, W, H, palette.ink);
@@ -3478,7 +3479,7 @@ window.CineSpatialAtlas = (() => {
     if (window.__reviewBounds && !foreground && !fullBleedPrompt && wash < 1) {
       const halfW = Math.min(capWidth / 2, maxLineW * .5 + 16);
       const halfH = Math.max(32, totalH * .5 + 8);
-      window.__reviewInk = direction.collisions(letters, objects, W, H,
+      window.__reviewInk = window.CineDirection.collisions(letters, objects, W, H,
         { l: capX - halfW, r: capX + halfW, t: capCenterY - halfH, b: capCenterY + halfH });
       for (const { n } of uprightNodes) {
         if (overlapsCaption(n, proj, capX - halfW, capX + halfW, capCenterY - halfH, capCenterY + halfH))

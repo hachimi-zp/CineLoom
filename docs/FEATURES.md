@@ -1,5 +1,11 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+## V15 本地更新 · 校园立绘与黎曼图解
+
+- `web/stage/hybrid_engine.js` 预加载整图动作和双人对话的实际姿态，修复回退到基础立绘的问题。`web/stage/spatial_atlas.js` 修复带字幕快拍时的碰撞审查。回归见 `tests/test_v15_p4_spatial_sound.py`。
+- `assets/character_packs/jp_daily/README.md` 列出新增 40 张、修色 3 张。Claude 和 GPT 各有 6 张配套校服动作。第三批为 Gemini、DeepSeek、Qwen、GLM 和 Grok 各补 2 张。高考篇预设绑定两张 Claude 新图。
+- `src/engine/stage_builder.py` 按需加载 `web/stage/reloj.js`，供 `presets/reloj_31.json` 使用。该集专用图解绘制临界线、假设反例、时钟与证明卡，复用空间图谱机位及表演管线。详见 [复现说明](../episodes/reloj/README.md)。
+
 > **盘点基线**：仓库 `main`（V15.0.0），增长与音频功能更新 `2026-12-31`。
 > **盘点原则**：完全以当前仓库源码为唯一真相源，忽略过往对话记忆与旧交接文档中的规划陈述。  
 > **状态口径**：`已实现`（已接通 CLI/Web/管线且可用）｜`实验中`（已有代码与测试/样片但偏专题或独立工具）｜`未接通入口`（代码存在但未挂入主 CLI 或 Web UI）｜`已废弃`（仅留向下兼容垫片，无活跃调用方）。
