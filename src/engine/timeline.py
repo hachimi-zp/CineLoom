@@ -146,12 +146,12 @@ def _resolve_trigger_time(
     return max(scene_start, min(scene_end - 0.05, scene_start + span * frac + offset))
 
 
-def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[TimedSubtitle]) -> None:
+def _resolve_scene_events(timed_scenes: List[TimedScene], subtitles: Sequence[TimedSubtitle], *, beat_clock=None) -> None:
     """用对齐后的精确时间戳回填 milestones、sequence_extinguish 和 cues。"""
     from .spatial_board import compile_boards
     from .spatial_atlas import compile_atlases
     compile_boards(timed_scenes)
-    compile_atlases(timed_scenes, subtitles)
+    compile_atlases(timed_scenes, subtitles, beat_clock=beat_clock)
     for sc in timed_scenes:
         sc_subs = [sb for sb in subtitles if sb.scene_index == sc.index]
         span = max(0.1, sc.end_sec - sc.start_sec)
@@ -311,6 +311,7 @@ def _assemble_scenes_and_subtitles(
     spans: List[AlignedLineSpan],
     line_meta: List[Tuple[int, int, bool]],
     total_dur: float,
+    *, bpm=0.0, beat_times=None,
 ) -> Tuple[List[TimedScene], List[TimedSubtitle], List[Tuple[float, float]]]:
     subtitles: List[TimedSubtitle] = []
     for sp, (s_idx, l_idx, is_q) in zip(spans, line_meta):
@@ -366,13 +367,17 @@ def _assemble_scenes_and_subtitles(
         timed_scenes[0].start_sec = 0.0
         timed_scenes[-1].end_sec = total_dur
 
-    _resolve_scene_events(timed_scenes, subtitles)
+    # Voice timelines historically ignored the project grid unless a cue needs it.
+    atlases = ((s.composition or {}).get("atlas_stage") for s in timed_scenes)
+    has_markers = any(isinstance(a, dict) and a.get("markers") for a in atlases)
+    clock = _beat_clock(bpm, beat_times) if has_markers else None
+    _resolve_scene_events(timed_scenes, subtitles, beat_clock=clock)
     quote_ranges = _extract_quote_ranges(subtitles)
     return timed_scenes, subtitles, quote_ranges
 
 
-def scene_durations(scenes, bpm=0.0, beat_times=None):
-    """Return durations on the audio clock, retaining any lead-in before beat zero."""
+def _beat_clock(bpm, beat_times):
+    """Map a scene-relative, zero-based beat position to absolute audio seconds."""
     if beat_times is not None and not isinstance(beat_times, (list, tuple)):
         raise ValueError("beat_times 应为秒数数组")
     if not math.isfinite(bpm) or bpm < 0:
@@ -390,19 +395,30 @@ def scene_durations(scenes, bpm=0.0, beat_times=None):
             return grid[-1] + (pos - len(grid) + 1) * period
         return grid[i] + (pos - i) * (grid[i+1] - grid[i])
 
+    def clock(cursor, beats):
+        if not grid:
+            return cursor + beats * period
+        i = max(0, bisect_right(grid, cursor) - 1)
+        phase = max(0.0, cursor - grid[i]) / (at(i + 1) - grid[i])
+        return at(i + phase + beats)
+
+    return clock if period else None
+
+
+def scene_durations(scenes, bpm=0.0, beat_times=None):
+    """Return durations on the audio clock, retaining any lead-in before beat zero."""
+    return _durations_on_clock(scenes, _beat_clock(bpm, beat_times), bool(beat_times))
+
+
+def _durations_on_clock(scenes, clock, using_grid):
     cursor = 0.0
     result = []
     for sc in scenes:
-        if sc.get("beats") is not None and period:
+        if sc.get("beats") is not None and clock:
             beats = float(sc["beats"])
             if not math.isfinite(beats) or beats <= 0:
                 raise ValueError("每幕 beats 必须为正数")
-            if grid:
-                i = max(0, bisect_right(grid, cursor) - 1)
-                phase = max(0.0, cursor - grid[i]) / (at(i + 1) - grid[i])
-                dur = at(i + phase + beats) - cursor
-            else:
-                dur = max(0.35, beats * period)
+            dur = clock(cursor, beats) - cursor if using_grid else max(0.35, clock(0, beats))
         else:
             dur = max(0.5, float(sc.get("duration_sec") or 5.5))
         result.append(dur)
@@ -416,7 +432,8 @@ def _build_duration_only_scenes(
     beat_times: Sequence[float] | None = None,
 ) -> Tuple[float, List[TimedScene]]:
     """无口播 / 纯 BGM 节拍模式：支持按 BPM 拍数（`beats`）或显式 `duration_sec` 构造无缝时间轴。"""
-    durations = scene_durations(scenes_cfg, bpm, beat_times)
+    clock = _beat_clock(bpm, beat_times)
+    durations = _durations_on_clock(scenes_cfg, clock, bool(beat_times))
     timed_scenes: List[TimedScene] = []
     cursor = 0.0
     for s_idx, sc in enumerate(scenes_cfg):
@@ -449,7 +466,7 @@ def _build_duration_only_scenes(
                 for item in timed_scenes[-4:]
             ]
         cursor += dur
-    _resolve_scene_events(timed_scenes, [])
+    _resolve_scene_events(timed_scenes, [], beat_clock=clock)
     return cursor, timed_scenes
 
 
@@ -619,7 +636,7 @@ def build_voice_and_timeline(
             align_mode=align_mode,
         )
     timed_scenes, subtitles, quote_ranges = _assemble_scenes_and_subtitles(
-        scenes_cfg, align_out.spans, line_meta, total_dur
+        scenes_cfg, align_out.spans, line_meta, total_dur, bpm=bpm, beat_times=project.get("beat_times")
     )
 
     return TimelineBundle(
@@ -655,5 +672,7 @@ def build_preview_timeline(
     est_voice_dur = max(6.0, total_chars / max(1.5, chars_per_sec) + len(flat_lines) * 0.25)
     total_dur = est_voice_dur + tail_pad_sec
     spans = align_lines_proportional(flat_lines, est_voice_dur)
-    timed_scenes, subtitles, _ = _assemble_scenes_and_subtitles(scenes_cfg, spans, line_meta, total_dur)
+    timed_scenes, subtitles, _ = _assemble_scenes_and_subtitles(
+        scenes_cfg, spans, line_meta, total_dur, bpm=bpm, beat_times=project.get("beat_times")
+    )
     return total_dur, timed_scenes, subtitles

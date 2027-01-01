@@ -174,7 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--align",
         type=str,
         default="auto",
-        choices=["auto", "native", "whisper_api", "whisper_local", "vad", "proportional"],
+        choices=["auto", "native", "whisper_api", "whisper_local", "stable_ts", "vad", "proportional"],
         help="时间轴对齐模式（默认 auto：原生词边界 → Whisper 强制对齐 → NumPy VAD 气口吸附）",
     )
     parser.add_argument("--bgm-file", type=str, default="", help="自定义 BGM 路径、soundscape（默认）、beat_sync（V8.0 高燃电音卡拍）或 none（纯人声）")

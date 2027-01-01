@@ -79,6 +79,8 @@ def align_script_lines_with_word_timestamps(
     word_bounds: Sequence[WordBound],
     audio_dur: float,
     min_line_dur: float = 0.35,
+    *,
+    min_chars: int = 4,
 ) -> Optional[List[AlignedLineSpan]]:
     """
     核心 DP 强制对齐器：
@@ -90,7 +92,7 @@ def align_script_lines_with_word_timestamps(
         return None
 
     asr_str, asr_times = _expand_word_bounds_to_chars(word_bounds)
-    if len(asr_times) < 4:
+    if len(asr_times) < min_chars:
         return None
 
     # 拼出原剧本字符流及每行在字符流中的起止索引 [s_idx, e_idx)
@@ -605,6 +607,38 @@ def align_lines_proportional(
 # ---------------------------------------------------------------------
 # 4. 统一对外调度入口
 # ---------------------------------------------------------------------
+def _align_with_stable_ts(flat_lines, audio_path, audio_dur):
+    """Stabilize Chinese word boundaries, then align to the original marked script."""
+    import stable_whisper  # type: ignore
+
+    model_name = os.getenv("WHISPER_MODEL", "").strip() or "base"
+    model = stable_whisper.load_model(model_name)
+    result = model.transcribe(str(audio_path), language="zh", vad=True, word_timestamps=True)
+
+    def field(obj, key):
+        return obj.get(key) if isinstance(obj, dict) else getattr(obj, key, None)
+
+    bounds = []
+    for segment in field(result, "segments") or []:
+        for word in field(segment, "words") or []:
+            start, end = field(word, "start"), field(word, "end")
+            text = field(word, "word")
+            if (text and start is not None and end is not None
+                    and 0 <= start < audio_dur and start < end <= audio_dur + .1):
+                bounds.append(WordBound(float(start), min(float(end), audio_dur), text))
+    # Allow very short Chinese scripts while retaining the legacy coverage guard on long ones.
+    count = sum(len(clean_for_count(line)) for _, line in flat_lines)
+    spans = align_script_lines_with_word_timestamps(
+        flat_lines, bounds, audio_dur, min_line_dur=.05, min_chars=max(1, min(4, count))
+    )
+    if not spans:
+        raise ValueError("词时间戳不足或未匹配到剧本")
+    spans[-1].end_sec = audio_dur
+    if any(not 0 <= s.start_sec < s.end_sec <= audio_dur for s in spans):
+        raise ValueError("词时间戳越界")
+    return AlignmentOutput(spans, "stable_ts", f"stable-ts 中文词级对齐（{model_name}，{len(bounds)} 词）")
+
+
 def align_lines_to_audio(
     flat_lines: Sequence[Tuple[int, str]],
     audio_path: Path,
@@ -614,7 +648,7 @@ def align_lines_to_audio(
 ) -> AlignmentOutput:
     """
     根据 align_mode 智能选择最佳时间轴对齐策略：
-    auto / native / whisper_api / whisper_local / vad / proportional
+    auto / native / whisper_api / whisper_local / stable_ts / vad / proportional
     """
     mode = (align_mode or "auto").lower().strip()
     full_prompt = " ".join(strip_markers(ln) for _, ln in flat_lines)
@@ -625,8 +659,18 @@ def align_lines_to_audio(
         if aligned:
             return AlignmentOutput(spans=aligned, method_used="native_bounds", detail=f"原生词边界 DP 对齐（{len(native_bounds)} 词）")
 
-    # 2) 远程 Whisper API 强制对齐
+    # 2) Optional local stable-ts never falls through to a remote provider.
     reload_env()
+    fallback = ""
+    if mode == "stable_ts":
+        try:
+            return _align_with_stable_ts(flat_lines, audio_path, audio_dur)
+        except Exception as exc:
+            missing = isinstance(exc, ModuleNotFoundError) and exc.name == "stable_whisper"
+            reason = "未安装 stable_whisper" if missing else str(exc)
+            fallback = f"stable_ts 不可用（{reason}），回退到 "
+
+    # 远程 Whisper API 强制对齐
     has_whisper_api = bool(os.getenv("WHISPER_API_KEY", "").strip())
     if mode == "whisper_api" or (mode == "auto" and has_whisper_api):
         try:
@@ -650,7 +694,7 @@ def align_lines_to_audio(
                 raise RuntimeError(f"本地 faster-whisper 强制对齐失败: {exc}") from exc
 
     # 4) 零依赖纯 NumPy VAD 静音气口吸附对齐
-    if mode in ("auto", "vad"):
+    if mode in ("auto", "vad", "stable_ts"):
         try:
             samples = decode_mono_pcm(audio_path, sample_rate=16000)
             spans, snapped = align_lines_with_numpy_vad(flat_lines, samples, audio_dur, sample_rate=16000)
@@ -658,7 +702,7 @@ def align_lines_to_audio(
                 return AlignmentOutput(
                     spans=spans,
                     method_used="numpy_vad",
-                    detail=f"NumPy VAD 气口吸附对齐（命中 {snapped}/{max(0, len(flat_lines) - 1)} 处停顿）",
+                    detail=f"{fallback}NumPy VAD 气口吸附对齐（命中 {snapped}/{max(0, len(flat_lines) - 1)} 处停顿）",
                 )
         except Exception:
             if mode == "vad":
@@ -668,5 +712,5 @@ def align_lines_to_audio(
     return AlignmentOutput(
         spans=align_lines_proportional(flat_lines, audio_dur),
         method_used="proportional",
-        detail="字数与标点停顿权重估算",
+        detail=f"{fallback}字数与标点停顿权重估算",
     )

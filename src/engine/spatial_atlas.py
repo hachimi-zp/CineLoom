@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from graphlib import CycleError, TopologicalSorter
 from math import isfinite
 from .atlas_direction import add_results, bind_layer, compile_props, compile_panels
 from .atlas_performance import (
@@ -140,7 +141,56 @@ def _compile_actions(items, nodes, motions, to_abs_time, scene_end, *, preset_li
     motions.sort(key=lambda m: m["start"])
 
 
-def compile_atlases(scenes, subtitles=()):
+_MARKER_SOURCES = {"t", "at", "beat", "on_keyword", "on_line", "on_word", "at_marker"}
+
+
+def _marker_number(value):
+    if type(value) not in (int, float) or not isfinite(value):
+        raise ValueError(f"atlas_stage marker 需要有限数值: {value!r}")
+    return float(value)
+
+
+def _compile_markers(specs, resolved, relative_time, start):
+    """Resolve forward references once, without recursing through long chains."""
+    if not isinstance(specs, dict):
+        raise ValueError("atlas_stage markers 需要名称到时间的映射")
+    graph = TopologicalSorter()
+    for name, spec in specs.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("atlas_stage marker 名称不能为空")
+        graph.add(name)
+        if isinstance(spec, dict):
+            if len(_MARKER_SOURCES.intersection(spec)) != 1:
+                raise ValueError(f"atlas_stage marker {name!r} 需要唯一时间来源")
+            if "at_marker" in spec:
+                parent = spec["at_marker"]
+                if not isinstance(parent, str) or parent not in specs:
+                    raise ValueError(f"atlas_stage marker {name!r} 引用未知 marker {parent!r}")
+                graph.add(name, parent)
+    try:
+        order = list(graph.static_order())
+    except CycleError as exc:
+        raise ValueError("atlas_stage markers 循环引用: " + " -> ".join(exc.args[1])) from exc
+    for name in order:
+        spec = specs[name]
+        if not isinstance(spec, dict):
+            spec = {"t": spec}
+        try:
+            for key in ("t", "at", "offset", "offset_sec"):
+                if key in spec:
+                    _marker_number(spec[key])
+            for key in ("on_keyword", "on_word"):
+                if key in spec and (not isinstance(spec[key], str) or not spec[key].strip()):
+                    raise ValueError(f"{key} 需要非空字符串")
+            if "on_line" in spec and type(spec["on_line"]) is not int:
+                raise ValueError("on_line 需要整数")
+            t = relative_time(spec, marker=True)
+        except (ValueError, TypeError, OverflowError) as exc:
+            raise ValueError(f"atlas_stage marker {name!r}: {exc}") from exc
+        resolved[name] = {"t": t, "abs": start + t}
+
+
+def compile_atlases(scenes, subtitles=(), *, beat_clock=None):
     """Compile consecutive `composition.atlas_stage` scenes sharing a `world` into one absolute-time 3D world."""
     active_world = None
     nodes = edges = spines = keys = motions = None
@@ -181,13 +231,13 @@ def compile_atlases(scenes, subtitles=()):
         catch_cut = hook_boundary == start and not atlas.get("allow_empty")
         hook_boundary = None
         compile_take(atlas, dur, axis)
-        marks = {}
+        word_marks = {}
         for word in atlas.get("word_marks", []):
             sec = float(word["t"])
             if not word["text"] or not 0 <= sec < dur:
                 raise ValueError("atlas_stage 词时间戳无效")
-            marks.setdefault(word["text"], []).append(sec)
-        for times in marks.values():
+            word_marks.setdefault(word["text"], []).append(sec)
+        for times in word_marks.values():
             times.sort()
         if "portrait_zoom" in atlas and not 0 < float(atlas["portrait_zoom"]) <= 4:
             raise ValueError("atlas_stage portrait_zoom 无效")
@@ -201,13 +251,22 @@ def compile_atlases(scenes, subtitles=()):
                 return float(item["offset_sec"])
             return float(item.get("offset", 0.0))
 
-        def _match_keyword_in_subs(kw, subs, occurrence=1):
+        def _match_keyword_in_subs(kw, subs, occurrence=1, *, repeated=False):
             from ..audio.aligner import clean_for_count, strip_markers
             kw_s = str(kw or "").strip()
             kw_clean = clean_for_count(kw_s)
             hits = []
             for sub in subs:
                 plain = strip_markers(sub.raw_text)
+                if repeated and kw_clean:
+                    # Markers count every occurrence, including repeats within a line.
+                    cleaned = clean_for_count(plain)
+                    pos = cleaned.find(kw_clean)
+                    while pos >= 0:
+                        frac = min(.95, pos / len(cleaned))
+                        hits.append(sub.start_sec + (sub.end_sec - sub.start_sec) * frac)
+                        pos = cleaned.find(kw_clean, pos + len(kw_clean))
+                    continue
                 pos = plain.find(kw_s)
                 if pos >= 0:
                     prefix = len(clean_for_count(plain[:pos]))
@@ -224,20 +283,42 @@ def compile_atlases(scenes, subtitles=()):
                 return None
             return hits[occurrence - 1]
 
-        def to_abs_time(item, default_at=0.0):
+        resolved = {}
+
+        def relative_time(item, default_at=0.0, *, marker=False):
+            if "at_marker" in item:
+                name = item["at_marker"]
+                if not isinstance(name, str) or name not in resolved:
+                    raise ValueError(f"atlas_stage 未知 marker {name!r}")
+                off = _marker_number(item.get("offset_sec", item.get("offset", 0.0)))
+                sec = resolved[name]["t"] + off
+            elif marker and "beat" in item:
+                beat = _marker_number(item["beat"])
+                if beat < 0 or beat_clock is None:
+                    raise ValueError("beat 需要非负拍位和 bpm 或 beat_times")
+                sec = beat_clock(start, beat) - start + _offset_of(item)
+            else:
+                sec = cue_seconds(item, default_at, marker)
+            if not isfinite(sec) or not -1e-6 <= sec <= dur + 1e-6:
+                raise ValueError(f"atlas_stage 事件时间 {sec:.2f}s 超出本幕时长 {dur:.2f}s")
+            return max(0.0, min(dur, sec))
+
+        def cue_seconds(item, default_at, marker):
             off = _offset_of(item)
             if "on_word" in item:
                 word = item["on_word"]
                 occurrence = item.get("occurrence", 1)
-                if type(occurrence) is not int or not 1 <= occurrence <= len(marks.get(word, [])):
+                if type(occurrence) is not int or not 1 <= occurrence <= len(word_marks.get(word, [])):
                     raise ValueError(f"atlas_stage 未命中词时间戳 {word}")
-                sec = marks[word][occurrence - 1] + off
+                sec = word_marks[word][occurrence - 1] + off
             elif "on_keyword" in item or "on_line" in item:
                 subs = _scene_subs()
                 if not subs:
                     raise ValueError("atlas_stage 关键词/行号触发需要字幕或台词 lines")
                 if "on_keyword" in item and str(item.get("on_keyword", "")).strip():
-                    hit = _match_keyword_in_subs(item["on_keyword"], subs, item.get("occurrence", 1))
+                    hit = _match_keyword_in_subs(item["on_keyword"], subs, item.get("occurrence", 1), repeated=marker)
+                    if hit is None and marker:
+                        raise ValueError(f"未命中关键词 {item['on_keyword']}")
                     if hit is None:
                         from .timeline import _resolve_trigger_time
                         hit = _resolve_trigger_time({**item, "offset": 0.0}, start, start + dur, subs, default_at)
@@ -252,9 +333,14 @@ def compile_atlases(scenes, subtitles=()):
                 sec = float(item["t"]) + off
             else:
                 sec = float(item.get("at", default_at)) * dur + off
-            if not -1e-6 <= sec <= dur + 1e-6:
-                raise ValueError(f"atlas_stage 事件时间 {sec:.2f}s 超出本幕时长 {dur:.2f}s")
-            return start + max(0.0, min(dur, sec))
+            return sec
+
+        def to_abs_time(item, default_at=0.0):
+            return start + relative_time(item, default_at)
+
+        if "markers" in atlas:
+            _compile_markers(atlas["markers"], resolved, relative_time, start)
+            atlas["resolved_markers"] = resolved
 
         def resolve_ref_time(ref, offset_val=0.0, default_at=0.0):
             if isinstance(ref, str) and ref.strip():
@@ -301,7 +387,11 @@ def compile_atlases(scenes, subtitles=()):
                 "card": (480, 300),
             }
             dw, dh = defaults.get(kind, (440, 280))
-            if "enter_on" in raw:
+            if "enter_at_marker" in raw or "at_marker" in raw:
+                name = raw.get("enter_at_marker", raw.get("at_marker"))
+                offset = raw.get("enter_offset", raw.get("offset_sec", raw.get("offset", 0.0)))
+                node_enter = to_abs_time({"at_marker": name, "offset": offset})
+            elif "enter_on" in raw:
                 node_enter = resolve_ref_time(raw["enter_on"], float(raw.get("enter_offset", 0.0)), 0.0)
             elif "enter_line" in raw:
                 node_enter = resolve_ref_time(int(raw["enter_line"]), float(raw.get("enter_offset", 0.0)), 0.0)
@@ -603,10 +693,10 @@ def compile_atlases(scenes, subtitles=()):
                         arrival = hit + _offset_of(stop)
                 elif isinstance(cue, int):
                     arrival = resolve_ref_time(cue, _offset_of(stop))
-                elif isinstance(cue, dict) and any(k in cue for k in ("on_word", "on_keyword", "on_line")):
+                elif isinstance(cue, dict) and any(k in cue for k in ("on_word", "on_keyword", "on_line", "at_marker")):
                     arrival = to_abs_time(cue)
                 else:
-                    raise ValueError("atlas_stage arrive_on 需要字幕关键词、句号或 on_word/on_keyword/on_line")
+                    raise ValueError("atlas_stage arrive_on 需要字幕关键词、行号或 on_word/on_keyword/on_line/at_marker")
                 earliest = max(start, keys[-1]["end"] if keys else start)
                 t_stop = max(earliest, arrival - length)
                 length = arrival - t_stop
@@ -643,7 +733,7 @@ def compile_atlases(scenes, subtitles=()):
         for sw in atlas.get("sfx_silence_windows", []):
             if not isinstance(sw, dict):
                 raise ValueError("atlas_stage sfx_silence_windows 项需要对象")
-            sw_start = to_abs_time(sw) if any(k in sw for k in ("t", "at", "on_line", "on_keyword", "on_word")) else start + float(sw.get("start", 0.0))
+            sw_start = to_abs_time(sw) if any(k in sw for k in ("t", "at", "on_line", "on_keyword", "on_word", "at_marker")) else start + float(sw.get("start", 0.0))
             if "end" in sw:
                 sw_end = start + float(sw["end"])
             else:

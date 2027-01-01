@@ -146,6 +146,10 @@ def _scene_visual_signature(sc: TimedScene, width=0, height=0) -> Dict[str, Any]
         # earlier frames, except when an already scheduled camera targets them.
         until = sc.end_sec + .05
         active = dict(atlas)
+        # Marker definitions are editor metadata. Visual consumers already carry
+        # absolute times, while silence windows only affect the separate mix.
+        for key in ("markers", "resolved_markers", "sfx_silence_windows"):
+            active.pop(key, None)
         for key in ("track", "motion"):
             active[key] = [x for x in atlas.get(key, []) if x["start"] <= until]
         focus = set()
@@ -164,6 +168,23 @@ def _scene_visual_signature(sc: TimedScene, width=0, height=0) -> Dict[str, Any]
                 n.get("leave", math.inf) >= sc.start_sec-.05 and not
                 outside_card(n, active["track"], sc.start_sec-.05, width, height)
             )
+        ]
+        # Shared cards can enter at the shutter boundary of a previous scene.
+        # Keep order and values, distinguishing pending from completed edits.
+        def visual_times(items):
+            for item in items:
+                if item["end"] < sc.start_sec - .05:
+                    yield {**item, "start": "past", "end": "past"}
+                elif item["start"] > until:
+                    yield {**item, "start": "future", "end": "future"}
+                else:
+                    yield item
+
+        for key in ("track", "motion"):
+            active[key] = list(visual_times(active[key]))
+        active["nodes"] = [
+            {**node, **{k: list(visual_times(node[k])) for k in ("steps", "graphics", "paper_marks") if k in node}}
+            for node in active["nodes"]
         ]
         sc = replace(sc, composition={**sc.composition, "atlas_stage": active})
     asset_fps: Dict[str, Any] = {}

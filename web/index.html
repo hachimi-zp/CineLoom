@@ -145,6 +145,19 @@
   }
   .scrubber-track { position: relative; flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
   .scrubber-track input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+  #markerRuler { position:relative; height:28px; margin:0 7px; }
+  #audioWave { width:100%; height:100%; display:block; }
+  #markerHead { position:absolute; inset:0 auto 0 0; width:1px; background:var(--gold); pointer-events:none; }
+  .marker-pin { position:absolute; top:0; width:14px; height:100%; transform:translateX(-50%);
+    background:transparent; padding:0; border:0; cursor:pointer; color:var(--mint); }
+  .marker-pin::before,.marker-pin::after { content:""; position:absolute; left:50%; background:currentColor; }
+  .marker-pin::before { top:2px; bottom:0; width:1px; }
+  .marker-pin::after { top:1px; width:7px; height:7px; transform:translateX(-45%) rotate(45deg); }
+  .marker-pin:hover,.marker-pin:focus-visible { color:var(--gold); z-index:1; }
+  #markerRows label { display:grid; grid-template-columns:minmax(0,1fr) 98px; align-items:center; gap:6px; }
+  #markerRows button { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #markerRows input { margin:0; font-variant-numeric:tabular-nums; }
+  #markerError { color:var(--danger); display:block; }
   .cue-track {
     position: relative; height: 10px; background: rgba(255,255,255,0.04); border-radius: 4px; overflow: hidden;
   }
@@ -415,7 +428,11 @@
         <button id="playBtn" class="btn btn-sm btn-gold" onclick="togglePlay()">▶ 播放</button>
         <button id="audioPreviewBtn" class="btn btn-sm btn-cyan" onclick="syncAudioPreview()" title="合成/载入当前配音并与舞台画面 1:1 音画同步试听">🔊 音画同步试听</button>
         <div class="scrubber-track">
-          <input id="timeSlider" type="range" min="0" max="50" step="0.05" value="0.5" oninput="onScrub(this.value)">
+          <div id="markerRuler" hidden>
+            <canvas id="audioWave" aria-label="音频波形与起音提示"></canvas>
+            <div id="markerHead"></div><div id="markerPins"></div>
+          </div>
+          <input id="timeSlider" type="range" min="0" max="50" step="0.0001" value="0.5" oninput="onScrub(this.value)">
           <div id="cueTrack" class="cue-track" title="青/金/红竖标为本片关键词踩点事件，点击即可跳转"></div>
         </div>
         <span id="timeLabel" class="timecode">00.5s / 50.0s</span>
@@ -647,6 +664,13 @@
           <small id="planStatus"></small>
         </details>
       </div>
+      <details id="markerPanel" class="studio-options" hidden>
+        <summary>时间锚点 (Markers)</summary>
+        <small>本幕秒数 · 点击名称定位。修改过的锚点将改用固定秒数。</small>
+        <div id="markerRows"></div>
+        <button id="markerApply" class="btn btn-sm btn-cyan" onclick="applyMarkers()">应用并刷新</button>
+        <small id="markerError" role="alert"></small>
+      </details>
     </section>
     <details class="panel" id="poseLibrary">
       <summary style="cursor:pointer;font-size:14px;font-weight:bold">角色动作库</summary>
@@ -755,7 +779,7 @@
         <option value="punchy_explainer">科技解说 · 直接有力</option></select>
       <label>外置干声（可选，上传后跳过 TTS 直接强制对轨）</label>
       <div style="display:flex; gap:6px;">
-        <select id="customAudioSelect" style="flex:1;"></select>
+        <select id="customAudioSelect" style="flex:1;" onchange="resetAudioPreview(); loadWaveform()"></select>
         <label class="btn btn-sm" style="margin:0; cursor:pointer;">
           上传干声
           <input type="file" accept=".mp3,.wav,.m4a,.flac" style="display:none" onchange="uploadVoice(this)">
@@ -963,6 +987,7 @@ function syncShutter() {
     angle===0 ? '全片关闭，含峰值切镜' : '全片 ' + angle + '° · 静止帧自动单次采样';
 }
 function hydrateMotion(sc) {
+  renderMarkerEditor();
   const comp = sc.composition || sc.params?.composition;
   const b = comp?.spatial_board;
   motionEl('motionScene').textContent = '第 ' + (CURRENT_IDX+1) + ' 幕';
@@ -981,7 +1006,7 @@ function hydrateMotion(sc) {
   if(atlas) {
     motionEl('atlasTheme').value=atlas.theme || '';
     for(const [i,k] of (atlas.camera_stops||[]).entries()) {
-      add('镜头 '+(i+1)+(k.arrive_on?' · '+(k.arrive_on.on_word || k.arrive_on):''),k,'ease',
+      add('镜头 '+(i+1)+(k.arrive_on?' · '+(k.arrive_on.at_marker || k.arrive_on.on_word || k.arrive_on):''),k,'ease',
           atlas.ease || (k.move && k.move!=='glide'?'56/70':'100/100'));
     }
   } else if (b) {
@@ -1035,7 +1060,7 @@ function showMotionEase() {
     const cues=motionEl('arrivalCue'), selected=k.arrive_on;
     cues.replaceChildren();
     if(k.t!=null || k.at!=null || !selected)cues.add(new Option('按分镜起始时间',''));
-    if(selected)cues.add(new Option('当前 · '+(selected.on_word||selected),'keep',true,true));
+    if(selected)cues.add(new Option('当前 · '+(selected.at_marker||selected.on_word||selected),'keep',true,true));
     const occurrence=new Map();
     for(const [i,c] of (atlas.timed_captions||[]).entries()) {
       if(!c.text || c.start<=0 || c.start>=(atlas.camera_stops[index+1]?.t ?? Infinity))continue;
@@ -1050,7 +1075,7 @@ function showMotionEase() {
         JSON.stringify([{on_word:word.text,occurrence:count},1])));
     }
     cues.disabled=index===0 || !cues.length || k.move==='follow';
-    const hint=k.arrive_on ? '落点 · '+(k.arrive_on.on_word||k.arrive_on) : '由分镜时间控制';
+    const hint=k.arrive_on ? '落点 · '+(k.arrive_on.at_marker||k.arrive_on.on_word||k.arrive_on) : '由分镜时间控制';
     motionEl('arrivalHint').textContent=hint;
     select.disabled=index===0&&!CURRENT_IDX;
   }
@@ -2585,22 +2610,128 @@ function setPreviewMode(mode) {
   refreshPreview();
 }
 
+let waveSource = '', waveform = null, previewRevision = 0;
+function drawWaveform() {
+  const canvas = motionEl('audioWave');
+  motionEl('markerRuler').hidden = !waveform && !motionEl('markerPins').childElementCount;
+  const w = canvas.clientWidth, h = canvas.clientHeight, scale = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  if (!waveform) return;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  const {peaks, beats, duration_sec} = waveform;
+  const offset = waveform.bgm ? Number(motionEl('bgmStart').value) : 0;
+  const px = w / STAGE_META.total_dur;
+  ctx.fillStyle = 'rgba(89,201,255,.48)';
+  const dx = duration_sec * px / peaks.length;
+  peaks.forEach((v,i) => {
+    const height = Math.max(1, v * (h - 6));
+    ctx.fillRect(i * dx - offset * px, (h - height)/2, Math.max(1, dx - 1), height);
+  });
+  ctx.fillStyle = 'rgba(200,230,255,.52)';
+  beats.forEach(t => ctx.fillRect((t - offset) * px, h - 4, 1, 4));
+}
+new ResizeObserver(drawWaveform).observe(motionEl('markerRuler'));
+
+async function loadWaveform(audioUrl = '') {
+  const voice = motionEl('customAudioSelect').value;
+  const bgm = motionEl('bgmSelect').value;
+  let source;
+  if (audioUrl.startsWith('/files/')) source = {path:audioUrl.slice(7)};
+  else if (!audioUrl && voice) source = {voice_id:voice};
+  else if (/\.(wav|flac|m4a|mp3|aac)$/i.test(bgm)) source = {bgm_id:bgm};
+  const key = source ? new URLSearchParams(source).toString() : '';
+  if (key === waveSource) return drawWaveform();
+  waveSource = key;
+  waveform = null;
+  drawWaveform();
+  if (!key) return;
+  try {
+    const res = await fetch('/api/audio-peaks?' + key);
+    const data = await res.json();
+    if (key !== waveSource) return;
+    if (data.ok) waveform = {...data, bgm:!!source.bgm_id};
+    else waveSource = '';
+    drawWaveform();
+  } catch {
+    if (key === waveSource) waveSource = '';
+  }
+}
+
+function renderMarkerEditor() {
+  const rows = motionEl('markerRows'), atlas = activeAtlas();
+  rows.replaceChildren();
+  motionEl('markerError').textContent = '';
+  motionEl('markerPanel').hidden = !Object.keys(atlas?.markers || {}).length || PREVIEW_MODE.startsWith('cover');
+  const markers = STAGE_META.scenes[CURRENT_IDX]?.markers || {};
+  for (const [name, point] of Object.entries(markers).sort((a,b) => a[1].t - b[1].t)) {
+    if (!Object.hasOwn(atlas?.markers || {}, name)) continue;
+    const row = document.createElement('label'), jump = document.createElement('button');
+    jump.className = 'btn btn-sm';
+    jump.textContent = name;
+    jump.title = name + ' · ' + JSON.stringify(atlas.markers[name]);
+    jump.onclick = () => onScrub(point.abs);
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = 'any';
+    input.required = true;
+    input.dataset.name = name;
+    input.defaultValue = String(Number(point.t.toFixed(6)));
+    input.setAttribute('aria-label', name + ' · 本幕秒数');
+    row.append(jump, input);
+    rows.append(row);
+  }
+}
+
+async function applyMarkers() {
+  const atlas = activeAtlas(), button = motionEl('markerApply');
+  const draft = structuredClone(PROJECT), sc = draft.scenes[CURRENT_IDX];
+  const markers = (sc.composition || sc.params.composition).atlas_stage.markers;
+  for (const input of motionEl('markerRows').querySelectorAll('input')) {
+    if (!input.reportValidity()) return;
+    if (input.valueAsNumber !== Number(input.defaultValue)) markers[input.dataset.name] = input.valueAsNumber;
+  }
+  button.disabled = true;
+  stopPlay();
+  clearTimeout(REFRESH_DEBOUNCE);
+  try {
+    await refreshPreview(draft, () => {
+      if (atlas !== activeAtlas()) return false;
+      atlas.markers = markers;
+      if (motionEl('stage_markers')) motionEl('stage_markers').value = JSON.stringify(markers,null,2);
+      resetAudioPreview();
+      return true;
+    });
+  } catch (err) {
+    motionEl('markerError').textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function schedulePreview() {
+  previewRevision++;
   motionEl('reviewPoints').hidden=true;motionEl('assetUsage').hidden=true;
   motionEl('reviewInfo').textContent='';
   clearTimeout(REFRESH_DEBOUNCE);
   REFRESH_DEBOUNCE = setTimeout(() => refreshPreview(), 320);
 }
 
-async function refreshPreview() {
+async function refreshPreview(project = PROJECT, applyDraft = null) {
+  const revision = ++previewRevision;
   const frame = document.getElementById('previewFrame');
   if (PREVIEW_MODE === 'cover' || PREVIEW_MODE === 'cover_16x9') {
+    motionEl('markerPanel').hidden = true;
     document.getElementById('dragOverlay').innerHTML = '';
     const res = await fetch('/api/preview-cover', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ project: PROJECT, aspect: PREVIEW_MODE === 'cover_16x9' ? '16:9' : '3:4' }),
     });
     const data = await res.json();
+    if (revision !== previewRevision) return;
     frame.onload=()=>{scaleIframe();drawCameraPlan();};
     frame.srcdoc = data.html || '';
     scaleIframe();
@@ -2609,18 +2740,24 @@ async function refreshPreview() {
 
   const res = await fetch('/api/preview-stage', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ project: PROJECT, fps:selectedFPS(), aspect: PREVIEW_MODE }),
+    body: JSON.stringify({ project, fps:selectedFPS(), aspect: PREVIEW_MODE }),
   });
   const data = await res.json();
-  if (data.error) return;
-  STAGE_META = { total_dur: data.total_dur || 30, scenes: data.scenes || [] };
+  if (revision !== previewRevision) return;
+  if (data.error) {
+    motionEl('markerError').textContent = data.error;
+    return;
+  }
+  if (applyDraft && !applyDraft()) return;
+  STAGE_META = { total_dur: data.duration_sec || data.total_dur || 30, scenes: data.scenes || [] };
   updatePaceBadge();
   const slider = document.getElementById('timeSlider');
-  slider.max = STAGE_META.total_dur.toFixed(2);
+  slider.max = STAGE_META.total_dur;
   if (CURRENT_T > STAGE_META.total_dur) CURRENT_T = 0.5;
-  slider.value = CURRENT_T.toFixed(2);
+  slider.value = CURRENT_T;
   updateTimeLabel();
   renderCueTimelineTrack();
+  loadWaveform();
 
   frame.onload = () => {
     scaleIframe();
@@ -2632,11 +2769,30 @@ async function refreshPreview() {
 }
 
 function renderCueTimelineTrack() {
+  const pins = motionEl('markerPins');
+  pins.replaceChildren();
+  renderMarkerEditor();
   const track = document.getElementById('cueTrack');
   if (!track) return;
   track.innerHTML = '';
   const total = Math.max(0.1, STAGE_META.total_dur || 30);
   (STAGE_META.scenes || []).forEach((sc, idx) => {
+    for (const [name, point] of Object.entries(sc.markers || {}).sort((a,b) => a[1].abs - b[1].abs)) {
+      const pin = document.createElement('button');
+      pin.className = 'marker-pin';
+      pin.style.left = (point.abs / total * 100) + '%';
+      pin.title = '第 ' + (idx+1) + ' 幕 · ' + name + ' · ' + point.abs.toFixed(4) + 's';
+      pin.setAttribute('aria-label', pin.title);
+      pin.onclick = () => {
+        if (CURRENT_IDX !== idx) {
+          CURRENT_IDX = idx;
+          renderSceneList();
+          hydrateSceneEditor();
+        }
+        onScrub(point.abs);
+      };
+      pins.append(pin);
+    }
     if (idx > 0) {
       const sep = document.createElement('div');
       sep.className = 'cue-pin scene-sep';
@@ -2664,7 +2820,9 @@ function resetAudioPreview() {
 }
 
 async function syncAudioPreview() {
-  if (PREVIEW_MODE === 'cover') setPreviewMode('16:9');
+  if (PREVIEW_MODE.startsWith('cover')) setPreviewMode('16:9');
+  clearTimeout(REFRESH_DEBOUNCE);
+  const revision = ++previewRevision;
   stopPlay();
   const btn = document.getElementById('audioPreviewBtn');
   const note = document.getElementById('audioSyncNote');
@@ -2687,14 +2845,15 @@ async function syncAudioPreview() {
       }),
     });
     const data = await res.json();
+    if (revision !== previewRevision) return;
     if (data.error) {
       note.style.color = 'var(--danger)';
       note.textContent = data.error;
       return;
     }
-    STAGE_META = { total_dur: data.total_dur || 30, scenes: data.scenes || [] };
+    STAGE_META = { total_dur: data.duration_sec || data.total_dur || 30, scenes: data.scenes || [] };
     const slider = document.getElementById('timeSlider');
-    slider.max = STAGE_META.total_dur.toFixed(2);
+    slider.max = STAGE_META.total_dur;
     CURRENT_T = 0;
     slider.value = '0';
     updateTimeLabel();
@@ -2703,6 +2862,7 @@ async function syncAudioPreview() {
     const aud = document.getElementById('previewAudio');
     aud.dataset.offset = data.audio_url.startsWith('/api/bgm/') ? document.getElementById('bgmStart').value : 0;
     aud.src = data.audio_url;
+    loadWaveform(data.audio_url);
     AUDIO_SYNC_ACTIVE = true;
 
     const frame = document.getElementById('previewFrame');
@@ -2881,7 +3041,7 @@ function syncDragOverlay() {
 
 function seekStage(tSec) {
   CURRENT_T = Math.max(0, Math.min(STAGE_META.total_dur, Number(tSec) || 0));
-  document.getElementById('timeSlider').value = CURRENT_T.toFixed(2);
+  document.getElementById('timeSlider').value = CURRENT_T;
   updateTimeLabel();
   drawCameraPlan();
   const win = document.getElementById('previewFrame').contentWindow;
@@ -2909,6 +3069,7 @@ function onScrub(val) {
   seekStage(t);
 }
 function updateTimeLabel() {
+  motionEl('markerHead').style.left = (CURRENT_T / STAGE_META.total_dur * 100) + '%';
   document.getElementById('timeLabel').textContent = `${CURRENT_T.toFixed(1).padStart(4, '0')}s / ${STAGE_META.total_dur.toFixed(1)}s`;
 }
 
@@ -2993,6 +3154,9 @@ async function uploadVoice(input) {
   if (data.error) return alert(data.error);
   refreshVoiceDropdown(data.uploaded_voices);
   document.getElementById('customAudioSelect').value = data.voice_file; input.value = '';
+  resetAudioPreview();
+  waveSource = '';
+  loadWaveform();
 }
 async function uploadBgm(input) {
   if (!input.files.length) return;
@@ -3002,7 +3166,9 @@ async function uploadBgm(input) {
   if (data.error) return alert(data.error);
   fillSelect('bgmSelect', data.bgms);
   document.getElementById('bgmSelect').value = data.bgm_id; input.value = '';
+  waveSource = '';
   updateTrack();
+  loadWaveform();
 }
 
 function openAiModal() { document.getElementById('aiModal').classList.add('open'); }

@@ -1,5 +1,13 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+<a id="v16-markers"></a>
+## V16 Phase 1 · 语义时间锚点、波形标尺与稳定对齐
+
+- **语义时间锚点（`atlas_stage.markers` & `at_marker`）**：支持在 `atlas_stage.markers` 中以幕内相对秒数（数字或 `{"t"}`）、比例（`{"at"}`）、拍号（`{"beat"}` + `beat_times`/`bpm`）、词标/关键词/行号（`on_word`/`on_keyword`/`on_line`）或链式锚点（`{"at_marker", "offset"}`）声明命名时间点，编译输出 `resolved_markers`（`{t, abs}`），自动拦截缺失引用、循环依赖与越界时间，且不修改原输入剧本。`camera_stops`（含 `arrive_on`）、`nodes`（`at_marker`/`enter_at_marker`）、`steps`、`graphics`、`paper_marks`、`actions`、`prop_cues`、`edges`、`timeline_spines` 与 `sfx_silence_windows` 全链路支持 `at_marker` + `offset`，并同步驱动运镜风声重心与单幕增量缓存隔离。源码：`src/engine/spatial_atlas.py`、`src/engine/timeline.py`、`src/renderer/scene_cache.py`。
+- **导演台音频波形与锚点标尺**：新增 `/api/audio-peaks`（`GET`/`POST`，支持 `bgm_id`、`voice_id` 或受限 `output/`/`episodes/` 相对路径，严格拦截路径穿越），以 NumPy 返回归一化波形包络 `peaks` 与轻量瞬态 `beats`；`/api/preview-stage` 与 `/api/preview-audio` 同步返回每幕 `markers`。导演台预览条叠加音频波形与可点击锚点图钉，折叠面板「时间锚点 (Markers)」默认收起保持首页简洁，支持在线微调秒数实时刷新。源码：`src/audio/waveform.py`、`app.py`、`web/index.html`。
+- **可选 `stable_ts` 中文防漂移对齐**：`ALIGN_MODES`、`cineloom.py --align stable_ts` 与 `src/audio/aligner.py` 新增可选本地 `stable_whisper` 词级对齐（`vad=True` + DP 剧本贴合）；未安装可选依赖时自动优雅回退至 `numpy_vad` / `proportional`，不触发远程请求。
+- **回归覆盖**：[test_v16_markers_and_waveform.py](../tests/test_v16_markers_and_waveform.py)（12 项测试）。
+
 <a id="atlas-motion"></a>
 ## V15 桌面机位、纸面图解与区间试渲
 

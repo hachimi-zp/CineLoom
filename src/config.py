@@ -70,6 +70,7 @@ ALIGN_MODES = [
     {"id": "auto", "name": "智能自适应（原生词边界 → Whisper → NumPy VAD 气口吸附）"},
     {"id": "whisper_api", "name": "远程 Whisper API 强制对齐（需配置 WHISPER_API_KEY）"},
     {"id": "whisper_local", "name": "本地 faster-whisper 离线强制对齐"},
+    {"id": "stable_ts", "name": "本地 stable-ts 中文词级对齐（可选）"},
     {"id": "vad", "name": "零依赖 NumPy VAD 静音气口吸附对齐"},
     {"id": "proportional", "name": "纯字数权重估算（最速回退）"},
 ]

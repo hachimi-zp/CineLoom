@@ -7,6 +7,7 @@ import json
 import wave
 import os
 import re
+import subprocess
 import threading
 import uuid
 import webbrowser
@@ -17,12 +18,14 @@ from flask import Flask, jsonify, request, send_file, send_from_directory, url_f
 
 from src.audio.micro_sfx import DURATIONS, RATE, synthesize
 from src.audio.beat_sync import detect_audio_beats
+from src.audio.waveform import audio_peaks
 from src.audio.soundscape import extract_audio_from_video, list_available_bgms, list_available_sfx
 from src.audio.tts import patch_voice_segment
 from src.config import (
     ALIGN_MODES,
     APP_VERSION, video_settings,
     ASSETS_DIR,
+    BASE_DIR,
     BGM_DIR,
     CAMERA_PRESETS_META,
     CHARACTERS_DIR,
@@ -218,6 +221,20 @@ def _motion_options(body):
     return dict(profile=profile, fps=rate, shutter_angle=angle, micro_sfx=enabled)
 
 
+def _preview_scenes(scenes):
+    return [
+        {
+            "index": s.index,
+            "chapter": s.chapter,
+            "start": round(s.start_sec, 3),
+            "end": round(s.end_sec, 3),
+            "markers": ((s.composition or {}).get("atlas_stage") or {}).get("resolved_markers", {}),
+            "cues": [{"t": c.t, "action": c.action, "duration": c.duration} for c in s.resolved_cues or []],
+        }
+        for s in scenes
+    ]
+
+
 @app.route("/api/preview-stage", methods=["POST"])
 def api_preview_stage():
     body = request.get_json(force=True, silent=True) or {}
@@ -240,19 +257,8 @@ def api_preview_stage():
             "html": stage_html,
             "aspect": "9:16" if aspect == "9:16" else "16:9",
             "total_dur": round(total_dur, 2),
-            "scenes": [
-                {
-                    "index": s.index,
-                    "chapter": s.chapter,
-                    "start": round(s.start_sec, 3),
-                    "end": round(s.end_sec, 3),
-                    "cues": [
-                        {"t": c.t, "action": c.action, "duration": c.duration}
-                        for c in (s.resolved_cues or [])
-                    ],
-                }
-                for s in timed_scenes
-            ],
+            "duration_sec": total_dur,
+            "scenes": _preview_scenes(timed_scenes),
         }
     )
 
@@ -300,7 +306,6 @@ def api_preview_audio():
         preview_voice = bundle.voice_audio
         if effects and preview_voice:
             import imageio_ffmpeg
-            import subprocess
             mixed = work_sub / "preview.wav"
             subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-nostdin",
                             "-i", str(preview_voice), "-i", str(effects), "-filter_complex",
@@ -326,22 +331,11 @@ def api_preview_audio():
                 "html": stage_html,
                 "aspect": "9:16" if aspect == "9:16" else "16:9",
                 "total_dur": round(bundle.total_dur, 2),
+                "duration_sec": bundle.total_dur,
                 "provider_used": bundle.provider_used,
                 "align_method": bundle.align_method,
                 "align_detail": bundle.align_detail,
-                "scenes": [
-                    {
-                        "index": s.index,
-                        "chapter": s.chapter,
-                        "start": round(s.start_sec, 3),
-                        "end": round(s.end_sec, 3),
-                        "cues": [
-                            {"t": c.t, "action": c.action, "duration": c.duration}
-                            for c in (s.resolved_cues or [])
-                        ],
-                    }
-                    for s in bundle.timed_scenes
-                ],
+                "scenes": _preview_scenes(bundle.timed_scenes),
             }
         )
     except Exception as exc:
@@ -604,6 +598,50 @@ def api_upload_voice():
     dest = VOICE_UPLOAD_DIR / f"{stem}{ext}"
     f.save(str(dest))
     return jsonify({"ok": True, "voice_file": dest.name, "uploaded_voices": _list_uploaded_voices()})
+
+
+def _peaks_source(params):
+    keys = [key for key in ("bgm_id", "voice_id", "path") if key in params]
+    if len(keys) != 1:
+        raise ValueError
+    key = keys[0]
+    name = params[key]
+    if not isinstance(name, str) or not name or ":" in name or "\x00" in name:
+        raise ValueError
+    parts = name.replace("\\", "/").split("/")
+    if any(p in ("", ".", "..") or p.endswith((" ", ".")) for p in parts):
+        raise ValueError
+    if key == "path":
+        root = OUTPUT_DIR
+        if parts[0] in ("output", "episodes"):
+            if parts.pop(0) == "episodes":
+                root = BASE_DIR / "episodes"
+    else:
+        if len(parts) != 1:
+            raise ValueError
+        root = BGM_DIR if key == "bgm_id" else VOICE_UPLOAD_DIR
+    root = root.resolve()
+    path = root.joinpath(*parts).resolve(strict=True)
+    if (not path.is_relative_to(root) or not path.is_file()
+            or path.suffix.lower() not in {".wav", ".mp3", ".flac", ".m4a", ".aac"}):
+        raise ValueError
+    return path
+
+
+@app.route("/api/audio-peaks", methods=["GET", "POST"])
+def api_audio_peaks():
+    params = request.args if request.method == "GET" else request.get_json(silent=True)
+    try:
+        if not isinstance(params, dict):
+            raise ValueError
+        path = _peaks_source(params)
+        bins = int(params.get("bins", 480))
+    except (ValueError, TypeError, OverflowError, OSError, RuntimeError):
+        return jsonify(ok=False, error="音频来源、路径或 bins 无效"), 400
+    try:
+        return jsonify(ok=True, **audio_peaks(path, bins))
+    except (ValueError, OSError, EOFError, wave.Error, subprocess.SubprocessError):
+        return jsonify(ok=False, error="无法解码音频"), 422
 
 
 def _uploaded_track(name):
