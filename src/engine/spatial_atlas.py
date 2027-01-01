@@ -44,6 +44,43 @@ ACTION_TARGETS = {
 }
 
 
+BRIDGES = {"through", "match", "whip", "wipe", "rack", "pullback"}
+
+
+def compile_bridge(spec, nodes, start, end):
+    """Resolve card-local marks once, before camera sampling in the stage."""
+    if not isinstance(spec, dict) or not isinstance(spec.get("kind"), str) or spec["kind"] not in BRIDGES:
+        raise ValueError("atlas_stage bridge 未知转场")
+    kind = spec["kind"]
+    result = {"kind": kind}
+    if kind == "wipe" and "label" in spec:
+        if not isinstance(spec["label"], str):
+            raise ValueError("bridge.label 需要文字")
+        result["label"] = spec["label"]
+    if kind not in ("through", "match"):
+        return result
+    cut = spec.get("cut", .5)
+    if type(cut) not in (float, int) or not .25 <= cut <= .75:
+        raise ValueError("bridge.cut 需在 0.25 至 0.75 之间")
+    result["cut"] = cut
+    for key in ("from", "to"):
+        mark = spec.get(key)
+        if not isinstance(mark, list) or len(mark) != 3:
+            raise ValueError(f"bridge.{key} 需要 [卡片 ID, x, y]")
+        name, x, y = mark
+        node = next((n for n in nodes if n["id"] == name), None)
+        if not node or node["kind"] not in ("card", "model_card") or node["wz"] != 0:
+            raise ValueError(f"bridge.{key} 需要桌面卡片")
+        ready = node["enter"] + (0 if node.get("present") else .48)
+        if ready > start or node.get("leave", float("inf")) < end:
+            raise ValueError(f"bridge.{key} 卡片需在转场期间持续可见")
+        if not all(type(v) in (float, int) and 0 <= v <= node[d]
+                   for v, d in ((x, "w"), (y, "h"))):
+            raise ValueError(f"bridge.{key} 锚点超出卡面")
+        result[key] = [node["wx"] + x - node["w"]/2, node["wy"] + y - node["h"]/2]
+    return result
+
+
 def _asset_exists(src: str) -> bool:
     if not src:
         return False
@@ -294,6 +331,37 @@ def compile_atlases(scenes, subtitles=()):
                 ):
                     raise ValueError("atlas_stage lifetime 需为正秒数并用于卡片、立牌或实验道具")
                 node["leave"] = node["enter"] + lifetime
+            if "paper_marks" in raw:
+                marks = raw["paper_marks"]
+                if (kind != "card" or not isinstance(marks, list) or not marks or
+                        not raw.get("src") or raw.get("blank") or "study_sheet" in raw):
+                    raise ValueError("paper_marks 需要带 src 的普通卡片和标注数组")
+                node["paper_marks"] = []
+                last = node_enter
+                for mark in marks:
+                    rect = mark.get("rect") if isinstance(mark, dict) else None
+                    if not isinstance(rect, list) or len(rect) != 4 or not all(
+                            type(v) in (int, float) and isfinite(v) for v in rect):
+                        raise ValueError("paper_marks.rect 需要 [x,y,w,h]")
+                    x, y, w, h = rect
+                    if not (0 <= x < x+w <= node["w"] and 0 <= y < y+h <= node["h"]):
+                        raise ValueError("paper_marks.rect 超出卡面")
+                    at = to_abs_time(mark, 0.0)
+                    length = mark.get("duration", 1.2)
+                    if (type(length) not in (int, float) or not isfinite(length) or
+                            length <= 0 or at < last-1e-6 or at+length > start+dur+1e-6):
+                        raise ValueError("paper_marks 时间需在幕内按顺序排列且不能重叠")
+                    last = at + length
+                    node["paper_marks"].append({"start": at, "end": last, "rect": rect})
+            if "study_sheet" in raw:
+                sheet = raw["study_sheet"]
+                fields = ("subject", "title", "question", "formula", "condition", "coordinate", "value", "axis")
+                if kind != "card" or not isinstance(sheet, dict) or not all(
+                        isinstance(sheet.get(k), str) and sheet[k].strip() for k in fields):
+                    raise ValueError("study_sheet 需要卡片和完整的图解标注")
+                if type(sheet.get("x")) not in (int, float) or not .44 <= sheet["x"] <= .56:
+                    raise ValueError("study_sheet.x 需在 0.44 至 0.56 之间以避开标注")
+                node["study_sheet"] = {**sheet, "start": to_abs_time(sheet, 0.0)}
             if "graphics" in raw:
                 graphics = raw["graphics"]
                 if kind not in ("model_card", "card") or not isinstance(graphics, list):
@@ -550,6 +618,10 @@ def compile_atlases(scenes, subtitles=()):
                 raise ValueError("atlas_stage follow 须与 flight 同时起止")
             if keys and (length <= 0 or t_stop < keys[-1]["end"] - 1e-6):
                 raise ValueError("atlas_stage 镜头时段重叠或时长无效")
+            if "bridge" in stop:
+                if not keys or move != "glide" or "pivot" in opts:
+                    raise ValueError("bridge 仅用于非首帧的普通移镜")
+                opts["bridge"] = compile_bridge(stop["bridge"], nodes, t_stop, t_stop + length)
             if "sfx" in stop:
                 sfx_mode = str(stop["sfx"]).strip().lower()
                 if sfx_mode not in ("auto", "none", "soft", "medium", "strong"):

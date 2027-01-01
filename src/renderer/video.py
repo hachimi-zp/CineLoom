@@ -534,6 +534,7 @@ def _render_parallel_sync(
     normalize_loudness: bool = True,
     encoder: str = "",
     micro_sfx_wav: Path | None = None,
+    frame_offset: int = 0,
 ) -> Path:
     exe = find_browser_executable()
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
@@ -544,7 +545,7 @@ def _render_parallel_sync(
     base_len = total_frames // workers
     rem = total_frames % workers
     slices: List[Tuple[int, int]] = []
-    cur = 0
+    cur = frame_offset
     for wi in range(workers):
         length = base_len + (1 if wi < rem else 0)
         slices.append((cur, cur + length))
@@ -802,9 +803,15 @@ def render_stage_to_mp4(
     cache_stats: Optional[Dict[str, Any]] = None,
     micro_sfx_wav: Path | None = None,
     video_encoder: str = "",
+    frame_offset: int | None = None,
 ) -> Path:
     """同步入口：支持分幕增量缓存重渲、N 路并行分片渲染 + 侧链闪避与 -14 LUFS 响度标准化输出 MP4。"""
-    total_frames = max(int(fps), int(round(total_dur * fps)))
+    # Absolute seeks keep keyframes and shutter samples on the original clock.
+    # Range callers mux a finished soundtrack separately after rendering.
+    if frame_offset is not None and (frame_offset < 0 or scene_cache_entries or
+                                     voice_audio or soundscape_wav or micro_sfx_wav):
+        raise ValueError("frame_offset requires a nonnegative offset and an uncached silent render")
+    total_frames = max(1 if frame_offset is not None else int(fps), int(round(total_dur * fps)))
     eff_workers = resolve_worker_count(workers, total_frames)
 
     common = dict(
@@ -815,6 +822,8 @@ def render_stage_to_mp4(
         width=width, height=height, jpeg_quality=jpeg_quality, quote_ranges=quote_ranges,
         progress_cb=progress_cb, duck_bgm=duck_bgm, normalize_loudness=normalize_loudness,
     )
+    if frame_offset is not None:
+        common["frame_offset"] = frame_offset
     try:
         if scene_cache_entries:
             return _render_scene_cached_sync(

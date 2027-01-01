@@ -1,5 +1,58 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+<a id="atlas-motion"></a>
+## V15 桌面机位、纸面图解与区间试渲
+
+以 [46.25 秒运镜预设](../presets/reloj_46_motion.json) 为例。原有 31 秒和 46 秒预设均未改动。[分镜交接与 A/B 复现](HANDOFF.md) 附制作机路径。
+
+### 幕内转场
+
+`composition.atlas_stage.camera_stops[]` 的非首个普通机位可加 `bridge`。省略时沿用原来的机位插值，不与 `orbit_node` 或特殊 `move` 混用。转场时长和声音提示沿用该机位设置。下例是 19.58 秒机位里的字段。
+
+```json
+{
+  "bridge": {
+    "kind": "through",
+    "from": ["hilbert", 464, 761],
+    "to": ["hardy", 450, 850],
+    "cut": 0.42
+  }
+}
+```
+
+| kind | 样例起点 | 参数与用途 |
+| --- | --- | --- |
+| rack | 6.84 s | 根据两端距离切换纸卡清晰度。 |
+| wipe | 15.77 s | 前景纸张滑过。可用 `label` 添加短标记。 |
+| through | 19.58 s | 放大并对准两个圆心，中央圆形揭示下一张卡。 |
+| whip | 23.39 s | 压缩中间移镜的时间，叠加偏航。 |
+| match | 27.20 s | 两个矩形中心对齐，纸带过渡到奖金卡。 |
+| pullback | 38.48 s | 降低中途放大率，拉开后揭示双人构图。 |
+
+`through` 与 `match` 必填 `from` 和 `to`。各自使用卡片 ID 和左上角为原点的卡面像素坐标。目标限于整段在场、已入场且平放于桌面上的 `card` 或 `model_card`。请避开抬卡动作。可选 `cut` 是切换中心占总时长的比例，默认 0.5，范围 0.25 至 0.75。引擎会编译成世界坐标。修改卡片布局时无需另算世界坐标。样例中哈代卡的 `lead_dot` 提前显示一个圆点。
+
+导演台在「空间白板 · 跳到节点」下展开「机位轨迹与落点」。白点为落点，橙点跟随播放头。轨迹取自预览舞台的 `cameraAt`。匹配剪辑会断开两张卡间的路径。点击白点或用下拉列表跳转。相邻和回访机位重合时用列表选择。适用于带轨迹的 Atlas 桌面，独立 take 模式不显示。
+
+### 图解卡与论文局部放大
+
+- 数学图解在 `card.study_sheet` 下配置。参考预设中的 `line` 节点。`title / subject / question` 为标题与提问，`condition / formula` 和 `coordinate / value` 分别为两组注释，`axis` 为轴说明，`t` 是幕内开始时间。此模板在 0 至 1 的横轴绘制示意点列，`x` 限于 0.44 至 0.56 以避让两侧文字。点位不代表实测零点。
+- 已有论文图时，普通 `card` 配置 `src` 和 `paper_marks`。原图铺满卡面，建议宽高比一致。每个标注按 `[左, 上, 宽, 高]` 取卡面矩形，局部最大放大两倍，退回复位后保留圈注。各段在幕内按时间顺序排列，不能重叠或越界。此模式不与 `blank` 或 `study_sheet` 混用。示例为一张 900 × 1420 卡片的局部参数。
+
+```json
+{
+  "paper_marks": [
+    {"t": 1.2, "duration": 1.4, "rect": [90, 345, 420, 85]},
+    {"t": 2.8, "duration": 1.5, "rect": [90, 497, 530, 92]}
+  ]
+}
+```
+
+### 只渲一段
+
+`python tools/render_range.py presets/reloj_46_motion.json 18 22.8 output/reloj_motion/test.mp4` 直接渲染原时间轴上满足起点 ≤ 帧时刻 < 终点的画面。默认 9:16、1080p、60 fps。支持 `--aspect 16:9`、`--fps`、`--workers`。不读写分幕缓存，不替换母片。默认静音，`--mix` 可指定从第零秒对齐的完整本地音频或成片，按首帧时刻截取第一条音轨。工具使用预览时间轴。纯节拍项目有确定时长，依赖实录对齐的口播项目可能与最终成片有时差。
+
+回归覆盖见 [test_atlas_bridges.py](../tests/test_atlas_bridges.py)。
+
 ## V15 本地更新 · 校园立绘与黎曼图解
 
 - `web/stage/hybrid_engine.js` 预加载整图动作和双人对话的实际姿态，修复回退到基础立绘的问题。`web/stage/spatial_atlas.js` 修复带字幕快拍时的碰撞审查。回归见 `tests/test_v15_p4_spatial_sound.py`。

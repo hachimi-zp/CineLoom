@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "title": "黎曼猜想 · 167 年转场提案",
+  "preset": "classic",
+  "locale": "zh-CN",
+  "views": [
+    {
+      "id": "desk",
+      "type": "workflow",
+      "input": "reloj.html"
+    }
+  ],
+  "steps": [
+    {
+      "view": "desk",
+      "title": "16.24 s   1900 · 希尔伯特",
+      "body": "时钟停住，题号依次出现。等观众看清第八题，再让镜头离开。",
+      "focus": [
+        "hilbert",
+        "hilbertcam"
+      ],
+      "duration": 3.81
+    },
+    {
+      "view": "desk",
+      "title": "20.05 s   1914 · 哈代",
+      "body": "镜头穿过 8 的下半圈，落到临界线上的一个点，再拉开看整条线。",
+      "focus": [
+        "hardy",
+        "hardycam"
+      ],
+      "duration": 3.81
+    },
+    {
+      "view": "desk",
+      "title": "23.86 s   1950 · 图灵",
+      "body": "让点列接到纸带。计数停稳后再给结论，和开头的十万亿呼应。",
+      "focus": [
+        "turing",
+        "turingcam"
+      ],
+      "duration": 3.81
+    },
+    {
+      "view": "desk",
+      "title": "27.67 s   2000 · 千禧年难题",
+      "body": "借矩形轮廓转场。保持金额清楚，避免把设奖画成领奖。",
+      "focus": [
+        "clay",
+        "claycam"
+      ],
+      "duration": 3.81
+    },
+    {
+      "view": "desk",
+      "title": "31.45 s   2026 · 证明公告",
+      "body": "回到原来的白色桌面。角色保持静态，风声跟移镜，后续由 GPT 接力。",
+      "focus": [
+        "proof",
+        "proofcam"
+      ],
+      "duration": 3.75
+    }
+  ]
+}

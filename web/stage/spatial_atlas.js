@@ -111,6 +111,28 @@ window.CineSpatialAtlas = (() => {
     return { x, y, z, tilt, yaw, lens: k.lens ?? 1.48 };
   }
 
+  // A match cut has two optical axes. During the short reveal both marks
+  // project to the exact same screen point, including on a portrait canvas.
+  function matchPose(b, source, dest, u) {
+    const smooth = x => { x = C.clamp(x,0,1); return x*x*(3-2*x); };
+    const a = b.cut - .085, d = b.cut + .085;
+    const peak = b.kind === 'through' ? 9 : 2.2;
+    function aim(pose, mark, weight) {
+      const z = C.lerp(pose.z, peak, weight);
+      // Interpolate the projected offset, not the world distance. This keeps
+      // an off-centre mark from escaping the viewport as magnification rises.
+      const offset = (1-weight)*pose.z/z;
+      return {...pose, z, tilt:pose.tilt*(1-weight), yaw:pose.yaw*(1-weight),
+        x:mark[0]+(pose.x-mark[0])*offset, y:mark[1]+(pose.y-mark[1])*offset};
+    }
+    const outgoing = aim(source,b.from,smooth(u/a));
+    const incoming = aim(dest,b.to,smooth((1-u)/(1-d)));
+    if (u<=a) return outgoing;
+    if (u>=d) return incoming;
+    const mix = smooth((u-a)/(d-a));
+    return {...(mix<.5 ? outgoing : incoming), reveal:{outgoing,incoming,mix,kind:b.kind}};
+  }
+
   function cameraAt(atlas, t, W, H) {
     const track = atlas.track || [atlas];
     let cur = shotPose(atlas, track[0], W, H);
@@ -119,7 +141,10 @@ window.CineSpatialAtlas = (() => {
       const dest = shotPose(atlas, k, W, H);
       if (t >= k.end) { cur = dest; continue; }
       const u = (t-k.start)/(k.end-k.start);
-      const p = C.applyEase(u, k.ease || (k.move ? '56/70' : '100/100'));
+      const kind = k.bridge?.kind;
+      if (kind==='through' || kind==='match') return matchPose(k.bridge,cur,dest,u);
+      const eased = C.applyEase(u, k.ease || (k.move ? '56/70' : '100/100'));
+      const p = kind==='whip' ? eased*eased*(3-2*eased) : eased;
       const source = cur;
       // Endpoint-preserving dolly and perpendicular quadratic control point.
       const arch = 4*p*(1-p);
@@ -133,6 +158,10 @@ window.CineSpatialAtlas = (() => {
         tilt: C.lerp(cur.tilt, dest.tilt, p),
         yaw: C.lerp(cur.yaw, dest.yaw, p),
       };
+      if (kind==='pullback') cur.z *= 1-.29*arch;
+      if (kind==='whip') cur.yaw += .13*arch*Math.sign(dx || 1);
+      if (kind==='wipe') cur.wipe = {p, label:k.bridge.label, sign:Math.sign(dx || dy || 1)};
+      if (kind==='rack') cur.rack = {source,dest,p,arch};
       if (k.move==='rebound') {
         // One small overshoot with zero velocity at both ends.
         const kick = Math.sin(Math.PI*u)**2 * Math.max(0,u-.34)**2;
@@ -490,7 +519,7 @@ window.CineSpatialAtlas = (() => {
       }
     }
     for (const n of atlas.nodes || []) {
-      for (const layer of [...(n.graphics || []), ...(n.steps || [])]) {
+      for (const layer of [...(n.graphics || []), ...(n.steps || []), ...(n.paper_marks || [])]) {
         if (t >= layer.start && t < layer.end)
           return ['0/100', (t-layer.start)/(layer.end-layer.start)];
       }
@@ -550,7 +579,7 @@ window.CineSpatialAtlas = (() => {
           continue;
         }
       }
-      if (n.kind !== 'card' || (!n.present && t < n.enter+.48)) return null;
+      if (n.paper_marks || n.study_sheet || n.folio || n.kind !== 'card' || (!n.present && t < n.enter+.48)) return null;
       state.push([n.id,[...(n.graphics || []), ...(n.steps || [])].filter(l => t >= l.end).length]);
     }
     return JSON.stringify(state);
@@ -892,7 +921,7 @@ window.CineSpatialAtlas = (() => {
     const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
-    const isDynamic = n.folio || n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
+    const isDynamic = n.paper_marks || n.study_sheet || n.folio || n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
       || ((n.kind === 'chart_card' || n.kind === 'radar_card') && animProgress < 0.999)
       || (n.kind === 'bracket_node' && n.eliminated_abs != null);
     // Layer clocks are absolute so seeking and rendering scenes out of order agree.
@@ -966,7 +995,9 @@ window.CineSpatialAtlas = (() => {
     c.roundRect(0, 0, W, H, r);
     c.clip();
 
-    if (n.folio) window.CineReloj(c,n,W,H,t);
+    if (n.paper_marks) window.CinePaperMarks(c,n,image(n.src),t);
+    else if (n.study_sheet) window.CineStudySheet(c,n.study_sheet,W,H,t);
+    else if (n.folio) window.CineReloj(c,n,W,H,t);
     else if (n.comparison) drawComparison(c,n,W,H);
     else if (n.kind === 'model_card') {
       if (palette.studio && !n.bg) paperStock(c,W,H,accent);
@@ -2368,7 +2399,7 @@ window.CineSpatialAtlas = (() => {
     ctx.restore();
   }
 
-  function drawWorld(ctx, comp, t, p, image, palette, W, H) {
+  function drawWorld(ctx, comp, t, p, image, palette, W, H, cam) {
     const atlas = comp.atlas_stage;
     const vertical = H > W;
 
@@ -3040,7 +3071,6 @@ window.CineSpatialAtlas = (() => {
     }
 
     if (vertical && fullBleedPrompt) ctx.restore();
-    const cam = cameraAt(atlas, t, W, H);
     cam.studio = palette.studio;
     const proj = makeProjector(cam, W, H);
 
@@ -3201,7 +3231,22 @@ window.CineSpatialAtlas = (() => {
       const plane = raised ? readingProjector(cam, n, focus, W, H, liftZ) : proj;
       const draw = () => {
         // Only allocate/rasterize after projection rejects off-screen cards.
-        const {canvas:tex} = renderCardTexture(n, palette, image, animP, elimU, t, ctx.designWidth ? 1 : 2);
+        let {canvas:tex} = renderCardTexture(n, palette, image, animP, elimU, t, ctx.designWidth ? 1 : 2);
+        if (cam.rack) {
+          const {source,dest,p,arch} = cam.rack;
+          const distance = k => Math.hypot(n.wx-k.x,n.wy-k.y);
+          const depth = distance(source)/Math.max(1,distance(source)+distance(dest));
+          const blur = 16*arch*Math.abs(p-depth);
+          if (blur>.4) {
+            // Filter the texture once, before triangulation to avoid seams.
+            const layer = document.createElement('canvas');
+            layer.width = tex.width; layer.height = tex.height;
+            const layerCtx = layer.getContext('2d');
+            layerCtx.filter = 'blur('+blur*tex.width/(n.w+2*pad)+'px)';
+            layerCtx.drawImage(tex,0,0);
+            tex = layer;
+          }
+        }
         if (raised && focus === 1) {
           const a = plane(n.wx-drawW/2,n.wy-drawH/2), b = plane(n.wx+drawW/2,n.wy+drawH/2);
           ctx.drawImage(tex,a[0],a[1],b[0]-a[0],b[1]-a[1]);
@@ -3304,6 +3349,47 @@ window.CineSpatialAtlas = (() => {
     return {boundsOut, reviewing, letters, objects, foreground, fullBleedPrompt, uprightNodes, proj};
   }
 
+  function drawMove(ctx,comp,t,p,image,palette,W,H) {
+    const cam = cameraAt(comp.atlas_stage,t,W,H);
+    const draw = pose => drawWorld(ctx,comp,t,p,image,palette,W,H,pose);
+    if (cam.reveal) {
+      const {outgoing,incoming,mix,kind} = cam.reveal;
+      const first = draw(outgoing);
+      const x = opticalX(W,H), y = H*(H>W ? .475 : .495);
+      ctx.save(); ctx.beginPath();
+      if (kind==='through') ctx.arc(x,y,mix*Math.hypot(x,H-y),0,Math.PI*2);
+      else ctx.roundRect(x-W*1.2*mix,y-H*.55*mix,W*2.4*mix,H*1.1*mix,18*mix);
+      ctx.clip();
+      const second = draw(incoming);
+      ctx.restore();
+      return mix<.5 ? first : second;
+    }
+    const state = draw(cam);
+    if (cam.wipe) {
+      // A foreground sheet travels against the camera, below HUD and captions.
+      const {p,sign} = cam.wipe;
+      const size = W+.36*H;
+      ctx.save();ctx.translate(W/2+sign*(.5-p)*size*2.25,H/2);ctx.rotate(sign*.14);
+      ctx.fillStyle='#faf8ef';ctx.shadowColor='#162d3655';ctx.shadowBlur=28;
+      ctx.fillRect(-size/2,-H,size,2*H);
+      ctx.shadowBlur=0;
+      ctx.fillStyle=palette.accent;ctx.fillRect(-size/2+32,-H,12,H*2);
+      ctx.fillStyle='#203a5420';
+      for(let i=-H;i<H;i+=60)ctx.fillRect(-size/2+54,i,size-60,2);
+      if(cam.wipe.label) {
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font=font(Math.min(W,H)*.125,900,true);
+        ctx.fillStyle=palette.accent;
+        // Hold the stamp near the optical centre while the sheet crosses it.
+        const drift=sign*(.5-p)*size*2.25;
+        ctx.globalAlpha*=C.clamp(2-Math.abs(drift)/(W*.23),0,1);
+        ctx.fillText(cam.wipe.label,-drift*.96,drift*sign*.14,W*.86);
+      }
+      ctx.restore();
+    }
+    return state;
+  }
+
   function render(ctx, comp, t, p, image) {
     if (comp.atlas_stage.take) {
       window.__atlasBounds = [];
@@ -3320,7 +3406,7 @@ window.CineSpatialAtlas = (() => {
     // artwork, captions and header live, and preserve bounds during review.
     const hidden = ctx.offlineAtlas && wash === 1 && !window.__reviewBounds && ctx.globalAlpha === 1;
     const {boundsOut, reviewing, letters, objects, foreground, fullBleedPrompt, uprightNodes, proj} =
-      hidden ? {boundsOut:[]} : drawWorld(ctx,comp,t,p,image,palette,W,H);
+      hidden ? {boundsOut:[]} : drawMove(ctx,comp,t,p,image,palette,W,H);
     if(wash>0){
       ctx.save();ctx.globalAlpha*=wash;ctx.fillStyle='#F2F1E8';ctx.fillRect(0,0,W,H);
       ctx.strokeStyle='#14332612';ctx.lineWidth=1;

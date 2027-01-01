@@ -75,9 +75,13 @@ window.CineReloj = function (c, n, W, H, t) {
       for(let i=-2;i<15;i++){
         const yy=1032-i*52+shift;
         if(yy<619||yy>1064)continue;
-        const r=15*Math.min(1,(1064-yy)/34,(yy-619)/34)*u(at+(1064-yy)*.0017,.24);
-        dot(450,yy,r,ink);
-        dot(450,yy,r*.42,'white');
+        // The fourth point waits at the incoming mark, then joins the stream.
+        const lead=n.lead_dot && i===4;
+        const py=lead ? 850+(yy-850)*u(at+.34,.34) : yy;
+        const radius=lead ? 11+4*u(at,.4) : 15*u(at+(1064-yy)*.0017,.24);
+        const r=radius*Math.min(1,(1064-yy)/34,(yy-619)/34);
+        dot(450,py,r,ink);
+        dot(450,py,r*.42,'white');
       }
       type('½',277,821,134,teal,'center','Georgia');
       type('∞',646,818,158,ink,'center','Georgia');

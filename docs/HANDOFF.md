@@ -2,14 +2,69 @@
 
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 
-本次更新基于 `1897e88`。P3-B 首批 3 张和第二批 9 张校服动作均已补齐，第三批补了 5 位角色共 10 张。`assets/character_packs/jp_daily/` 新增 40 张并修订 Gemini 3 张。拉取后可在浏览器中打开[本地图册](../assets/character_packs/jp_daily/index.html)查看新图及原图对照。仅制作机保留的完整压缩包为 `output/line_v15/CineLoom_Campus_43.zip`。
+## 给 Gemini｜先看「08 → 零点」的 A/B 对照
+
+保留 [31 秒原版](../presets/reloj_31.json) 和 [46.25 秒白色桌面版 A](../presets/reloj_46.json)。新增 [B 版预设](../presets/reloj_46_motion.json)。对照区间为 **18.00 至 22.80 秒**，这段只换了希尔伯特到哈代的移镜和落点动画。其他转场在区间外。请先给用户看过 A/B，再决定以后哪些选题沿用这套运镜。
+
+- 制作机本地对照在 `output/reloj_motion/compare.mp4`，左 A 右 B。单列文件为同目录的 `A.mp4` 与 `B.mp4`。原曲、混音和 MP4 留在制作机。换机复现可按下方命令直接渲染两版。
+- 下载仓库后，用浏览器打开[五步分镜导览](../episodes/reloj/archify/walkthrough.html)。[可编辑分镜](../episodes/reloj/archify/reloj.html) 按 Shift+E 修改。图上秒数对应原片，导览有独立的 18.99 秒时钟。
+- 保留第一版白色网格桌面、黑线卡片、红绿重点和静态校园立绘。机位可以斜向越过桌面。角色只在内容需要时出现。
+
+### 先看这 4.8 秒
+
+| 正片时间 | 画面与验收重点 |
+| --- | --- |
+| 18.00–19.58 秒 | 先读完第 8 题。希尔伯特卡红圈中心为 (450,755)，实际要对准 8 的下半圈 (464,761)。 |
+| 19.58–20.70 秒 | 1.12 秒移镜，切换中心在 20.0504 秒。移除同段前景尺，保留原风声。两个圆心分别投到同一个屏幕位置。 |
+| 20.37 秒以后 | 哈代卡原本此时才开始出点。B 版先在 (450,850) 放一个零点，镜头落稳后让它跟随整列移动。到 22.80 秒应读清「无穷多个 ≠ 全部」。 |
+
+先正常播放，再以 0.25 倍速看圆心。跳到 20.05 秒，再跳走、回来，画面应一致。在导演台展开「机位轨迹与落点」，用列表选第 10 个机位可落到 20.70 秒。看完再试第 14 个机位，纸带矩形过渡到奖金卡。
+
+在项目根目录的虚拟环境执行。下列命令默认静音，持有配套成片或混音时可在每行末尾加 `--mix output/reloj_white/mix.m4a`。音乐与正式渲染见[本集说明](../episodes/reloj/README.md)。
+
+```powershell
+python tools/render_range.py presets/reloj_46.json 18 22.8 output/reloj_motion/rebuilt_A.mp4
+python tools/render_range.py presets/reloj_46_motion.json 18 22.8 output/reloj_motion/rebuilt_B.mp4
+```
+
+### 已接入的升级
+
+具体字段、兼容范围和例子见[功能清单](FEATURES.md#atlas-motion)。
+
+| 优先级 | 现有实现 | 设计参考 |
+| --- | --- | --- |
+| P0 | 一幕内可用推进穿越、形状匹配、甩镜、前景遮挡、景深转换和拉远揭示。原预设不启用。 | [Motion Video Workflow](https://github.com/isaachang/motion-video-workflow/blob/main/docs/showcase/transitions-30s.mp4) |
+| P1 | 论文截图可按矩形逐行放大圈注。本集使用矢量公式示意，未引用论文原页。 | [Notebook Video](https://github.com/hyt315/notebook-video) |
+| P1 | 导演台按预览的真实机位画轨迹，点白点或列表跳转。首页保持原样。 | [Canvas Director](https://github.com/Haitang-Hub/Canvas-Director) |
+| P2 | 临界线数学图解和按绝对帧取片段的试渲工具。 | [知识讲解示例](https://github.com/znyupup/knowledge-explainer-skill) · [Motion Studio](https://github.com/agentruntime-io/motion-studio) |
+
+### Archify 分镜源文件
+
+本次附带 [Archify 3.5.0](https://github.com/tt-a1i/archify/releases/tag/v3.5.0) 的两个独立 HTML 导出和[许可说明](../episodes/reloj/archify/licenses/)。图中连线仅表示讲解顺序，下排保留最初的试拍设计。预览用 1920×1080 的静音导览，竖屏画面、配乐和风声由 CineLoom 负责。
+
+换机时可用[流程图源文件](../episodes/reloj/archify/reloj.workflow.json)和[导览源文件](../episodes/reloj/archify/reloj.story.json)离线重建。在项目根目录执行以下 PowerShell 命令，环境变量 `ARCHIFY_CLI` 指向官方发布包内的 `archify/bin/archify.mjs`。无需把它装成常驻技能。
+
+```powershell
+$demo = 'output/archify-review/demo'
+New-Item -ItemType Directory -Force $demo | Out-Null
+Copy-Item episodes/reloj/archify/reloj.*.json $demo
+node $env:ARCHIFY_CLI render workflow "$demo/reloj.workflow.json" "$demo/reloj.html"
+node $env:ARCHIFY_CLI story validate "$demo/reloj.story.json"
+node $env:ARCHIFY_CLI story stage "$demo/reloj.story.json" "$demo/walkthrough.html"
+```
+
+图和导览是两个独立导出物。改完图要更新对应源文件并重新生成导览。图表不会自动修改 CineLoom 的镜头。此版 [Story Stage](https://github.com/tt-a1i/archify/blob/v3.5.0/archify/story/story-stage-runtime.js) 使用 1920×1080 画布，[Stage MP4 仅有画面](https://github.com/tt-a1i/archify/blob/v3.5.0/archify/references/story-authoring.md)。本次已验证本地编辑模式及全部五步跳转，暂不接入竖屏、配乐和风声的正式渲染流程。
+
+## 当前交付记录
+
+校园立绘更新基于 `1897e88`。P3-B 首批 3 张和第二批 9 张校服动作均已补齐，第三批补了 5 位角色共 10 张。`assets/character_packs/jp_daily/` 新增 40 张并修订 Gemini 3 张。拉取后可在浏览器中打开[本地图册](../assets/character_packs/jp_daily/index.html)查看新图及原图对照。仅制作机保留的完整压缩包为 `output/line_v15/CineLoom_Campus_43.zip`。
 
 第二、三批增量包分别为 `output/line_v15/CineLoom_Campus_Addon_9.zip` 和 `output/line_v15/CineLoom_Campus_Addon_10.zip`。完整映射见 [poses.json](../assets/character_packs/jp_daily/poses.json)。已用 V15 预览编译器核对 15 位角色的全部 43 个动作路径。新 PNG 已逐项加入版本控制。原曲、成片和压缩包保留在制作机。
 
 白色桌面扩展版使用 [reloj_46.json](../presets/reloj_46.json)，沿用第一版的开场、校园立绘和结尾。新增段落在第 16 至 31 秒。切换到新预设时，配套音频需按[复现说明](../episodes/reloj/README.md)剪辑。交付目录为 `output/reloj_white/`。
 
 原版 `presets/reloj_31.json` 使用 Claude 和 GPT。交付 `output/line_v15/reloj_1080p.mp4` 与 `reloj_1080p_web.mp4`，封面 `cover.png`。原始管线记录见 `output/reloj_release/manifest.json`。用户提供的 MI RESPIRAR 本地文件不随项目分发。参见 [复现与出处](../episodes/reloj/README.md)。
-> **新片纯 BGM 竖屏企划**：[《不管时钟怎么说》9:16 纯 BGM 卡点企划](CONCEPT_RELOJ_9x16_BGM.md)（已完成 BGM 节拍/Drop 测绘、A/B/C 三套选题与 31 秒逐拍分镜，供换机后确认并直接落地）。
+> **历史企划**：[《不管时钟怎么说》9:16 纯 BGM 卡点企划](CONCEPT_RELOJ_9x16_BGM.md)（31 秒原版及 46.25 秒白色桌面扩展版已完成）。
 
 ## 当前状态与已推送提交记录
 
@@ -53,7 +108,7 @@ Gemini / Antigravity 已在同步 `1ed665c` 后的 `main` 上分阶段完成 **V
 
 已更新 `presets/v15_gaokao_performance_20s.json` 的两条 poses 映射。测试同时覆盖有图解析和缺图回退。另修复了横版字幕审查的 direction 作用域报错。
 
-## 下一步建议
+## 校园立绘复现记录
 
 <a id="p3b-handoff"></a>
 ### P3-B 复现与美术基准

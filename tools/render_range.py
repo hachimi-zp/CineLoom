@@ -1,0 +1,70 @@
+"""Render an absolute frame range using the preview timeline and an optional finished mix."""
+import argparse
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+import imageio_ffmpeg
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.engine.stage_builder import build_master_stage_html
+from src.engine.timeline import build_preview_timeline
+from src.renderer.video import render_stage_to_mp4
+
+
+def frame_span(start, end, duration, fps):
+    if not 0 <= start < end <= duration or fps <= 0:
+        raise ValueError(f"区间需在 0 至 {duration:g} 秒内，帧率须为正")
+    # Include sample times in [start, end), tolerating floating point noise.
+    first, stop = (math.ceil(t*fps - 1e-7) for t in (start, end))
+    if first >= stop:
+        raise ValueError("区间内没有可渲染的帧")
+    return first, stop
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("script", type=Path)
+    parser.add_argument("start", type=float)
+    parser.add_argument("end", type=float)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--mix", type=Path, help="与时间轴起点对齐的完整音轨或原片")
+    parser.add_argument("--aspect", choices=["9:16", "16:9"], default="9:16")
+    parser.add_argument("--fps", type=int, default=60)
+    parser.add_argument("--workers", type=int, default=0)
+    args = parser.parse_args()
+    out = args.output
+    if out.suffix.lower() != ".mp4" or (args.mix and (
+            not args.mix.is_file() or args.mix.resolve() == out.resolve())):
+        parser.error("请指定有效的音轨路径与独立的 .mp4 输出文件")
+    project = json.loads(args.script.read_text("utf-8-sig"))
+    duration, scenes, subtitles = build_preview_timeline(project)
+    try:
+        first, stop = frame_span(args.start, args.end, duration, args.fps)
+    except ValueError as exc:
+        parser.error(str(exc))
+    html = build_master_stage_html(project, scenes, subtitles, duration, args.fps, args.aspect)
+    width, height = (1080, 1920) if args.aspect == "9:16" else (1920, 1080)
+    length = (stop-first)/args.fps
+    print(f"[{first}, {stop}) / {args.fps} fps  →  {out}", flush=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as folder:
+        video = Path(folder)/"slice.mp4"
+        render_stage_to_mp4(html, length, None, None, video, args.fps,
+                             width=width, height=height, workers=args.workers,
+                             frame_offset=first, progress_cb=lambda _, __, msg: print(msg, flush=True))
+        if args.mix:
+            mixed = Path(folder)/"mixed.mp4"
+            subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", str(video),
+                            "-ss", str(first/args.fps), "-i", str(args.mix), "-t", str(length),
+                            "-map", "0:v", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
+                            "-b:a", "256k", "-movflags", "+faststart", str(mixed)], check=True)
+            video = mixed
+        video.replace(out)
+
+
+if __name__ == "__main__":
+    main()

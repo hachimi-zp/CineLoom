@@ -1,0 +1,206 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "黎曼猜想 · 167 年怎么拍",
+    "subtitle": "转场提案  /  上方为原片秒数，第二行是拟试拍的画面",
+    "locale": "zh-CN",
+    "visual_preset": "classic",
+    "output": "reloj.html",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "beat",
+      "label": "叙事"
+    },
+    {
+      "id": "scene",
+      "label": "画面"
+    }
+  ],
+  "phases": [
+    {
+      "id": "t0",
+      "label": "16.24 s",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "t1",
+      "label": "20.05 s",
+      "fromCol": 1,
+      "toCol": 1
+    },
+    {
+      "id": "t2",
+      "label": "23.86 s",
+      "fromCol": 2,
+      "toCol": 2
+    },
+    {
+      "id": "t3",
+      "label": "27.67 s",
+      "fromCol": 3,
+      "toCol": 3
+    },
+    {
+      "id": "t4",
+      "label": "31.45 s",
+      "fromCol": 4,
+      "toCol": 4
+    }
+  ],
+  "mainPath": [
+    "hilbert",
+    "hardy",
+    "turing",
+    "clay",
+    "proof"
+  ],
+  "nodes": [
+    {
+      "id": "hilbert",
+      "lane": "beat",
+      "col": 0,
+      "type": "frontend",
+      "label": "1900 · 希尔伯特",
+      "sublabel": "23 道数学难题",
+      "width": 182
+    },
+    {
+      "id": "hilbertcam",
+      "lane": "scene",
+      "col": 0,
+      "type": "backend",
+      "label": "从钟面推入题号",
+      "sublabel": "红圈锁定 08",
+      "width": 182
+    },
+    {
+      "id": "hardy",
+      "lane": "beat",
+      "col": 1,
+      "type": "frontend",
+      "label": "1914 · 哈代",
+      "sublabel": "线上有无穷多个零点",
+      "width": 182
+    },
+    {
+      "id": "hardycam",
+      "lane": "scene",
+      "col": 1,
+      "type": "backend",
+      "label": "从 08 推向零点",
+      "sublabel": "无穷多个 ≠ 全部",
+      "width": 182
+    },
+    {
+      "id": "turing",
+      "lane": "beat",
+      "col": 2,
+      "type": "frontend",
+      "label": "1950 · 图灵",
+      "sublabel": "前 1,104 个零点",
+      "width": 182
+    },
+    {
+      "id": "turingcam",
+      "lane": "scene",
+      "col": 2,
+      "type": "backend",
+      "label": "纸带吐出数字",
+      "sublabel": "停在 1,104",
+      "width": 182
+    },
+    {
+      "id": "clay",
+      "lane": "beat",
+      "col": 3,
+      "type": "frontend",
+      "label": "2000 · 千禧年难题",
+      "sublabel": "每题 100 万美元",
+      "width": 182
+    },
+    {
+      "id": "claycam",
+      "lane": "scene",
+      "col": 3,
+      "type": "backend",
+      "label": "纸带接到奖金卡",
+      "sublabel": "只讲设奖",
+      "width": 182
+    },
+    {
+      "id": "proof",
+      "lane": "beat",
+      "col": 4,
+      "type": "frontend",
+      "label": "2026 · 证明公告",
+      "sublabel": "Alpöge 与 Claude",
+      "width": 182
+    },
+    {
+      "id": "proofcam",
+      "lane": "scene",
+      "col": 4,
+      "type": "backend",
+      "label": "落到校园立绘",
+      "sublabel": "保留读书姿态",
+      "width": 182
+    }
+  ],
+  "edges": [
+    {
+      "id": "shot0",
+      "from": "hilbert",
+      "to": "hilbertcam"
+    },
+    {
+      "id": "cut1",
+      "from": "hilbert",
+      "to": "hardy",
+      "variant": "emphasis"
+    },
+    {
+      "id": "shot1",
+      "from": "hardy",
+      "to": "hardycam"
+    },
+    {
+      "id": "cut2",
+      "from": "hardy",
+      "to": "turing",
+      "variant": "emphasis"
+    },
+    {
+      "id": "shot2",
+      "from": "turing",
+      "to": "turingcam"
+    },
+    {
+      "id": "cut3",
+      "from": "turing",
+      "to": "clay",
+      "variant": "emphasis"
+    },
+    {
+      "id": "shot3",
+      "from": "clay",
+      "to": "claycam"
+    },
+    {
+      "id": "cut4",
+      "from": "clay",
+      "to": "proof",
+      "variant": "emphasis"
+    },
+    {
+      "id": "shot4",
+      "from": "proof",
+      "to": "proofcam"
+    }
+  ]
+}

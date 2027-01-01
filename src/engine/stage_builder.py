@@ -331,6 +331,7 @@ _ORDERED_OPTIONAL_STAGE_FILES = (
     "takes.js",
     "lab_props.js",
     "reloj.js",
+    "study_sheet.js",
     "spatial_atlas.js",
     "temperature.js",
     "temperature_v3.js",
@@ -385,6 +386,8 @@ def detect_required_stage_files(
             matched_dedicated = True
             if any(n.get("folio") for n in atlas.get("nodes", [])):
                 needed.add("reloj.js")
+            if any(n.get("study_sheet") or n.get("paper_marks") for n in atlas.get("nodes", [])):
+                needed.add("study_sheet.js")
             needed.update(("infographic_engine.js", "puppet.js", "portrait_motion.js", "atlas_direction.js", "spatial_atlas.js"))
             if atlas.get("take"):
                 needed.add("takes.js")

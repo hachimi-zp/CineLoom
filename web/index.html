@@ -639,6 +639,13 @@
       <div id="nodeNav" hidden>
         <label for="nodeJump">空间白板 · 跳到节点</label>
         <select id="nodeJump" onchange="jumpBoard(this.value)"></select>
+        <details id="cameraPlan" class="studio-options" ontoggle="drawCameraPlan()">
+          <summary style="cursor:pointer">机位轨迹与落点</summary>
+          <canvas id="planMap" width="640" height="400" style="display:block;width:100%;background:#122331;border-radius:10px;cursor:crosshair"
+            aria-label="桌面俯视图，点击圆点预览落点" onclick="pickCameraStop(event)"></canvas>
+          <select aria-label="跳到机位" id="planStop" onchange="onScrub(this.value)"></select>
+          <small id="planStatus"></small>
+        </details>
       </div>
     </section>
     <details class="panel" id="poseLibrary">
@@ -1148,6 +1155,85 @@ function hydrateNodes() {
   motionEl('nodeNav').hidden=!items.length;
   fillSelect('nodeJump',[{id:'',name:'选择节点…'},...items]);
 }
+// Use the compiled track of the live iframe so edits, revisits and aspect
+// changes use the same optics as export. A hard match is a gap in world space.
+let planCache;
+function drawCameraPlan() {
+  if(!motionEl('cameraPlan').open){planCache=null;return;}
+  const win=motionEl('previewFrame').contentWindow;
+  const cfg=win?.__CINELOOM_CONFIG;
+  const sc=cfg?.scenes.find(s=>s.start<=CURRENT_T && CURRENT_T<s.end) || cfg?.scenes.at(-1);
+  const atlas=sc?.composition?.atlas_stage;
+  const map=motionEl('planMap'), select=motionEl('planStop'), note=motionEl('planStatus');
+  const available=!!(win?.CineSpatialAtlas && atlas?.track?.length && !atlas.take);
+  map.style.display=available?'block':'none';
+  select.hidden=!available;
+  if(!available){
+    planCache=null;
+    note.textContent='请先刷新包含桌面机位的预览。';
+    return;
+  }
+  const pose=t=>win.CineSpatialAtlas.cameraAt(atlas,t,cfg.width,cfg.height);
+  const track=atlas.track;
+  if(planCache?.atlas!==atlas) {
+    const layer=document.createElement('canvas');
+    layer.width=map.width;layer.height=map.height;
+    const ctx=layer.getContext('2d'), paths=[], stops=[];
+    const names={through:'推进穿越',match:'形状匹配',whip:'甩镜',wipe:'前景遮挡',rack:'景深转换',pullback:'拉远揭示'};
+    select.replaceChildren();
+    track.forEach((k,i)=>{
+      const path=[];
+      for(let j=0;j<=40;j++)path.push(pose(k.start+(k.end-k.start)*j/40));
+      paths.push(path);
+      const time=Math.min(cfg.total_dur-.001,k.end);
+      stops.push({...pose(time),time});
+      select.add(new Option((i+1)+' · '+time.toFixed(2)+'s · '+(names[k.bridge?.kind] || k.move || '机位'),time));
+    });
+    const pts=paths.flat().concat(atlas.nodes.flatMap(n=>[-1,1].map(s=>({x:n.wx+s*n.w/2,y:n.wy+s*n.h/2}))));
+    const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+    const x0=Math.min(...xs),y0=Math.min(...ys);
+    const dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0;
+    const scale=Math.min((map.width-48)/(dx||1),(map.height-48)/(dy||1));
+    const point=p=>[map.width/2+(p.x-x0-dx/2)*scale,map.height/2+(p.y-y0-dy/2)*scale];
+    ctx.fillStyle='#80b9da26';ctx.strokeStyle='#80b9da77';
+    for(const n of atlas.nodes){
+      const [x,y]=point({x:n.wx-n.w/2,y:n.wy-n.h/2});
+      ctx.fillRect(x,y,n.w*scale,n.h*scale);ctx.strokeRect(x,y,n.w*scale,n.h*scale);
+    }
+    ctx.strokeStyle='#66e2cc';ctx.lineWidth=3;
+    paths.forEach((path,i)=>{
+      const cut=track[i].bridge?.cut;
+      ctx.beginPath();
+      path.forEach((p,j)=>{
+        if(!j || (cut && j===Math.ceil(cut*40)))ctx.moveTo(...point(p));
+        else ctx.lineTo(...point(p));
+      });
+      ctx.stroke();
+    });
+    ctx.fillStyle='white';
+    for(const p of stops){ctx.beginPath();ctx.arc(...point(p),6,0,Math.PI*2);ctx.fill();}
+    planCache={atlas,point,stops,layer};
+  }
+  const {point,layer}=planCache, ctx=map.getContext('2d'), cam=pose(CURRENT_T);
+  ctx.clearRect(0,0,map.width,map.height);ctx.drawImage(layer,0,0);
+  ctx.beginPath();ctx.arc(...point(cam),12,0,Math.PI*2);ctx.fillStyle='#ff8953';ctx.fill();
+  let i=track.length-1;
+  while(i>0 && track[i].start>CURRENT_T)i--;
+  select.selectedIndex=i;
+  note.textContent='橙点为当前机位 · '+cam.z.toFixed(2)+'× · 点击白点或选择时间跳转';
+}
+function pickCameraStop(event) {
+  if(!planCache)return;
+  const map=event.currentTarget, r=map.getBoundingClientRect();
+  const mx=(event.clientX-r.left)*map.width/r.width,my=(event.clientY-r.top)*map.height/r.height;
+  let nearest=26, time;
+  for(const stop of planCache.stops){
+    const [x,y]=planCache.point(stop),d=Math.hypot(mx-x,my-y);
+    if(d<nearest){nearest=d;time=stop.time;}
+  }
+  if(time!=null)onScrub(time);
+}
+
 function jumpBoard(value) {
   if(!value)return;
   const [i,id]=JSON.parse(value);
@@ -2515,6 +2601,7 @@ async function refreshPreview() {
       body: JSON.stringify({ project: PROJECT, aspect: PREVIEW_MODE === 'cover_16x9' ? '16:9' : '3:4' }),
     });
     const data = await res.json();
+    frame.onload=()=>{scaleIframe();drawCameraPlan();};
     frame.srcdoc = data.html || '';
     scaleIframe();
     return;
@@ -2796,6 +2883,7 @@ function seekStage(tSec) {
   CURRENT_T = Math.max(0, Math.min(STAGE_META.total_dur, Number(tSec) || 0));
   document.getElementById('timeSlider').value = CURRENT_T.toFixed(2);
   updateTimeLabel();
+  drawCameraPlan();
   const win = document.getElementById('previewFrame').contentWindow;
   if (win && typeof win.__renderAt === 'function') {
     win.__renderAt(CURRENT_T, Math.round(CURRENT_T * selectedFPS()));
