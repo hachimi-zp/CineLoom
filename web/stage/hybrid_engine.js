@@ -238,6 +238,15 @@
         if (node.thumb) needed.add(node.thumb);
         for (const gSrc of node.gallery || []) if (typeof gSrc === 'string' && gSrc) needed.add(gSrc);
       }
+      // Performance actions may change the standee sprite after the first frame.
+      // Preload the compiled choices so seeking directly to a reaction works.
+      for (const cue of comp?.atlas_stage?.motion || []) {
+        if (cue.resolved_src) needed.add(cue.resolved_src);
+      }
+      for (const turn of comp?.atlas_stage?.dialogue?.turns || []) {
+        if (turn.resolved_src) needed.add(turn.resolved_src);
+        if (turn.listener_src) needed.add(turn.listener_src);
+      }
       for (const stage of [comp?.micro_stage, comp?.hallucination_stage, comp?.arena_stage, comp?.room_stage, comp?.agi_stage, comp?.debate_stage, comp?.chat_stage, comp?.prism_stage, comp?.dialogue_stage, comp?.temperature_stage, comp?.temperature_v3_stage]) {
         if (!stage) continue;
         const { guide_src, src, cast, rows } = stage;

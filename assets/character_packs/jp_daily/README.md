@@ -20,12 +20,68 @@ CineLoom 使用内置 ImageGen 参照角色原设重绘，补绘五官和表情�
 | [Mistral](../faceless/zipzippipe/mistral_stand.png) | [学院校服](mistral_school.png) | [日常常服](mistral_casual.png) | — | ZipZipPipe · 分享与再创作声明 |
 | [文心一言 / ERNIE](../faceless/wenxin/seated.png) | [学院校服（坐姿）](wenxin_school.png) | [日常常服（坐姿）](wenxin_casual.png) | — | ZipZipPipe · 署名、非商业使用 |
 
+## 校园篇补图与修色
+
+拉取仓库后，用浏览器打开同目录的 [index.html](index.html) 查看 43 张立绘，筛选角色或对比 Gemini 修色前后的效果。可从 [poses.json](poses.json) 复制对应角色的动作映射，填入立牌节点的 `poses`。另附[绘制提示词](prompts.md)。
+
+本批按上表各角色的来源和使用条件，新增 40 张动作图，另对 3 张旧 Gemini 图做生成式虹膜修色。以画面为准，左玫粉、右金黄。
+
+- GPT · [举指讲解](gpt_school_explain.png)
+- Claude · [摊手追问](claude_school_puzzled.png)
+- Claude · [零分申诉](claude_school_grieved.png)
+- Gemini · [举起相机](gemini_school_camera.png)
+- Gemini · [突然炸毛](gemini_school_panic.png)
+- DeepSeek · [盛饭](deepseek_school_rice.png)
+- DeepSeek · [抱臂质疑](deepseek_school_rebuttal.png)
+- Qwen · [请喝奶茶](qwen_school_milktea.png)
+- Qwen · [核对小票](qwen_school_budget.png)
+- GLM · [困得揉眼](glm_school_nap.png)
+- GLM · [睡醒答题](glm_school_awake.png)
+- Grok · [大小姐下午茶](grok_school_tea.png)
+- Grok · [这事交给我](grok_school_challenge.png)
+- 混元 · [暖手热饮](hunyuan_school_warmth.png)
+- Kimi · [摇滚时刻](kimi_school_music.png)
+- Llama · [羊驼手作](llama_school_knit.png)
+- MiMo · [兔子机器人](mimo_school_robot.png)
+- MiniMax · [开拍打板](minimax_school_director.png)
+- Mistral · [扶帽致意](mistral_school_salute.png)
+- Seed · [社团演唱](seed_school_sing.png)
+- 文心一言 · [花园小憩](wenxin_school_garden.png)
+- Gemini · [校服眨眼 · 修色](gemini_school_sailor.png)
+- Gemini · [开衫挥手 · 修色](gemini_casual_wave.png)
+- Gemini · [连帽衫托脸 · 修色](gemini_casual_hoodie.png)
+
+### 第二批校服动作
+
+- Claude · [满分得意](claude_school_smug.png)
+- GPT · [推镜得意](gpt_school_smug.png)
+- Claude · [指向卷面](claude_school_point.png)
+- GPT · [读书存疑](gpt_school_puzzled.png)
+- Claude · [捂嘴惊讶](claude_school_shock.png)
+- GPT · [惊讶后仰](gpt_school_shock.png)
+- Claude · [主动举手](claude_school_raise_hand.png)
+- GPT · [举手提问](gpt_school_raise_hand.png)
+- GPT · [抱书委屈](gpt_school_grieved.png)
+
+### 第三批校服动作
+
+- Gemini · [灵感来了](gemini_school_idea.png)
+- Gemini · [合掌认错](gemini_school_apology.png)
+- DeepSeek · [认真推演](deepseek_school_think.png)
+- DeepSeek · [还想添饭](deepseek_school_seconds.png)
+- Qwen · [地图看反了](qwen_school_lost.png)
+- Qwen · [便当做好啦](qwen_school_lunch.png)
+- GLM · [图书馆嘘声](glm_school_quiet.png)
+- GLM · [闹钟突袭](glm_school_alarm.png)
+- Grok · [掩扇偷笑](grok_school_fan.png)
+- Grok · [将军了](grok_school_checkmate.png)
+
 ## 来源与使用声明
 
 本目录插画不适用项目代码的 MIT 许可。来源依据 [Pearl 署名说明](../faceless/pearl/README.md)、[ZipZipPipe 图库说明](../faceless/zipzippipe/README.md) 和 [AI Girls Atlas 逐图记录](https://github.com/HABAI182/ai-girls-atlas/blob/main/THIRD_PARTY_NOTICES.md)。
 
 - 首批四个角色的造型均参考 [ZipZipPipe 原作（Pixiv 148186519）](https://www.pixiv.net/artworks/148186519)。[GPT](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/gpt/README.md)、[Claude](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/claude/README.md) 与 [Gemini](https://github.com/HABAI182/ai-girls-atlas/blob/main/assets/zipzippipe/gemini/normal-zipzippipe-pixiv-148186519-p04.jpg) 依照 [ZipZipPipe 的分享与再创作声明](https://www.bilibili.com/video/BV1bARXBYEZz/) 保留署名与来源，商业使用授权尚未确认。
-- DeepSeek 原型由上善无形创作，[女仆造型](https://github.com/HABAI182/ai-girls-atlas/blob/main/assets/zipzippipe/deepseek/normal-zipzippipe-pixiv-148186519-p00.jpg) 由 ZipZipPipe 设计。依照[原型作者声明](https://www.bilibili.com/video/BV1tE9XBbErS/)，本包三张 DeepSeek 改编图沿用 [知识共享 署名－非商业性使用－相同方式共享 4.0 国际许可协议（CC BY-NC-SA 4.0）](https://creativecommons.org/licenses/by-nc-sa/4.0/)。使用时请保留两位作者署名、来源及许可链接，注明所做修改，仅限非商业使用，分享改编作品须采用相同许可。
+- DeepSeek 原型由上善无形创作，[女仆造型](https://github.com/HABAI182/ai-girls-atlas/blob/main/assets/zipzippipe/deepseek/normal-zipzippipe-pixiv-148186519-p00.jpg) 由 ZipZipPipe 设计。依照[原型作者声明](https://www.bilibili.com/video/BV1tE9XBbErS/)，本包 DeepSeek 改编图沿用 [知识共享 署名－非商业性使用－相同方式共享 4.0 国际许可协议（CC BY-NC-SA 4.0）](https://creativecommons.org/licenses/by-nc-sa/4.0/)。使用时请保留两位作者署名、来源及许可链接，注明所做修改，仅限非商业使用，分享改编作品须采用相同许可。
 - 画风以项目中的 MiMo 校服及常服为参考，MiMo 角色设计参考甶丶的[原作](https://www.bilibili.com/opus/1242097128919007239)与[图鉴立绘、三视图](https://github.com/HABAI182/ai-girls-atlas/blob/main/characters/mimo/README.md)，沿用 [CC BY-NC](https://github.com/lmy414/ai-girl-stickers/issues/35)，署名、非商业使用，版本未注明。
 - Kimi、Qwen、Grok、GLM、Seed、Mistral 参考 ZipZipPipe 的[角色设计（Pixiv 148186519）](https://www.pixiv.net/artworks/148186519)，Hunyuan 参考 ZipZipPipe [Pixiv 150718881](https://www.pixiv.net/artworks/150718881)，依据[作者声明](https://www.bilibili.com/video/BV1bARXBYEZz/)分享与再创作，商业用途未确认。
 - MiniMax、Llama 参考 ZipZipPipe [同系列设计（Pixiv 148186519）](https://www.pixiv.net/artworks/148186519)，遵循署名、非商业使用声明（[MiniMax 声明](https://github.com/SelinLee/ai-moe-atlas/blob/018bc3ca6c8d946006dacfc0bca7bf65a6dff4d6/public/collected/zipzippipe-minimax/evidence/source-statement-1.json) · [Llama 声明](https://github.com/SelinLee/ai-moe-atlas/blob/018bc3ca6c8d946006dacfc0bca7bf65a6dff4d6/public/collected/zipzippipe-llama/evidence/source-statement-1.json)）。

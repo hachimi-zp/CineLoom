@@ -1,0 +1,75 @@
+{
+  "claude": {
+    "school_smug": "character_packs/jp_daily/claude_school_smug.png",
+    "school_shock": "character_packs/jp_daily/claude_school_shock.png",
+    "school_grieved": "character_packs/jp_daily/claude_school_grieved.png",
+    "school_puzzled": "character_packs/jp_daily/claude_school_puzzled.png",
+    "school_raise_hand": "character_packs/jp_daily/claude_school_raise_hand.png",
+    "school_point": "character_packs/jp_daily/claude_school_point.png"
+  },
+  "gpt": {
+    "school_smug": "character_packs/jp_daily/gpt_school_smug.png",
+    "school_shock": "character_packs/jp_daily/gpt_school_shock.png",
+    "school_grieved": "character_packs/jp_daily/gpt_school_grieved.png",
+    "school_puzzled": "character_packs/jp_daily/gpt_school_puzzled.png",
+    "school_raise_hand": "character_packs/jp_daily/gpt_school_raise_hand.png",
+    "school_explain": "character_packs/jp_daily/gpt_school_explain.png"
+  },
+  "gemini": {
+    "school_idea": "character_packs/jp_daily/gemini_school_idea.png",
+    "school_apology": "character_packs/jp_daily/gemini_school_apology.png",
+    "school_camera": "character_packs/jp_daily/gemini_school_camera.png",
+    "school_panic": "character_packs/jp_daily/gemini_school_panic.png",
+    "school_sailor": "character_packs/jp_daily/gemini_school_sailor.png",
+    "casual_wave": "character_packs/jp_daily/gemini_casual_wave.png",
+    "casual_hoodie": "character_packs/jp_daily/gemini_casual_hoodie.png"
+  },
+  "deepseek": {
+    "school_think": "character_packs/jp_daily/deepseek_school_think.png",
+    "school_seconds": "character_packs/jp_daily/deepseek_school_seconds.png",
+    "school_rice": "character_packs/jp_daily/deepseek_school_rice.png",
+    "school_rebuttal": "character_packs/jp_daily/deepseek_school_rebuttal.png"
+  },
+  "qwen": {
+    "school_lost": "character_packs/jp_daily/qwen_school_lost.png",
+    "school_lunch": "character_packs/jp_daily/qwen_school_lunch.png",
+    "school_milktea": "character_packs/jp_daily/qwen_school_milktea.png",
+    "school_budget": "character_packs/jp_daily/qwen_school_budget.png"
+  },
+  "glm": {
+    "school_quiet": "character_packs/jp_daily/glm_school_quiet.png",
+    "school_alarm": "character_packs/jp_daily/glm_school_alarm.png",
+    "school_nap": "character_packs/jp_daily/glm_school_nap.png",
+    "school_awake": "character_packs/jp_daily/glm_school_awake.png"
+  },
+  "grok": {
+    "school_fan": "character_packs/jp_daily/grok_school_fan.png",
+    "school_checkmate": "character_packs/jp_daily/grok_school_checkmate.png",
+    "school_tea": "character_packs/jp_daily/grok_school_tea.png",
+    "school_challenge": "character_packs/jp_daily/grok_school_challenge.png"
+  },
+  "hunyuan": {
+    "school_warmth": "character_packs/jp_daily/hunyuan_school_warmth.png"
+  },
+  "kimi": {
+    "school_music": "character_packs/jp_daily/kimi_school_music.png"
+  },
+  "llama": {
+    "school_knit": "character_packs/jp_daily/llama_school_knit.png"
+  },
+  "mimo": {
+    "school_robot": "character_packs/jp_daily/mimo_school_robot.png"
+  },
+  "minimax": {
+    "school_director": "character_packs/jp_daily/minimax_school_director.png"
+  },
+  "mistral": {
+    "school_salute": "character_packs/jp_daily/mistral_school_salute.png"
+  },
+  "seed": {
+    "school_sing": "character_packs/jp_daily/seed_school_sing.png"
+  },
+  "wenxin": {
+    "school_garden": "character_packs/jp_daily/wenxin_school_garden.png"
+  }
+}

@@ -238,8 +238,21 @@ class V15P4SpatialSoundTest(unittest.TestCase):
         self.assertGreaterEqual(perfs[1]["start"], 16.9)
         self.assertLessEqual(perfs[1]["end"], 19.8)
 
-        # Missing school poses reported cleanly for Codex P3-B
-        self.assertEqual([g["pose"] for g in compiled["missing_poses"]], ["school_grieved", "school_puzzled"])
+        # On the complete pack, both actions must use their dedicated art.
+        poses = ["school_grieved", "school_puzzled"]
+        self.assertFalse(compiled.get("missing_poses"))
+        for perf, pose in zip(perfs, poses):
+            self.assertFalse(perf["pose_fallback"])
+            self.assertEqual(perf["resolved_src"], f"character_packs/jp_daily/claude_{pose}.png")
+
+        # Retain the previous gap report check for installations without the new poses.
+        partial = json.loads((PRESETS_DIR / "v15_gaokao_performance_20s.json").read_text(encoding="utf-8"))
+        actor = next(n for n in partial["scenes"][0]["composition"]["atlas_stage"]["nodes"] if n["id"] == "claude")
+        for pose in poses:
+            actor["poses"].pop(pose)
+        _, fallback, _ = build_preview_timeline(partial)
+        gaps = fallback[0].composition["atlas_stage"]["missing_poses"]
+        self.assertEqual([g["pose"] for g in gaps], poses)
 
         # Camera whooshes: gentle push (3.18s & 6.16s), quiet during inspect/regrade (7.46-16.06s), strong pullback (16.2s)
         audit = []

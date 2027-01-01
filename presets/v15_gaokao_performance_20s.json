@@ -205,7 +205,9 @@
               "title": "CLAUDE",
               "color": "#C45027",
               "poses": {
-                "think": "character_packs/jp_daily/claude_school_think.png"
+                "think": "character_packs/jp_daily/claude_school_think.png",
+                "school_grieved": "character_packs/jp_daily/claude_school_grieved.png",
+                "school_puzzled": "character_packs/jp_daily/claude_school_puzzled.png"
               }
             }
           ],
