@@ -10,7 +10,32 @@
 - 结尾区分形式化核验与人类理解，未声称已颁奖。交付前通读画面即可看见问题。增长检查中的 31 秒无口播问题提示来自纯音乐时间线。
 - 快拍经人工检查，母版自动抽检无近空帧及过长静止，最终混音约 −14 LUFS。移镜音效重心依次在 3.04、7.29、9.73、13.16、16.11、19.96、23.76、27.53 秒。
 
-## 从项目根目录复现
+## 46.25 秒白色桌面扩展版
+
+使用 [reloj_46.json](../../presets/reloj_46.json)。在 167 年的钟面和 Claude 之间加了 15.24 秒，四次移动落点约在 16.24、20.05、23.86、27.67 秒。使用原来的角色和镜头。时间线按年份差计。
+
+- 1900 年，希尔伯特的[第八问题](https://mathcs.clarku.edu/~djoyce/hilbert/problems.html)包含黎曼猜想。
+- 1914 年，[哈代证明线上有无穷多个零点](https://arxiv.org/abs/2507.18121)。这里只讨论非平凡零点。
+- 1950 年，图灵用电子计算机把连续检验范围扩展到前 1104 个零点。[Odlyzko 的回顾，第 5 页](https://www-users.cse.umn.edu/~odlyzko/doc/turing.zeta.pdf#page=5)记载了实际计算时间，计算机图形为示意。[论文](https://doi.org/10.1112/plms/s3-3.1.99)发表于 1953 年。
+- 2000 年，[克雷数学研究所](https://www.claymath.org/millennium-problems/)为千禧年七大难题每题设奖 100 万美元。画面表示设立奖金，未表示已经颁奖。
+
+从项目根目录运行。将 `RELOJ_SONG` 设为用户提供的原曲路径，成片和中间音轨均留在本地。配乐在第 29.76 秒起交叉淡化 180 毫秒，让第二段重拍落在 Claude 出场时。最后一条命令只重混配乐和转场风声，不重编码画面。
+
+```powershell
+$ff = python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())"
+$o = "output/reloj_white"
+$r = "output/reloj46_release"
+New-Item -ItemType Directory -Force $o | Out-Null
+& $ff -y -i $env:RELOJ_SONG -filter_complex '[0:a]aresample=48000,asplit=2[s1][s2];[s1]atrim=end=29.94,asetpts=PTS-STARTPTS[a1];[s2]atrim=start=44.998095:end=61.70,asetpts=PTS-STARTPTS[a2];[a1][a2]acrossfade=d=0.18:c1=tri:c2=tri,atrim=duration=46.25,afade=t=out:st=44.55:d=0.56[out]' -map '[out]' -c:a pcm_f32le "$o/score.wav"
+python cineloom.py --script presets/reloj_46.json --aspect 9:16 --bgm-file "$pwd/$o/score.wav" --bgm-volume 0.416 --fps 60 --shutter-angle 180 --shutter-samples 4 --workers 4 --web-copy --web-copy-mb 43 --out-name reloj46_release
+& $ff -y -i "$o/score.wav" -i "$r/micro_sfx.wav" -filter_complex '[0:a]volume=-9.8dB[m];[m][1:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.81:level=0:latency=1' -c:a aac -b:a 256k -t 46.25 "$o/mix.m4a"
+foreach ($suffix in @('', '_web')) {
+    $movie = Get-ChildItem $r -Filter "*_1080p$suffix.mp4" | Select-Object -First 1
+    & $ff -y -i $movie.FullName -i "$o/mix.m4a" -map 0:v -map 1:a -c copy -movflags +faststart "$o/reloj_46$suffix.mp4"
+}
+```
+
+## 31 秒原版复现
 
 ```powershell
 python cineloom.py --script presets/reloj_31.json --validate

@@ -6,7 +6,9 @@
 
 第二、三批增量包分别为 `output/line_v15/CineLoom_Campus_Addon_9.zip` 和 `output/line_v15/CineLoom_Campus_Addon_10.zip`。完整映射见 [poses.json](../assets/character_packs/jp_daily/poses.json)。已用 V15 预览编译器核对 15 位角色的全部 43 个动作路径。新 PNG 已逐项加入版本控制。原曲、成片和压缩包保留在制作机。
 
-本期 `presets/reloj_31.json` 使用 Claude 和 GPT。交付 `output/line_v15/reloj_1080p.mp4` 与 `reloj_1080p_web.mp4`，封面 `cover.png`。原始管线记录见 `output/reloj_release/manifest.json`。用户提供的 MI RESPIRAR 本地文件不随项目分发。参见 [复现与出处](../episodes/reloj/README.md)。
+白色桌面扩展版使用 [reloj_46.json](../presets/reloj_46.json)，沿用第一版的开场、校园立绘和结尾。新增段落在第 16 至 31 秒。切换到新预设时，配套音频需按[复现说明](../episodes/reloj/README.md)剪辑。交付目录为 `output/reloj_white/`。
+
+原版 `presets/reloj_31.json` 使用 Claude 和 GPT。交付 `output/line_v15/reloj_1080p.mp4` 与 `reloj_1080p_web.mp4`，封面 `cover.png`。原始管线记录见 `output/reloj_release/manifest.json`。用户提供的 MI RESPIRAR 本地文件不随项目分发。参见 [复现与出处](../episodes/reloj/README.md)。
 > **新片纯 BGM 竖屏企划**：[《不管时钟怎么说》9:16 纯 BGM 卡点企划](CONCEPT_RELOJ_9x16_BGM.md)（已完成 BGM 节拍/Drop 测绘、A/B/C 三套选题与 31 秒逐拍分镜，供换机后确认并直接落地）。
 
 ## 当前状态与已推送提交记录

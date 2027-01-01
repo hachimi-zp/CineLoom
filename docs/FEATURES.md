@@ -4,7 +4,7 @@
 
 - `web/stage/hybrid_engine.js` 预加载整图动作和双人对话的实际姿态，修复回退到基础立绘的问题。`web/stage/spatial_atlas.js` 修复带字幕快拍时的碰撞审查。回归见 `tests/test_v15_p4_spatial_sound.py`。
 - `assets/character_packs/jp_daily/README.md` 列出新增 40 张、修色 3 张。Claude 和 GPT 各有 6 张配套校服动作。第三批为 Gemini、DeepSeek、Qwen、GLM 和 Grok 各补 2 张。高考篇预设绑定两张 Claude 新图。
-- `src/engine/stage_builder.py` 按需加载 `web/stage/reloj.js`，供 `presets/reloj_31.json` 使用。该集专用图解绘制临界线、假设反例、时钟与证明卡，复用空间图谱机位及表演管线。详见 [复现说明](../episodes/reloj/README.md)。
+- `src/engine/stage_builder.py` 按需加载 `web/stage/reloj.js`，供 `presets/reloj_31.json` 和 `presets/reloj_46.json` 使用。扩展版的 `folio: "history"` 根据年份绘制题号、零点、计数纸带和奖金卡，底部共用 1859 至 2026 年的时间刻度。该集专用图解绘制临界线、假设反例、时钟与证明卡，复用空间图谱机位及表演管线。详见 [复现说明](../episodes/reloj/README.md)。
 
 > **盘点基线**：仓库 `main`（V15.0.0），增长与音频功能更新 `2026-12-31`。
 > **盘点原则**：完全以当前仓库源码为唯一真相源，忽略过往对话记忆与旧交接文档中的规划陈述。  

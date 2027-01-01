@@ -1,7 +1,7 @@
 // Episode art for the critical-line desk. All cue times are absolute for random seeks.
 window.CineReloj = function (c, n, W, H, t) {
   const ink='#152333', teal='#008472', red='#e54629', gray='#526171', navy='#403c85';
-  const mid=W/2, tau=Math.PI*2, f=n.folio, end=t>26.68;
+  const mid=W/2, tau=Math.PI*2, f=n.folio, end=t>(n.reprise ?? 26.68);
   const accent=f==='lean'?navy:f==='proof'?'#ca5525':teal;
   const u=(at,d=.45)=>{const x=Math.max(0,Math.min(1,(t-at)/d));return x*x*(3-2*x)};
   const step=i=>u(n.steps[i].start,n.steps[i].end-n.steps[i].start);
@@ -36,6 +36,105 @@ window.CineReloj = function (c, n, W, H, t) {
   function grid(x,y,w,h,space=56) {
     for(let i=0;i<w;i+=space)rule(x+i,y,x+i,y+h,'#dce5e9',2);
     for(let i=0;i<h;i+=space)rule(x,y+i,x+w,y+i,'#dce5e9',2);
+  }
+  // The four stops share one date scale. Everything is seekable from the
+  // compiled step times, including the counter and the punched paper tape.
+  if(f==='history') {
+    const y=n.year, reveal=step(0), hit=step(1);
+    const at=n.steps[0].start, elapsed=t-at;
+    box(0,0,W,H,'#fffefa');
+    for(let j=144;j<H;j+=48)rule(0,j,W,j,'#e9edef',1.4);
+    box(0,0,20,115,teal);
+    type('黎曼猜想',54,57,43,ink,'left');
+    type((y-1859)+' 年后',846,58,41,teal,'right');
+    rule(48,108,852,108,ink,4);
+    type(String(y),450,238,170,ink,'center','Consolas');
+    type(n.title,450,419,75);
+    if(y===1900) {
+      type(n.items[0],450,534,81,teal);
+      const x0=150,y0=668;
+      for(let i=0;i<23;i++) {
+        const x=x0+(i%5)*150, yy=y0+Math.floor(i/5)*87;
+        const a=u(at+i*.033,.24);
+        box(x-57,yy-34,114,68,'#e8eeee',8);
+        if(!a)continue;
+        c.save();c.globalAlpha=a;
+        if(i===7)box(x-57,yy-34,114,68,teal,8);
+        type(String(i+1).padStart(2,'0'),x,yy+2,51,i===7?'white':ink,'center','Consolas');
+        c.restore();
+      }
+      const p=u(at+.91,.48);
+      c.beginPath();c.ellipse(450,755,75,46,-.22,-.76,-.76+p*tau*1.07);
+      c.strokeStyle=red;c.lineWidth=9;c.stroke();
+      badge(n.items[1],450,1181,734,126,red,-.024,hit);
+    } else if(y===1914) {
+      type(n.items[0],450,545,76,teal);
+      grid(78,637,750,410,55);
+      rule(450,611,450,1075,teal,6);
+      const shift=elapsed*72;
+      for(let i=-2;i<15;i++){
+        const yy=1032-i*52+shift;
+        if(yy<619||yy>1064)continue;
+        const r=15*Math.min(1,(1064-yy)/34,(yy-619)/34)*u(at+(1064-yy)*.0017,.24);
+        dot(450,yy,r,ink);
+        dot(450,yy,r*.42,'white');
+      }
+      type('½',277,821,134,teal,'center','Georgia');
+      type('∞',646,818,158,ink,'center','Georgia');
+      badge(n.items[1],450,1181,755,125,red,-.028,hit);
+    } else if(y===1950) {
+      // Console and spooled paper are schematic, not a hardware reconstruction.
+      box(126,539,658,354,'#ccd5d6',22);
+      box(116,525,658,350,ink,22);
+      box(125,534,640,332,'#eef1ec',14);
+      for(let i=0;i<2;i++){
+        const x=231+i*214;
+        dot(x,665,94,ink);dot(x,665,81,'white');dot(x,665,26,teal);
+        for(let j=0;j<5;j++){
+          const a=j*tau/5+elapsed*3.6;
+          dot(x+Math.cos(a)*53,665+Math.sin(a)*53,17,ink);
+        }
+      }
+      for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+        dot(597+39*i,596+43*j,12,(i+j+Math.floor(10*elapsed))%4===0?red:teal);
+      }
+      box(179,799,528,24,ink,9);
+      const h=44+157*u(at,.62);
+      box(208,811,470,h,ink);
+      box(213,811,460,h-5,'white');
+      for(let j=0;j<6;j++){
+        const py=830+j*31;
+        if(py<803+h){dot(235,py,7,gray);dot(650,py,7,gray);}
+      }
+      if(h>122){
+        type('前 '+Math.round(1104*reveal).toLocaleString('en-US')+' 个',444,911,76,ink,'center','Microsoft YaHei',900,375);
+      }
+      type('逐个检验零点',450,1070,57,ink);
+      badge(n.items[1],450,1198,705,116,teal,-.022,hit);
+    } else if(y===2000) {
+      type(n.items[0],450,536,72,teal);
+      c.save();c.translate(450,853);c.rotate(-.046);
+      box(-376,-194,752,389,ink,14);box(-369,-187,738,375,'#f4f8f4',9);
+      rule(-339,-105,339,-105,ink,3);
+      type('C M I',-328,-141,39,ink,'left','Consolas');
+      type('奖金  /  每题',327,-141,35,ink,'right');
+      type('$'+Math.round(1000000*reveal).toLocaleString('en-US'),0,5,119,teal,'center','Consolas',900,680);
+      rule(-338,111,338,111,gray,2);
+      for(let j=0;j<7;j++)box(-324+j*95,137,78,21,j===3?red:ink,3);
+      c.restore();
+      badge(n.items[1],450,1182,772,125,red,.015,hit);
+    }
+    const xp=yr=>160+580*(yr-1859)/167;
+    rule(160,1348,740,1348,'#c0cdcc',5);
+    const prev={1900:1859,1914:1900,1950:1914,2000:1950}[y];
+    const now=xp(prev+(y-prev)*u(at-.22,1.01));
+    rule(160,1348,now,1348,teal,8);
+    for(const yr of [1859,1900,1914,1950,2000,2026])dot(xp(yr),1348,10,xp(yr)<=now?teal:gray);
+    dot(now,1348,19,red);dot(now,1348,8,'white');
+    type('1859',53,1348,34,gray,'left','Consolas');
+    type('2026',847,1348,34,gray,'right','Consolas');
+    type('示意',450,1406,25,gray);
+    return;
   }
   if(f==='both'){
     box(0,0,W,H,ink);

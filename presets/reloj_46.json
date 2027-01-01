@@ -1,0 +1,1037 @@
+{
+  "title": "黎曼猜想｜验了10万亿个，还不算证明？",
+  "format": "long_form",
+  "audio_mode": "beat_sync",
+  "bgm_id": "auto",
+  "default_transition": "none",
+  "post_fx": false,
+  "hud": {
+    "minimal": true
+  },
+  "shutter_angle": 180,
+  "shutter_samples": 4,
+  "micro_sfx": true,
+  "micro_sfx_mode": "transitions_only",
+  "sfx_dynamics": true,
+  "cover": {
+    "theme": "impact_atlas",
+    "title": "10万亿个全对\n还不算证明？",
+    "impact_badge": "黎曼猜想",
+    "cast": [
+      {
+        "title": "GPT",
+        "src": "character_packs/jp_daily/gpt_school_explain.png"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": "hybrid",
+      "act": 1,
+      "chapter": "10万亿个全对，还不算证明？",
+      "duration_sec": 46.25,
+      "mobile_cut": true,
+      "transition": "none",
+      "composition": {
+        "atlas_stage": {
+          "world": "reloj",
+          "portrait_zoom": 1,
+          "theme": "atlas_light",
+          "finish": "studio",
+          "show_grid": true,
+          "caption_style": "outline",
+          "sfx_dynamics": true,
+          "sfx_silence_windows": [
+            {
+              "t": 1.84,
+              "duration": 0.75,
+              "reason": "question"
+            },
+            {
+              "t": 14.22,
+              "duration": 1.36,
+              "reason": "clock_stop"
+            },
+            {
+              "t": 17.5,
+              "duration": 1.35,
+              "reason": "read_evidence"
+            },
+            {
+              "t": 21.31,
+              "duration": 1.35,
+              "reason": "read_evidence"
+            },
+            {
+              "t": 25.12,
+              "duration": 1.35,
+              "reason": "read_evidence"
+            },
+            {
+              "t": 28.93,
+              "duration": 1.35,
+              "reason": "read_evidence"
+            },
+            {
+              "t": 34.07,
+              "duration": 0.67,
+              "reason": "pause"
+            },
+            {
+              "t": 37.78,
+              "duration": 0.68,
+              "reason": "pause"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "question",
+              "kind": "card",
+              "wx": 0,
+              "wy": 0,
+              "w": 900,
+              "h": 1490,
+              "title": "验了10万亿个，全对",
+              "tag": "黎曼猜想",
+              "folio": "question",
+              "items": [
+                "还不算证明？",
+                "前 10 万亿个零点"
+              ],
+              "steps": [
+                {
+                  "t": 0.53,
+                  "index": 0,
+                  "duration": 0.46
+                },
+                {
+                  "t": 1.58,
+                  "index": 1,
+                  "duration": 0.48
+                },
+                {
+                  "t": 42.04,
+                  "index": 0,
+                  "duration": 0.53,
+                  "text": "机器验过了"
+                },
+                {
+                  "t": 43.64,
+                  "index": 1,
+                  "duration": 0.5,
+                  "text": "人读懂了吗？"
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true,
+              "reprise": 41.92
+            },
+            {
+              "id": "reader",
+              "kind": "character_standee",
+              "wx": 0,
+              "wy": 707,
+              "h": 763,
+              "w": 473,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/claude_school_puzzled.png",
+              "title": "继 续 追 问",
+              "color": "#C75828",
+              "poses": {
+                "school_puzzled": "character_packs/jp_daily/claude_school_puzzled.png"
+              }
+            },
+            {
+              "id": "line",
+              "kind": "card",
+              "wx": 420,
+              "wy": 1930,
+              "w": 900,
+              "h": 1420,
+              "title": "1859 年的猜想",
+              "tag": "黎曼猜想",
+              "folio": "line",
+              "items": [
+                "这些点",
+                "全在同一条线上？"
+              ],
+              "steps": [
+                {
+                  "t": 3.78,
+                  "index": 0,
+                  "duration": 1.4,
+                  "text": "非平凡零点"
+                },
+                {
+                  "t": 5.26,
+                  "index": 1,
+                  "duration": 0.76
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true
+            },
+            {
+              "id": "test",
+              "kind": "card",
+              "wx": 1740,
+              "wy": 2150,
+              "w": 900,
+              "h": 1410,
+              "title": "如果有一个偏了呢？",
+              "tag": "黎曼猜想",
+              "folio": "test",
+              "items": [
+                "只要偏一个",
+                "猜想就不成立"
+              ],
+              "steps": [
+                {
+                  "t": 8.16,
+                  "index": 0,
+                  "duration": 1.06
+                },
+                {
+                  "t": 9.71,
+                  "index": 1,
+                  "duration": 0.49
+                },
+                {
+                  "t": 11.42,
+                  "index": 0,
+                  "duration": 0.47,
+                  "text": "要证明的，是全部"
+                },
+                {
+                  "t": 13.65,
+                  "index": 1,
+                  "duration": 0.52,
+                  "text": "167 年"
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true,
+              "lifetime": 20
+            },
+            {
+              "id": "proof",
+              "kind": "card",
+              "wx": 1740,
+              "wy": 120,
+              "w": 900,
+              "h": 1480,
+              "title": "数学家和 Claude",
+              "tag": "黎曼猜想",
+              "folio": "proof",
+              "items": [
+                "公布了证明",
+                "通过形式化验证"
+              ],
+              "steps": [
+                {
+                  "t": 31.42,
+                  "index": 0,
+                  "duration": 0.49
+                },
+                {
+                  "t": 32.73,
+                  "index": 1,
+                  "duration": 0.6
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true
+            },
+            {
+              "id": "claude",
+              "kind": "character_standee",
+              "wx": 1740,
+              "wy": 834,
+              "h": 822,
+              "w": 510,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/claude_school_think.png",
+              "title": "读  证  明",
+              "color": "#CC592C",
+              "poses": {
+                "think": "character_packs/jp_daily/claude_school_think.png"
+              }
+            },
+            {
+              "id": "lean",
+              "kind": "card",
+              "wx": 2940,
+              "wy": 120,
+              "w": 900,
+              "h": 1480,
+              "title": "OpenAI 也交卷了",
+              "tag": "黎曼猜想",
+              "folio": "lean",
+              "items": [
+                "另一份证明",
+                "也包含黎曼猜想"
+              ],
+              "steps": [
+                {
+                  "t": 35.23,
+                  "index": 0,
+                  "duration": 0.38
+                },
+                {
+                  "t": 36.52,
+                  "index": 1,
+                  "duration": 0.49
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true
+            },
+            {
+              "id": "gpt",
+              "kind": "character_standee",
+              "wx": 2940,
+              "wy": 834,
+              "h": 796,
+              "w": 494,
+              "t": 0,
+              "present": true,
+              "src": "character_packs/jp_daily/gpt_school_explain.png",
+              "title": "核  对  步  骤",
+              "color": "#5D60B4",
+              "poses": {
+                "school_explain": "character_packs/jp_daily/gpt_school_explain.png"
+              }
+            },
+            {
+              "id": "both",
+              "kind": "card",
+              "wx": 2340,
+              "wy": -964,
+              "w": 1920,
+              "h": 526,
+              "title": "验证通过，结束了？",
+              "tag": "黎曼猜想",
+              "folio": "both",
+              "items": [
+                "核对推理的每一步"
+              ],
+              "steps": [
+                {
+                  "t": 39.74,
+                  "index": 0,
+                  "duration": 0.72
+                }
+              ],
+              "t": 38.7,
+              "present": false,
+              "payoff": true,
+              "illustrative": true
+            },
+            {
+              "id": "hilbert",
+              "kind": "card",
+              "wx": 1810,
+              "wy": 4140,
+              "w": 900,
+              "h": 1440,
+              "title": "希尔伯特列出",
+              "tag": "黎曼猜想",
+              "folio": "history",
+              "year": 1900,
+              "items": [
+                "23 道数学难题",
+                "第 8 题里就有它"
+              ],
+              "steps": [
+                {
+                  "t": 16.56,
+                  "index": 0,
+                  "duration": 1.22
+                },
+                {
+                  "t": 18.0,
+                  "index": 1,
+                  "duration": 0.46
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true,
+              "lifetime": 32.6
+            },
+            {
+              "id": "hardy",
+              "kind": "card",
+              "wx": 3210,
+              "wy": 4540,
+              "w": 900,
+              "h": 1440,
+              "title": "哈代证明",
+              "tag": "黎曼猜想",
+              "folio": "history",
+              "year": 1914,
+              "items": [
+                "线上有无穷多个零点",
+                "无穷多个 ≠ 全部"
+              ],
+              "steps": [
+                {
+                  "t": 20.37,
+                  "index": 0,
+                  "duration": 1.22
+                },
+                {
+                  "t": 21.81,
+                  "index": 1,
+                  "duration": 0.46
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true,
+              "lifetime": 32.6
+            },
+            {
+              "id": "turing",
+              "kind": "card",
+              "wx": 4650,
+              "wy": 3890,
+              "w": 900,
+              "h": 1440,
+              "title": "图灵用上了电脑",
+              "tag": "黎曼猜想",
+              "folio": "history",
+              "year": 1950,
+              "items": [
+                "前 1,104 个零点",
+                "都在这条线上"
+              ],
+              "steps": [
+                {
+                  "t": 24.18,
+                  "index": 0,
+                  "duration": 1.22
+                },
+                {
+                  "t": 25.62,
+                  "index": 1,
+                  "duration": 0.46
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true,
+              "lifetime": 32.6
+            },
+            {
+              "id": "clay",
+              "kind": "card",
+              "wx": 3620,
+              "wy": 2130,
+              "w": 900,
+              "h": 1440,
+              "title": "千禧年七大难题",
+              "tag": "黎曼猜想",
+              "folio": "history",
+              "year": 2000,
+              "items": [
+                "黎曼猜想入选",
+                "每题 100 万美元"
+              ],
+              "steps": [
+                {
+                  "t": 27.99,
+                  "index": 0,
+                  "duration": 1.22
+                },
+                {
+                  "t": 29.43,
+                  "index": 1,
+                  "duration": 0.46
+                }
+              ],
+              "t": 0,
+              "present": true,
+              "payoff": true,
+              "illustrative": true,
+              "lifetime": 32.6
+            }
+          ],
+          "actions": [
+            {
+              "type": "perform",
+              "target": "reader",
+              "t": 0.92,
+              "duration": 1.77,
+              "action": "lean",
+              "pose": "school_puzzled",
+              "marker": "question",
+              "side": "right",
+              "intensity": 0.88
+            },
+            {
+              "type": "perform",
+              "target": "claude",
+              "t": 31.41,
+              "duration": 1.27,
+              "action": "rebound",
+              "pose": "think",
+              "marker": "spark",
+              "side": "right",
+              "intensity": 0.88
+            },
+            {
+              "type": "perform",
+              "target": "gpt",
+              "t": 35.26,
+              "duration": 1.62,
+              "action": "speak",
+              "pose": "school_explain",
+              "marker": "spark",
+              "side": "left",
+              "intensity": 0.88
+            },
+            {
+              "type": "perform",
+              "target": "reader",
+              "t": 43.49,
+              "duration": 2.49,
+              "action": "lean",
+              "pose": "school_puzzled",
+              "marker": "question",
+              "side": "right",
+              "intensity": 0.88
+            }
+          ],
+          "camera_stops": [
+            {
+              "t": 0,
+              "duration": 0,
+              "cam_x": 0,
+              "cam_y": 42,
+              "zoom": 0.995,
+              "tilt_x_deg": 15,
+              "yaw_deg": -3,
+              "arc": 0,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 1.84,
+              "duration": 0.71,
+              "cam_x": 0,
+              "cam_y": 152,
+              "zoom": 1.176,
+              "tilt_x_deg": 3,
+              "yaw_deg": 2,
+              "arc": -54,
+              "dolly": 0.92,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 2.61,
+              "duration": 1.02,
+              "cam_x": 420,
+              "cam_y": 1870,
+              "zoom": 1,
+              "tilt_x_deg": 16,
+              "yaw_deg": 4,
+              "arc": -210,
+              "dolly": 0.8,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 4.97,
+              "duration": 1.31,
+              "cam_x": 420,
+              "cam_y": 1995,
+              "zoom": 1.089,
+              "tilt_x_deg": 5,
+              "yaw_deg": 0,
+              "arc": 25,
+              "dolly": 0.97,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 6.84,
+              "duration": 1.06,
+              "cam_x": 1740,
+              "cam_y": 2120,
+              "zoom": 0.982,
+              "tilt_x_deg": 16,
+              "yaw_deg": -4,
+              "arc": 163,
+              "dolly": 0.78,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 9.34,
+              "duration": 0.92,
+              "cam_x": 1740,
+              "cam_y": 2170,
+              "zoom": 1.039,
+              "tilt_x_deg": 4,
+              "yaw_deg": 1,
+              "arc": -50,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 12.61,
+              "duration": 1.32,
+              "cam_x": 1740,
+              "cam_y": 2102,
+              "zoom": 1.03,
+              "tilt_x_deg": 2,
+              "yaw_deg": 0,
+              "arc": 25,
+              "dolly": 0.86,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 15.77,
+              "duration": 1.12,
+              "cam_x": 1810,
+              "cam_y": 4108,
+              "zoom": 0.975,
+              "tilt_x_deg": 15,
+              "yaw_deg": -5,
+              "arc": 243,
+              "dolly": 0.755,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 17.51,
+              "duration": 1.32,
+              "cam_x": 1810,
+              "cam_y": 4192,
+              "zoom": 1.061,
+              "tilt_x_deg": 4,
+              "yaw_deg": 0,
+              "arc": -36.449999999999996,
+              "dolly": 0.953,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 19.58,
+              "duration": 1.12,
+              "cam_x": 3210,
+              "cam_y": 4508,
+              "zoom": 0.975,
+              "tilt_x_deg": 15,
+              "yaw_deg": 4,
+              "arc": -205,
+              "dolly": 0.755,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 21.32,
+              "duration": 1.32,
+              "cam_x": 3210,
+              "cam_y": 4592,
+              "zoom": 1.061,
+              "tilt_x_deg": 4,
+              "yaw_deg": 0,
+              "arc": 30.75,
+              "dolly": 0.953,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 23.39,
+              "duration": 1.12,
+              "cam_x": 4650,
+              "cam_y": 3858,
+              "zoom": 0.975,
+              "tilt_x_deg": 15,
+              "yaw_deg": -4,
+              "arc": 176,
+              "dolly": 0.755,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 25.13,
+              "duration": 1.32,
+              "cam_x": 4650,
+              "cam_y": 3942,
+              "zoom": 1.061,
+              "tilt_x_deg": 4,
+              "yaw_deg": 0,
+              "arc": -26.4,
+              "dolly": 0.953,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 27.2,
+              "duration": 1.12,
+              "cam_x": 3620,
+              "cam_y": 2098,
+              "zoom": 0.975,
+              "tilt_x_deg": 15,
+              "yaw_deg": 4,
+              "arc": -240,
+              "dolly": 0.755,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 28.94,
+              "duration": 1.32,
+              "cam_x": 3620,
+              "cam_y": 2182,
+              "zoom": 1.061,
+              "tilt_x_deg": 4,
+              "yaw_deg": 0,
+              "arc": 36.0,
+              "dolly": 0.953,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 30.92,
+              "duration": 1.27,
+              "cam_x": 1740,
+              "cam_y": 155,
+              "zoom": 1,
+              "tilt_x_deg": 11,
+              "yaw_deg": -3,
+              "arc": -155,
+              "dolly": 0.68,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 32.77,
+              "duration": 1,
+              "cam_x": 1740,
+              "cam_y": 153,
+              "zoom": 1.034,
+              "tilt_x_deg": 8,
+              "yaw_deg": 1,
+              "arc": 6,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 34.07,
+              "duration": 0.66,
+              "cam_x": 1740,
+              "cam_y": 384,
+              "zoom": 1.615,
+              "tilt_x_deg": 1,
+              "yaw_deg": 0,
+              "arc": -38,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 34.75,
+              "duration": 1.07,
+              "cam_x": 2940,
+              "cam_y": 155,
+              "zoom": 0.996,
+              "tilt_x_deg": 11,
+              "yaw_deg": 3,
+              "arc": 154,
+              "dolly": 0.73,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 36.51,
+              "duration": 1.2,
+              "cam_x": 2940,
+              "cam_y": 145,
+              "zoom": 1.03,
+              "tilt_x_deg": 5,
+              "yaw_deg": 0,
+              "arc": 0,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 37.78,
+              "duration": 0.68,
+              "cam_x": 2940,
+              "cam_y": 384,
+              "zoom": 1.615,
+              "tilt_x_deg": 1,
+              "yaw_deg": 0,
+              "arc": 26,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 38.48,
+              "duration": 1.24,
+              "cam_x": 2340,
+              "cam_y": -90,
+              "zoom": 0.463,
+              "tilt_x_deg": 15,
+              "yaw_deg": -4,
+              "arc": 128,
+              "dolly": 0.78,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "strong"
+            },
+            {
+              "t": 40.1,
+              "duration": 1.76,
+              "cam_x": 2340,
+              "cam_y": -198,
+              "zoom": 0.47,
+              "tilt_x_deg": 11,
+              "yaw_deg": 1,
+              "arc": 0,
+              "dolly": 1,
+              "lens": 1.48,
+              "ease": "62/78",
+              "move": "glide",
+              "sfx": "soft"
+            },
+            {
+              "t": 42.19,
+              "duration": 1.38,
+              "revisit_stop": 0,
+              "ease": "62/78",
+              "move": "glide",
+              "arc": 388,
+              "dolly": 0.65,
+              "sfx": "strong"
+            }
+          ],
+          "prop_cues": [
+            {
+              "id": "ruler0",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#BE4931",
+              "t": 2.61,
+              "duration": 1.02,
+              "x": 388,
+              "y": 984,
+              "z": 66,
+              "angle": 26,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "ruler1",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#158775",
+              "t": 6.84,
+              "duration": 1.06,
+              "x": 1080,
+              "y": 2370,
+              "z": 66,
+              "angle": -35,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "archive0",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#BE4931",
+              "t": 15.77,
+              "duration": 1.12,
+              "x": 1955,
+              "y": 3256,
+              "z": 66,
+              "angle": 26,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "archive1",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#158775",
+              "t": 19.58,
+              "duration": 1.12,
+              "x": 2330,
+              "y": 4475,
+              "z": 66,
+              "angle": -34,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "archive2",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#BE4931",
+              "t": 23.39,
+              "duration": 1.12,
+              "x": 4110,
+              "y": 4350,
+              "z": 66,
+              "angle": 26,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "archive3",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#158775",
+              "t": 27.2,
+              "duration": 1.12,
+              "x": 3955,
+              "y": 3145,
+              "z": 66,
+              "angle": -34,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "ruler2",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#BE4931",
+              "t": 30.92,
+              "duration": 1.27,
+              "x": 2674,
+              "y": 1080,
+              "z": 66,
+              "angle": 26,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "ruler3",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#158775",
+              "t": 34.75,
+              "duration": 1.07,
+              "x": 2370,
+              "y": 560,
+              "z": 66,
+              "angle": -35,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            },
+            {
+              "id": "ruler4",
+              "kind": "ruler",
+              "layer": "foreground",
+              "parallax": 1.23,
+              "pass_during_move": true,
+              "color": "#BE4931",
+              "t": 42.19,
+              "duration": 1.38,
+              "x": 930,
+              "y": 55,
+              "z": 66,
+              "angle": 26,
+              "arc": 20,
+              "lift": 15,
+              "ease": "62/78"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
