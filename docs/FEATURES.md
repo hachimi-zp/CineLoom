@@ -1,5 +1,21 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+<a id="v16-gpu"></a>
+## V16 Phase 4 · `atlas_stage` 原生 GPU 加速渲染后端（`--backend gpu`）
+
+```powershell
+python cineloom.py --script presets/reloj_46.json --aspect 9:16 --fps 60 --backend gpu --out-name reloj_gpu
+python tools/render_range.py presets/reloj_46.json 0 46.25 output/v16_phase4_demo/reloj_46_gpu.mp4 --backend gpu
+```
+
+- **可选混合快路径（默认仍严格保持 `--backend chromium`）**：新增 `src/renderer/{atlas_gpu,atlas_math,atlas_shaders}.py` 与 `src/renderer/atlas_bake.js`，采用「单次无头 Chromium 纹理预烘焙 + ModernGL（OpenGL 3.3 Core）全硬件 3D 针孔投影 / 双倍频世界网格 / 2.5D 立牌与前景尺道具 / 180° 多子帧 FBO 累积模糊 + 静帧零重复读回 + 直喂 FFmpeg 编码」。`moderngl` 为可选依赖，未安装或 OpenGL 不可用时不影响默认流程。
+- **失败关闭与透明回退（`gpu_backend_support` / `try_gpu`）**：仅对已通过像素等价验证的纯 `atlas_stage` 特性开放 GPU 快路径（标准 `card` 含 `steps`、`reloj` 7 类 `folio` 模板、`character_standee` 含表演/姿态/问号与星标、`ruler` 前景视差道具、`glide/sweep/dive/rebound/orbit` 运镜与 `pivot`、轻量颗粒 `grain <= 0.05`）。遇到跨幕非零转场、`bridge`（`through/match/wipe/rack`）、`morph_chart`、`ink_marks`、`paper_marks`、`voxel_stack`、字幕或其他未验证特性，或运行时驱动异常时，自动记录中文原因并透明回退 `chromium`（写入 `render_backend: "chromium_fallback"` 与 `gpu_fallback_reason`）。
+- **向后兼容缓存键**：[scene_cache.py](../src/renderer/scene_cache.py) 仅在 `backend != "chromium"` 时将 `backend` 与 `gpu_engine` 指纹写入缓存键，默认 Chromium 缓存键 100% 保持原样。
+- **实机基准与像素门禁（AMD Radeon RX 9070，`presets/reloj_46.json` 1080×1920 60fps 2775 帧 4× 快门）**：
+  - 像素等价（`evaluate_gpu_parity` 10 关键时刻）：平均 **SSIM 0.9929**，最低 **SSIM 0.9897**，平均 MAE **0.719 / 255**。
+  - 整片耗时：GPU 合成编码 **17.26 秒**（160.75 fps，含预烘焙 4.55s + 合成编码 12.63s，9489 子帧采样、复用 336 静帧），含音轨封装总计 **18.14 秒**（对比 4 路 Chromium `libx264` 74.65s 提速 **4.12×**，对比 4 路默认 Chromium 623.41s 提速 **34.37×**）。
+- **回归测试**：[test_v16_phase4_gpu_backend.py](../tests/test_v16_phase4_gpu_backend.py)（12 项测试，覆盖 CLI/缓存键不变性、特性拦截与回退、Python vs Node `spatial_atlas.js` 数学一致、乱序随机跳帧逐字节一致及实机 SSIM 像素门禁）。
+
 <a id="v16-dispatch"></a>
 ## V16 Phase 3 · 防裁字封面与四平台草稿
 

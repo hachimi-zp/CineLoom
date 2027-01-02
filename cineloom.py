@@ -182,6 +182,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bgm-start", type=float, default=0.0, help="自定义 BGM 截取起点（秒）")
     parser.add_argument("--bgm-volume", type=float, default=0.22, help="BGM 音量")
     parser.add_argument("--fps", type=int, choices=(24, 30, 60), default=30, help="输出帧率")
+    parser.add_argument("--backend", choices=("chromium", "gpu"), default="chromium",
+                        help="视频后端，gpu 仅加速已验证的空间图谱，其他场景自动回退 Chromium")
     parser.add_argument("--shutter-angle", type=float, help="快门角度 0–360（默认 0，动量切镜自动 180，显式 0 禁用）")
     parser.add_argument("--shutter-samples", type=int, choices=range(3, 9), help="快门采样数（默认 5）")
     parser.add_argument("--out-name", type=str, default="", help="输出子目录名")
@@ -626,6 +628,7 @@ def _run(args, parser):
         web_copy=args.web_copy,
         web_copy_mb=args.web_copy_mb,
         anticrop_cover=args.anticrop_cover,
+        backend=args.backend,
         progress_cb=_cb,
     )
 

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 import imageio_ffmpeg
 
@@ -25,7 +26,7 @@ def frame_span(start, end, duration, fps):
     return first, stop
 
 
-def main():
+def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("script", type=Path)
     parser.add_argument("start", type=float)
@@ -35,6 +36,13 @@ def main():
     parser.add_argument("--aspect", choices=["9:16", "16:9"], default="9:16")
     parser.add_argument("--fps", type=int, default=60)
     parser.add_argument("--workers", type=int, default=0)
+    parser.add_argument("--backend", choices=("chromium", "gpu"), default="chromium")
+    return parser
+
+
+def main():
+    started = time.perf_counter()
+    parser = build_parser()
     args = parser.parse_args()
     out = args.output
     if out.suffix.lower() != ".mp4" or (args.mix and (
@@ -51,11 +59,19 @@ def main():
     length = (stop-first)/args.fps
     print(f"[{first}, {stop}) / {args.fps} fps  →  {out}", flush=True)
     out.parent.mkdir(parents=True, exist_ok=True)
+    report = {}
     with tempfile.TemporaryDirectory(dir=out.parent) as folder:
         video = Path(folder)/"slice.mp4"
-        render_stage_to_mp4(html, length, None, None, video, args.fps,
-                             width=width, height=height, workers=args.workers,
-                             frame_offset=first, progress_cb=lambda _, __, msg: print(msg, flush=True))
+        options = dict(stage_html=html, total_dur=length, out_mp4=video, fps=args.fps,
+                       width=width, height=height, frame_offset=first,
+                       progress_cb=lambda _, __, msg: print(msg, flush=True))
+        rendered = False
+        if args.backend == "gpu":
+            from src.renderer.atlas_gpu import try_gpu
+            rendered = try_gpu(project, scenes, subtitles, report, **options)
+        if not rendered:
+            render_stage_to_mp4(voice_audio=None, soundscape_wav=None, workers=args.workers, **options)
+        mux = time.perf_counter()
         if args.mix:
             mixed = Path(folder)/"mixed.mp4"
             subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", str(video),
@@ -64,6 +80,13 @@ def main():
                             "-b:a", "256k", "-movflags", "+faststart", str(mixed)], check=True)
             video = mixed
         video.replace(out)
+    if report:
+        elapsed = time.perf_counter()-started
+        report.update(total_sec=elapsed, effective_fps=(stop-first)/elapsed,
+                      mux_sec=time.perf_counter()-mux, first_frame=first, end_frame=stop)
+        out.with_suffix(".manifest.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps(report, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -256,6 +256,7 @@ def compute_scene_cache_entries(
     jpeg_quality: int = 90,
     cache_root: Path | None = None,
     video_encoder: str = "",
+    backend: str = "chromium",
 ) -> List[SceneCacheEntry]:
     """为每一幕生成确定的缓存路径与帧范围。"""
     engine_fp = compute_stage_engine_fingerprint()
@@ -288,6 +289,14 @@ def compute_scene_cache_entries(
         "default_transition": project.get("default_transition", "crossfade"),
         "subtitle_style": project.get("subtitle_style", "cinema"),
     }
+
+    if backend != "chromium":
+        global_sig["backend"] = backend
+        if backend == "gpu":
+            files = ("atlas_gpu.py", "atlas_math.py", "atlas_shaders.py", "atlas_bake.js")
+            global_sig["gpu_engine"] = hashlib.sha256(
+                b"".join(Path(__file__).with_name(f).read_bytes() for f in files)
+            ).hexdigest()[:16]
 
     if project.get("space"):
         from ..engine.space import model_path, portrait_paths

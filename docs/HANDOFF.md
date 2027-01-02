@@ -1,4 +1,20 @@
-# CineLoom 当前交接 · V16 Phase 3 防裁字封面与四平台草稿
+# CineLoom 当前交接 · V16 Phase 4 原生 GPU 加速后端（`--backend gpu`）
+
+2027-01-02 · `feat/v15-campus-reloj` · 基线 `b0fafb7` · [使用说明](FEATURES.md#v16-gpu) · [路线图](V16_UPGRADE_ROADMAP.md)
+
+## V16 四阶段收官验收
+
+V16 路线图全部 4 个阶段（Phase 1 `142db73` → Phase 2 `cd54bf3` → Phase 3 `b0fafb7` → Phase 4）均已落地并通过回归。五个受保护预设零改动，原有未跟踪目录 `episodes/reloj/line167/` 保持原状。Phase 4 审片与基准产物位于 Git 忽略的 `output/v16_phase4_demo/`：
+
+| 文件 | 验收结果 |
+| --- | --- |
+| `reloj_46_gpu.mp4`、`reloj_46_gpu.manifest.json` | `presets/reloj_46.json`（46.25 秒，1080×1920，60 fps，2775 帧，180° 4× 快门采样，共 9489 子帧）。RX 9070 GPU 渲染 **17.26 秒**（预烘焙 4.55s + 合成编码 12.63s，160.75 fps），含封装 **18.14 秒**（153.01 fps）。 |
+| `parity_gpu_vs_chromium.jpg`、`parity.json` | 10 个关键时刻（覆盖片头、立牌表演、3.05s 4× 快门模糊+前景尺穿越、四张历史卡、Claude/GPT 立牌与结尾）Chromium 与 GPU 并排对照：平均 **SSIM 0.9929**，最低 **SSIM 0.9897**，平均 MAE **0.719 / 255**，像素门禁全过。 |
+| `benchmark_reloj_46.json`、`reloj_46_chromium_x264.mp4` | 完整基准对照：GPU（18.14s）对比 4 路 Chromium `libx264`（74.65s）提速 **4.12×**，对比 4 路默认 Chromium（623.41s）提速 **34.37×**。 |
+
+新增 `src/renderer/{atlas_gpu,atlas_math,atlas_shaders}.py`、`src/renderer/atlas_bake.js`、`tests/test_v16_phase4_gpu_backend.py`；修改 `cineloom.py`、`src/engine/pipeline.py`、`src/renderer/scene_cache.py`、`tools/render_range.py` 及本交接与 `docs/FEATURES.md`。默认 `--backend chromium` 行为与缓存键 100% 不变；遇到未验证特性或无 OpenGL/ModernGL 环境时透明回退 Chromium。
+
+## V16 Phase 3 · 防裁字封面与四平台草稿
 
 2027-01-02 · `feat/v15-campus-reloj` · 基线 `cd54bf3` · [使用说明](FEATURES.md#v16-dispatch) · [路线图](V16_UPGRADE_ROADMAP.md)
 

@@ -77,7 +77,10 @@ def run_cineloom_pipeline(
     web_copy_mb: float = 45.0,
     reference_audio_path: Path | None = None,
     anticrop_cover: bool = False,
+    backend: str = "chromium",
 ) -> Dict[str, Any]:
+    if backend not in ("gpu", "chromium"):
+        raise ValueError("backend 仅支持 chromium 或 gpu")
     short, fps = video_settings(profile, fps)
     project = dict(project)
     if shutter_angle is not None:
@@ -238,6 +241,7 @@ def run_cineloom_pipeline(
     eff_workers = resolve_worker_count(workers if workers > 0 else None, total_frames)
     force_scenes = parse_only_scenes(only_scenes, len(bundle.timed_scenes))
     cache_report: Dict[str, Any] = {}
+    backend_reports = {}
 
     sound_audit = []
     if render_video:
@@ -259,8 +263,11 @@ def run_cineloom_pipeline(
 
             atlas_only = all((sc.composition or {}).get("atlas_stage") for sc in bundle.timed_scenes)
             encoder = detect_video_encoder(imageio_ffmpeg.get_ffmpeg_exe(), atlas_only=atlas_only)[0]
-            entries = (
-                compute_scene_cache_entries(
+            def cache_entries(target):
+                if not (use_cache or force_scenes):
+                    return None
+                return compute_scene_cache_entries(
+                    backend=target,
                     video_encoder=encoder,
                     project=project,
                     timed_scenes=bundle.timed_scenes,
@@ -271,15 +278,12 @@ def run_cineloom_pipeline(
                     height=h,
                     aspect=asp,
                 )
-                if (use_cache or force_scenes)
-                else None
-            )
             asp_cache_stats: Dict[str, Any] = {}
 
             def _vid_cb(done: int, total: int, msg: str, _b=base_pct, _s=span_pct, _a=asp):
                 notify(_b + int(_s * done / max(1, total)), f"[{_a}] {msg}")
 
-            render_stage_to_mp4(
+            render_args = dict(
                 stage_html=stage_html,
                 total_dur=bundle.total_dur,
                 voice_audio=bundle.voice_audio,
@@ -291,16 +295,25 @@ def run_cineloom_pipeline(
                 bgm_start_sec=eff_bgm_start,
                 width=w,
                 height=h,
-                workers=eff_workers,
                 quote_ranges=bundle.quote_ranges,
                 progress_cb=_vid_cb,
                 duck_bgm=eff_duck_bgm,
                 normalize_loudness=normalize_loudness,
                 video_encoder=encoder,
-                scene_cache_entries=entries,
+                scene_cache_entries=cache_entries(backend),
                 force_scenes=force_scenes,
                 cache_stats=asp_cache_stats,
             )
+            rendered = False
+            if backend == "gpu":
+                from ..renderer.atlas_gpu import try_gpu
+                report = backend_reports[asp] = {}
+                rendered = try_gpu(project, bundle.timed_scenes, bundle.subtitles, report, **render_args)
+                if not rendered:
+                    notify(base_pct, "回退 Chromium，" + report["gpu_fallback_reason"])
+                    render_args["scene_cache_entries"] = cache_entries("chromium")
+            if not rendered:
+                render_stage_to_mp4(workers=eff_workers, **render_args)
             if asp_cache_stats:
                 cache_report[asp] = asp_cache_stats
             if asp == "16:9":
@@ -405,6 +418,11 @@ def run_cineloom_pipeline(
     }
     (run_dir / "script.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf-8")
     result["script_sha256"] = hashlib.sha256((run_dir / "script.json").read_bytes()).hexdigest()
+    if backend_reports:
+        fallback = next((r for r in backend_reports.values() if "gpu_fallback_reason" in r), None)
+        result.update(fallback or next(iter(backend_reports.values())))
+        if len(backend_reports) > 1:
+            result["backend_by_aspect"] = backend_reports
     (run_dir / "manifest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     notify(100, f"全部渲染完成！耗时 {elapsed}s · {eff_workers} 路并行 · {bundle.align_method}")
     return result
