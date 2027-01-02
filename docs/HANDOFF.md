@@ -2,6 +2,16 @@
 
 2027-01-02 · `feat/v15-campus-reloj` · 基线 `b0fafb7` · [使用说明](FEATURES.md#v16-gpu) · [路线图](V16_UPGRADE_ROADMAP.md)
 
+## 游戏时优先用后台模式
+
+本机是 Ryzen 7 9800X3D 和 RX 9070。旧版在 Windows 四路并行时指定 SwiftShader，浏览器里的 GPU 进程实际会消耗 CPU。已经移除多路强制 SwiftShader。当前在跑的旧进程不会热切换，重启导演台后下一次任务生效。
+
+- 用户在打游戏时，命令行加 `--render-mode background`，导演台选「游戏后台」。单路软件绘制，给游戏保留 3D 资源，主视频继续探测 AMF。无需指定四路。
+- 平时先用均衡模式和自动并行。需要极速时可加 `--render-mode fast --backend gpu`，先检查这个项目能否使用原生 GPU。含 `prompt_showcase` 的账单篇会回退 Chromium。回退后仍可用 RX 9070。
+- 先用区间工具跑短段。检查旁边的 `.manifest.json` 中 `browsers` 的实际适配器和 Canvas 状态，以及 `encoder` 字段。以实测状态判断，不能只看任务管理器的进程名。用本机账单篇开头的 12 帧分别验证过 D3D11 和低优先级软件绘制，两种模式主视频都用了 `h264_amf`。这不是全片速度对比。
+
+[参数和限制](FEATURES.md#render-budget) · [性能策略](../src/renderer/performance.py) · [回归测试](../tests/test_render_modes.py)
+
 ## V16 四阶段收官验收
 
 V16 路线图全部 4 个阶段（Phase 1 `142db73` → Phase 2 `cd54bf3` → Phase 3 `b0fafb7` → Phase 4）均已落地并通过回归。五个受保护预设零改动，原有未跟踪目录 `episodes/reloj/line167/` 保持原状。Phase 4 审片与基准产物位于 Git 忽略的 `output/v16_phase4_demo/`：

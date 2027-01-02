@@ -78,7 +78,13 @@ def run_cineloom_pipeline(
     reference_audio_path: Path | None = None,
     anticrop_cover: bool = False,
     backend: str = "chromium",
+    render_mode: str = "balanced",
 ) -> Dict[str, Any]:
+    from ..renderer.performance import MODES, worker_budget
+    if render_mode not in MODES:
+        raise ValueError("未知渲染模式")
+    if render_mode == "background":
+        backend = "chromium"
     if backend not in ("gpu", "chromium"):
         raise ValueError("backend 仅支持 chromium 或 gpu")
     short, fps = video_settings(profile, fps)
@@ -238,7 +244,7 @@ def run_cineloom_pipeline(
     video_16x9_str = ""
     video_9x16_str = ""
     total_frames = max(int(fps), int(round(bundle.total_dur * fps)))
-    eff_workers = resolve_worker_count(workers if workers > 0 else None, total_frames)
+    eff_workers = 1
     force_scenes = parse_only_scenes(only_scenes, len(bundle.timed_scenes))
     cache_report: Dict[str, Any] = {}
     backend_reports = {}
@@ -256,6 +262,8 @@ def run_cineloom_pipeline(
             base_pct = 38 + int(56 * ti / n_targets)
             span_pct = int(56 / n_targets)
 
+            report = backend_reports[asp] = {"mode": render_mode}
+            eff_workers = worker_budget(render_mode, workers, resolve_worker_count(workers, total_frames), report)
             notify(base_pct, f"启动 {asp} ({w}x{h}) {fps}fps 渲染（{eff_workers} 路并行）…")
             stage_html = build_master_stage_html(
                 project, bundle.timed_scenes, bundle.subtitles, bundle.total_dur, fps=fps, aspect=asp
@@ -280,7 +288,20 @@ def run_cineloom_pipeline(
                 )
             asp_cache_stats: Dict[str, Any] = {}
 
+            # Exclude initial cache hits, warm-up, and failed attempts from the rate.
+            samples = []
+
             def _vid_cb(done: int, total: int, msg: str, _b=base_pct, _s=span_pct, _a=asp):
+                now = time.monotonic()
+                if samples and done < samples[-1][1]:
+                    samples.clear()
+                samples.append((now, done))
+                del samples[:-6]
+                elapsed = now - samples[0][0]
+                frames = done - samples[0][1]
+                if elapsed >= 2 and frames > 0 and done < total:
+                    remaining = max(1, round(elapsed*(total-done)/frames))
+                    msg += f" · 画面预计还需 {remaining//60} 分 {remaining%60:02d} 秒"
                 notify(_b + int(_s * done / max(1, total)), f"[{_a}] {msg}")
 
             render_args = dict(
@@ -307,13 +328,18 @@ def run_cineloom_pipeline(
             rendered = False
             if backend == "gpu":
                 from ..renderer.atlas_gpu import try_gpu
-                report = backend_reports[asp] = {}
                 rendered = try_gpu(project, bundle.timed_scenes, bundle.subtitles, report, **render_args)
                 if not rendered:
                     notify(base_pct, "回退 Chromium，" + report["gpu_fallback_reason"])
                     render_args["scene_cache_entries"] = cache_entries("chromium")
             if not rendered:
-                render_stage_to_mp4(workers=eff_workers, **render_args)
+                report.setdefault("render_backend", "chromium")
+                render_stage_to_mp4(workers=eff_workers, render_mode=render_mode, diagnostics=report, **render_args)
+                eff_workers = report.get("workers", eff_workers)
+            else:
+                eff_workers = 1
+                report["encoder"] = report["render_stats"].get("encoder")
+            notify(base_pct+span_pct, f"{asp} · {report['render_backend']} · {report.get('encoder', '')}")
             if asp_cache_stats:
                 cache_report[asp] = asp_cache_stats
             if asp == "16:9":
@@ -332,7 +358,10 @@ def run_cineloom_pipeline(
         src_vid = Path(video_16x9_str or video_9x16_str)
         notify(95, f"生成 <{web_copy_mb:.0f}MB 网页上传轻量版…")
         web_out = run_dir / f"{src_vid.stem}_web.mp4"
-        web_copy_info = transcode_web_copy(src_vid, web_out, max_mb=web_copy_mb, duration_sec=bundle.total_dur)
+        web_copy_info = transcode_web_copy(
+            src_vid, web_out, max_mb=web_copy_mb, duration_sec=bundle.total_dur,
+            background=render_mode == "background",
+        )
 
     pack_info: Dict[str, Any] = {}
     if export_pack:
@@ -394,7 +423,7 @@ def run_cineloom_pipeline(
         "publish_copy_md_path": pack_info.get("publish_copy_md_path", ""),
         "publish_copy_json_path": pack_info.get("publish_copy_json_path", ""),
         "aspect": aspect_norm,
-        "workers_used": eff_workers,
+        "workers_used": eff_workers, "render_mode": render_mode,
         "cache_stats": cache_report,
         "render_sec": elapsed,
         "duration_sec": round(bundle.total_dur, 2),

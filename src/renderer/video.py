@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextvars import copy_context
 import base64
 import logging
 import os
@@ -28,6 +29,7 @@ from uuid import uuid4
 import aiohttp
 import imageio_ffmpeg
 
+from . import performance
 from .browser import find_browser_executable
 from .scene_cache import SceneCacheEntry
 
@@ -213,8 +215,8 @@ def _resolve_gpu_preference() -> str:
 
 def _build_browser_launch_cmd(browser_exe, port, profile, width, height, stage_uri, use_gpu: bool | str) -> List[str]:
     flags = [] if use_gpu else ["--disable-gpu"]
-    if use_gpu == "swiftshader":
-        flags.append("--use-angle=swiftshader")
+    if os.name == "nt" and use_gpu:
+        flags.extend(["--use-angle=d3d11", "--enable-accelerated-2d-canvas"])
     if os.name == "nt":
         # Concurrent D3D11 screenshot readbacks can stall for seconds with Graphite.
         flags.append("--disable-features=SkiaGraphite" if use_gpu else "--run-all-compositor-stages-before-draw")
@@ -301,6 +303,10 @@ async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_t
         *_encoder_args(encoder), "-g", str(fps),
         "-video_track_timescale", "15360", str(tmp_mp4),
     ]
+    if performance.background() and not direct:
+        cmd[2:2] = ["-threads", "2", "-filter_threads", "2"]
+    if performance.background() and encoder == "libx264":
+        cmd[-1:-1] = ["-threads", "2"]
     error = _EncodeError if encoder == "libx264" else _HardwareEncodeError
     try:
         with tempfile.TemporaryFile() as log:
@@ -308,6 +314,8 @@ async def _encode_scene(cdp, entry, fps, jpeg_quality, ffmpeg_exe, encoder, on_t
                 ff = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log)
             except OSError as exc:
                 raise error(f"FFmpeg {encoder}: {exc}") from exc
+            if performance.background():
+                performance.lower_priority(ff)
             assert ff.stdin is not None
 
             def write_frame(data):
@@ -370,6 +378,8 @@ async def _browser_session(worker_id, stage_html, width, height, browser_exe, us
             _build_browser_launch_cmd(browser_exe, port, profile, width, height, stage_file.as_uri(), use_gpu),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
+        if performance.background():
+            performance.lower_priority(browser)
         async with aiohttp.ClientSession() as session:
             ws_url = None
             for _ in range(70):
@@ -432,6 +442,9 @@ async def _browser_session(worker_id, stage_html, width, height, browser_exe, us
                 await cdp("Runtime.evaluate", {
                     "expression": f"window.__configureExport?.({width},{height},{str(adaptive).lower()})"
                 })
+                if performance.background():
+                    performance.lower_browser_children(browser)
+                await performance.record_adapter(session, port, worker_id, use_gpu)
                 await render(cdp)
                 if os.environ.get("CINELOOM_RENDER_STATS") == "1":
                     metrics = await cdp("Runtime.evaluate", {
@@ -457,9 +470,8 @@ async def _render_scene_batch_in_browser(
     global _GPU_FALLBACK_DISABLED
     preference = _resolve_gpu_preference()
     use_gpu = preference != "off" and not _GPU_FALLBACK_DISABLED
-    if use_gpu and preference == "auto" and os.name == "nt" and workers >= 2:
-        # Isolate ANGLE contexts from the shared D3D device. Keep CPU Canvas as fallback.
-        use_gpu = "swiftshader"
+    if performance.background() or (performance.active_job.get() or {}).get("canvas_fallback"):
+        use_gpu = False
     completed = reported = 0
 
     async def render(cdp):
@@ -485,7 +497,12 @@ async def _render_scene_batch_in_browser(
     except (RuntimeError, aiohttp.ClientError, asyncio.TimeoutError, TypeError, ValueError, KeyError, OSError) as exc:
         if not use_gpu:
             raise
-        _GPU_FALLBACK_DISABLED = True
+        # An unrelated web export must not inherit this job's driver failure.
+        job = performance.active_job.get()
+        if job is None:
+            _GPU_FALLBACK_DISABLED = True
+        else:
+            job["canvas_fallback"] = str(exc)[:300]
         logging.warning("Worker %s: %s failed, resuming in software: %s", worker_id, "GPU" if use_gpu is True else use_gpu, exc)
         await _browser_session(worker_id, stage_html, width, height, browser_exe, False, render)
 
@@ -584,7 +601,7 @@ def _render_parallel_sync(
 
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(_run_worker, wi, s, e) for wi, (s, e) in enumerate(slices)]
+            futures = [pool.submit(copy_context().run, _run_worker, wi, s, e) for wi, (s, e) in enumerate(slices)]
             chunk_paths = [fut.result() for fut in futures]
 
         return _concat_and_mix_chunks(
@@ -736,6 +753,9 @@ def _render_scene_cached_sync(
                 f"增量渲染 ({len(hits)} 幕复用缓存 · {snap}/{total_frames} 帧)",
             )
 
+    job = performance.active_job.get()
+    if job is not None:
+        job["workers"] = min(len(misses), workers)
     if misses:
         batches = partition_scene_entries(misses, workers)
 
@@ -746,7 +766,7 @@ def _render_scene_cached_sync(
             ))
 
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
-            futures = [pool.submit(run_batch, i, batch) for i, batch in enumerate(batches)]
+            futures = [pool.submit(copy_context().run, run_batch, i, batch) for i, batch in enumerate(batches)]
             for future in futures:
                 future.result()
 
@@ -804,6 +824,8 @@ def render_stage_to_mp4(
     micro_sfx_wav: Path | None = None,
     video_encoder: str = "",
     frame_offset: int | None = None,
+    render_mode: str = "balanced",
+    diagnostics: dict | None = None,
 ) -> Path:
     """同步入口：支持分幕增量缓存重渲、N 路并行分片渲染 + 侧链闪避与 -14 LUFS 响度标准化输出 MP4。"""
     # Absolute seeks keep keyframes and shutter samples on the original clock.
@@ -812,7 +834,15 @@ def render_stage_to_mp4(
                                      voice_audio or soundscape_wav or micro_sfx_wav):
         raise ValueError("frame_offset requires a nonnegative offset and an uncached silent render")
     total_frames = max(1 if frame_offset is not None else int(fps), int(round(total_dur * fps)))
-    eff_workers = resolve_worker_count(workers, total_frames)
+    details = diagnostics if diagnostics is not None else {}
+    eff_workers = performance.worker_budget(
+        render_mode, workers, resolve_worker_count(workers, total_frames), details)
+    details.update(mode=render_mode, workers=eff_workers)
+    if scene_cache_entries:
+        video_encoder = scene_cache_entries[0].video_encoder
+    elif not video_encoder:
+        video_encoder = detect_video_encoder(imageio_ffmpeg.get_ffmpeg_exe())[0]
+    details["encoder"] = video_encoder
 
     common = dict(
         stage_html=stage_html, total_dur=total_dur, total_frames=total_frames,
@@ -824,6 +854,7 @@ def render_stage_to_mp4(
     )
     if frame_offset is not None:
         common["frame_offset"] = frame_offset
+    token = performance.active_job.set(details)
     try:
         if scene_cache_entries:
             return _render_scene_cached_sync(
@@ -836,4 +867,7 @@ def render_stage_to_mp4(
         logging.warning("Hardware encoding failed, retrying with libx264: %s", exc)
         if cache_stats is not None:
             cache_stats.update(enabled=False, encoder_fallback="libx264")
+        details.update(encoder="libx264", encoder_fallback=str(exc)[:300], workers=eff_workers)
         return _render_parallel_sync(**common, encoder="libx264")
+    finally:
+        performance.active_job.reset(token)

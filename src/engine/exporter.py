@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -255,6 +256,7 @@ def transcode_web_copy(
     out_mp4: Path,
     max_mb: float = 45.0,
     duration_sec: float = 0.0,
+    background: bool = False,
 ) -> Dict[str, Any]:
     """将大体积母版 MP4 转码为不超过 max_mb MiB 的高画质网页上传版（faststart + yuv420p）。"""
     if not master_mp4.exists():
@@ -283,14 +285,16 @@ def transcode_web_copy(
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     subprocess.run(
         [
-            ff, "-y", "-v", "error", "-i", str(master_mp4),
+            ff, "-y", "-v", "error", *(["-threads", "2"] if background else []), "-i", str(master_mp4),
             "-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p",
+            *(["-threads", "2"] if background else []),
             "-b:v", f"{video_kbps}k", "-maxrate", f"{int(video_kbps * 1.25)}k",
             "-bufsize", f"{video_kbps * 2}k",
             "-c:a", "aac", "-b:a", f"{audio_kbps}k",
             "-movflags", "+faststart", str(out_mp4),
         ],
         check=True,
+        creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS if background and os.name == "nt" else 0,
     )
     out_bytes = out_mp4.stat().st_size
     return {

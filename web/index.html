@@ -744,7 +744,14 @@
           </select>
         </div>
         <div>
-          <label>多进程并行加速</label>
+          <label for="renderMode">渲染模式</label>
+          <select id="renderMode" onchange="updateRenderMode()">
+            <option value="balanced" selected>均衡 · 显卡加速</option>
+            <option value="fast">极速 · 优先原生 GPU</option>
+            <option value="background">游戏后台 · 单路低优先级</option>
+          </select>
+          <small id="renderModeHint">自动并行最多 2 路，显卡繁忙时减少并行。</small>
+          <label for="workersSelect">并行数</label>
           <select id="workersSelect">
             <option value="0" selected>自动多路并行（推荐）</option>
             <option value="4">4 路并行（极速）</option>
@@ -3068,6 +3075,33 @@ function onScrub(val) {
   }
   seekStage(t);
 }
+function updateRenderMode() {
+  const mode = document.getElementById('renderMode').value;
+  const workers = document.getElementById('workersSelect');
+  if (mode === 'background' && !workers.disabled) {
+    workers.dataset.previous = workers.value;
+    workers.value = '1';
+  } else if (mode !== 'background' && workers.disabled) {
+    workers.value = workers.dataset.previous || '0';
+  }
+  workers.disabled = mode === 'background';
+  document.getElementById('renderModeHint').textContent = {
+    balanced: '自动并行最多 2 路，显卡繁忙时减少并行。',
+    fast: '兼容项目优先原生 GPU，其他项目由浏览器绘制。',
+    background: '单路软件绘图，降低 CPU 优先级，保留硬件编码。'
+  }[mode];
+}
+
+function renderDeviceLabel(result) {
+  const browsers = Object.values(result.browsers || {});
+  if (result.workers_used === 0 && !browsers.length) return '复用已渲染画面';
+  const device = result.gpu_device || (browsers.length
+    ? browsers.every(b => b.canvas === 'enabled') ? '浏览器 GPU 绘图'
+      : browsers.some(b => String(b.canvas).includes('software')) ? '软件绘图' : '浏览器绘图'
+    : '');
+  return [device, result.encoder].filter(Boolean).join(' · ');
+}
+
 function updateTimeLabel() {
   motionEl('markerHead').style.left = (CURRENT_T / STAGE_META.total_dur * 100) + '%';
   document.getElementById('timeLabel').textContent = `${CURRENT_T.toFixed(1).padStart(4, '0')}s / ${STAGE_META.total_dur.toFixed(1)}s`;
@@ -3235,7 +3269,8 @@ async function startRender(coverOnly) {
   const payload = {
     project: PROJECT,
     aspect: document.getElementById('aspectSelect').value,
-    workers: parseInt(document.getElementById('workersSelect').value || '0', 10),
+    render_mode: document.getElementById('renderMode').value,
+    workers: document.getElementById('workersSelect').disabled ? 1 : Number(document.getElementById('workersSelect').value),
     tts_provider: document.getElementById('ttsProvider').value, speaker: document.getElementById('seedStyle').value,
     voice: document.getElementById('edgeVoice').value,
     rate: document.getElementById('voiceRate').value,
@@ -3288,6 +3323,7 @@ function showResult(r) {
     .join(' · ');
   document.getElementById('resultMeta').textContent =
     `完成 · 成片 ${r.duration_sec}s · 耗时 ${r.render_sec || '-'}s（${r.workers_used || 1} 路并行）· ${r.align_method}`
+    + (renderDeviceLabel(r) ? ' · ' + renderDeviceLabel(r) : '')
     + (cacheSummary ? ` · ${cacheSummary}` : '');
   const linksEl = document.getElementById('resultPackLinks');
   if (linksEl) {

@@ -1,5 +1,25 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+<a id="render-budget"></a>
+## 渲染模式与设备检查
+
+导演台导出面板、单片、批量队列和 `tools/render_range.py` 提供 `--render-mode` 对应选项。模式作用于新任务，不修改系统电源方案或其他应用。网页端需重新启动服务并刷新页面。
+
+| 模式 | 并行与绘图策略 |
+| --- | --- |
+| `balanced` 均衡（默认） | 自动并行最多两路。Windows 浏览器优先 D3D11，加速状态由实际浏览器决定。 |
+| `fast` 极速 | 自动并行最多四路。导演台先尝试原生 GPU，命令行可搭配 `--backend gpu`。未通过兼容检查就回退到 Chromium。 |
+| `background` 游戏后台 | 优先级高于手工并行数和后端选择。单路软件绘图，限制渲染子进程使用的逻辑处理器数，主片保留硬件编码探测。Web 轻量版若需重编码则限制 x264 线程。 |
+
+自动并行在每个画幅启动前按 CPU、内存、帧数和 Windows 3D 引擎利用率选路数。读取到 3D 负载达到 80% 时最多开一路。读取失败时仍按 CPU 和内存预算运行。画幅内保持分片固定，手动指定并行数会跳过自动负载选择。后台模式在支持 CPU 亲和性的系统上将浏览器和主要编码子进程限制在允许集合与全机约四分之一逻辑处理器数的较小者内，最低一个。其余音频、封面、审片和驱动开销仍可能占用资源。
+
+进度消息按最近几次帧计数估计剩余画面时间，不含最终混音及压缩。主片 `manifest.json` 和区间同名 `.manifest.json` 会记录后端、编码器、浏览器的实际适配器及 2D Canvas 状态。复用缓存时可能没有浏览器记录。硬件编码失败会回退 libx264。浏览器及编码器两条路径可独立回退。
+
+```powershell
+python tools/render_range.py presets/reloj_46.json 0 1 output/check.mp4 --render-mode balanced
+python cineloom.py --script presets/reloj_46.json --aspect 9:16 --render-mode background --out-name background_check
+```
+
 <a id="v16-gpu"></a>
 ## V16 Phase 4 · `atlas_stage` 原生 GPU 加速渲染后端（`--backend gpu`）
 

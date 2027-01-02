@@ -118,6 +118,8 @@ def run_batch_queue(
     profile: str = "master",
     cut: str = "full",
     reference_audio_path: Path | None = None,
+    backend: str = "chromium",
+    render_mode: str = "balanced",
 ) -> Dict[str, Any]:
     """顺序执行多期剧本队列（单期内仍享多路并行 + 增量缓存），返回批量汇总报告。"""
     t0 = time.monotonic()
@@ -164,7 +166,7 @@ def run_batch_queue(
                 micro_sfx=micro_sfx,
                 profile=profile, fps=eff_fps, shutter_angle=shutter_angle, shutter_samples=shutter_samples,
                 aspect=eff_aspect,
-                workers=eff_workers,
+                workers=eff_workers, backend=backend, render_mode=render_mode,
                 render_video=render_video,
                 render_cover=True,
                 use_cache=use_cache,

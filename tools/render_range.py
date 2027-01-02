@@ -36,6 +36,7 @@ def build_parser():
     parser.add_argument("--aspect", choices=["9:16", "16:9"], default="9:16")
     parser.add_argument("--fps", type=int, default=60)
     parser.add_argument("--workers", type=int, default=0)
+    parser.add_argument("--render-mode", choices=("balanced", "fast", "background"), default="balanced")
     parser.add_argument("--backend", choices=("chromium", "gpu"), default="chromium")
     return parser
 
@@ -66,11 +67,13 @@ def main():
                        width=width, height=height, frame_offset=first,
                        progress_cb=lambda _, __, msg: print(msg, flush=True))
         rendered = False
-        if args.backend == "gpu":
+        if args.backend == "gpu" and args.render_mode != "background":
             from src.renderer.atlas_gpu import try_gpu
             rendered = try_gpu(project, scenes, subtitles, report, **options)
         if not rendered:
-            render_stage_to_mp4(voice_audio=None, soundscape_wav=None, workers=args.workers, **options)
+            report.setdefault("render_backend", "chromium")
+            render_stage_to_mp4(voice_audio=None, soundscape_wav=None, workers=args.workers,
+                                 render_mode=args.render_mode, diagnostics=report, **options)
         mux = time.perf_counter()
         if args.mix:
             mixed = Path(folder)/"mixed.mp4"

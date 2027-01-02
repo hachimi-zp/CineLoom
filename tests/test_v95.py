@@ -54,8 +54,8 @@ class Studio95Tests(unittest.TestCase):
                 for i in range(3):
                     asyncio.run(video._render_scene_batch_in_browser(
                         i, "", [], 30, 320, 180, 90, "", "", None, "libx264", workers=2))
-            self.assertEqual(attempts, [(0, "swiftshader"), (1, "swiftshader"), (1, False), (2, False)])
-            self.assertIn("--use-angle=swiftshader", video._build_browser_launch_cmd(
+            self.assertEqual(attempts, [(0, True), (1, True), (1, False), (2, False)])
+            self.assertIn("--use-angle=d3d11", video._build_browser_launch_cmd(
                 "chrome", 1, self.root, 320, 180, "file:///stage", attempts[0][1]))
 
     def test_rms_drop_and_cli(self):

@@ -182,6 +182,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bgm-start", type=float, default=0.0, help="自定义 BGM 截取起点（秒）")
     parser.add_argument("--bgm-volume", type=float, default=0.22, help="BGM 音量")
     parser.add_argument("--fps", type=int, choices=(24, 30, 60), default=30, help="输出帧率")
+    parser.add_argument("--render-mode", choices=("balanced", "fast", "background"), default="balanced",
+                        help="均衡、极速或游戏后台（单路低优先级软件绘图，保留硬件编码）")
     parser.add_argument("--backend", choices=("chromium", "gpu"), default="chromium",
                         help="视频后端，gpu 仅加速已验证的空间图谱，其他场景自动回退 Chromium")
     parser.add_argument("--shutter-angle", type=float, help="快门角度 0–360（默认 0，动量切镜自动 180，显式 0 禁用）")
@@ -488,7 +490,7 @@ def _run(args, parser):
             cut=args.cut, reference_audio_path=args.voice_ref,
             series_kit=series_kit,
             aspect=args.aspect,
-            workers=args.workers,
+            workers=args.workers, backend=args.backend, render_mode=args.render_mode,
             tts_provider=args.tts,
             voice=args.voice,
             rate=args.rate,
@@ -628,7 +630,7 @@ def _run(args, parser):
         web_copy=args.web_copy,
         web_copy_mb=args.web_copy_mb,
         anticrop_cover=args.anticrop_cover,
-        backend=args.backend,
+        backend=args.backend, render_mode=args.render_mode,
         progress_cb=_cb,
     )
 
@@ -638,6 +640,10 @@ def _run(args, parser):
 
     print(f"\n================ CineLoom {APP_VERSION} 成品清单 ================")
     print(f"输出目录   : {res['output_dir']}")
+    if res.get("encoder"):
+        print(f"渲染模式   : {res['render_mode']} · {res.get('render_backend')} · {res['encoder']}")
+        for info in (res.get("browsers") or {}).values():
+            print(f"浏览器绘图 : {info['canvas']} · {info['adapter']}")
     print(f"总时长     : {res['duration_sec']}s | 渲染耗时: {res['render_sec']}s ({res['workers_used']} 路并行)")
     print(f"配音引擎   : {res['provider_used']} ({res['voice_note']})")
     print(f"时间对齐   : {res['align_method']} ({res['align_detail']})")
