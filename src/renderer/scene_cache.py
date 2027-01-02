@@ -182,10 +182,33 @@ def _scene_visual_signature(sc: TimedScene, width=0, height=0) -> Dict[str, Any]
 
         for key in ("track", "motion"):
             active[key] = list(visual_times(active[key]))
-        active["nodes"] = [
-            {**node, **{k: list(visual_times(node[k])) for k in ("steps", "graphics", "paper_marks") if k in node}}
-            for node in active["nodes"]
-        ]
+
+        def visible_layers(node):
+            out = dict(node)
+            for key in ("steps", "graphics", "paper_marks"):
+                if key in node:
+                    layers = node[key]
+                    if key == "steps" and node["kind"] == "morph_chart":
+                        layers = [s for s in layers if s["start"] <= until]
+                    out[key] = list(visual_times(layers))
+            if "ink_marks" in node:
+                # The original index seeds the pen even if earlier marks have faded.
+                ink = {}
+                for i, mark in enumerate(node["ink_marks"]):
+                    if mark["start"] > until or mark.get("end_at", math.inf) < sc.start_sec - .05:
+                        continue
+                    visible = {k: v for k, v in mark.items() if k not in ("sfx", "sfx_gain")}
+                    if visible.get("end_at", math.inf) - visible.get("fade_out", 0) > until:
+                        visible.pop("end_at", None)
+                        visible.pop("fade_out", None)
+                    ink[i] = next(visual_times([visible]))
+                if ink:
+                    out["ink_marks"] = ink
+                else:
+                    out.pop("ink_marks")
+            return out
+
+        active["nodes"] = [visible_layers(node) for node in active["nodes"]]
         sc = replace(sc, composition={**sc.composition, "atlas_stage": active})
     asset_fps: Dict[str, Any] = {}
     for kind, obj in iter_scene_assets(sc):
@@ -212,7 +235,7 @@ def _scene_visual_signature(sc: TimedScene, width=0, height=0) -> Dict[str, Any]
         "transition": sc.transition,
         "subtitle_style": sc.subtitle_style,
         "composition": sc.composition,
-        "params": sc.params,
+        "params": ({k: v for k, v in sc.params.items() if k != "composition"} if atlas else sc.params),
         "cues": [
             {"t": c.t, "action": c.action, "duration": c.duration, "intensity": c.intensity}
             for c in (sc.resolved_cues or [])

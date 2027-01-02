@@ -7,6 +7,9 @@ from pathlib import Path
 import imageio_ffmpeg
 import numpy as np
 
+from .director_review import source_complete
+from .living_cards import CHART_KINDS
+
 
 def review_timeline(scenes, lines):
     empty, still, payoff, sources, missing_poses = [], [], [], [], []
@@ -26,14 +29,17 @@ def review_timeline(scenes, lines):
             if a <= t < b:
                 if n.get("payoff"):
                     payoff.append(dict(id=n["id"], at=t))
-                if n["kind"] in ("chart_card", "radar_card") and not (n.get("source") or n.get("illustrative")):
+                if n["kind"] in CHART_KINDS and n.get("illustrative") is not True and not source_complete(n):
                     sources.append(n["id"])
             if n.get("fast_hook"):
                 moves.append((t, end))
             elif not n.get("present"):
                 moves.append((t, t+.52))
-            for k in n.get("graphics", []) + n.get("steps", []):
-                moves.append((k["start"], k["end"]))
+            for field in ("graphics", "steps", "paper_marks", "ink_marks"):
+                moves.extend((k["start"], k["end"]) for k in n.get(field, []))
+            for mark in n.get("ink_marks", []):
+                if mark.get("fade_out"):
+                    moves.append((mark["end_at"] - mark["fade_out"], mark["end_at"]))
         for x in atlas.get("edges", []):
             moves.append((x["enter"], x["enter"]+x.get("flow", 0)))
         for x in atlas.get("motion", []) + atlas.get("track", []):

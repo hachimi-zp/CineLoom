@@ -1,4 +1,28 @@
-# CineLoom 当前交接 · V15 校园立绘与黎曼猜想竖屏版
+# CineLoom 当前交接 · V16 Phase 2 编辑部批注与同卡图表
+
+2027-01-02 · `feat/v15-campus-reloj` · 基线 `142db73` · [功能与字段](FEATURES.md#v16-living-cards) · [路线图](V16_UPGRADE_ROADMAP.md)
+
+## 交给 Antigravity 审片
+
+Phase 2 已实现。改动留在工作区，未提交、未推送。保留原 5 个预设与 `episodes/reloj/line167/`。本地 `output/v16_demo/` 已忽略，包含以下审片材料。
+
+| 文件 | 检查重点 |
+| --- | --- |
+| `living_cards_9x16.mp4` | 12.00 秒，1080×1920，60 fps，共 720 帧。运动期 180° 四采样。前半段在模拟报告上放大、荧光标记、圈数值、划线和加旁注。6 秒开始一次 glide，随后柱图变占比条再变折线。 |
+| `frames/strip_living_cards.jpg`、`frames/living_*.jpg` | 从交付视频解码的九个时间点。6.2 秒正在移动，10.2 秒的数字仍在插值。 |
+| `mobile_240_paper.png`、`mobile_240_morph.png` | 5.6 秒和 11.5 秒的手机读数检查。 |
+| `living_cards_demo.json`、`paper_excerpt.png` | 模拟四轮缓存命中，36、60、96、48 次。两张卡均有示意标注。内置 atlas_tech 配乐，仅 6.5428 秒有一次轻风声。 |
+| `seek_hashes.json`、`compat.json` | 3.4 秒和 8.4 秒跳走再返回，Chromium 的 RGBA 与 PNG 均逐字节一致。五个受保护预设的编译结果和各三张抽帧与基线一致。 |
+
+新增 `src/engine/living_cards.py`、`web/stage/{ink_marks,morph_chart}.js` 和 `tests/test_v16_living_cards.py`。修改 `src/engine/{spatial_atlas,stage_builder,director_review,atlas_review}.py`、`src/renderer/scene_cache.py`、`src/audio/micro_sfx.py`、`web/stage/{spatial_atlas,study_sheet}.js` 及本交接和功能清单。增长报告通过已有的 `review_timeline` 读取统一来源检查。图表来源只有网址却没有日期时也会提示。
+
+静态校验零错误，单幕超过 6.5 秒触发节奏提示。保留单幕以检查连续桌面移镜。增长报告没有主体空档、长停顿或缺失来源，母片抽检没有近空帧或长静止段。交付版音频经限峰，约 −14.1 LUFS，真峰值 −1.8 dBTP。
+
+回归使用 Python 3.12 和 Node 24，287 项测试全部通过（含本阶段新增 11 项），无跳过。SVG 体检 32/32 通过。`git diff --check` 通过。完整差异见本地 `output/v16_demo/phase2.patch`，包括尚未跟踪的四个新文件。
+
+下一步由 Antigravity 检查成片、九帧、手机缩图和代码差异。无已知阻塞，暂不开始 Phase 3。
+
+## V15 校园立绘与黎曼猜想竖屏版复现资料
 
 2026-12-31 · V15.0.0 · [功能与参数](FEATURES.md) · [六部作品深度拆解](BILIBILI_SIX_FILMS_REVIEW.md) · [高考篇素材与复现](../episodes/gaokao/README.md) · [视频制作技能](../.agents/skills/cineloom-video/SKILL.md)
 

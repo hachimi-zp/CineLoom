@@ -331,6 +331,8 @@ _ORDERED_OPTIONAL_STAGE_FILES = (
     "takes.js",
     "lab_props.js",
     "reloj.js",
+    "ink_marks.js",
+    "morph_chart.js",
     "study_sheet.js",
     "spatial_atlas.js",
     "temperature.js",
@@ -397,6 +399,10 @@ def detect_required_stage_files(
                 if not isinstance(node, dict):
                     continue
                 nk = node.get("kind")
+                if node.get("ink_marks") or node.get("paper_marks") or node.get("study_sheet"):
+                    needed.add("ink_marks.js")
+                if nk == "morph_chart":
+                    needed.add("morph_chart.js")
                 if nk == "journey_prop":
                     needed.add("journey.js")
                 elif nk == "lab_prop":

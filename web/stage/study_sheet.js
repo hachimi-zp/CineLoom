@@ -58,7 +58,7 @@ window.CinePaperMarks = function(c,n,img,t) {
   c.drawImage(img,0,0,n.w,n.h);
   const smooth=p=>p*p*(3-2*p);
   const sx=img.width/n.w,sy=img.height/n.h;
-  for(const cue of n.paper_marks) {
+  for(const [index,cue] of n.paper_marks.entries()) {
     if(t<cue.start)break;
     const p=Math.min(1,(t-cue.start)/(cue.end-cue.start));
     const [x,y,w,h]=cue.rect;
@@ -74,6 +74,15 @@ window.CinePaperMarks = function(c,n,img,t) {
       c.shadowBlur=0;
     }
     const mark=smooth(Math.max(0,Math.min(1,(p-.2)/.36)));
+    if(cue.mark_style) {
+      // Keep the original local rect (and seed) through the whole lens move.
+      c.translate(dx,dy);
+      c.scale(z,z);
+      c.translate(-x,-y);
+      window.CineInkMarks.stroke(c,n,index,{...cue,type:cue.mark_style},mark);
+      c.restore();
+      continue;
+    }
     c.beginPath();c.ellipse(dx+dw/2,dy+dh/2,dw*.49,dh*.47,0,-.25,-.25+mark*6.43);
     c.lineWidth=Math.max(2,n.w*.005);c.strokeStyle='#df482e';c.stroke();
     c.restore();

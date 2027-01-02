@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 import unicodedata
 
 from .timeline import atlas_captions, build_preview_timeline
+from .living_cards import CHART_KINDS
 
 
 def review_shots(scene):
@@ -131,9 +132,9 @@ def review_project(project, aspect="16:9", scenes=None):
                     item["count"] += 1
                     if sc.index+1 not in item["scenes"]:
                         item["scenes"].append(sc.index+1)
-            data = node.get("kind") == "leaderboard" or node.get("requires_source") or any(
+            data = node.get("kind") in (*CHART_KINDS, "leaderboard") or node.get("requires_source") or any(
                 node.get(k) is not None for k in ("price", "parameters", "score"))
-            if data and not node.get("illustrative") and not source_complete(node):
+            if data and node.get("illustrative") is not True and not source_complete(node):
                 flag(float(node.get("t", 0)), "source", str(node.get("id")) + " 缺少来源网址或数据日期")
             if node.get("kind") == "character_standee":
                 key = node["src"].split("/")[-1].split(".")[0]

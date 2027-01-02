@@ -190,7 +190,8 @@ def _filter_transitions_only(events, min_gap_sec=2.2, audit=None, *, explicit_fo
         if audit is not None:
             audit.append(record)
 
-        is_explicit_foley = bool(explicit_foley and meta.get("explicit") and kind in EXPLICIT_FOLEY_KINDS)
+        is_explicit_foley = bool((explicit_foley or meta.get("ink_foley")) and meta.get("explicit")
+                                 and kind in EXPLICIT_FOLEY_KINDS)
         if kind not in allowed and not is_explicit_foley:
             continue
 
@@ -264,6 +265,14 @@ def collect_events(scenes, subtitles=(), project=None, audit=None):
         atlas = comp.get("atlas_stage") or {}
         if atlas.get("explicit_foley"):
             explicit_foley = True
+        raw_scenes = project.get("scenes", [])
+        raw_scene = raw_scenes[sc.index] if sc.index < len(raw_scenes) else {}
+        if any(src.get("explicit_foley") is True for src in (project, raw_scene, sc.params, comp, atlas)):
+            for node in atlas.get("nodes", []):
+                for mark in node.get("ink_marks", []):
+                    if mark.get("sfx") == "paper_slide" and a <= mark["start"] < b:
+                        add(mark["start"], mark["sfx"], mark["sfx_gain"],
+                            {"explicit": True, "ink_foley": True, "source": "ink_marks"})
         for sw in atlas.get("sfx_silence_windows", []) or []:
             if isinstance(sw, dict) and "start" in sw and "end" in sw:
                 silence_windows.append(dict(start=float(sw["start"]), end=float(sw["end"]), reason=str(sw.get("reason") or "silence_window")))

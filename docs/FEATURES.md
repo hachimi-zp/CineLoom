@@ -1,5 +1,13 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+<a id="v16-living-cards"></a>
+## V16 Phase 2 · 编辑部批注与同卡图表
+
+- `card`（含 `study_sheet`）、`model_card`、`chart_card`、`radar_card` 和 `morph_chart` 可写 `ink_marks`。例子为 `{"type":"bracket","rect":[50,60,220,70],"side":"right","note":"峰值","at_marker":"peak"}`。矩形按卡内像素定位。支持 `highlight / circle / underline / bracket / strike`、`color / width / seed`，默认 0.42 秒画完并保留。`end_at` 指消失时刻（幕内秒数或触发对象），`fade_out` 指此前的淡出秒数。只给淡出时长时在幕尾或离场时消失。扫描页的 `paper_marks` 可用 `mark_style` 和 `color`，放大与回落共用同一路径，省略样式沿用红椭圆。
+- `morph_chart` 需要 `title`、2–8 个带唯一 `id` 和 `label` 的 `items`，以及按时间排列且不重叠的 `steps`。每步指定 `mode`（`bar / stacked / line / compare`）和等长 `values`，双组对照另给 `values_b`。占比按数值绝对值归一化。默认用 `56/78` 缓动 0.72 秒，可按 ID 或从 0 开始的索引设置 `highlight`。三类图表均须标 `illustrative: true` 或提供 HTTP(S) 来源 `source` 与 ISO 日期 `as_of`。导演审查与增长报告共用来源检查，元数据检查不验证数据真伪。
+- 两类动画共用 `t / at / at_marker + offset / on_word / on_keyword / on_line`。项目或本幕启用 `explicit_foley: true` 且批注设置 `sfx: "paper_slide"` 才播放拟音，`sfx_gain` 上限 0.14。静止卡面复用纹理，按绝对时间重建动画。
+- 编译和审查见 `src/engine/{spatial_atlas,living_cards,stage_builder,director_review,atlas_review,growth}.py`，绘制见 `web/stage/{ink_marks,morph_chart,study_sheet,spatial_atlas}.js`，缓存与声音见 `src/renderer/scene_cache.py`、`src/audio/micro_sfx.py`。[回归测试](../tests/test_v16_living_cards.py)覆盖四种形态互转与 Chromium 乱序取帧。
+
 <a id="v16-markers"></a>
 ## V16 Phase 1 · 语义时间锚点、波形标尺与稳定对齐
 

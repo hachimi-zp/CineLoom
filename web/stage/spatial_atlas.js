@@ -519,9 +519,9 @@ window.CineSpatialAtlas = (() => {
       }
     }
     for (const n of atlas.nodes || []) {
-      for (const layer of [...(n.graphics || []), ...(n.steps || []), ...(n.paper_marks || [])]) {
+      for (const layer of cardClocks(n)) {
         if (t >= layer.start && t < layer.end)
-          return ['0/100', (t-layer.start)/(layer.end-layer.start)];
+          return [n.kind==='morph_chart' && layer.mode ? layer.ease : '0/100', (t-layer.start)/(layer.end-layer.start)];
       }
       const length = ['character_standee','voxel_stack','gpu_prop','memory_module'].includes(n.kind) ? .52 : .48;
       if (!n.present && t >= n.enter && t < n.enter+length) return ['0/100', (t-n.enter)/length];
@@ -552,6 +552,15 @@ window.CineSpatialAtlas = (() => {
     return [null, 1];
   }
 
+  function cardClocks(n) {
+    const clocks = [...(n.graphics || []), ...(n.steps || []), ...(n.paper_marks || [])];
+    for (const m of n.ink_marks || []) {
+      clocks.push(m);
+      if (m.end_at != null) clocks.push({start:m.end_at-m.fade_out, end:m.end_at});
+    }
+    return clocks;
+  }
+
   // A hold is reusable only if every visible layer is time independent.
   // Include discrete states so even a seek across a short cue invalidates it.
   function holdKey(atlas, t, W, H) {
@@ -579,8 +588,8 @@ window.CineSpatialAtlas = (() => {
           continue;
         }
       }
-      if (n.paper_marks || n.study_sheet || n.folio || n.kind !== 'card' || (!n.present && t < n.enter+.48)) return null;
-      state.push([n.id,[...(n.graphics || []), ...(n.steps || [])].filter(l => t >= l.end).length]);
+      if (n.study_sheet || n.folio || !['card','morph_chart'].includes(n.kind) || (!n.present && t < n.enter+.48)) return null;
+      state.push([n.id,cardClocks(n).filter(l => t >= l.end).length]);
     }
     return JSON.stringify(state);
   }
@@ -921,12 +930,14 @@ window.CineSpatialAtlas = (() => {
     const pad = cardPad;
     const cw = Math.ceil((n.w + pad * 2) * scale);
     const ch = Math.ceil((n.h + pad * 2) * scale);
-    const isDynamic = n.paper_marks || n.study_sheet || n.folio || n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
+    // Boot paints once before image decoding finishes. Never cache that placeholder.
+    const isDynamic = (n.paper_marks && !image(n.src)) || n.study_sheet || n.folio
+      || n.kind === 'leaderboard' || n.kind === 'prompt_showcase'
       || ((n.kind === 'chart_card' || n.kind === 'radar_card') && animProgress < 0.999)
       || (n.kind === 'bracket_node' && n.eliminated_abs != null);
     // Layer clocks are absolute so seeking and rendering scenes out of order agree.
     const layers = n.graphics || [];
-    const clocks = layers.concat(n.steps || []);
+    const clocks = cardClocks(n);
     const changing = clocks.some(l => t >= l.start && t < l.end);
     const cacheKey = isDynamic || changing ? null : JSON.stringify([n, palette, scale, clocks.filter(l => t >= l.end).length]);
     if (cacheKey && cardCache.has(cacheKey)) {
@@ -936,7 +947,7 @@ window.CineSpatialAtlas = (() => {
       return hit;
     }
 
-    if (n.steps) n = stepState(n,t);
+    if (n.steps && n.kind !== 'morph_chart') n = stepState(n,t);
     const canvas = document.createElement('canvas');
     canvas.width = cw;
     canvas.height = ch;
@@ -958,6 +969,7 @@ window.CineSpatialAtlas = (() => {
       c.roundRect(0,0,W,H,r);
       c.clip();
       drawCardGraphics(c,layers,t);
+      if (n.ink_marks?.length) window.CineInkMarks.draw(c,n,t);
       const result = {canvas,pad};
       if(cacheKey) rememberCard(cacheKey,result);
       return result;
@@ -996,6 +1008,7 @@ window.CineSpatialAtlas = (() => {
     c.clip();
 
     if (n.paper_marks) window.CinePaperMarks(c,n,image(n.src),t);
+    else if (n.kind === 'morph_chart') window.CineMorphChart.draw(c,n,palette,t);
     else if (n.study_sheet) window.CineStudySheet(c,n.study_sheet,W,H,t);
     else if (n.folio) window.CineReloj(c,n,W,H,t);
     else if (n.comparison) drawComparison(c,n,W,H);
@@ -1535,6 +1548,7 @@ window.CineSpatialAtlas = (() => {
     }
 
     if (layers.length) drawCardGraphics(c, layers, t);
+    if (n.ink_marks?.length) window.CineInkMarks.draw(c,n,t);
     c.restore();
     const result = { canvas, pad };
     if (cacheKey) rememberCard(cacheKey, result);

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from graphlib import CycleError, TopologicalSorter
 from math import isfinite
+from .living_cards import compile_ink, compile_morph, mark_rect, mark_style
 from .atlas_direction import add_results, bind_layer, compile_props, compile_panels
 from .atlas_performance import (
     ACTION_PRESETS,
@@ -29,6 +30,7 @@ ATLAS_NODE_KINDS = {
     "character_standee",
     "chart_card",
     "radar_card",
+    "morph_chart",
     "layer_tower",
     "card",
 }
@@ -37,7 +39,7 @@ ATLAS_EDGE_STYLES = {"orthogonal", "bracket", "dashed", "straight"}
 
 
 ACTION_TARGETS = {
-    "read": {"card", "model_card", "bracket_node", "leaderboard", "chart_card", "radar_card"},
+    "read": {"card", "model_card", "bracket_node", "leaderboard", "chart_card", "radar_card", "morph_chart"},
     "explode": {"voxel_stack", "gpu_prop", "layer_tower"},
     "resize": {"voxel_stack"},
     "gesture": {"character_standee"},
@@ -383,6 +385,7 @@ def compile_atlases(scenes, subtitles=(), *, beat_clock=None):
                 "character_standee": (380, 600),
                 "chart_card": (560, 340),
                 "radar_card": (460, 380),
+                "morph_chart": (640, 480),
                 "layer_tower": (340, 280),
                 "card": (480, 300),
             }
@@ -429,20 +432,15 @@ def compile_atlases(scenes, subtitles=(), *, beat_clock=None):
                 node["paper_marks"] = []
                 last = node_enter
                 for mark in marks:
-                    rect = mark.get("rect") if isinstance(mark, dict) else None
-                    if not isinstance(rect, list) or len(rect) != 4 or not all(
-                            type(v) in (int, float) and isfinite(v) for v in rect):
-                        raise ValueError("paper_marks.rect 需要 [x,y,w,h]")
-                    x, y, w, h = rect
-                    if not (0 <= x < x+w <= node["w"] and 0 <= y < y+h <= node["h"]):
-                        raise ValueError("paper_marks.rect 超出卡面")
+                    rect = mark_rect(mark, node, "paper_marks")
                     at = to_abs_time(mark, 0.0)
                     length = mark.get("duration", 1.2)
                     if (type(length) not in (int, float) or not isfinite(length) or
                             length <= 0 or at < last-1e-6 or at+length > start+dur+1e-6):
                         raise ValueError("paper_marks 时间需在幕内按顺序排列且不能重叠")
                     last = at + length
-                    node["paper_marks"].append({"start": at, "end": last, "rect": rect})
+                    node["paper_marks"].append({"start": at, "end": last, "rect": rect,
+                                                **mark_style(mark, "mark_style")})
             if "study_sheet" in raw:
                 sheet = raw["study_sheet"]
                 fields = ("subject", "title", "question", "formula", "condition", "coordinate", "value", "axis")
@@ -519,7 +517,12 @@ def compile_atlases(scenes, subtitles=(), *, beat_clock=None):
                 v = node[field] = float(node[field])
                 if not isfinite(v) or (field in ("w", "h") and v <= 0):
                     raise ValueError(f"atlas_stage 节点 {nid} 的 {field} 无效")
-            compile_steps(node, results, to_abs_time, start + dur)
+            if "ink_marks" in node:
+                compile_ink(node, to_abs_time, start, start + dur)
+            if kind == "morph_chart":
+                compile_morph(node, to_abs_time, start, start + dur)
+            else:
+                compile_steps(node, results, to_abs_time, start + dur)
             ids.add(nid)
             nodes.append(node)
 
