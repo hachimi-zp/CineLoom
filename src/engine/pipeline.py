@@ -20,7 +20,8 @@ from ..config import APP_VERSION, video_settings, BGM_DIR, OUTPUT_DIR
 from ..renderer.browser import find_browser_executable, render_html_to_png
 from ..renderer.scene_cache import compute_scene_cache_entries, parse_only_scenes
 from ..renderer.video import detect_video_encoder, render_stage_to_mp4, resolve_worker_count
-from .cover_builder import build_horizontal_cover_html, build_vertical_cover_html, mobile_proof
+from .cover_builder import (build_horizontal_cover_html, build_vertical_cover_html, mobile_proof,
+                            render_anticrop_vertical_cover)
 from .exporter import export_publish_pack, transcode_web_copy
 from .stage_builder import build_master_stage_html
 from .timeline import build_voice_and_timeline
@@ -75,6 +76,7 @@ def run_cineloom_pipeline(
     web_copy: bool = False,
     web_copy_mb: float = 45.0,
     reference_audio_path: Path | None = None,
+    anticrop_cover: bool = False,
 ) -> Dict[str, Any]:
     short, fps = video_settings(profile, fps)
     project = dict(project)
@@ -204,19 +206,25 @@ def run_cineloom_pipeline(
     cover_path_str = ""
     mobile_path = ""
     cover_16x9_path_str = ""
+    cov = project.get("cover") or {}
+    aspect_norm = (aspect or "16:9").strip().lower()
+    from_video = render_cover and render_video and aspect_norm in ("16:9", "both") and (
+        anticrop_cover or cov.get("anticrop_from_video") or cov.get("theme") == "anticrop_3x4")
+    cover_info = {}
     if render_cover:
         browser_exe = find_browser_executable()
         notify(33, "渲染 3:4 竖版 + 16:9 横版双封面…")
         cover_png = run_dir / f"{_slugify(title)}_cover_3x4.png"
-        render_html_to_png(build_vertical_cover_html(project), cover_png, 1080, 1440, browser_exe)
+        if not from_video:
+            render_html_to_png(build_vertical_cover_html(project), cover_png, 1080, 1440, browser_exe)
         cover_path_str = str(cover_png.resolve())
         cover_wide = run_dir / f"{_slugify(title)}_cover_16x9.png"
         render_html_to_png(build_horizontal_cover_html(project), cover_wide, 1920, 1080, browser_exe)
         cover_16x9_path_str = str(cover_wide.resolve())
-        mobile_path = mobile_proof(cover_wide, cover_png)
+        if not from_video:
+            mobile_path = mobile_proof(cover_wide, cover_png)
 
     # 规划输出画幅列表（16:9 / 9:16 / both）
-    aspect_norm = (aspect or "16:9").strip().lower()
     if aspect_norm == "both":
         target_aspects: List[str] = ["16:9", "9:16"]
     elif aspect_norm == "9:16":
@@ -300,6 +308,12 @@ def run_cineloom_pipeline(
             else:
                 video_9x16_str = str(out_mp4.resolve())
 
+    if from_video:
+        notify(94, "从横屏成片抽帧并检查 3:4 封面…")
+        cover_info = render_anticrop_vertical_cover(video_16x9_str, cover_png, project=project, wide=cover_wide)
+        if not cover_info["cover_3x4_audit"]["ok"]:
+            notify(94, f"封面需复核 {cover_info['cover_3x4_audit']['errors']}")
+
     web_copy_info: Dict[str, Any] = {}
     if web_copy and (video_16x9_str or video_9x16_str):
         src_vid = Path(video_16x9_str or video_9x16_str)
@@ -361,6 +375,7 @@ def run_cineloom_pipeline(
         "cover_mobile_path": mobile_path,
         "cover_path": cover_path_str,
         "cover_16x9_path": cover_16x9_path_str,
+        **cover_info,
         "growth_path": pack_info.get("growth_path", ""),
         "srt_path": pack_info.get("srt_path", ""),
         "publish_copy_md_path": pack_info.get("publish_copy_md_path", ""),

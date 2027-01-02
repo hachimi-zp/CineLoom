@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 import html
+import io
 import json
 import math
 import random
+import re
+import subprocess
+from pathlib import Path
 from typing import Any, Dict
+
+import imageio_ffmpeg
+import numpy as np
+from PIL import Image
 
 from .stage_builder import ROOM_IMAGE_FIELDS, _read_stage_file, file_to_data_uri, resolve_asset_path
 
@@ -226,21 +234,188 @@ def _impact_cover(project, wide):
     <div>{html.escape(second)}</div></main>"""
 
 
-def mobile_proof(wide, vertical):
+def mobile_proof(wide, vertical, *, out_dir=None):
     """Export a side-by-side proof at feed width, without changing the masters."""
-    from PIL import Image
     proof = Image.new("RGB", (496, 320), "#e5e7eb")
     for path, x, h in ((wide, 0, 135), (vertical, 256, 320)):
         with Image.open(path) as im:
             proof.paste(im.resize((240, h), Image.Resampling.LANCZOS), (x, (320-h)//2))
-    dest = wide.parent / "cover_mobile_240.png"
+    dest = (out_dir or wide.parent) / "cover_mobile_240.png"
     proof.save(dest)
     return str(dest.resolve())
+
+
+def _frame_metrics(frame):
+    gray = np.asarray(frame.convert("L").resize((480, 270), Image.Resampling.LANCZOS), dtype=float)
+    edges = sum(np.abs(np.diff(gray, axis=axis)).mean() for axis in (0, 1))
+    return float(gray.std()), float(edges)
+
+
+def extract_best_keyframe(video_path, out_png, at_sec=None):
+    """Seek independently so the cost is bounded even for long masters."""
+    video = Path(video_path).resolve(strict=True)
+    reader = imageio_ffmpeg.read_frames(str(video))
+    try:
+        meta = next(reader)
+    finally:
+        reader.close()
+    duration = meta["duration"]
+    if at_sec is not None and not 0 <= float(at_sec) < duration:
+        raise ValueError("指定抽帧时间超出视频时长")
+    times = [float(at_sec)] if at_sec is not None else [duration * f for f in (.18, .35, .55, .72)]
+    best, score = None, -1
+    for t in times:
+        data = subprocess.run([
+            imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-ss", str(t), "-i", str(video),
+            "-map", "0:v:0", "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-",
+        ], check=True, stdout=subprocess.PIPE, timeout=45).stdout
+        if not data:
+            continue
+        with Image.open(io.BytesIO(data)) as frame:
+            if abs(frame.width / frame.height - 16 / 9) > .01:
+                raise ValueError("防裁字封面需要 16:9 横屏视频")
+            spread, edges = _frame_metrics(frame)
+            quality = edges * min(1, spread / 30)
+            if quality > score:
+                best, score = frame.convert("RGB"), quality
+    if best is None:
+        raise ValueError("未能解码候选帧，请检查视频或指定抽帧时间")
+    out_png = Path(out_png)
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    best.save(out_png, "PNG")
+    return out_png
+
+
+def build_anticrop_vertical_cover_html(project, keyframe_path=None):
+    """A full, uncropped 960×540 frame. All typography is outside its bounds."""
+    cov = project.get("cover") or {}
+    frame = resolve_asset_path(str(keyframe_path or cov.get("keyframe_path") or ""))
+    if not frame:
+        raise ValueError("anticrop_3x4 需要 cover.keyframe_path，或在横屏成片后生成")
+    with Image.open(frame) as im:
+        dark = im.convert("L").resize((1, 1), Image.Resampling.BOX).getpixel((0, 0)) < 112
+    title = str(cov.get("title") or project.get("title") or "").strip() or "影织"
+    badge = cov.get("badge") or cov.get("eyebrow") or cov.get("impact_badge") or "影织 · 图解"
+    sub = cov.get("sub") or cov.get("subtitle") or project.get("ep_meta") or "CINELOOM   /   影织"
+    return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
+    body{{margin:0;width:1080px;height:1440px;text-align:center;color:#112033;
+      font:700 40px/1.15 'PingFang SC','Microsoft YaHei',sans-serif;white-space:nowrap;
+      background:linear-gradient(transparent 76%,#fbfcfd 91%),
+      repeating-linear-gradient(#193a5010 0 1px,transparent 1px 48px),
+      repeating-linear-gradient(90deg,#193a5010 0 1px,transparent 1px 48px),#fbfcfd}}
+    header,main,footer{{position:absolute;left:72px;width:936px;display:flex;
+      flex-direction:column;align-items:center;justify-content:center}}
+    header{{top:76px;height:72px}}
+    header:before{{content:'';position:absolute;left:0;right:0;height:2px;background:#b8c6d1;z-index:-1}}
+    b{{background:#103c39;color:white;padding:10px 28px;border-radius:7px;letter-spacing:.05em}}
+    main{{top:165px;height:270px;font-weight:900;-webkit-text-stroke:.016em}}
+    figure{{margin:0;position:absolute;top:479px;left:54px;padding:6px;border-radius:6px;
+      background:{'#14283f' if dark else '#fff'};box-shadow:0 15px 32px #12243a21,inset 0 0 0 2px #23374a}}
+    figure:before,figure:after{{content:'';position:absolute;top:-8px;width:72px;height:8px;background:#087a68}}
+    figure:before{{left:0}}figure:after{{right:0}}
+    img{{display:block;object-fit:contain}}
+    footer{{top:1076px;height:150px;color:#263c4e}}
+    footer:before{{content:'';width:66px;height:8px;background:#b83a25;margin-bottom:25px}}
+    </style><body><header><b>{html.escape(str(badge))}</b></header>
+    <main>{html.escape(title)}</main>
+    <figure><img width="960" height="540" src="{file_to_data_uri(frame)}"></figure>
+    <footer><span>{html.escape(str(sub))}</span></footer>
+    <script>
+    function fit(el,max,size) {{
+      el.style.fontSize=size+'px';
+      const width=el.getBoundingClientRect().width;
+      if(width>max) {{
+        const pad=el.tagName==='B'?56:0;
+        el.style.fontSize=(size*(max-pad)/(width-pad))+'px';
+      }}
+    }}
+    const main=document.querySelector('main'), text=main.textContent.trim();
+    let lines=text.split(/[\\r\\n]+/).filter(Boolean);
+    const chars=Array.from(lines.join(''));
+    if(lines.length>2 || (lines.length===1 && chars.length>8)) {{
+      let i=Math.ceil(chars.length/2);
+      for(const p of [i,i-1,i+1,i-2,i+2]) {{
+        if(p>0 && p<chars.length && !/[，。？！、：；,.!?]/.test(chars[p]) &&
+          !(/[a-z0-9]/i.test(chars[p-1]) && /[a-z0-9]/i.test(chars[p]))) {{ i=p; break; }}
+      }}
+      lines=[chars.slice(0,i).join(''),chars.slice(i).join('')];
+    }}
+    main.replaceChildren();
+    const size=lines.length===1?150:114;
+    for(const line of lines) {{
+      const el=document.createElement('div');
+      el.textContent=line;main.append(el);fit(el,910,size);
+    }}
+    const common=Math.min(...Array.from(main.children,e=>parseFloat(e.style.fontSize)));
+    for(const el of main.children) el.style.fontSize=common+'px';
+    fit(document.querySelector('b'),780,38);
+    fit(document.querySelector('span'),910,52);
+    </script></body></html>"""
+
+
+def _title_metrics(im):
+    # Sample actual glyph cores and paper, excluding the badge and the picture.
+    scale = im.width / 1080
+    box = tuple(round(v * scale) for v in (72, 165, 1008, 435))
+    rgb = np.asarray(im.crop(box), dtype=float) / 255
+    linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+    lum = linear @ [.2126, .7152, .0722]
+    ink, paper = np.percentile(lum, [.5, 90])
+    ratio = (paper + .05) / (ink + .05)
+    rows = ((lum + .05) * 4.5 <= paper + .05).sum(axis=1) >= 2
+    runs = np.diff(np.flatnonzero(np.diff(np.r_[False, rows, False])))
+    return round(float(ratio), 2), int(max(runs[::2], default=0))
+
+
+def audit_cover_3x4(png_path):
+    with Image.open(png_path) as original:
+        im = original.convert("RGB")
+    if im.size != (1080, 1440):
+        return {"ok": False, "size": list(im.size), "errors": ["尺寸必须为 1080×1440"]}
+    gray = np.asarray(im.convert("L"), dtype=float)
+    paper = np.median(gray[:65])
+    zones = {"left": gray[:, :54], "right": gray[:, 1026:], "bottom": gray[1280:]}
+    counts = {k: int((np.abs(v - paper) > 80).sum()) for k, v in zones.items()}
+    contrast, _ = _title_metrics(im)
+    small, height = _title_metrics(im.resize((240, 320), Image.Resampling.LANCZOS))
+    spread, edges = _frame_metrics(im.crop((60, 485, 1020, 1025)))
+    checks = {"safe_margins": max(counts.values()) < 8, "title_contrast": contrast >= 4.5,
+              "frame_clear": spread >= 5 and edges >= .45, "mobile_readable": small >= 4.5 and height >= 9}
+    return {"ok": all(checks.values()), "size": list(im.size), "checks": checks,
+            "unsafe_pixels": counts, "title_contrast": contrast, "mobile_contrast": small,
+            "mobile_ink_height_px": height, "frame_std": round(spread, 3), "frame_edges": round(edges, 3),
+            "errors": [k for k, v in checks.items() if not v]}
+
+
+def render_anticrop_vertical_cover(video_path, out_png=None, *, project=None, wide=None, at_sec=None):
+    """Render a master, a two-up phone proof and a machine-readable QA sidecar."""
+    from ..renderer.browser import render_html_to_png
+    video = Path(video_path)
+    stem = re.sub(r"(?:_16x9(?:_\d+p)?)?(?:_web)?$", "", video.stem)
+    dest = Path(out_png) if out_png else video.with_name(stem + "_cover_3x4.png")
+    if project is None:
+        copy_path = video.with_name("publish_copy.json")
+        copy = json.loads(copy_path.read_text("utf-8-sig")) if copy_path.is_file() else {}
+        project = {"title": copy.get("cover_title") or copy.get("title") or stem,
+                   "ep_meta": copy.get("subtitle") or copy.get("quote_excerpt")}
+    frame = extract_best_keyframe(video, dest.with_name(stem + "_keyframe.png"), at_sec)
+    if wide is None:
+        candidate = video.with_name(stem + "_cover_16x9.png")
+        wide = candidate if candidate.is_file() else frame
+    render_html_to_png(build_anticrop_vertical_cover_html(project, frame), dest, 1080, 1440)
+    audit = audit_cover_3x4(dest)
+    sidecar = dest.with_suffix(".json")
+    sidecar.write_text(json.dumps(audit, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"cover_path": str(dest.resolve()), "keyframe_path": str(frame.resolve()),
+            "cover_mobile_path": mobile_proof(Path(wide), dest, out_dir=dest.parent),
+            "cover_3x4_audit": audit, "audit_path": str(sidecar.resolve())}
 
 
 def build_vertical_cover_html(project: Dict[str, Any]) -> str:
     """生成 1080x1440 (3:4) 电影感竖版封面 HTML，支持任意剪影素材与主题配色。"""
     cov = project.get("cover") or {}
+    if cov.get("theme") == "anticrop_3x4":
+        return build_anticrop_vertical_cover_html(project)
     if cov.get("theme") == "impact_atlas":
         return _impact_cover(project, False)
     theme_key = str(cov.get("theme", "sunset_stars"))

@@ -15,6 +15,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
 
+if __name__ == "__main__" and not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    __package__ = "src.engine"
+
 from ..config import CHARACTERS_DIR, SILHOUETTES_DIR
 from .svg_rig import detect_svg_rig_parts
 
@@ -190,3 +195,13 @@ def audit_silhouettes_dir(directory: Path | None = None, fix: bool = False, incl
         "fixed_files": fixed_files,
         "items": results,
     }
+
+
+if __name__ == "__main__":
+    report = audit_silhouettes_dir()
+    total, failed = report["total_svgs"], report["failed_count"]
+    print(f"SVG {total - failed}/{total} 通过，失败 {failed}")
+    for item in report["items"]:
+        if not item["ok"]:
+            print(item)
+    raise SystemExit(int(not report["ok"]))

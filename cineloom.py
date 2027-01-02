@@ -186,6 +186,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--shutter-samples", type=int, choices=range(3, 9), help="快门采样数（默认 5）")
     parser.add_argument("--out-name", type=str, default="", help="输出子目录名")
     parser.add_argument("--cover-only", action="store_true", help="仅导出 3:4 电影封面，跳过视频渲染")
+    parser.add_argument("--anticrop-cover", action="store_true", help="从横屏成片生成 3:4 防裁字封面")
+    parser.add_argument("--make-anticrop-cover", type=Path, metavar="MP4", help="为已有横屏视频生成封面、手机对照图与质检 JSON")
     return parser
 
 
@@ -264,6 +266,16 @@ def main(argv: list[str] | None = None):
 
 
 def _run(args, parser):
+    if args.make_anticrop_cover:
+        from src.engine.cover_builder import render_anticrop_vertical_cover
+        try:
+            result = render_anticrop_vertical_cover(args.make_anticrop_cover)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if not result["cover_3x4_audit"]["ok"]:
+            raise SystemExit(1)
+        return
     motion = dict(fps=args.fps, shutter_angle=args.shutter_angle, shutter_samples=args.shutter_samples)
     if args.review:
         args.snapshot = True
@@ -613,6 +625,7 @@ def _run(args, parser):
         export_pack=not args.no_export_pack,
         web_copy=args.web_copy,
         web_copy_mb=args.web_copy_mb,
+        anticrop_cover=args.anticrop_cover,
         progress_cb=_cb,
     )
 

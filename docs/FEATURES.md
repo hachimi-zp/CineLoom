@@ -1,5 +1,44 @@
 # CineLoom 全量功能清单（代码真相源盘点）
 
+<a id="v16-dispatch"></a>
+## V16 Phase 3 · 防裁字封面与四平台草稿
+
+### 从横屏成片做 3:4 封面
+
+```powershell
+python cineloom.py --script output/v16_demo/living_cards_demo.json --aspect 16:9 --anticrop-cover --profile draft --out-name v16_phase3_demo/pipeline
+python cineloom.py --make-anticrop-cover output/v16_phase3_demo/demo_16x9.mp4
+```
+
+- [封面构建器](../src/engine/cover_builder.py) 的 `extract_best_keyframe` 在片长 18%、35%、55%、72% 处比较边缘与灰度离散程度。可传 `at_sec` 直取。[CLI](../cineloom.py) 独立模式从同目录 `publish_copy.json` 取封面标题，缺文件时用文件名。在成片旁写入 `*_keyframe.png`、`*_cover_3x4.png`、同名质检 JSON 和 `cover_mobile_240.png`。同名产物会更新。
+- [流水线](../src/engine/pipeline.py) 的 `anticrop_cover=True`、剧本 `cover.anticrop_from_video: true` 或 `cover.theme: "anticrop_3x4"` 在 16:9 或 both 导出时启用。保留原 16:9 海报，竖版在成片完成后渲染，结果和清单包含 `cover_3x4_audit`。单独预览该主题时提供本地 `cover.keyframe_path`。标题使用 `cover.title`，可手动换行，徽章和导语用 `badge`、`sub`。
+- 1080×1440 白底微网格，主画面完整放入 (60,485) 起的 960×540 区域，暗帧使用墨蓝框。`audit_cover_3x4` 检查左右各 54 px、底部 160 px、主画面灰度标准差和边缘强度。原图与 240 px 缩图的标题通过实际像素估算 WCAG 对比度，门槛 4.5∶1，缩图连续墨迹高度至少 9 px。该检查只能提示风险，需目检小图和平台裁切预览。
+
+### 本地预填与人工复核
+
+```powershell
+$run = 'output/v16_phase3_demo'
+$when = (Get-Date).AddDays(1).ToString('yyyy-MM-dd HH:mm')
+python tools/publish_dispatch.py $run --platforms douyin,xhs,bilibili,channels --mode plan --auto-cover --schedule $when
+python tools/publish_dispatch.py --login-only --platforms douyin,xhs,bilibili,channels
+python tools/publish_dispatch.py $run --mode review --prefer-web --bili-zone "知识/科学科普"
+python tools/publish_dispatch.py $run --mode draft --schedule $when
+```
+
+先运行离线计划。登录时在可见窗口扫码，完成后关闭对应窗口以释放 Profile。后两行都会向平台上传文件，请按需要二选一。**最终发布只能由创作者手动完成。**
+
+| 平台与别名 | 标题 / 正文字数上限 | 其他字段 | 优先封面 | 本地定时校验 |
+| --- | --- | --- | --- | --- |
+| douyin | 30 / 1000 | 去重后最多 5 个话题 | 3:4 | 2 小时至 14 天 |
+| xhs、xiaohongshu | 20 / 1000 | 规范化话题 | 3:4 | 1 小时至 14 天 |
+| bilibili、bili | 80 / 2000 | 预留章节，1–10 个标签，每项最多 20 字，默认知识/科学科普、自制 | 16:9 | 2 小时至 15 天 |
+| channels、weixin、wechat | 6–16 / 1000 | 短标题补足、边界截短，中文逗号换空格 | 横片 16:9，竖片 3:4 | 1 小时至 30 天 |
+
+- [入口](../tools/publish_dispatch.py) 和 [字段映射](../src/publish/spec.py) 读取导出目录或 MP4 旁的 `publish_copy.json` 和双封面，可显式传 `--video`、`--copy`、`--cover-16x9`、`--cover-3x4`。`--prefer-web` 优先轻量副本。`--auto-cover` 在缺 3:4 时调用本机抽帧和无头截图，需要 16:9 视频。定时按本机时间严格解析 `YYYY-MM-DD HH:MM`，仅预填。
+- [原生 CDP 驱动](../src/publish/driver.py) 使用本机 Edge/Chromium、aiohttp 与 asyncio.gather。四个平台分别使用回环调试端口和 `output/_publisher_profiles/<platform>/`，不导出 Cookie。每次报告写入 `output/_publisher_reports/`。两个目录均由 Git 忽略。
+- `plan` 不访问后台。`review` 填完保留窗口。`draft` 为默认值，仅尝试唯一可见且通过黑名单检查的“存草稿”或“保存草稿”。`draft_clicked` 只说明点击已执行，仍需核对平台回执。无安全按钮时为 `ready_for_review`。出现扫码、控件缺失、上传未完成或异常分别检查 `login_required`、`incomplete` 或 `error`。平台自定义选择器、跨域 iframe 或分步上传可能需要人工补填。
+- [回归](../tests/test_v16_phase3_publish_and_cover.py) 的 `base_urls` 或环境变量 `CINELOOM_DOUYIN_URL`、`CINELOOM_XHS_URL`、`CINELOOM_BILIBILI_URL`、`CINELOOM_CHANNELS_URL` 仅接受本机回环模拟地址。开启模拟时未配置的平台不会回退到真实站点。模拟 Profile 在各平台的 `_mock/` 下。
+
 <a id="v16-living-cards"></a>
 ## V16 Phase 2 · 编辑部批注与同卡图表
 

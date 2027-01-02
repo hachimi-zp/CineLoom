@@ -1,4 +1,28 @@
-# CineLoom 当前交接 · V16 Phase 2 编辑部批注与同卡图表
+# CineLoom 当前交接 · V16 Phase 3 防裁字封面与四平台草稿
+
+2027-01-02 · `feat/v15-campus-reloj` · 基线 `cd54bf3` · [使用说明](FEATURES.md#v16-dispatch) · [路线图](V16_UPGRADE_ROADMAP.md)
+
+## 交给 Antigravity 复核
+
+修改留在工作区，未提交、未推送。五个受保护预设无差异，原有未跟踪目录 `episodes/reloj/line167/` 保持原状。以下审片材料均在 Git 忽略的 `output/v16_phase3_demo/`。
+
+| 文件 | 复核重点 |
+| --- | --- |
+| `demo_16x9.mp4`、`demo_cover_16x9.png` | 2 秒，1920×1080，60 fps。取 Phase 2 的模拟报告与四轮柱图做横屏抽帧样本。 |
+| `demo_cover_3x4_anticrop.png`、`cover_mobile_240.png` | 1080×1440，完整保留报告和图表两侧。另有同图标准文件名 `demo_cover_3x4.png`，供目录自动发现。 |
+| `demo_cover_3x4_anticrop.json` | 原图标题 16.17∶1，手机缩图 19.33∶1，连续墨迹高度 25 px。左右和底部均 0 个危险像素。主画面灰度标准差 46.780，边缘强度 16.963。 |
+| `publish_copy.json`、`dispatch_plan.json` | 四平台离线计划，示例定时 2027-01-03 11:40。复跑时改用有效未来时间。 |
+| `pipeline_draft/manifest.json` | 另用 Phase 2 剧本跑通 12 秒 16:9、540p/24 草稿，实耗 36.42 秒。原横版封面保留，`cover_3x4_audit.ok` 为真。 |
+
+修改 `cineloom.py`、`src/engine/{cover_builder,pipeline}.py`，独立模式和成片后处理共用一次抽帧、排版、缩图及像素质检。原 `src/engine/svg_audit.py` 直接运行时相对导入失败，已补独立入口，复用原审计逻辑。新增 `src/publish/{__init__,spec,driver}.py`、`tools/publish_dispatch.py`、`tests/test_v16_phase3_publish_and_cover.py`。沿用 exporter 文案结构、浏览器探测及本机 CDP，无新增强制依赖。文档更新在本页和 `docs/FEATURES.md`。
+
+四路测试使用真实无头 Edge 与本地 aiohttp 服务器。服务器等四路请求到齐才下发表单。草稿 1.328 秒，复核 1.281 秒，验证视频、对应封面、正文、话题、分区、原创和定时字段。两轮均未触发发布，复核也未点击草稿。另测登录、草稿按钮缺失、混合危险文案和上传进度停在 35%。报告在 `output/_publisher_reports/`。模拟 Profile 在 `output/_publisher_profiles/<platform>/_mock/`，与真实登录隔离。
+
+Python 3.12.10、Node 24.24.0 全量回归 298/298 通过（原 287 项与新增 11 项），耗时 108.711 秒，零跳过、零失败。直接执行 SVG 脚本和主 CLI 两条路径均为 32/32 通过。`git diff --check` 通过。
+
+下一步由 Antigravity 看手机对照和审查代码，再决定是否提交。未访问真实登录后台，未上传至平台，未验证线上裁切提示或草稿回执。首次使用先核对离线计划和授权账号，再以 `review` 检查实际控件。若平台改版造成字段未确认，保留窗口人工处理。最终发布始终由创作者手动完成。
+
+## V16 Phase 2 编辑部批注与同卡图表
 
 2027-01-02 · `feat/v15-campus-reloj` · 基线 `142db73` · [功能与字段](FEATURES.md#v16-living-cards) · [路线图](V16_UPGRADE_ROADMAP.md)
 
@@ -20,7 +44,7 @@ Phase 2 已实现。改动留在工作区，未提交、未推送。保留原 5 
 
 回归使用 Python 3.12 和 Node 24，287 项测试全部通过（含本阶段新增 11 项），无跳过。SVG 体检 32/32 通过。`git diff --check` 通过。完整差异见本地 `output/v16_demo/phase2.patch`，包括尚未跟踪的四个新文件。
 
-下一步由 Antigravity 检查成片、九帧、手机缩图和代码差异。无已知阻塞，暂不开始 Phase 3。
+Phase 2 的成片、九帧与手机缩图保留在原目录，供对照。
 
 ## V15 校园立绘与黎曼猜想竖屏版复现资料
 
